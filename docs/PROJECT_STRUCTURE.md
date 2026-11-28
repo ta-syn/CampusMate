@@ -1,10 +1,10 @@
 # Project Structure — CampusMate
 
-এই ডকুমেন্টে **Phase 09 (Testing, Quality Assurance & Hardening)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
+এই ডকুমেন্টে **Phase 10 — Final Production & University Submission (`v1.0.0`)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 09)
+## Directory Tree (Final Release `v1.0.0`)
 
 ```text
 CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
@@ -95,6 +95,25 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── 09_UI_TESTING_GUIDE.md
 │   ├── 09_UNIT_TESTING_GUIDE.md
 │   ├── 09_VIVA_QUESTIONS.md
+│   ├── 10_BACKUP_AND_DATA_SAFETY.md
+│   ├── 10_BUILD_AND_RUN_GUIDE.md
+│   ├── 10_CODE_EXPLANATION.md
+│   ├── 10_COMPLETE_FEATURE_GUIDE.md
+│   ├── 10_DATABASE_GUIDE.md
+│   ├── 10_FINAL_PROJECT_OVERVIEW.md
+│   ├── 10_FINAL_PROJECT_REPORT.md
+│   ├── 10_FINAL_QA_REPORT.md
+│   ├── 10_FINAL_TEST_REPORT.md
+│   ├── 10_INSTALLATION_GUIDE.md
+│   ├── 10_KNOWN_LIMITATIONS.md
+│   ├── 10_PROJECT_LEARNING_SUMMARY.md
+│   ├── 10_RELEASE_AND_PACKAGING.md
+│   ├── 10_SYSTEM_ARCHITECTURE.md
+│   ├── 10_TECHNOLOGY_STACK.md
+│   ├── 10_TROUBLESHOOTING.md
+│   ├── 10_UNIVERSITY_SUBMISSION_CHECKLIST.md
+│   ├── 10_USER_MANUAL.md
+│   ├── 10_VIVA_PREPARATION.md
 │   ├── ACCESSIBILITY_GUIDE.md
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── CODE_EXPLANATION.md
@@ -145,7 +164,10 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── App.axaml                           # Tokens, Icons, Fluent2Theme, AppStyles & ViewLocator
 │   ├── App.axaml.cs                        # DI Composition Root + Safe DB Startup Init
 │   ├── app.manifest
-│   ├── Assets/avalonia-logo.ico
+│   ├── Assets/
+│   │   ├── CampusMate.icns                 # Custom macOS Finder/Dock bundle icon (v1.0.0)
+│   │   ├── campusmate-icon.png             # Branded 512px icon preview asset
+│   │   └── campusmate.ico                  # Branded multi-size desktop Window icon
 │   ├── Data/                               # EF Core + SQLite Infrastructure (Phase 04)
 │   │   ├── CampusMateDbContext.cs
 │   │   ├── CampusMateDbContextFactory.cs
@@ -285,6 +307,9 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
     ├── NotesManagementTests.cs             # Notes CRUD, pinning, search, sort & discard guard (Phase 08)
     ├── StudyPlannerTests.cs                # Mon-Sun week math, completion %, daily/weekly VM (Phase 08)
     └── QualityAssuranceTests.cs            # Regressions, GC WeakRef, LIKE escape, Unicode, E2E & perf (Phase 09)
+├── scripts/
+│   └── package-macos.sh                    # Reproducible self-contained osx-arm64 .app/.zip/.dmg builder
+└── releases/                               # Git-ignored local release outputs (.app, .zip, .dmg)
 ```
 
 ---

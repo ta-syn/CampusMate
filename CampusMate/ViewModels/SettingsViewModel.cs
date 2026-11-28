@@ -25,15 +25,15 @@ public sealed class SettingsViewModel : PageViewModelBase
             section: AppSection.Settings,
             title: "Settings",
             subtitle: "Theme switching, verified environment & SQLite status, and UI pattern showcase",
-            sectionTag: "SETTINGS · QA VERIFIED",
+            sectionTag: "SETTINGS · RELEASE v1.0.0",
             description:
                 "Switch between Light and Dark themes immediately without restarting and inspect verified " +
                 "environment and local SQLite status.",
-            plannedPhase: "Phase 09 · QA Active",
+            plannedPhase: "v1.0.0 · Release",
             plannedCapabilities:
             [
-                "Persist user theme preference locally in a future update",
-                "Local database backup and restore utilities in Phase 10+"
+                "Selected Light or Dark theme applies immediately during active session (resets to Light on restart)",
+                "Local SQLite backups are supported by copying campusmate.db safely outside the workspace"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);

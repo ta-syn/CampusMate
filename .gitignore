@@ -480,3 +480,14 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Final release artifacts, macOS app bundles, disk images, and local SQLite databases
+dist/
+publish/
+*.app/
+*.dmg
+*.icns.tmp/
+*.db
+*.db-wal
+*.db-shm
+campusmate.db*

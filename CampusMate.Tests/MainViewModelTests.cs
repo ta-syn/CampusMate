@@ -53,6 +53,8 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Equal("CampusMate", mainVm.WindowTitle);
         Assert.Equal("Your Personal University Life Manager", mainVm.AppSubtitle);
+        Assert.Contains("v1.0.0", mainVm.AppVersionLabel);
+        Assert.Equal("Release v1.0.0 · Ready", mainVm.PhaseBadge);
         Assert.Equal(AppSection.Dashboard, mainVm.CurrentSection);
         Assert.Equal("Dashboard", mainVm.CurrentPageTitle);
         Assert.Equal("Active Section: Dashboard", mainVm.StatusMessage);

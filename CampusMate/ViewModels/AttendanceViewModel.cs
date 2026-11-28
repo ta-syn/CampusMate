@@ -61,7 +61,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
             sectionTag: "ATTENDANCE · SQLITE TRACKER",
             description:
                 "Record Present, Absent, or Late attendance per course and date while preventing duplicates.",
-            plannedPhase: "Phase 06 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Mark Present, Absent, or Late with duplicate protection per course and date",

@@ -66,7 +66,7 @@ public sealed class AssignmentsViewModel : PageViewModelBase
             sectionTag: "ASSIGNMENTS · SQLITE DEADLINE TRACKER",
             description:
                 "Create, organize, search, filter, and track course assignments backed by SQLite.",
-            plannedPhase: "Phase 07 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Track Pending, In Progress, Submitted, and calculated Overdue deadlines",

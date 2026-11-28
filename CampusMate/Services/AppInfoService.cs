@@ -23,7 +23,7 @@ public sealed class AppInfoService : IAppInfoService
 
     public string UiFramework => "Avalonia UI 12.2.0 (MVVM)";
 
-    public string PhaseStatus => "Phase 09 · QA & Hardening";
+    public string PhaseStatus => "Release v1.0.0 · Ready";
 
     public string RuntimePlatform =>
         $"{RuntimeInformation.OSDescription.Trim()} ({RuntimeInformation.ProcessArchitecture})";

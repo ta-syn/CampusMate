@@ -4,19 +4,20 @@
 
 ---
 
-## Stack Summary (Phase 09 Verified)
+## Stack Summary (Final `v1.0.0` Release Verified)
 
 | Layer | Technology | Verified Version | Status |
 |---|---|---|---|
 | Programming Language | C# (`Nullable` enabled) | .NET 10 SDK (`10.0.404`) | Active |
-| Application Platform | .NET 10 LTS | SDK `10.0.404` / Runtime `10.0.15` | Active |
+| Application Platform | .NET 10 LTS | SDK `10.0.404` / Runtime `10.0.15` | Active (`v1.0.0`) |
 | Desktop UI Framework | Avalonia UI (`Desktop`, `Fluent2`, `Fonts.Inter`) | `12.2.0` | Active |
 | UI Markup Language | Avalonia XAML (`.axaml`) | `12.2.0` | Active |
 | Architecture Pattern | MVVM (`CommunityToolkit.Mvvm`) | `8.4.2` | Active |
 | Dependency Injection | `Microsoft.Extensions.DependencyInjection` | `10.0.15` | Active |
-| ORM & Migrations | EF Core (`Sqlite`, `Design`, `dotnet-ef`) | `10.0.15` | Active |
+| ORM & Migrations | EF Core (`Sqlite`, `Design`, `dotnet-ef`) | `10.0.15` | Active (`2` migrations) |
 | Local Database | SQLite (macOS system `sqlite3` `3.54.0`, WAL mode) | `3.54.0` | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (68 tests) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (`68` tests) |
+| Packaging & Signing | `dotnet publish -r osx-arm64`, `sips`, `iconutil`, `codesign`, `ditto`, `hdiutil` | macOS `27.2.1` | Active (`v1.0.0` bundle) |
 | Package Manager | NuGet (integrated into `dotnet`) | Built-in | Active |
 | Version Control | Git | `2.56.0` | Active |
 

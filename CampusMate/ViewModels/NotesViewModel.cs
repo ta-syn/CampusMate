@@ -66,7 +66,7 @@ public sealed class NotesViewModel : PageViewModelBase
             sectionTag: "NOTES · SQLITE KNOWLEDGE BASE",
             description:
                 "Capture, organize by course or standalone, pin exam cheat sheets, and search across notes.",
-            plannedPhase: "Phase 08 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Create, read, edit, pin, and safely delete notes persisted in SQLite",

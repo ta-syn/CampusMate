@@ -465,20 +465,20 @@
                     <StackPanel Spacing="14">
                         <components:SectionHeader Title="CampusMate SQLite Modules"
                                                   Subtitle="All 8 student, academic &amp; productivity tables active locally"
-                                                  BadgeText="Phase 08 Live"
+                                                  BadgeText="All Modules Live"
                                                   BadgeTone="Success" />
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="All 6 Core Modules Active" />
+                                <TextBlock Classes="card-title" FontSize="14" Text="All 8 Core Modules Active" />
                                 <TextBlock Classes="supporting-text" FontSize="12.5" Text="Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner persist locally in SQLite." />
                             </StackPanel>
                         </Border>
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Phase 09 — Testing &amp; Quality Assurance Active" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Comprehensive automated regression, SQLite integrity, edge-case, security, and accessibility QA hardening verified." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="Verified Local-First SQLite Workspace" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="All academic and productivity modules persist safely in local SQLite with automated Unit, Integration, UI &amp; Regression QA verification." />
                             </StackPanel>
                         </Border>
                     </StackPanel>

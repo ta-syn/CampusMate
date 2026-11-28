@@ -231,8 +231,9 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.All(dashboardVm.TodayStudyTasks, t => Assert.True(t.IsCompleted));
         Assert.Single(dashboardVm.UpcomingStudyTasks);
 
-        // Settings theme switching stays verified
+        // Settings release version & theme switching stays verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();
+        Assert.Equal("1.0.0", settingsVm.AppVersion);
         settingsVm.SetDarkThemeCommand.Execute(null);
         Assert.True(settingsVm.IsDarkTheme);
         Assert.Contains("Dark Theme", settingsVm.ActiveThemeLabel);

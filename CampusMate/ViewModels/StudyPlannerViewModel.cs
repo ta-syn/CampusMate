@@ -62,7 +62,7 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
             sectionTag: "STUDY PLANNER · DAILY & WEEKLY GOALS",
             description:
                 "Organize daily study targets, navigate across weeks cleanly, and track honest completion rates.",
-            plannedPhase: "Phase 08 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Date-based Daily & Monday-start Weekly planner synced with SQLite",

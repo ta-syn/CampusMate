@@ -51,7 +51,7 @@ public sealed class ProfileViewModel : PageViewModelBase
             description:
                 "Maintain your single active university student profile with local SQLite persistence, " +
                 "validation, and confirmation before deletion.",
-            plannedPhase: "Phase 05 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Create, view, update, and safely delete the active student profile",

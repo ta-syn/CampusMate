@@ -1,190 +1,206 @@
-# CampusMate — Student Life Manager
+# CampusMate — Student Life Manager (`v1.0.0`)
 
-**CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
+## Project Overview
 
-> **Current Status:** **Phase 09 — Testing, Quality Assurance & Hardening (Completed)**  
-> CampusMate connects **Student Profile**, **Courses**, **Class Routine**, **Attendance Tracking**, **Assignments**, **Exams**, **Notes**, **Study Planner**, and the **Live 8-KPI Dashboard** directly to local SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) using EF Core `10.0.15` across **2 migrations** (`InitialCreate` + `AddNotePinning`), audited clean across Phases 01–09:
-> - **Class Routine (`RoutineView` / `RoutineViewModel` / `IClassRoutineService`):** Weekly Saturday–Friday grouped timetable sorted chronologically (`TimeOnly`), Today's running/upcoming/completed tracking, and exact overlap conflict detection (`newStart < existingEnd && newEnd > existingStart`).
-> - **Attendance (`AttendanceView` / `AttendanceViewModel` / `IAttendanceService`):** Mark `Present`, `Absent`, or `Late`, auto-detect existing `(Course, ClassDate)` records into Update mode cleanly, filter & search history, calculate course-wise & **weighted overall percentage** (`AttendanceCalculator`), and protect parent courses.
-> - **Assignments (`AssignmentsView` / `AssignmentsViewModel` / `IAssignmentService`):** Full CRUD, `Pending` / `In Progress` / `Submitted` workflow statuses, automatic local calendar-date `Overdue` calculation, search, multi-filtering, sorting, inline details, and non-mutating reminders.
-> - **Exams (`ExamsView` / `ExamsViewModel` / `IExamService`):** Full CRUD across 7 categories (`Quiz`, `Class Test`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`), chronological upcoming vs historical completed separation without inferring pass/fail, and calendar-day countdowns.
-> - **Notes (`NotesView` / `NotesViewModel` / `INoteService`):** Full CRUD for optional course-linked (`DeleteBehavior.SetNull`) and standalone study notes, clean multiline plain-text editor supporting Markdown-style headings/bullets with dirty-edit discard guard, SQLite-persisted pinning (`Notes.IsPinned`), inline Reader, wildcard-escaped `LIKE` search, and 5 sorts.
-> - **Study Planner (`StudyPlannerView` / `StudyPlannerViewModel` / `IStudyPlannerService`):** Full CRUD (`StudyTask`) with nullable target dates & priorities, immediate Complete/Reopen toggling, dynamic Overdue/Pending/Completed calculation, Daily planning sections, Monday–Sunday Weekly board across month/year boundaries, and zero-safe completion progress `(Completed / Total) × 100` (`N/A` on 0).
-> - **Live SQLite Dashboard (`DashboardView` / `IDashboardService`):** 8 live KPI cards, Today's classes, weighted overall attendance (`80%` threshold), active/overdue assignment & upcoming exam lists, deadline alerts, Recent Study Notes, Study Planner Overview + progress bar, and honest empty states.
-> - **68 Passing Automated Tests + QA Hardening:** Verified EF connection ownership (`BUG-01`), lifecycle memory cleanup via `OnNavigatedFrom` (`BUG-02` & `BUG-08`), concurrent delete notices (`BUG-03`), literal SQL `LIKE` escaping (`BUG-04`), clean `dotnet format` (`BUG-06`), 0 vulnerable NuGet packages, `110/110` accessible AXAML buttons, Bengali/Unicode persistence, 1,095-row latency checks, full E2E restart simulation, and Skia Light & Dark visual renders.
-> **Note:** Phase 10 (Final Production & University Submission) remains scoped for the final milestone.
+**CampusMate** is an offline-first desktop application built with **C#**, **.NET 10.0 LTS**, **Avalonia UI (`12.2.0`)**, **MVVM**, **Entity Framework Core (`10.0.15`)**, and **SQLite** for **macOS (Apple Silicon `osx-arm64`)**.
+
+- **Main Purpose:** Unifies student profile records, courses, conflict-checked timetables, weighted attendance, deadlines, exam countdowns, study notes, and weekly planning inside one calm workspace backed by local relational persistence.
+- **Target Users:** University and college students who want reliable offline academic organization without cloud logins or fragile spreadsheets.
+- **Key Benefits:** Zero internet dependency, single-file macOS `.app` packaging, relational foreign-key safety (`Restrict` & `SetNull`), dynamic Light/Dark theming, and beginner-friendly layered C# code.
 
 ---
 
-## Visual Previews (Captured via Avalonia Headless Skia)
+## Visual Previews (Avalonia Headless Skia Captures)
 
-### Light & Dark Theme — Live Dashboard, Notes, Study Planner, Assignments & Exams Previews
 ![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 ![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
+![CampusMate Courses Dark Theme](docs/screenshots/courses-dark.png)
 ![CampusMate Notes Light Theme](docs/screenshots/notes-light.png)
 ![CampusMate Study Planner Dark Theme](docs/screenshots/study-planner-dark.png)
-![CampusMate Assignments Light Theme](docs/screenshots/assignments-light.png)
-![CampusMate Exams Dark Theme](docs/screenshots/exams-dark.png)
+![CampusMate Settings Dark Theme](docs/screenshots/settings-patterns-dark.png)
 
 ---
 
-## Technology Stack (Verified through Phase 09)
+## Features (10 Implemented Desktop Modules)
 
-| Technology | Version / Choice | Role in CampusMate |
+1. **Dashboard:** 8 live SQLite KPI cards, Urgent Deadline & Exam alerts (`Overdue`, `Due Today`, `Due Tomorrow`), Today's classes & study tasks, Attendance progress bars, Recent Study Notes, Enrolled Courses list, empty states, and manual refresh.
+2. **Student Profile:** Single active profile creation/view/update/delete, email & ID uniqueness enforcement, confirmation dialog before deletion.
+3. **Course Management:** Full CRUD, unique case-insensitive `CourseCode`, credit bounds (`0.5–10`), wildcard-escaped SQLite `LIKE` search, credit filters, 4 sorts, safe FK delete guards.
+4. **Class Routine:** Weekly timetable grouped Saturday–Friday chronologically (`TimeOnly`), Today's running/upcoming/completed indicators, `EndTime > StartTime` check, interval conflict detection (`newStart < existingEnd && newEnd > existingStart`) with back-to-back allowance.
+5. **Attendance:** `Present`, `Absent`, and `Late` marking, automatic duplicate `(CourseId, ClassDate)` Update detection, filtering/search, course-wise & weighted overall percentage `(Present / (Present + Absent + Late)) * 100` (`N/A` on zero records).
+6. **Assignments:** Full CRUD, stored `Pending`/`InProgress`/`Submitted` states, automatic local-calendar `Overdue` derivation excluding submitted items, quick Submit toggle, priority badges, search/filter/sort & details pane.
+7. **Exams:** Full CRUD across `Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, and `Other`, chronological Upcoming vs Historical Completed split without fabricated grades, calendar countdowns, search/filter/sort.
+8. **Notes:** Full CRUD for optional course-linked (`SetNull` preserves note if empty course deletes) or standalone notes, SQLite-persisted `IsPinned` pinning, inline Reader, wildcard-escaped `Title/Content` search, 5 sorts, dirty-edit discard confirmation.
+9. **Study Planner:** Full CRUD (`StudyTask`), nullable target dates, Immediate Complete/Reopen toggling, dynamic `Overdue`/`Pending`/`Completed`, Daily planner (`Today`, `Overdue`, `Upcoming`) + Monday–Sunday Weekly board across month/year boundaries, zero-safe completion `%` (`N/A` on `0`).
+10. **Settings:** Instant session Light/Dark theme switching, live version (`1.0.0`), target runtime metadata, live SQLite path + migration status table, and reusable design-system component showcase.
+
+---
+
+## Technology Stack
+
+| Layer | Technology & Verified Version | Role in CampusMate |
 |---|---|---|
-| **Language** | C# (`Nullable` enabled) | Application logic, ViewModels, Services, Models |
-| **Framework** | `.NET 10.0` LTS (`10.0.404` SDK / `10.0.15` Runtime) | Cross-platform compilation & execution runtime |
-| **Desktop UI** | Avalonia UI `12.2.0` (`Avalonia.Desktop`, `Avalonia.Themes.Fluent2`, `Avalonia.Fonts.Inter`) | Cross-platform UI rendering, vector `PathIcon`s, Light/Dark themes |
-| **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
-| **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
-| **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, QA regressions, E2E restart, and isolated SQLite integration tests (68 tests) |
-| **Database** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite` `10.0.15` (+ `Design` `10.0.15` & `dotnet-ef` `10.0.15`) | Local relational persistence (`~/Library/Application Support/CampusMate/campusmate.db`), WAL mode, Code-First migrations |
+| **Language** | C# (`<Nullable>enable</Nullable>`) | Entities, calculators, validators, services, ViewModels |
+| **Platform** | `.NET 10.0` LTS (SDK `10.0.404` / Runtime `10.0.15`) | Compilation & self-contained `osx-arm64` runtime |
+| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Native macOS rendering, Light/Dark dynamic tokens, vector `PathIcon`s |
+| **UI Markup** | XAML (`.axaml`, `x:DataType` compiled bindings) | Layouts, templates, accessibility (`110/110` accessible buttons) |
+| **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `RelayCommand`, `AsyncRelayCommand` |
+| **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition root (`Singleton` services/shell, `Transient` pages) |
+| **ORM & Database** | EF Core `10.0.15` (`Sqlite` + `Design`) + SQLite (`WAL` + `ForeignKeys=True`) | Relational persistence across 8 tables & 2 additive migrations |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | `68` passing Unit, SQLite Integration, Skia UI, GC Leak, E2E & Perf tests |
 
 ---
 
-## macOS Setup Requirements
+## Architecture
 
-Verified on:
-- **OS & Architecture:** macOS `27.2.1` (Build `26B131`), `arm64` (Apple Silicon)
-- **SDK:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for macOS Arm64
-- **VS Code Extensions:** `ms-dotnettools.csharp`, `ms-dotnettools.csdevkit`, `ms-dotnettools.vscode-dotnet-runtime`, `AvaloniaTeam.vscode-avalonia`
+CampusMate follows strict **4-Layer MVVM** separation (`Views -> ViewModels -> Services -> Data / Models`), ensuring `.axaml` UI code never calls SQLite directly and math/validation live in pure testable static helpers (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`, `AcademicValidators`).
 
----
-
-## Build, Test & Run Commands
-
-```bash
-cd /Users/nishan/CampusMate
-
-# Restore NuGet dependencies
-dotnet restore CampusMate.sln
-
-# Build the entire solution (App + Tests)
-dotnet build CampusMate.sln
-
-# Run all unit, headless UI, database, CRUD, regression, E2E & perf tests (68 tests)
-dotnet test CampusMate.sln
-
-# Launch the macOS desktop application
-dotnet run --project CampusMate/CampusMate.csproj
-
-# Check applied/pending EF Core database migrations
-dotnet ef migrations list --project CampusMate/CampusMate.csproj --startup-project CampusMate/CampusMate.csproj
+```mermaid
+flowchart LR
+    Views["Views (AXAML + Compiled Bindings)"] --> VMs["ViewModels (State, Commands & OnNavigatedFrom)"]
+    VMs --> Services["Services (Business Rules, Escaped LIKE Search & IDbContextFactory)"]
+    Services --> SQLite[("SQLite DB (~Library/Application Support/CampusMate/campusmate.db)")]
 ```
 
 ---
 
-## Documentation Directory Overview
+## Project Structure
 
-All guides live inside [`docs/`](docs/) and are written in an accessible **English + বাংলা (Bilingual)** format for easy learning and university viva preparation:
-
-| Document | Description |
-|---|---|
-| [`docs/01_ENVIRONMENT_SETUP.md`](docs/01_ENVIRONMENT_SETUP.md) | macOS Apple Silicon setup, SDK vs Runtime, `.NET 10 LTS`, VS Code config |
-| [`docs/01_PROJECT_SETUP_EXPLAINED.md`](docs/01_PROJECT_SETUP_EXPLAINED.md) | Phase 01 scaffolding, NuGet packages, and baseline entry files |
-| [`docs/02_PROJECT_ARCHITECTURE.md`](docs/02_PROJECT_ARCHITECTURE.md) | MVVM architecture, application layers, Mermaid diagram, benefits & limits |
-| [`docs/02_MVVM_EXPLAINED.md`](docs/02_MVVM_EXPLAINED.md) | Model, View, ViewModel, `INotifyPropertyChanged`, `ICommand`, data binding |
-| [`docs/03_UI_UX_DESIGN_SYSTEM.md`](docs/03_UI_UX_DESIGN_SYSTEM.md) | Color tokens (`Dark`/`Light`), typography, 4px spacing, shape & surface hierarchy |
-| [`docs/03_XAML_GUIDE.md`](docs/03_XAML_GUIDE.md) | Practical XAML layouts, `StaticResource` vs `DynamicResource`, styles |
-| [`docs/THEME_SYSTEM.md`](docs/THEME_SYSTEM.md) | Theme dictionaries, live switching (`IThemeService`), adding new tokens |
-| [`docs/REUSABLE_COMPONENTS.md`](docs/REUSABLE_COMPONENTS.md) | Usage & property guide for all 10 reusable UI components & styles |
-| [`docs/DASHBOARD_EXPLAINED.md`](docs/DASHBOARD_EXPLAINED.md) | Dashboard layout, sample preview service, and Phase 04 SQLite transition |
-| [`docs/ACCESSIBILITY_GUIDE.md`](docs/ACCESSIBILITY_GUIDE.md) | Contrast, non-color status indicators, focus visibility, and limitations |
-| [`docs/NAVIGATION_SYSTEM.md`](docs/NAVIGATION_SYSTEM.md) | `NavigationService`, `ViewLocator`, sidebar navigation, adding new pages |
-| [`docs/DEPENDENCY_INJECTION_GUIDE.md`](docs/DEPENDENCY_INJECTION_GUIDE.md) | Service registration, Singleton vs Transient lifetimes, constructor injection |
-| [`docs/CODE_EXPLANATION.md`](docs/CODE_EXPLANATION.md) | Code walkthroughs & C# concept summaries across Phases 02–03 |
-| [`docs/04_DATABASE_ARCHITECTURE.md`](docs/04_DATABASE_ARCHITECTURE.md) | Phase 04 database layers, `IDbContextFactory`, startup lifecycle & DI wiring |
-| [`docs/04_SQLITE_SETUP.md`](docs/04_SQLITE_SETUP.md) | SQLite selection, macOS `Application Support` path, WAL mode & `sqlite3` CLI |
-| [`docs/04_EF_CORE_EXPLAINED.md`](docs/04_EF_CORE_EXPLAINED.md) | ORM concepts, `DbContext`, `DbSet<T>`, Fluent API, enums & parameterized LINQ |
-| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Complete 8-table schema blueprint, column types, constraints & ER diagram |
-| [`docs/DATABASE_RELATIONSHIPS.md`](docs/DATABASE_RELATIONSHIPS.md) | Foreign keys, `Restrict` vs `SetNull` rules, unique/check constraints & indexes |
-| [`docs/MIGRATIONS_GUIDE.md`](docs/MIGRATIONS_GUIDE.md) | `InitialCreate`, `__EFMigrationsHistory`, `MigrateAsync` & adding new migrations |
-| [`docs/DATA_PERSISTENCE_GUIDE.md`](docs/DATA_PERSISTENCE_GUIDE.md) | Persistence across restarts, UTC timestamps, transactions, backups & reset |
-| [`docs/DATABASE_ERROR_HANDLING.md`](docs/DATABASE_ERROR_HANDLING.md) | `DatabaseErrorTranslator`, `DatabaseOperationException` & safe startup handling |
-| [`docs/DATABASE_TESTING_GUIDE.md`](docs/DATABASE_TESTING_GUIDE.md) | Isolated temp SQLite tests, constraint/rollback checks & `xunit.v3` tips |
-| [`docs/04_CODE_EXPLANATION.md`](docs/04_CODE_EXPLANATION.md) | Section-by-section Phase 04 code walkthrough & impact analysis |
-| [`docs/04_LEARNING_NOTES.md`](docs/04_LEARNING_NOTES.md) | 18 foundational database concepts with CampusMate examples (`English + বাংলা`) |
-| [`docs/04_VIVA_QUESTIONS.md`](docs/04_VIVA_QUESTIONS.md) | 20+ DB viva Q&As (`English + বাংলা`), SQL/LINQ examples & common mistakes |
-| [`docs/05_STUDENT_MANAGEMENT.md`](docs/05_STUDENT_MANAGEMENT.md) | Active Student Profile module design, UI states & single-profile rules |
-| [`docs/05_COURSE_MANAGEMENT.md`](docs/05_COURSE_MANAGEMENT.md) | Courses CRUD, credit tracking, FK safety & Light/Dark previews |
-| [`docs/05_CRUD_OPERATIONS_EXPLAINED.md`](docs/05_CRUD_OPERATIONS_EXPLAINED.md) | Step-by-step Create, Read, Update & Delete EF Core guide |
-| [`docs/05_FORM_VALIDATION_GUIDE.md`](docs/05_FORM_VALIDATION_GUIDE.md) | Shared `AcademicValidators`, UI + Service validation & data preservation |
-| [`docs/05_MVVM_DATA_FLOW.md`](docs/05_MVVM_DATA_FLOW.md) | View -> ViewModel -> Service -> EF Core execution sequence |
-| [`docs/05_DATABASE_INTEGRATION.md`](docs/05_DATABASE_INTEGRATION.md) | Phase 05 SQLite reuse, tracking vs `AsNoTracking` & persistence across restarts |
-| [`docs/05_SEARCH_FILTER_SORT.md`](docs/05_SEARCH_FILTER_SORT.md) | Case-insensitive `LIKE` search, credit filter, 4 sorts & query cancellation |
-| [`docs/05_UI_COMPONENTS_EXPLAINED.md`](docs/05_UI_COMPONENTS_EXPLAINED.md) | Reusable cards, forms, `FeedbackBanner`, `ConfirmationDialog` & styling |
-| [`docs/05_CODE_EXPLANATION.md`](docs/05_CODE_EXPLANATION.md) | Section-by-section Phase 05 code walkthrough & thread-safety fix |
-| [`docs/05_LEARNING_NOTES.md`](docs/05_LEARNING_NOTES.md) | 18 MVVM/CRUD beginner concepts & complete "Add Course" flow (`English + বাংলা`) |
-| [`docs/05_TESTING_REPORT.md`](docs/05_TESTING_REPORT.md) | Automated (44 tests), headless visual & Section 17 manual checklists |
-| [`docs/05_VIVA_QUESTIONS.md`](docs/05_VIVA_QUESTIONS.md) | 25 Viva Q&As, 10 practicals, 10 code explanations & 5 debugging scenarios |
-| [`docs/06_CLASS_ROUTINE_MANAGEMENT.md`](docs/06_CLASS_ROUTINE_MANAGEMENT.md) | Weekly routine (Sat–Fri), `TimeOnly`, Today tracking & schedule CRUD |
-| [`docs/06_ATTENDANCE_MANAGEMENT.md`](docs/06_ATTENDANCE_MANAGEMENT.md) | Attendance marking, auto-update duplicate guard, history filters & delete |
-| [`docs/06_ATTENDANCE_CALCULATION.md`](docs/06_ATTENDANCE_CALCULATION.md) | Course-wise & weighted overall attendance formulas (`AttendanceCalculator`) |
-| [`docs/06_SCHEDULE_CONFLICT_DETECTION.md`](docs/06_SCHEDULE_CONFLICT_DETECTION.md) | Overlap interval check (`newStart < existingEnd && newEnd > existingStart`) |
-| [`docs/06_MVVM_DATA_FLOW.md`](docs/06_MVVM_DATA_FLOW.md) | Phase 06 View -> ViewModel -> Service -> SQLite data flows |
-| [`docs/06_DATABASE_INTEGRATION.md`](docs/06_DATABASE_INTEGRATION.md) | Phase 06 schema reuse, FKs, composite index & tracking modes |
-| [`docs/06_DASHBOARD_INTEGRATION.md`](docs/06_DASHBOARD_INTEGRATION.md) | Live SQLite Dashboard integration & refresh workflow |
-| [`docs/06_UI_COMPONENTS_EXPLAINED.md`](docs/06_UI_COMPONENTS_EXPLAINED.md) | `ScheduleCard`, `ScheduleForm`, `AttendanceSummaryCard`, `AttendanceForm` |
-| [`docs/06_CODE_EXPLANATION.md`](docs/06_CODE_EXPLANATION.md) | Complete per-file Phase 06 reference & Viva takeaways |
-| [`docs/06_LEARNING_NOTES.md`](docs/06_LEARNING_NOTES.md) | All Phase 06 Routine, Attendance & LINQ concepts (`English + বাংলা`) |
-| [`docs/06_TESTING_REPORT.md`](docs/06_TESTING_REPORT.md) | Automated (51 tests), formula proofs & headless visual UI report |
-| [`docs/06_VIVA_QUESTIONS.md`](docs/06_VIVA_QUESTIONS.md) | 30 Viva Q&As, 10 practicals, 10 code explanations & 8 debugging cases |
-| [`docs/07_ASSIGNMENT_MANAGEMENT.md`](docs/07_ASSIGNMENT_MANAGEMENT.md) | Assignment CRUD, SQLite `Courses` FK integration, details panel & workflow |
-| [`docs/07_EXAM_MANAGEMENT.md`](docs/07_EXAM_MANAGEMENT.md) | Exam CRUD, 7 categories, calendar dates & upcoming/completed tracking |
-| [`docs/07_ASSIGNMENT_STATUS_SYSTEM.md`](docs/07_ASSIGNMENT_STATUS_SYSTEM.md) | Stored workflow (`Pending`/`InProgress`/`Submitted`) vs calculated `Overdue` |
-| [`docs/07_DEADLINE_TRACKING.md`](docs/07_DEADLINE_TRACKING.md) | Local date normalization, `Due Today`/`Tomorrow`/`Soon` & non-mutating alerts |
-| [`docs/07_EXAM_SCHEDULING.md`](docs/07_EXAM_SCHEDULING.md) | Calendar-day exam countdowns (`DayNumber`) & chronological sorting |
-| [`docs/07_DASHBOARD_INTEGRATION.md`](docs/07_DASHBOARD_INTEGRATION.md) | 6 live KPIs, single-pass overview queries & automatic refresh |
-| [`docs/07_MVVM_DATA_FLOW.md`](docs/07_MVVM_DATA_FLOW.md) | End-to-end Phase 07 UI -> ViewModel -> Validator -> Service -> SQLite flow |
-| [`docs/07_DATABASE_INTEGRATION.md`](docs/07_DATABASE_INTEGRATION.md) | Phase 04 schema reuse, enum conversions, `LIKE` search & error safety |
-| [`docs/07_UI_COMPONENTS_EXPLAINED.md`](docs/07_UI_COMPONENTS_EXPLAINED.md) | `DeadlineAlertBanner`, `AssignmentCard`/`Form`, `ExamCard`/`Form` |
-| [`docs/07_CODE_EXPLANATION.md`](docs/07_CODE_EXPLANATION.md) | Complete per-file Phase 07 reference & Viva takeaways |
-| [`docs/07_LEARNING_NOTES.md`](docs/07_LEARNING_NOTES.md) | All Phase 07 Assignment, Exam, LINQ & EF Core concepts (`English + বাংলা`) |
-| [`docs/07_TESTING_REPORT.md`](docs/07_TESTING_REPORT.md) | Automated (`57` tests), Skia screenshot audit & Section 19 status |
-| [`docs/07_VIVA_QUESTIONS.md`](docs/07_VIVA_QUESTIONS.md) | 30 Viva Q&As, 10 practicals, 10 code explanations & 8 debugging cases |
-| [`docs/08_NOTES_MANAGEMENT.md`](docs/08_NOTES_MANAGEMENT.md) | Notes CRUD, optional `Course` link (`SetNull`), pinning & reader overview |
-| [`docs/08_NOTE_EDITOR_EXPLAINED.md`](docs/08_NOTE_EDITOR_EXPLAINED.md) | Clean multiline editor, `AcademicValidators.ValidateNote` & dirty-edit guard |
-| [`docs/08_NOTES_ORGANIZATION.md`](docs/08_NOTES_ORGANIZATION.md) | Course/Independent filtering, SQLite pinning, `LIKE` search & 5 sort modes |
-| [`docs/08_STUDY_PLANNER.md`](docs/08_STUDY_PLANNER.md) | StudyTask CRUD, dynamic Overdue/Pending/Completed status & Complete/Reopen |
-| [`docs/08_DAILY_PLANNING.md`](docs/08_DAILY_PLANNING.md) | TodayTasks, Overdue & Upcoming backlog, SelectedDayTasks & undated goals |
-| [`docs/08_WEEKLY_PLANNING.md`](docs/08_WEEKLY_PLANNING.md) | Monday–Sunday week anchoring (`GetMondayOfWeek`) across month/year boundaries |
-| [`docs/08_STUDY_PROGRESS_CALCULATION.md`](docs/08_STUDY_PROGRESS_CALCULATION.md) | `(Completed / Total) × 100`, zero-safe `"N/A"` & honest progress boundaries |
-| [`docs/08_DASHBOARD_INTEGRATION.md`](docs/08_DASHBOARD_INTEGRATION.md) | 8 live KPI cards, Recent Study Notes & Study Planner Overview integration |
-| [`docs/08_MVVM_DATA_FLOW.md`](docs/08_MVVM_DATA_FLOW.md) | End-to-end Phase 08 UI -> ViewModel -> Service -> SQLite flows |
-| [`docs/08_DATABASE_INTEGRATION.md`](docs/08_DATABASE_INTEGRATION.md) | `AddNotePinning` additive migration, `(IsPinned, UpdatedAt)` index & FKs |
-| [`docs/08_UI_COMPONENTS_EXPLAINED.md`](docs/08_UI_COMPONENTS_EXPLAINED.md) | `NoteCard`, `NoteEditor`, `StudyTaskCard`, `StudyTaskForm` components |
-| [`docs/08_CODE_EXPLANATION.md`](docs/08_CODE_EXPLANATION.md) | Line-by-line Phase 08 services, calculator & ViewModel walkthrough |
-| [`docs/08_LEARNING_NOTES.md`](docs/08_LEARNING_NOTES.md) | Phase 08 C#, EF Core, calendar arithmetic & dirty-edit learning takeaways |
-| [`docs/08_TESTING_REPORT.md`](docs/08_TESTING_REPORT.md) | Automated (`62` tests), Skia screenshot inspection & Section 23 status |
-| [`docs/08_VIVA_QUESTIONS.md`](docs/08_VIVA_QUESTIONS.md) | 36 Viva Q&As, 12 practicals, 10 code explanations & 8 debugging scenarios |
-| [`docs/09_QA_MASTER_REPORT.md`](docs/09_QA_MASTER_REPORT.md) | Complete Phase 09 Quality Assurance audit across Phases 01–09 |
-| [`docs/09_TESTING_STRATEGY.md`](docs/09_TESTING_STRATEGY.md) | Five-tier Unit, Integration, UI, Regression & Manual testing pyramid |
-| [`docs/09_UNIT_TESTING_GUIDE.md`](docs/09_UNIT_TESTING_GUIDE.md) | Pure domain math & validator unit testing suite |
-| [`docs/09_INTEGRATION_TESTING_GUIDE.md`](docs/09_INTEGRATION_TESTING_GUIDE.md) | Multi-layer ViewModel -> Service -> EF Core SQLite integration tests |
-| [`docs/09_UI_TESTING_GUIDE.md`](docs/09_UI_TESTING_GUIDE.md) | Headless Skia pixel rendering, resize (`920×600`) & visual fixes |
-| [`docs/09_DATABASE_TESTING.md`](docs/09_DATABASE_TESTING.md) | Real SQLite constraints, migrations, FKs, rollback & `BUG-01` fix |
-| [`docs/09_DATA_INTEGRITY_REPORT.md`](docs/09_DATA_INTEGRITY_REPORT.md) | `Restrict` vs `SetNull` referential integrity & temporal state guarantees |
-| [`docs/09_EDGE_CASE_TESTING.md`](docs/09_EDGE_CASE_TESTING.md) | Bengali/Unicode, length limits, `LIKE` escaping & concurrent deletes |
-| [`docs/09_ERROR_HANDLING_AUDIT.md`](docs/09_ERROR_HANDLING_AUDIT.md) | Exception translation, cancellation safety & non-fake delete banners |
-| [`docs/09_SECURITY_REVIEW.md`](docs/09_SECURITY_REVIEW.md) | NuGet vulnerability scan (`0` issues), parameterized SQL & local privacy |
-| [`docs/09_PERFORMANCE_REVIEW.md`](docs/09_PERFORMANCE_REVIEW.md) | `1,095+` row benchmark, `AsNoTracking` & GC `WeakReference` verification |
-| [`docs/09_ACCESSIBILITY_REVIEW.md`](docs/09_ACCESSIBILITY_REVIEW.md) | `110/110` accessible AXAML buttons, non-color badges & Light/Dark contrast |
-| [`docs/09_REGRESSION_TEST_REPORT.md`](docs/09_REGRESSION_TEST_REPORT.md) | Full `68`-test passing regression verification across Phases 01–09 |
-| [`docs/09_BUG_FIX_LOG.md`](docs/09_BUG_FIX_LOG.md) | Complete `BUG-01`–`BUG-09` defect log, root causes, fixes & proof |
-| [`docs/09_CODE_QUALITY_REPORT.md`](docs/09_CODE_QUALITY_REPORT.md) | `dotnet format` verification, zero-warning build & dead code removal |
-| [`docs/09_MANUAL_TEST_CHECKLIST.md`](docs/09_MANUAL_TEST_CHECKLIST.md) | Reproducible hands-on macOS desktop E2E walkthrough checklist |
-| [`docs/09_CODE_EXPLANATION.md`](docs/09_CODE_EXPLANATION.md) | Line-by-line Phase 09 QA fix & `QualityAssuranceTests.cs` explanations |
-| [`docs/09_LEARNING_NOTES.md`](docs/09_LEARNING_NOTES.md) | All 25 Software Testing & QA concepts taught with CampusMate code |
-| [`docs/09_VIVA_QUESTIONS.md`](docs/09_VIVA_QUESTIONS.md) | `97` QA Viva questions, practicals, debugging cases, DB & automation Qs |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs 01–20 across Phases 02–09) |
-| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
-| [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite & EF Core |
-| [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands (`dotnet`, `dotnet ef`, `sqlite3`) and troubleshooting |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–09 learning guide index: Q&As, exercises, mistakes & Viva Q&As |
+```text
+CampusMate/
+├── CampusMate.sln
+├── README.md
+├── .gitignore
+├── scripts/
+│   └── package-macos.sh              # Publishes self-contained osx-arm64 .app + .zip + .dmg
+├── CampusMate/                       # Main Avalonia desktop app (v1.0.0)
+│   ├── CampusMate.csproj             # net10.0, Version 1.0.0, RuntimeIdentifiers osx-arm64
+│   ├── Program.cs / App.axaml(.cs)   # Entry point, Composition Root & safe DB init
+│   ├── Assets/                       # Branded CampusMate.icns, campusmate.ico & PNG
+│   ├── Data/                         # DbContext, 8 Entity Configs, 2 Migrations, Error Translator
+│   ├── Infrastructure/               # ServiceRegistration, ViewLocator, IconResourceConverter
+│   ├── Models/                       # Entities, Enums, Input DTOs, Schedule/Productivity Models
+│   ├── Services/                     # 11 Services + 3 Pure Calculators + AcademicValidators
+│   ├── Styles/                       # Tokens.axaml (Light/Dark), Icons.axaml, AppStyles.axaml
+│   ├── ViewModels/                   # BaseViewModel, PageViewModelBase, MainViewModel, 10 Pages
+│   └── Views/                        # MainWindow, 28 reusable UI Components, 10 Page Views
+├── CampusMate.Tests/                 # 16 test files (68 passing automated tests)
+├── docs/                             # Phase 01–10 bilingual guides, QA reports, Viva bank & PNGs
+└── releases/                         # Git-ignored macOS .app, .zip & .dmg release artifacts
+```
 
 ---
 
-## Future Project Phases (Planned — Not Yet Implemented)
+## Prerequisites
 
-- **Upcoming Submission Phase (Phase 10):** Final Production Packaging & University Submission Preparation.
+- **Running Prebuilt App (`CampusMate.app`):** Apple Silicon Mac (`M1/M2/M3/M4`) running macOS `12.0` or newer (verified on macOS `27.2.1`). No `.NET SDK` needed because `CampusMate.app` is self-contained.
+- **Building from Source / Running Tests:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (`arm64`), macOS Command Line Tools (`codesign`, `hdiutil`, `sips`, `iconutil` for `.app`/`.dmg` packaging).
+
+---
+
+## Setup Instructions
+
+```bash
+git clone <your-repo-url> /Users/nishan/CampusMate
+cd /Users/nishan/CampusMate
+
+# Restore dependencies cleanly
+dotnet restore CampusMate.sln
+
+# Verify formatting
+dotnet format CampusMate.sln --verify-no-changes
+```
+
+---
+
+## Running the Application
+
+```bash
+# Run directly from C# source
+dotnet run --project /Users/nishan/CampusMate/CampusMate/CampusMate.csproj
+```
+
+To launch the packaged bundle on macOS: right-click `releases/CampusMate.app` (or `/Applications/CampusMate.app`) -> **Open** -> confirm **Open** cleanly on first run.
+
+---
+
+## Running Tests
+
+```bash
+cd /Users/nishan/CampusMate
+dotnet build CampusMate.sln --no-restore
+dotnet test CampusMate.sln --no-build
+```
+
+Verified result: **`Passed: 68, Failed: 0, Skipped: 0, Total: 68`** across Unit Calculators, Isolated Temp SQLite Integration, Headless Skia Light/Dark Rendering (`25` PNGs), GC `WeakReference` Memory Leak Regression, Bengali/Unicode Search, `1,095`-Row Performance, and Multi-Session Container Restart E2E.
+
+---
+
+## Release Build & macOS Packaging
+
+```bash
+cd /Users/nishan/CampusMate
+./scripts/package-macos.sh
+```
+
+Builds a self-contained single-file `osx-arm64` executable and generates verified deliverables inside `releases/` (git-ignored):
+- `releases/CampusMate.app` (`115 MB`, `codesign --verify --deep --strict` valid via local ad-hoc signature)
+- `releases/CampusMate-1.0.0-osx-arm64.zip` (`44 MB`, verified via `unzip -tqq`)
+- `releases/CampusMate-1.0.0-osx-arm64.dmg` (`50 MB`, verified via `hdiutil verify`)
+
+---
+
+## Database & Backup
+
+- **Location:** `~/Library/Application Support/CampusMate/campusmate.db`
+- **Initialization & Safety:** `DatabaseInitializer` automatically creates missing directories, runs EF Core migrations (`InitialCreate`, `AddNotePinning`) cleanly without `EnsureDeleted()`, enables `ForeignKeys=True`, and turns on `PRAGMA journal_mode=WAL;`.
+- **Manual Backup (`Cmd + Q` to quit first):**
+  ```bash
+  sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" ".backup '$HOME/Desktop/campusmate-backup.db'"
+  ```
+
+---
+
+## Key Documentation (Phases 01–10)
+
+| Document | Purpose |
+|---|---|
+| [`docs/10_FINAL_PROJECT_OVERVIEW.md`](docs/10_FINAL_PROJECT_OVERVIEW.md) | Executive summary across Phases 01–10 |
+| [`docs/10_SYSTEM_ARCHITECTURE.md`](docs/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM diagram, DI lifetimes & navigation hooks |
+| [`docs/10_TECHNOLOGY_STACK.md`](docs/10_TECHNOLOGY_STACK.md) | Verified package versions & technology choices |
+| [`docs/10_COMPLETE_FEATURE_GUIDE.md`](docs/10_COMPLETE_FEATURE_GUIDE.md) | Feature inventory across all 10 sidebar modules |
+| [`docs/10_DATABASE_GUIDE.md`](docs/10_DATABASE_GUIDE.md) | 8-table schema, ER diagram, `Restrict`/`SetNull` & migrations |
+| [`docs/10_BUILD_AND_RUN_GUIDE.md`](docs/10_BUILD_AND_RUN_GUIDE.md) | Verified Debug, Test, EF & Release terminal commands |
+| [`docs/10_RELEASE_AND_PACKAGING.md`](docs/10_RELEASE_AND_PACKAGING.md) | `osx-arm64` single-file packaging, checksums & signing details |
+| [`docs/10_INSTALLATION_GUIDE.md`](docs/10_INSTALLATION_GUIDE.md) | Beginner macOS DMG/ZIP installation & Gatekeeper steps |
+| [`docs/10_USER_MANUAL.md`](docs/10_USER_MANUAL.md) | End-user guide for every CampusMate workflow |
+| [`docs/10_TROUBLESHOOTING.md`](docs/10_TROUBLESHOOTING.md) | Solutions for common macOS, DB, build & UI questions |
+| [`docs/10_BACKUP_AND_DATA_SAFETY.md`](docs/10_BACKUP_AND_DATA_SAFETY.md) | Safe manual SQLite backup & restore procedures |
+| [`docs/10_FINAL_TEST_REPORT.md`](docs/10_FINAL_TEST_REPORT.md) | Full build, `68`-test suite, security & Launch 1/2 evidence |
+| [`docs/10_FINAL_QA_REPORT.md`](docs/10_FINAL_QA_REPORT.md) | Consolidated `BUG-01`–`BUG-12` fixes & QA ledger |
+| [`docs/10_KNOWN_LIMITATIONS.md`](docs/10_KNOWN_LIMITATIONS.md) | Honest engineering disclosure of current constraints |
+| [`docs/10_CODE_EXPLANATION.md`](docs/10_CODE_EXPLANATION.md) | Production file walkthroughs for students |
+| [`docs/10_PROJECT_LEARNING_SUMMARY.md`](docs/10_PROJECT_LEARNING_SUMMARY.md) | Complete 20-topic beginner-to-intermediate C# guide |
+| [`docs/10_VIVA_PREPARATION.md`](docs/10_VIVA_PREPARATION.md) | **`225` Viva Q&As, practical coding problems & debugging scenarios** |
+| [`docs/10_UNIVERSITY_SUBMISSION_CHECKLIST.md`](docs/10_UNIVERSITY_SUBMISSION_CHECKLIST.md) | Pre-submission checklist separating repo vs professor items |
+| [`docs/10_FINAL_PROJECT_REPORT.md`](docs/10_FINAL_PROJECT_REPORT.md) | 20-section academic report structure + 16-step live demo script |
+| [`docs/09_MANUAL_TEST_CHECKLIST.md`](docs/09_MANUAL_TEST_CHECKLIST.md) | Hands-on interactive desktop walkthrough checklist |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Complete ADR log (`ADR-01`–`ADR-22`) |
+| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Exact workspace file inventory |
+| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Index of bilingual C# / MVVM / DB learning guides (`01`–`10`) |
+
+---
+
+## Known Limitations
+
+- Designed and tested exclusively for **macOS Apple Silicon (`osx-arm64`)**; no Windows `.exe` was built or tested here.
+- Bundled `.app` carries local **ad-hoc** signing (`codesign --sign -`), not commercial Apple Developer ID notarization (**Right-click -> Open** cleanly bypasses Gatekeeper per macOS standard practice).
+- Selected Light/Dark theme applies immediately in-session and resets to Light on restart (`1.0.0` baseline); global header search is marked **Planned** (`module search` handles each page independently).
+- No in-app database backup UI or SQLCipher encryption yet (rely on macOS account permissions + manual `sqlite3 .backup` command).
+- Interactive mouse/keyboard desktop click-through and live macOS VoiceOver testing remain pending hands-on user execution (`09_MANUAL_TEST_CHECKLIST.md`).
+
+---
+
+## Credits & Open-Source Dependencies
+
+Built for academic learning on `.NET 10.0 LTS` using official MIT/Apache-licensed open-source packages: **Avalonia UI**, **CommunityToolkit.Mvvm**, **Microsoft.EntityFrameworkCore.Sqlite**, **Microsoft.Extensions.DependencyInjection**, **SQLite**, **SkiaSharp**, and **xUnit v3**.

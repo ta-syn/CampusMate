@@ -60,7 +60,7 @@ public sealed class RoutineViewModel : PageViewModelBase
             sectionTag: "CLASS ROUTINE · SQLITE TIMETABLE",
             description:
                 "Organize weekly lectures and labs per course with conflict detection and live Today status.",
-            plannedPhase: "Phase 06 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Create, edit, and safely delete weekly class schedules per course",

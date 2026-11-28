@@ -71,6 +71,13 @@
                             </Border>
                             <Border Classes="cm-table-row">
                                 <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Version" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AppVersion}" />
+                                    <components:StatusBadge Grid.Column="2" Text="Release" Tone="Primary" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row">
+                                <Grid ColumnDefinitions="200,*,Auto">
                                     <TextBlock Grid.Column="0" Classes="supporting-text" Text="Target Framework" />
                                     <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding TargetFramework}" />
                                     <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" />
@@ -165,7 +172,7 @@
 
                         <components:LoadingState Grid.Column="1"
                                                  Title="Loading State Component"
-                                                 Subtitle="Shown during async SQLite queries in Phase 04" />
+                                                 Subtitle="Shown during async SQLite queries across CampusMate modules" />
                     </Grid>
                 </StackPanel>
             </Border>

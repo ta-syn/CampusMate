@@ -9,7 +9,7 @@
         x:Name="ShellWindow"
         x:Class="CampusMate.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/campusmate.ico"
         Title="{Binding WindowTitle}"
         Width="1200"
         Height="760"

@@ -181,3 +181,19 @@
 - **Alternatives Considered:** SQL `LIKE` ছাড়া সব রো মেমোরিতে এনে `.Contains(...)` চালানো।
 - **Benefits:** নিখুঁত SQL-স্তরের আক্ষরিক অনুসন্ধান এবং পরিষ্কার DI container (`DashboardMetric` DTO অক্ষুণ্ণ রেখে)।
 - **Trade-offs:** প্রতিটি search query-তে `"\\"` escape character পাস করতে হয়।
+
+---
+
+## ADR-21 (Phase 10): Self-Contained Single-File `osx-arm64` `.app` Packaging & Ad-Hoc Signing (`BUG-12`)
+- **Decision:** [package-macos.sh](../scripts/package-macos.sh) স্ক্রিপ্টে `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` ব্যবহার করে `CampusMate.app` তৈরি ও ad-hoc `codesign --force --deep --sign -` করা হয়েছে, এবং `.gitignore`-এ `releases/` আলাদা রাখা হয়েছে।
+- **Reason:** Multi-file প্রকাশে `.dll` ফাইলগুলো `Contents/MacOS/`-এ থাকায় strict `codesign --verify --deep --strict` ব্যর্থ হচ্ছিল (`BUG-12`)। Single-file বাইনারি ব্যবহার করায় কোনো pre-installed `.NET 10 SDK` ছাড়াই `CampusMate.app` সরাসরি চলে ও signature verify `Exit 0` দেয়।
+- **Alternatives Considered:** Framework-dependent publish বা multi-file `Contents/MacOS/`.
+- **Benefits:** শূন্য runtime dependency, পরিষ্কার `115 MB` `.app` বান্ডল, `44 MB` `.zip`, ও `50 MB` verified `.dmg`।
+- **Trade-offs:** Apple Developer Program সার্টিফিকেট না থাকায় কেবল local ad-hoc signing হয়েছে (`Right-click -> Open` প্রয়োজন); এবং শুধু `osx-arm64` পরীক্ষা করা হয়েছে।
+
+---
+
+## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Custom Branded Icons & Honest Session-Scoped Theme Scope
+- **Decision:** [CampusMate.csproj](../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, template `avalonia-logo.ico` সরিয়ে কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে, ও [10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)-এ session-scoped Light/Dark থিম সৎভাবে উল্লেখ করা হয়েছে।
+- **Reason:** Production `1.0.0` অ্যাপে `"Phase 08 Live"` বা `"All 6 Core Modules"`-এর মতো বিভ্রান্তিকর ডেভ-টেক্সট (`BUG-10`) ও ডিফল্ট Avalonia টেমপ্লেট আইকন (`BUG-11`) থাকা অনুচিত।
+- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` ভার্সন লেবেল, ও শতভাগ সৎ ফিচার বর্ণনা।

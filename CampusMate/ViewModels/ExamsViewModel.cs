@@ -66,7 +66,7 @@ public sealed class ExamsViewModel : PageViewModelBase
             sectionTag: "EXAMS · SQLITE SCHEDULE & COUNTDOWN",
             description:
                 "Schedule exams per course with calendar countdowns, upcoming lists, and completed history.",
-            plannedPhase: "Phase 07 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Manage Quiz, Class Test, Midterm, Final, Practical, Presentation & Other exams",

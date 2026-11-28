@@ -59,7 +59,7 @@ public sealed class CoursesViewModel : PageViewModelBase
             sectionTag: "COURSES · SQLITE CRUD",
             description:
                 "Create, search, filter, sort, update, and safely delete university courses stored in SQLite.",
-            plannedPhase: "Phase 05 · Active",
+            plannedPhase: "v1.0.0 · Active",
             plannedCapabilities:
             [
                 "Full Course CRUD persisted locally in SQLite",

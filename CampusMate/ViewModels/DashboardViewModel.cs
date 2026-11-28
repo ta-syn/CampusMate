@@ -62,10 +62,10 @@ public sealed class DashboardViewModel : PageViewModelBase
             sectionTag: "LIVE SQLITE OVERVIEW",
             description:
                 "Live academic hub connected to SQLite: Courses, Routine, Attendance, Assignments, Exams, Notes & Study Planner.",
-            plannedPhase: "Phase 08 · Active",
+            plannedPhase: "v1.0.0 · Release",
             plannedCapabilities:
             [
-                "Final QA testing suite & release polish arrive in Phase 09"
+                "Live 8-module SQLite summary verified across Unit, Integration, UI & Regression tests"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
