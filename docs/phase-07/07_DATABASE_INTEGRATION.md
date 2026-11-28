@@ -1,32 +1,32 @@
-# 07 — Database & EF Core Integration Guide (Assignments & Exams)
+# 07 — Database & EF Core Integration Guide (Assignments & Exams — English + বাংলা)
 
-This document explains how **Phase 07** integrates both Assignment Management and Exam Management into the existing Phase 04 SQLite database (`~/Library/Application Support/CampusMate/campusmate.db`) via `CampusMateDbContext` and `IDbContextFactory<CampusMateDbContext>`.
-
-*(সহজ বাংলা সারাংশ: Phase 07-এ আলাদা কোনো ডাটাবেস বা অপ্রয়োজনীয় মাইগ্রেশন ছাড়াই বিদ্যমান `Assignments` এবং `Exams` টেবিল ও `Restrict` Foreign Key নীতি ব্যবহার করে সম্পূর্ণ CRUD করা হয়েছে।)*
+> **Phase 07 ডাটাবেস ও EF Core ইন্টিগ্রেশন গাইড**  
+> Explains how Assignment & Exam Management connect seamlessly to the existing Phase 04 SQLite schema (`~/Library/Application Support/CampusMate/campusmate.db`) using `CampusMateDbContext` and `IDbContextFactory`.  
+> *(বাংলা সারসংক্ষেপ: Phase 07-এ নতুন কোনো ঝুঁকিপূর্ণ মাইগ্রেশন ছাড়াই বিদ্যমান `Assignments` ও `Exams` টেবিল এবং `Restrict` ফরেন-কি নীতি ব্যবহার করে সম্পূর্ণ অফলাইন CRUD বাস্তবায়ন করা হয়েছে।)*
 
 ---
 
-## 1. Reused Foreign Keys & Schema Decisions
+## 1. Reused Foreign Keys & Storage Policies (পুনর্ব্যবহৃত টেবিল ও সম্পর্ক)
 
-| Parent Table | Child Table | Foreign Key | Delete Behavior | Indexes & Storage Notes |
+| Parent | Child Table | Foreign Key | Delete Behavior | Indexes & Column Mapping (EN + বাংলা) |
 |---|---|---|---|---|
-| `Courses` | `Assignments` | `CourseId` (`int`) | `DeleteBehavior.Restrict` | Composite index `(CourseId, DueDate)`; `Status` & `Priority` saved as human-readable `TEXT` enums |
-| `Courses` | `Exams` | `CourseId` (`int`) | `DeleteBehavior.Restrict` | Composite index `(CourseId, ExamDate)`; `ExamType` saved as human-readable `TEXT` (`Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`) |
+| `Courses` | `Assignments` | `CourseId` (`int`) | `DeleteBehavior.Restrict` | Index `(CourseId, DueDate)`; enums mapped to readable SQLite `TEXT` *(কোর্স ডিলিট থেকে সুরক্ষিত)* |
+| `Courses` | `Exams` | `CourseId` (`int`) | `DeleteBehavior.Restrict` | Index `(CourseId, ExamDate)`; `ExamType` (`Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`) mapped to `TEXT` *(বৈধ কোর্স নিশ্চিত করে)* |
 
-### Why No New EF Core Migration Was Needed
-1. Phase 04 (`20261128153532_InitialCreate`) already created all columns needed for `Assignments` and `Exams`.
-2. Enum values (`AssignmentStatus` `MaxLength(20)` and `ExamType` `MaxLength(24)`) map via `.HasConversion<string>()` to SQLite `TEXT`, so adding `Submitted`, `ClassTest`, and `Practical` works cleanly with **zero schema drift** and **zero risk to existing user rows**.
-3. As documented in Master Prompt 07 Section 6.1 & 7.3, adding speculative clock-time columns to `Exams` was intentionally avoided; calendar-day comparisons (`DateOnly`) handle local vs UTC dates consistently without fake clock times.
+### Why No Extra Schema Migration Was Required in Phase 07 (কেন আলাদা মাইগ্রেশন লাগেনি?)
+1. Phase 04 (`InitialCreate`) already provisioned all required columns for both `Assignments` and `Exams`.
+2. Enum fields (`MaxLength(20)` / `MaxLength(24)`) convert via `.HasConversion<string>()` to SQLite `TEXT`, so introducing `AssignmentStatus.Submitted`, `ExamType.ClassTest`, and `ExamType.Practical` caused **zero schema drift** and **zero risk to student files**.
+3. Intentionally keeping `Exams.ExamDate` as a pure calendar date avoided inventing clock-time columns or noisy schema resets. *(বাংলা: টাইপ হিসেবে `TEXT` থাকায় নতুন ইনাম মানগুলো মাইগ্রেশন ছাড়াই নিরাপদে সেভ হয়।)*
 
 ---
 
-## 2. Async EF Core Patterns & Tracking Discipline
+## 2. Async EF Core Patterns & Connection Discipline (EF Core-এর সঠিক নিয়ম)
 
-| Pattern Used | Where Applied | Why It Matters |
+| Pattern Applied | File / Method Scope | Engineering Reason (English + বাংলা) |
 |---|---|---|
-| `await using var context = await _contextFactory.CreateDbContextAsync(ct)` | All `AssignmentService` & `ExamService` methods | Thread-safe short-lived contexts prevent stale change-tracker caches across ViewModels |
-| `.AsNoTracking().Include(a => a.Course)` | Read, Filter, Details, Summary queries | Joins `Courses` in SQL without tracking read-only list rows |
-| `await context.Courses.AnyAsync(c => c.Id == normalized.CourseId, ct)` | `CreateAssignmentAsync`, `UpdateAssignmentAsync`, `CreateExamAsync`, `UpdateExamAsync` | Validates parent `Course` existence cleanly before insert/update |
-| `await context.Assignments.FirstOrDefaultAsync(a => a.Id == id, ct)` (Tracked) | `UpdateAssignmentAsync`, `UpdateAssignmentStatusAsync`, `DeleteAssignmentAsync` | Loads attached entity so EF Core updates only changed columns or removes only that child row |
-| `EF.Functions.Like(..., pattern)` | Search in `GetAssignmentsAsync` & `GetExamsAsync` | Executes fast case-insensitive SQLite pattern search across Title, Description/Notes, Location, CourseCode, and CourseName |
-| `DatabaseErrorTranslator.Translate(ex, context)` | Service `catch` blocks | Translates SQLite errors (`FK`, `Busy`, `Locked`, `Check`, file I/O) into clean `DatabaseOperationException` messages |
+| `await using var context = await _contextFactory.CreateDbContextAsync(ct)` | Every `AssignmentService` & `ExamService` call | Short-lived thread-safe contexts avoid stale EF cache & concurrency issues. *(প্রতিটি কাজে আলাদা ছোট কন্টেক্সট)* |
+| `.AsNoTracking().Include(a => a.Course)` | Read, filter & summary calls | Fetches Course columns via SQL `JOIN` with zero snapshot memory waste. *(পড়ার সময় মেমোরি সাশ্রয়)* |
+| `await context.Courses.AnyAsync(c => c.Id == normalized.CourseId, ct)` | `Create*Async` & `Update*Async` | Validates parent Course explicitly before saving child rows. *(অকারণ অনাথ রেকর্ড আটকানো)* |
+| Tracked `FirstOrDefaultAsync(x => x.Id == id, ct)` | `Update*Async` & `Delete*Async` | Tracks only modified/deleted target entity safely. *(এডিট/ডিলিটে পরিবর্তন শনাক্ত করা)* |
+| `EF.Functions.Like(..., pattern, "\\")` (`BUG-04`) | Search filtering across Title/Notes/Course | Parameterized case-insensitive search with safe `%`/`_`/`\` escaping! *(নিরাপদ ও নির্ভুল সার্চ)* |
+| `DatabaseErrorTranslator.Translate(ex, context)` | Service exception handlers | Turns SQLite constraint/lock codes into readable UI messages. *(সহজ এরর অনুবাদ)* |

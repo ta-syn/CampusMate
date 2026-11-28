@@ -1,14 +1,53 @@
-# 10 — Troubleshooting Guide (Build, Runtime & macOS)
+# 10 — Troubleshooting Guide (বিস্তারিত সমস্যা ও সমাধান গাইড — English + বাংলা)
 
-Solutions to common issues when building, launching, or packaging **CampusMate v1.0.0**.
+> **Practical Bilingual Troubleshooting Guide for CampusMate v1.0.0**  
+> ব্যবহারকারী, শিক্ষার্থী ও মূল্যায়নকারী (Professor / Evaluator)-দের জন্য macOS নিরাপত্তা, ডাটাবেস কনস্ট্রেইন্ট, বিল্ড/টেস্ট কমান্ড, UI এবং প্যাকেজিং-সংক্রান্ত সাধারণ সমস্যা ও প্রমাণিত সমাধান এখানে বাংলা ও ইংরেজিতে বিস্তারিত দেওয়া হলো।
 
-| Problem / Symptom | Likely Cause | Exact Fix |
+---
+
+## 1. Quick Reference Table (সমস্যা ও সমাধানের সংক্ষিপ্ত তালিকা)
+
+| Symptom / Error Message (সমস্যা) | Root Cause (কেন হচ্ছে?) | Exact Verified Fix (সঠিক সমাধান) |
 |---|---|---|
-| **macOS warns *"CampusMate cannot be verified"*** | App bundle uses an ad-hoc local signature rather than paid Apple notarization | **Right-click** `CampusMate.app` -> click **Open** -> confirm **Open** (never disable Gatekeeper system-wide). |
-| **Cannot delete a Course (`Foreign key constraint` / error banner)** | Course still owns Classes, Attendance logs, Assignments, or Exams (`DeleteBehavior.Restrict`) | Review or delete the linked child records first so academic history isn't silently lost. *(Course Notes preserve cleanly via `SetNull` once other child tables are empty.)* |
-| **Form does not close and red text stays visible on Save** | Validation rule triggered (`InputValidationException`) — e.g. empty title, duplicate `CourseCode`, invalid email, or `EndTime <= StartTime` | Read the red inline message beneath the highlighted field, fix the value, and Save (your typed text stays preserved). |
-| **`dotnet test --no-build` behaves oddly right after Release build** | `--no-build` tests `bin/Debug/` unless Debug was built after changes or `-c Release` is specified | Always run `dotnet build CampusMate.sln` before `dotnet test CampusMate.sln --no-build`, or omit `--no-build`. |
-| **`dotnet format --verify-no-changes` fails in CI** | Indentation/whitespace formatting drifted after manual editing | Run `dotnet format CampusMate.sln` and inspect `git diff` cleanly before committing. |
-| **Database locked or unavailable startup banner in Settings** | Two instances writing concurrently or restricted folder permissions on `~/Library/Application Support/CampusMate/` | Close duplicate windows, verify user write permissions (`ls -ld "$HOME/Library/Application Support/CampusMate"`), and inspect Settings **SQLite Database** status badge. |
-| **Theme switches to Dark but resets to Light after quitting** | Session-scoped `ThemeService` initializes to `Light` cleanly; theme persistence is not yet implemented | Documented intentional v1.0.0 scope ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)). Toggle via the top-right **Dark/Light** button or Settings. |
-| **Search box in top header (`Global search...`) cannot be typed into** | Top-header box displays `Planned` badge cleanly (`IsSearchEnabled="False"`) | Use the active per-module **Search** box directly inside Courses, Attendance, Assignments, Exams, Notes, or Study Planner. |
+| **macOS shows *"CampusMate cannot be verified"*** | `CampusMate.app` carries a local ad-hoc signature (`-`), not paid Apple Developer notarization. *(পেড Apple Developer ID নেই, তাই macOS প্রথমবার সতর্কতা দেয়।)* | Never disable system security! **Right-click `CampusMate.app` -> Open -> Open** (only once per Mac). *(রাইট-ক্লিক -> Open চাপুন; Gatekeeper বন্ধ করবেন না।)* |
+| **Course deletion blocked (`Foreign key constraint`)** | Course still owns Schedules, Attendance, Assignments, or Exams (`DeleteBehavior.Restrict`). *(কোর্সটির অধীনে রুটিন/অ্যাটেনডেন্স/অ্যাসাইনমেন্ট/পরীক্ষা আছে।)* | Delete child records first so coursework is never wiped silently (`Notes` survive automatically via `SetNull`). *(আগে চাইল্ড রেকর্ড মুছুন বা রাখুন; নোটস হারাবে না।)* |
+| **Save keeps form open with red text** | `InputValidationException` caught invalid email, `CreditHours` out of `0.5–10`, `EndTime <= StartTime`, or blank text. *(ইনপুট যাচাই ব্যর্থ হয়েছে।)* | Read the inline red field error and fix only that field — your other typed inputs remain preserved! *(লাল বার্তা দেখে শুধু ঐ ঘরটি ঠিক করুন।)* |
+| **Delete shows red *"no longer found"* (`BUG-03`)** | Record was already removed from SQLite before delete confirmation completed. *(নিশ্চিত করার আগেই রেকর্ডটি ডাটাবেস থেকে মুছে গেছে।)* | Normal protective behavior — CampusMate refuses to show a fake green toast and refreshes the list cleanly. *(অটোমেটিক তালিকা রিফ্রেশ হয়ে যাবে।)* |
+| **`dotnet test --no-build` fails after `-c Release`** | `--no-build` reads `-c Debug` by default, so Debug DLLs were older than Release! *(ডিবাগ বিল্ড পুরোনো থাকায় এই সমস্যা হয়।)* | Always run `dotnet build CampusMate.sln` before `dotnet test CampusMate.sln --no-build`. *(আগে ডিবাগ বিল্ড করে তারপর টেস্ট চালান।)* |
+| **`dotnet format --verify-no-changes` exits non-zero** | Minor indentation or switch-arm whitespace drift (`BUG-06`). *(কোডের ফরম্যাটিং বা ফাঁকা জায়গা সামান্য এলোমেলো হয়েছে।)* | Run `dotnet format CampusMate.sln`, check the diff, and re-verify `Exit 0`. *(ফরম্যাট কমান্ড চালিয়ে ঠিক করুন।)* |
+| **Settings shows *"Database unavailable / locked"*** | Folder write permissions denied or another process holds an exclusive SQLite lock. *(ফোল্ডারে রাইট পারমিশন নেই বা অন্য প্রসেস লক ধরে আছে।)* | Close duplicate app instances and verify write permission on `~/Library/Application Support/CampusMate/`. *(অতিরিক্ত উইন্ডো বন্ধ করে পারমিশন দেখুন।)* |
+| **Dark theme resets to Light after `Cmd + Q`** | In `v1.0.0`, theme preference is session-scoped (`ThemeService` starts Light). *(এটি `v1.0.0`-এর ডকুমেন্টেড সীমাবদ্ধতা।)* | Click the top-right Sun/Moon toggle or switch inside Settings anytime ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)). *(হেডার বা সেটিংস থেকে আবার অন করুন।)* |
+| **Header `Global search...` box is read-only** | Displays **`Planned`** badge intentionally (`IsSearchEnabled="False"`). *(গ্লোবাল সার্চ পরিকল্পিত অবস্থায় আছে।)* | Use the real SQLite **Search** bar directly inside `Courses`, `Attendance`, `Assignments`, `Exams`, `Notes`, and `Study Planner`. *(প্রতিটি মডিউলের ভেতরের সার্চ ব্যবহার করুন।)* |
+
+---
+
+## 2. Detailed Explanations & Terminal Checks (বিস্তারিত ব্যাখ্যা ও যাচাই)
+
+### A. Apple Silicon (`arm64`) Gatekeeper Warning (নিরাপদভাবে অ্যাপ খোলা)
+- **English:** Academic university releases are signed using Apple's local ad-hoc certificate (`codesign --sign -`). If you double-click `CampusMate.app` downloaded via `.zip` or `.dmg` on another Mac, macOS blocks unknown un-notarized apps by default. Using **Control-click / Right-click -> Open -> Open** records a per-app user exception cleanly without weakening macOS Gatekeeper security (`spctl`) for other software.
+- **বাংলা:** এটি প্রফেশনাল অ্যাপ স্টোরের পেইড সার্টিফিকেট ছাড়া তৈরি একটি একাডেমিক প্রজেক্ট। তাই প্রথমবার ডাবল-ক্লিক করলে macOS নিরাপত্তা সতর্কতা দেখাতে পারে। কখনোই টার্মিনালে `spctl --master-disable` দিয়ে পুরো সিস্টেমের নিরাপত্তা বন্ধ করবেন না। তার বদলে Finder থেকে `CampusMate.app`-এ **Right-click (বা Control + Click) -> Open -> Open** চাপলে macOS শুধু এই অ্যাপটি চালানোর নিরাপদ অনুমতি দিয়ে দেবে।
+
+### B. SQLite Foreign Key Protection & Orphan Prevention (রিলেশনাল সেফটি)
+- **English:** CampusMate opens every connection with `ForeignKeys = true` ([DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs)). Attempting to delete a `Course` that still owns `ClassSchedules`, `Attendances`, `Assignments`, or `Exams` triggers SQLite Error `19` (`FOREIGN KEY constraint failed`), translated by [DatabaseErrorTranslator.cs](../../CampusMate/Data/DatabaseErrorTranslator.cs) into a friendly banner instead of crashing or deleting history silently. By contrast, deleting an empty course safely detaches linked `Notes` (`CourseId = null`) because `Note.CourseId` uses `DeleteBehavior.SetNull`.
+- **বাংলা:** কোর্স ডিলিট করলে যেন আপনার পুরোনো অ্যাটেনডেন্স, পরীক্ষার রুটিন বা অ্যাসাইনমেন্ট হারিয়ে না যায়, সেজন্য সেগুলোতে `Restrict` নিয়ম বসানো হয়েছে। আগে চাইল্ড রেকর্ডগুলো মুছে ফেললে তবেই কোর্স মোছা যাবে। তবে নোটস (`Notes`) কোর্স মুছলেও টিকে থাকে (`SetNull`), শুধু `Independent Note` হিসেবে আলাদা হয়ে যায়।
+
+### C. Overlapping Routine Times & Duplicate Daily Attendance (রুটিন ও উপস্থিতি নিয়ম)
+- **English:** If **Class Routine** rejects your slot, check whether `EndTime` is strictly after `StartTime` and verify no existing slot on the same `DayOfWeek` satisfies `newStart < existingEnd && newEnd > existingStart`. Touching back-to-back slots like `09:00–10:30` followed by `10:30–12:00` **are allowed** cleanly. Inside **Attendance**, selecting a `(Course, Date)` already recorded automatically switches the form into **Update Mode** rather than creating duplicate daily rows (`IX_Attendances_CourseId_ClassDate`).
+- **বাংলা:** একই দিনে ও একই সময়ে দুটি ক্লাস পড়ে গেলে `Class Routine` লাল সতর্কতা দেখাবে (`9:00–10:30` এবং `10:00–11:00` সংঘর্ষ হবে; কিন্তু `9:00–10:30` ও `10:30–12:00` পরপর ক্লাস হিসেবে সেভ হবে)। আর `Attendance`-এ একই কোর্সের একই তারিখে আগে থেকেই উপস্থিতি থাকলে নতুন ডুপ্লিকেট তৈরি না করে ফর্মটি নিজেই আপডেট মোডে চলে যায়।
+
+### D. Literal Wildcard Search & Dirty Note Edit Guard (`BUG-04` এবং `HasUnsavedChanges`)
+- **English:** Searching `"100%"`, `"CSE_3101"`, or `"অধ্যায় ৩ নরমালাইজেশন"` works literally because [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) escapes `\`, `%`, and `_` (`ESCAPE '\'`). Inside **Notes**, closing the editor with unsaved typing displays an inline confirmation dialog so accidental clicks never wipe lecture notes.
+- **বাংলা:** সার্চ বক্সে `%` বা `_` লিখলেও ভুলবশত সব রেকর্ড দেখাবে না (`BUG-04` ফিক্সড), এবং বাংলা ইউনিকোড লেখাও সরাসরি ম্যাচ করবে। আর `Notes`-এ কিছু লিখে সেভ না করে বের হতে গেলে সাবধানবার্তা দিয়ে নোট হারানো ঠেকায়।
+
+### E. Developer Build, Test & Database Health Commands (ডেভেলপার কমান্ডসমূহ)
+```bash
+# 1. Verify code formatting matches editorconfig cleanly
+dotnet format CampusMate.sln --verify-no-changes
+
+# 2. Rebuild Debug binaries cleanly before running --no-build tests
+dotnet build CampusMate.sln --no-restore && dotnet test CampusMate.sln --no-build
+
+# 3. Inspect production database folder safely (read-only table row check)
+ls -lh "$HOME/Library/Application Support/CampusMate/"
+```
+*(বাংলা নোট: মনে রাখবেন, `-c Release` বিল্ড বা প্যাকেজিং চালানোর পর আবার `--no-build` টেস্ট চালাতে হলে আগে `dotnet build CampusMate.sln` চালিয়ে ডিবাগ বাইনারি আপডেট করে নেওয়া ভালো।)*

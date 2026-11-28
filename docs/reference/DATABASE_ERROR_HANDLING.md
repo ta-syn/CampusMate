@@ -10,7 +10,7 @@
 - ব্যবহারকারী দেখবে `"SQLite Error 19: 'UNIQUE constraint failed: Courses.CourseCode'."` বা বিশাল stack trace — যা সাধারণ শিক্ষার্থীর কাছে বিভ্রান্তিকর এবং অভ্যন্তরীণ টেবিলের নাম প্রকাশ করে।
 - আবার developer-এর ডিবাগ করার জন্য আসল `sqliteEx.Message` ও stack trace দরকার।
 
-তাই CampusMate দুই স্তরের বার্তা আলাদা করে রেখেছে ([DatabaseException.cs](../CampusMate/Data/DatabaseException.cs)):
+তাই CampusMate দুই স্তরের বার্তা আলাদা করে রেখেছে ([DatabaseException.cs](../../CampusMate/Data/DatabaseException.cs)):
 
 ```csharp
 public sealed class DatabaseOperationException : Exception
@@ -38,7 +38,7 @@ public sealed class DatabaseOperationException : Exception
 
 ---
 
-## 3. How `DatabaseErrorTranslator` Works ([DatabaseErrorTranslator.cs](../CampusMate/Data/DatabaseErrorTranslator.cs))
+## 3. How `DatabaseErrorTranslator` Works ([DatabaseErrorTranslator.cs](../../CampusMate/Data/DatabaseErrorTranslator.cs))
 
 1. **Trace Logging:** প্রথমেই `Trace.TraceError(...)` দিয়ে operation context, exception type ও আসল message ডিবাগ আউটপুটে লগ করে।
 2. **Pass-through Safety:** ইতিমধ্যে `DatabaseOperationException` হলে দ্বিতীয়বার wrap করে না।
@@ -58,7 +58,7 @@ public sealed class DatabaseOperationException : Exception
 
 ## 4. Safe Startup Recovery (`App.axaml.cs` + `SettingsViewModel.cs`)
 
-অ্যাপ চালুর সময় [App.axaml.cs](../CampusMate/App.axaml.cs#L50-L63)-এ `InitializeDatabaseSafely` কল হয়:
+অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs#L50-L63)-এ `InitializeDatabaseSafely` কল হয়:
 - যদি ডিস্কে কোনো সমস্যা বা অনুমতির বাধা থাকে, `DatabaseInitializer` নিজের `LastErrorMessage` সেট করে `DatabaseOperationException` ছোঁড়ে।
 - `App.axaml.cs` সেটি ধরে `Trace.TraceError` লগ করে যাতে পুরো অ্যাপলিকেশন ক্র্যাশ না করে।
-- এরপর ব্যবহারকারী **Settings** পেজে গেলে [SettingsViewModel](../CampusMate/ViewModels/SettingsViewModel.cs#L53-L67) স্বয়ংক্রিয়ভাবে `Danger` টোনে সেই safe error message প্রদর্শন করে।
+- এরপর ব্যবহারকারী **Settings** পেজে গেলে [SettingsViewModel](../../CampusMate/ViewModels/SettingsViewModel.cs#L53-L67) স্বয়ংক্রিয়ভাবে `Danger` টোনে সেই safe error message প্রদর্শন করে।

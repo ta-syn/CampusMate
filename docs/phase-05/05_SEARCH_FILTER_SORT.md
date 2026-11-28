@@ -4,10 +4,10 @@
 
 ---
 
-## 1. Supported Discovery Options ([AcademicInputs.cs](../CampusMate/Models/AcademicInputs.cs))
+## 1. Supported Discovery Options ([AcademicInputs.cs](../../CampusMate/Models/AcademicInputs.cs))
 
 ### A. Case-Insensitive Partial Search (`SearchText`)
-[CourseService.GetCoursesAsync](../CampusMate/Services/CourseService.cs)-এ ব্যবহারকারীর ইনপুট Trim করে `EF.Functions.Like(column, $"%{term}%")` চালানো হয় — যা তিনটি কলামে একসাথে খোঁজে:
+[CourseService.GetCoursesAsync](../../CampusMate/Services/CourseService.cs)-এ ব্যবহারকারীর ইনপুট Trim করে `EF.Functions.Like(column, $"%{term}%")` চালানো হয় — যা তিনটি কলামে একসাথে খোঁজে:
 - `CourseCode` (যেমন `"cse"` লিখলে `CSE 3101`, `CSE 3205` মেলে)
 - `CourseName` (যেমন `"data"` লিখলে `Database Management Systems` মেলে)
 - `InstructorName` (নাল-সেফ চেক `c.InstructorName != null && EF.Functions.Like(...)`)
@@ -29,7 +29,7 @@
 
 ## 2. Canceling Overlapping Queries (`_queryCts`)
 
-যখন ব্যবহারকারী দ্রুত টাইপ করেন, প্রতিটি অক্ষরে `SearchText` setter কল হয়। [CoursesViewModel.TriggerFilterReload](../CampusMate/ViewModels/CoursesViewModel.cs)-এ পুরোনো `CancellationTokenSource` বাতিল করে নতুন কুয়েরি চালানো হয়:
+যখন ব্যবহারকারী দ্রুত টাইপ করেন, প্রতিটি অক্ষরে `SearchText` setter কল হয়। [CoursesViewModel.TriggerFilterReload](../../CampusMate/ViewModels/CoursesViewModel.cs)-এ পুরোনো `CancellationTokenSource` বাতিল করে নতুন কুয়েরি চালানো হয়:
 ```csharp
 _queryCts?.Cancel();
 _queryCts?.Dispose();

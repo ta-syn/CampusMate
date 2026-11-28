@@ -1,27 +1,27 @@
-# 07 — Assignment Status System Explained (CampusMate)
+# 07 — Assignment Status System Explained (English + বাংলা)
 
-One of the most important software-engineering principles in Phase 07 is separating **what is stored in SQLite (Workflow Status)** from **what is calculated live at runtime (Deadline / Overdue Display Status)**.
-
-*(সহজ বাংলা সারাংশ: ডাটাবেসে আমরা সবসময় কাজের আসল অবস্থা `Pending`, `InProgress`, বা `Submitted` রাখি — আর `DueDate` আজকের তারিখের আগে হলে এবং জমা দেওয়া না হলে পর্দায় স্বয়ংক্রিয়ভাবে `Overdue` ব্যাজ দেখাই।)*
+> **সংরক্ষিত অবস্থা (Workflow Status) বনাম ডায়নামিক প্রদর্শিত অবস্থা (Deadline Status)**  
+> Separates **what persists inside SQLite** (`Pending`, `InProgress`, `Submitted`) from **what calculates dynamically at read time** (`Overdue`, `Due Today`, `Due Tomorrow`, `Due Soon`) so midnight transitions stay 100% accurate without background cron jobs.  
+> *(বাংলা সারসংক্ষেপ: ডাটাবেসে কখনোই স্থায়ী `"Overdue"` স্ট্যাটাস সেভ করে রাখা হয় না; তার বদলে কাজের আসল অগ্রগতি `Pending`/`InProgress`/`Submitted` সেভ থাকে এবং পর্দায় দেখানোর ঠিক আগে আজকের তারিখের সাথে মিলিয়ে হিসাব করা হয়।)*
 
 ---
 
-## 1. Stored Workflow Status vs. Calculated Display Status
+## 1. Stored Workflow Status vs Calculated Display Status (তুলনামূলক সারণি)
 
-| Concept | Stored Status (`Assignment.Status` in SQLite) | Calculated Display Status (`AssignmentListItem.DeadlineLabel`) |
+| Concept (বিষয়) | Stored in SQLite (`Assignment.Status`) | Calculated Live (`AssignmentListItem.DeadlineLabel`) |
 |---|---|---|
-| **Allowed Values in Phase 07 UI** | `Pending`, `InProgress`, `Submitted` | `Due Today`, `Due Tomorrow`, `Due Soon`, `Overdue · X days late`, `Due in X days`, `Submitted` |
-| **Persisted in DB?** | **Yes** (`TEXT` column via EF `.HasConversion<string>()`) | **No** (computed dynamically in [AcademicDeadlinesCalculator.cs](../CampusMate/Services/AcademicDeadlinesCalculator.cs)) |
-| **When Time Passes (`DueDate < Today`)** | Remains `Pending` or `InProgress` (never overwritten!) | Automatically switches to `IsOverdue = true` (`Overdue · X days late`) |
-| **When User Submits Late** | Updated to `Submitted` | Immediately becomes `Submitted` (`IsOverdue = false`) |
+| **Allowed Phase 07 Values** | `Pending`, `InProgress`, `Submitted` *(কাজের আসল ধাপ)* | `Due Today`, `Due Tomorrow`, `Due Soon`, `Overdue · X days late`, `Due in X days`, `Submitted` |
+| **Persisted in Database?** | **Yes** (`TEXT` column via EF `.HasConversion<string>()`) | **No** (computed purely inside [AcademicDeadlinesCalculator.cs](../../CampusMate/Services/AcademicDeadlinesCalculator.cs)) |
+| **When Midnight Passes (`DueDate < Today`)** | Remains `Pending` or `InProgress` (never overwritten!) | Automatically flips to `IsOverdue = true` (`Overdue · X days late`) *(রাত ১২টার পর অটোমেটিক Overdue হয়)* |
+| **When Submitted After Due Date** | Updates cleanly to `Submitted` | Instantly shows green `Submitted` (`IsOverdue = false`) *(সাবমিট করলে লাল চিহ্ন সরে যায়)* |
 
 ---
 
-## 2. Why Overdue Must NOT Be Blindly Stored as a Static Column
+## 2. Why Overdue Must Never Be Hard-Stored as a Static Column (কেন ডাটাবেসে `Overdue` লেখা হয় না?)
 
-1. **Avoids Stale Data:** If an assignment due yesterday is not submitted today, a static stored status stays wrong until some background batch job updates SQLite. Calculating `daysDelta = dueDate.DayNumber - todayLocal.DayNumber` makes overdue status accurate the instant midnight passes.
-2. **Preserves Workflow Context:** Knowing that an overdue assignment is still `Pending` (not started yet) versus `InProgress` (half done) helps the student prioritize properly without losing their actual workflow progress.
-3. **Protects Submitted Work:** Look at `AcademicDeadlinesCalculator.ToAssignmentListItem`:
+1. **Zero Stale Data Risk (পুরোনো ভুল তথ্যের ঝুঁকি শূন্য):** If an app closes overnight, a hard-stored column stays `"Pending"` until some background job rewrites SQLite. Evaluating `daysDelta = dueDate.DayNumber - todayLocal.DayNumber` at load guarantees live truth immediately after launch or date change. *(ব্যাকগ্রাউন্ড জব ছাড়াই সবসময় নির্ভুল তারিখ দেখায়।)*
+2. **Retains Workflow Context:** Knowing whether an overdue deliverable is still untouched (`Pending`) vs halfway built (`InProgress`) helps the student prioritize cleanly without erasing progress! *(কাজটি কি একেবারেই শুরু হয়নি নাকি অর্ধেক হয়েছে তা বোঝা যায়।)*
+3. **Guarantees Submitted Tasks Never Count as Overdue:**
    ```csharp
    if (isSubmitted)
    {
@@ -36,13 +36,10 @@ One of the most important software-engineering principles in Phase 07 is separat
        ...
    }
    ```
-   Because `isSubmitted` is checked **first**, a submitted assignment with a past due date is **never** counted as overdue (`Summary.OverdueCount` stays exact).
+   Checking `isSubmitted` **first** ensures a late submission never inflates Dashboard `OverdueCount`! *(প্রথমেই `Submitted` পরীক্ষা করায় পুরোনো জমা দেওয়া কাজ কখনো বকেয়া হিসেবে গণ্য হয় না।)*
 
 ---
 
 ## 3. Backward Compatibility with Phase 04 `AssignmentStatus`
 
-In Phase 04, `AssignmentStatus` in [DatabaseEnums.cs](../CampusMate/Models/DatabaseEnums.cs) already defined `Pending = 1`, `InProgress = 2`, `Completed = 3`, `Overdue = 4`. In Phase 07:
-- We added **`Submitted = 5`** (`"Submitted"` fits within SQLite's existing `MaxLength(20)` column without creating an extra migration).
-- `AcademicValidators.ValidateAssignment` prevents manually saving `AssignmentStatus.Overdue` from forms or service calls.
-- `AcademicDeadlinesCalculator.IsSubmittedStatus` treats both `Submitted` and legacy `Completed` rows as submitted cleanly.
+Phase 04 `DatabaseEnums.cs` initially defined `Pending = 1`, `InProgress = 2`, `Completed = 3`, `Overdue = 4`. Phase 07 added **`Submitted = 5`** (stored cleanly inside existing `MaxLength(20)` `TEXT` without migrations), blocked saving `Overdue` inside `ValidateAssignment`, and treated both `Submitted` and legacy `Completed` rows cleanly inside `IsSubmittedStatus`. *(বাংলা: পুরোনো ফেইজের টেস্ট নষ্ট না করেই নতুন `Submitted` অবস্থাটি নিরাপদে যোগ করা হয়েছে।)*

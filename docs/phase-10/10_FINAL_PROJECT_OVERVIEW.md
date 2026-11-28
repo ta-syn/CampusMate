@@ -1,30 +1,41 @@
 # 10 — Final Project Overview (CampusMate v1.0.0)
 
-**CampusMate — Student Life Manager** is a cross-platform, local-first desktop application built with **C#**, **.NET 10.0 LTS**, **Avalonia UI `12.2.0`**, **CommunityToolkit.Mvvm `8.4.2`**, **Entity Framework Core `10.0.15`**, and **SQLite** using strict **MVVM** architecture.
+> **English + বাংলা দ্বিভাষিক প্রজেক্ট পরিচিতি**  
+> **CampusMate — Student Life Manager** is an offline-first, cross-platform C# desktop application built across **10 structured engineering phases** on **macOS Apple Silicon (`osx-arm64`)** using **.NET `10.0` LTS**, **Avalonia UI `12.2.0`**, **MVVM (`CommunityToolkit.Mvvm 8.4.2`)**, **Entity Framework Core `10.0.15`**, and **SQLite (`WAL` mode + `ForeignKeys=True`)**.
 
-Developed progressively across **10 structured engineering phases**, CampusMate gives university students a single calm, offline workspace to manage their academic profile, courses, class timetable, attendance records, assignments, exams, study notes, and daily/weekly study plan without relying on cloud accounts or fragile spreadsheets.
-
----
-
-## 1. Phase 01–10 Engineering Journey
-
-| Phase | Milestone Delivered |
-|---|---|
-| **Phase 01** | macOS Apple Silicon (`.NET 10` + VS Code) setup, Avalonia baseline & solution structure |
-| **Phase 02** | Strict 4-layer MVVM architecture, `NavigationService`, explicit `ViewLocator` & DI wiring |
-| **Phase 03** | Light & Dark `Fluent2` design token system, vector `PathIcon`s & reusable component library |
-| **Phase 04** | EF Core 10 + SQLite `WAL` database layer, `InitialCreate` migration & semantic error translation |
-| **Phase 05** | Student Profile (single-profile rules) & Courses Management CRUD, search, filter, sort & FK guards |
-| **Phase 06** | Class Routine (overlap interval detection) & Weighted Attendance Tracker + live Dashboard integration |
-| **Phase 07** | Assignment Management (dynamic `Overdue`), Exam Countdowns & non-mutating Deadline Alerts |
-| **Phase 08** | Notes Management (`IsPinned`, `SetNull`, dirty guard), Study Planner (`Mon–Sun` board, `N/A`-safe `%`), `AddNotePinning` migration & 8-KPI Dashboard |
-| **Phase 09** | Full QA audit, `BUG-01`–`BUG-09` fixes, GC `WeakReference` verification, `LIKE` wildcard escaping & 68-test regression suite |
-| **Phase 10** | Release metadata (`1.0.0`), custom app icons, `BUG-10`–`BUG-12` fixes, self-contained `osx-arm64` `.app`/`.zip`/`.dmg` packaging, standalone restart verification & university submission suite |
+**বাংলা ব্যাখ্যা (সহজ ভাষায়):**  
+CampusMate হলো বিশ্ববিদ্যালয়ের শিক্ষার্থীদের জন্য তৈরি একটি পূর্ণাঙ্গ ডেস্কটপ অ্যাপ্লিকেশন। সাধারণত একজন শিক্ষার্থী ক্লাস রুটিন এক অ্যাপে, নোটস আরেক অ্যাপে, আর অ্যাটেনডেন্স বা অ্যাসাইনমেন্টের হিসাব কাগজে-কলমে বা স্প্রেডশিটে রাখে — ফলে সব ডাটা ছড়িয়ে-ছিটিয়ে থাকে। CampusMate এই **১০টি গুরুত্বপূর্ণ মডিউলকে** একটি শান্ত, সুন্দর ও অফলাইন SQLite ডাটাবেস-ভিত্তিক ডেস্কটপ অ্যাপের মধ্যে নিয়ে এসেছে।
 
 ---
 
-## 2. Core Design Pillars
+## 1. Phase 01–10 Engineering Journey (১০ ধাপের পূর্ণ ইতিহাস)
 
-- **Offline-First & Private:** All 8 relational tables (`Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, `StudyTasks`) persist inside local SQLite outside the source directory.
-- **Honest Derived State:** Attendance `%`, Study Completion `%`, `Overdue` status, and Exam days remaining are computed dynamically in pure calculators — never stored as stale flags or fabricated placeholder numbers.
-- **Beginner-Friendly & Maintainable:** Explicit interfaces, compiled XAML bindings (`x:DataType`), readable services using short-lived `IDbContextFactory<CampusMateDbContext>` scopes, and zero overengineering.
+| Phase | English Milestone Summary | বাংলা সারসংক্ষেপ |
+|---|---|---|
+| **Phase 01** | macOS Apple Silicon (`.NET 10` SDK + VS Code + Avalonia templates) setup & solution scaffold | macOS M-series সেটআপ এবং `.NET 10` + Avalonia সল্যুশন তৈরি |
+| **Phase 02** | Strict 4-layer MVVM architecture, `NavigationService`, explicit `ViewLocator` & DI setup | পরিষ্কার ৪-স্তরের MVVM কাঠামো, নেভিগেশন ও DI কন্টেইনার তৈরি |
+| **Phase 03** | Light & Dark `Fluent2` design token system, vector `PathIcon`s & reusable UI components | ডার্ক ও লাইট থিম, ভেক্টর আইকন এবং পুনঃব্যবহারযোগ্য UI কম্পোনেন্ট |
+| **Phase 04** | EF Core `10.0.15` + SQLite `WAL` database engine, `8` entity configs, `InitialCreate` migration & error translator | SQLite ডাটাবেস, ৮টি টেবিল, প্রথম মাইগ্রেশন এবং নিরাপদ এরর হ্যান্ডলিং |
+| **Phase 05** | Active Student Profile (single-profile rule) & Courses Management CRUD, search, filter, sort & FK guards | স্টুডেন্ট প্রোফাইল ও কোর্স ব্যবস্থাপনা, সার্চ, ফিল্টার ও ডাটা সুরক্ষা |
+| **Phase 06** | Class Routine (overlap interval detection) & Weighted Attendance Tracker + live Dashboard integration | ক্লাস রুটিন (সময় সংঘর্ষ প্রতিরোধ) ও Weighted অ্যাটেনডেন্স হিসাব |
+| **Phase 07** | Assignment Management (dynamic `Overdue`), Exam Countdowns & non-mutating Deadline Alerts | অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন ও ইন-অ্যাপ রিমাইন্ডার |
+| **Phase 08** | Notes (`IsPinned`, `SetNull`, dirty guard), Study Planner (`Mon–Sun` board, `N/A`-safe `%`), `AddNotePinning` migration & 8-KPI Dashboard | নোটস পিনিং, সোম–রবিবার স্টাডি প্ল্যানার ও ৮-KPI লাইভ ড্যাশবোর্ড |
+| **Phase 09** | Deep QA audit fixing `BUG-01`–`BUG-09` (GC `WeakReference`, connection lifecycle, SQL `LIKE` escape, concurrency delete) + `68` tests | গভীর QA পরীক্ষা, মেমোরি লিক ও SQL ওয়াইল্ডকার্ড বাগ সমাধান |
+| **Phase 10** | Release `1.0.0` metadata, custom icons, `BUG-10`–`BUG-12` fixes, single-file `osx-arm64` `.app`/`.zip`/`.dmg` packaging & submission docs | ভার্সন `1.0.0` রিলিজ কনফিগ, ব্র্যান্ডেড আইকন, Mac `.app`/`.dmg` তৈরি ও চূড়ান্ত ডকস |
+
+---
+
+## 2. Core Engineering Pillars (কেন এই ডিজাইনটি পেশাদার?)
+
+1. **Offline-First & Private (সম্পূর্ণ অফলাইন ও গোপনীয়তা-বান্ধব):**  
+   - **English:** Zero telemetry, zero HTTP calls, zero cloud logins. All data resides solely inside `~/Library/Application Support/CampusMate/campusmate.db`.  
+   - **বাংলা:** ইন্টারনেট বা লগইন ছাড়াই আপনার সব একাডেমিক ডাটা সরাসরি আপনার ম্যাকের লোকাল ফোল্ডারে নিরাপদে থাকে।
+2. **Honest Derived Calculations (সৎ ও নির্ভুল গণনা — কোনো নকল সংখ্যা নয়):**  
+   - **English:** `Attendance %`, `Study Progress %`, `Overdue` flags, and Exam countdowns are computed live from real rows using deterministic pure calculators; `0` items yield `"N/A"` rather than false `0%`.  
+   - **বাংলা:** অ্যাটেনডেন্স, পড়াশোনার অগ্রগতি বা Overdue অবস্থা ডাটাবেসে নকল ফ্ল্যাগ হিসেবে সেভ না করে প্রতিবার আসল রেকর্ড থেকে হিসাব করা হয়; ক্লাস না থাকলে মিথ্যা `0%` না দেখিয়ে `N/A` দেখায়।
+3. **Referential Safety (সম্পর্কিত ডাটা সুরক্ষা):**  
+   - **English:** Deleting a Course with attached Schedules, Attendance, Assignments, or Exams is blocked via SQLite `DeleteBehavior.Restrict`, while linked Notes safely convert to Standalone notes via `DeleteBehavior.SetNull`.  
+   - **বাংলা:** কোনো কোর্সের অধীনে ক্লাস বা পরীক্ষা থাকলে ভুল করে কোর্স ডিলিট করা যায় না; আর খালি কোর্স ডিলিট হলেও তার সাথে থাকা নোটগুলো না মুছে "Independent Note" হিসেবে বেঁচে থাকে।
+4. **Understandable Beginner-Friendly C# Code:**  
+   - **English:** Clean interfaces, `IDbContextFactory<CampusMateDbContext>` short-lived scopes, compiled `x:DataType` bindings, and clear helper classes avoid magic reflection or complex abstractions.  
+   - **বাংলা:** ইউনিভার্সিটির শিক্ষার্থী হিসেবে যেন ভাইভা বোর্ডে প্রতিটি লাইন বুঝে ব্যাখ্যা করতে পারেন, সেজন্য অপ্রয়োজনীয় জটিল প্যাটার্ন এড়িয়ে পরিষ্কার C# কোড লেখা হয়েছে।

@@ -73,7 +73,7 @@ x:DataType="vm:MainViewModel"
    ```
    - `Classes.active="{Binding IsSelected}"`: `IsSelected` `true` হলে `.active` স্টাইল যোগ হয়, `false` হলে সরে যায়!
    - `CommandParameter="{Binding Section}"`: কোন বাটনে ক্লিক হয়েছে (`AppSection.Courses`, `AppSection.Exams` ইত্যাদি) তা কমান্ডে পাঠায়।
-4. **List -> `ItemsControl` (`PageShellControl.axaml`):**
+4. **List -> `ItemsControl` (`PageShellControl.axaml` — Phase 02–09; `v1.0.0`-এ প্রতিটি মডিউলের নিজস্ব View যেমন `CoursesView.axaml`-এ প্রতিস্থাপিত ও Phase 10-এ অপসারিত):**
    ```xml
    <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
    ```
@@ -114,13 +114,13 @@ NavigateCommand = new RelayCommand<AppSection>(Navigate);
 ---
 
 ## 6. Phase 05 Real-World Update (`StudentService` & `CourseService`)
-Phase 05 থেকে `ProfileViewModel` ও `CoursesViewModel` কেবল নেভিগেশন শেল নয়; প্রতিটি ViewModel এখন `AsyncRelayCommand` এবং `ObservableCollection<CourseListItem>` ব্যবহার করে SQLite-এ সম্পূর্ণ CRUD, লাইভ Search/Sort এবং ইনলাইন ফর্ম ভ্যালিডেশন পরিচালনা করে। বিস্তারিত দেখুন: [`docs/05_MVVM_DATA_FLOW.md`](./05_MVVM_DATA_FLOW.md)।
+Phase 05 থেকে `ProfileViewModel` ও `CoursesViewModel` কেবল নেভিগেশন শেল নয়; প্রতিটি ViewModel এখন `AsyncRelayCommand` এবং `ObservableCollection<CourseListItem>` ব্যবহার করে SQLite-এ সম্পূর্ণ CRUD, লাইভ Search/Sort এবং ইনলাইন ফর্ম ভ্যালিডেশন পরিচালনা করে। বিস্তারিত দেখুন: [`docs/phase-05/05_MVVM_DATA_FLOW.md`](../phase-05/05_MVVM_DATA_FLOW.md)।
 
 ## 7. Phase 06 Academic Management Update (`ClassRoutineService`, `AttendanceService` & `DashboardService`)
-Phase 06 থেকে `RoutineViewModel`, `AttendanceViewModel` ও `DashboardViewModel`-ও একই MVVM + DI প্যাটার্নে SQLite-এর সাথে যুক্ত হয়েছে। রুটিন সংঘর্ষ (conflict) যাচাই, ৭-দিনের সাপ্তাহিক গ্রুপ, অ্যাটেনডেন্সের ওয়েটেড শতকরা হিসাব (`AttendanceCalculator`) এবং লাইভ ড্যাশবোর্ড ডেটা ফ্লো বিস্তারিত দেখুন: [`docs/06_MVVM_DATA_FLOW.md`](./06_MVVM_DATA_FLOW.md)।
+Phase 06 থেকে `RoutineViewModel`, `AttendanceViewModel` ও `DashboardViewModel`-ও একই MVVM + DI প্যাটার্নে SQLite-এর সাথে যুক্ত হয়েছে। রুটিন সংঘর্ষ (conflict) যাচাই, ৭-দিনের সাপ্তাহিক গ্রুপ, অ্যাটেনডেন্সের ওয়েটেড শতকরা হিসাব (`AttendanceCalculator`) এবং লাইভ ড্যাশবোর্ড ডেটা ফ্লো বিস্তারিত দেখুন: [`docs/phase-06/06_MVVM_DATA_FLOW.md`](../phase-06/06_MVVM_DATA_FLOW.md)।
 
 ## 8. Phase 07 Assignments & Exams Update (`AssignmentService`, `ExamService` & `AcademicDeadlinesCalculator`)
-Phase 07 থেকে `AssignmentsViewModel`, `ExamsViewModel` ও ৬-KPI `DashboardViewModel` একক-উৎস `AcademicDeadlinesCalculator` ব্যবহার করে live Overdue স্ট্যাটাস, ক্যালেন্ডার-দিন Exam countdown এবং ইন-অ্যাপ রিমাইন্ডার পরিচালনা করে। বিস্তারিত দেখুন: [`docs/07_MVVM_DATA_FLOW.md`](./07_MVVM_DATA_FLOW.md)।
+Phase 07 থেকে `AssignmentsViewModel`, `ExamsViewModel` ও ৬-KPI `DashboardViewModel` একক-উৎস `AcademicDeadlinesCalculator` ব্যবহার করে live Overdue স্ট্যাটাস, ক্যালেন্ডার-দিন Exam countdown এবং ইন-অ্যাপ রিমাইন্ডার পরিচালনা করে। বিস্তারিত দেখুন: [`docs/phase-07/07_MVVM_DATA_FLOW.md`](../phase-07/07_MVVM_DATA_FLOW.md)।
 
 ## 9. Phase 08 Notes & Study Planner Update (`NoteService`, `StudyPlannerService` & `ProductivityCalculator`)
-Phase 08 থেকে `NotesViewModel`, `StudyPlannerViewModel` ও ৮-KPI `DashboardViewModel` SQLite-এ Notes ও StudyTasks CRUD, পিনিং, Mon–Sun ক্যালেন্ডার পরিকল্পনা, এবং `ProductivityCalculator` দিয়ে zero-safe completion progress (`N/A` on `0`) পরিচালনা করে। বিস্তারিত দেখুন: [`docs/08_MVVM_DATA_FLOW.md`](./08_MVVM_DATA_FLOW.md)।
+Phase 08 থেকে `NotesViewModel`, `StudyPlannerViewModel` ও ৮-KPI `DashboardViewModel` SQLite-এ Notes ও StudyTasks CRUD, পিনিং, Mon–Sun ক্যালেন্ডার পরিকল্পনা, এবং `ProductivityCalculator` দিয়ে zero-safe completion progress (`N/A` on `0`) পরিচালনা করে। বিস্তারিত দেখুন: [`docs/phase-08/08_MVVM_DATA_FLOW.md`](../phase-08/08_MVVM_DATA_FLOW.md)।

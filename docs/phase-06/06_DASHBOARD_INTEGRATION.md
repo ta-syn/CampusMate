@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Real SQLite Metrics Integrated ([DashboardService.cs](../CampusMate/Services/DashboardService.cs))
+## 1. Real SQLite Metrics Integrated ([DashboardService.cs](../../CampusMate/Services/DashboardService.cs))
 
 ড্যাশবোর্ডে এখন কোনো হার্ডকোড নমুনা সংখ্যা বা নকল টাস্ক দেখানো হয় না; প্রতিটি সংখ্যা সরাসরি SQLite থেকে আসে:
 
@@ -29,5 +29,5 @@
 
 ## 3. Visual Previews (Light & Dark Themes)
 
-![Dashboard Live Light Theme](./screenshots/dashboard-light.png)
-![Dashboard Live Dark Theme](./screenshots/dashboard-dark.png)
+![Dashboard Live Light Theme](../screenshots/dashboard-light.png)
+![Dashboard Live Dark Theme](../screenshots/dashboard-dark.png)

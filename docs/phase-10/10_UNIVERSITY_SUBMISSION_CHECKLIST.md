@@ -1,39 +1,42 @@
-# 10 — Final University Submission Checklist (CampusMate v1.0.0)
+# 10 — Final University Submission Checklist (CampusMate v1.0.0 — English + বাংলা)
 
-Status reflects strictly verified files and executions. **Professor-specific submission constraints are separated cleanly below.**
-
----
-
-## A. Core Repository & Build Deliverables
-
-- [x] **Application Source Code:** Complete `CampusMate/` C#/XAML codebase across Phases 01–10 ([CampusMate.csproj](../CampusMate/CampusMate.csproj)).
-- [x] **Solution & Test Project Files:** Verified [CampusMate.sln](../CampusMate.sln) and [CampusMate.Tests.csproj](../CampusMate.Tests/CampusMate.Tests.csproj).
-- [x] **Final Root README:** Complete production overview, build/run/test/release commands & links ([README.md](../README.md)).
-- [x] **Structured University Project Report:** 20-section submission template + 16-step live demo script ([10_FINAL_PROJECT_REPORT.md](./10_FINAL_PROJECT_REPORT.md)).
-- [x] **Architecture Documentation:** System diagram, ADRs `01`–`22`, DI & Navigation guides ([10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), [ARCHITECTURE_DECISIONS.md](./ARCHITECTURE_DECISIONS.md)).
-- [x] **Database Documentation:** Complete 8-table schema, ER relationships, 2 migrations & backup guide ([10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md), [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)).
-- [x] **Testing & QA Documentation:** Phase 09 & Phase 10 reports covering builds, unit, integration, Skia UI, security, perf & regression ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md), [10_FINAL_QA_REPORT.md](./10_FINAL_QA_REPORT.md)).
-- [x] **User Manual & Installation Guide:** Beginner macOS install + workflow usage + troubleshooting ([10_USER_MANUAL.md](./10_USER_MANUAL.md), [10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md), [10_TROUBLESHOOTING.md](./10_TROUBLESHOOTING.md)).
-- [x] **Viva & Learning Materials:** Concept summaries + **`220+` Viva Q&As/practicals/debugging scenarios** ([10_PROJECT_LEARNING_SUMMARY.md](./10_PROJECT_LEARNING_SUMMARY.md), [10_VIVA_PREPARATION.md](./10_VIVA_PREPARATION.md)).
-- [x] **Genuine Application Screenshots:** `25` freshly rendered Light & Dark PNGs in `docs/screenshots/`.
-- [x] **Release Build & Packaged Deliverables:** Versioned `v1.0.0`, self-contained `osx-arm64` binary, branded `CampusMate.icns` / `campusmate.ico`, [package-macos.sh](../scripts/package-macos.sh), verified `releases/CampusMate.app` + `.zip` + `.dmg`.
-- [x] **Known Limitations Disclosed Honestly:** [10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md).
+> **বিশ্ববিদ্যালয় চূড়ান্ত সাবমিশন ও প্রফেসর মূল্যায়ন চেকলিস্ট**  
+> Items marked `[x]` already exist in the repository and passed automated/standalone verification. Items marked `[ ]` require your brief personal walkthrough or department-specific confirmation before turning in the final archive.  
+> *(বাংলা নোট: নিচের `[x]` চিহ্নিত সব কাজ এর মধ্যেই সম্পন্ন ও প্রমাণিত। শুধু `[ ]` চিহ্নিত অংশগুলো—যেমন ম্যানুয়ালি অ্যাপ ক্লিক করে দেখা, প্রজেক্ট রিপোর্টের কভার পেজে আপনার নাম/রোল লেখা এবং চূড়ান্ত গিট কমিট/পুশ করা—আপনার নিজের হাতে সম্পন্ন করতে হবে।)*
 
 ---
 
-## B. Runtime & Quality Verification Status
+## A. Core Repository, Packaging & Documentation Deliverables (জমা দেওয়ার ফাইলসমূহ)
 
-- [x] **Code Formatting (`dotnet format --verify-no-changes`):** Exit `0`.
-- [x] **Debug & Release Builds (`0 Warning(s), 0 Error(s)`):** Verified cleanly (`--no-restore --no-incremental`).
-- [x] **Automated Test Verification (`68 / 68` Passing):** All unit, real temp SQLite integration, E2E container restart, GC `WeakReference`, `1,095`-row scale & Skia PNG checks green.
-- [x] **Packaged Standalone Launch & Persistence Verification:** `CampusMate.app` launched outside repo in isolated `HOME` across Launch 1 (DB creation + 2 migrations) and Launch 2 (preserved rows across restart) with `0` stderr bytes; `codesign --verify --deep --strict` valid.
-- [x] **Production DB Hygiene:** `~/Library/Application Support/CampusMate/campusmate.db` confirmed untouched (`0` test rows).
-- [ ] **Hands-On Interactive Desktop Click-Through & Live VoiceOver Test:** Remains for you to run manually using [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) inside the desktop GUI window.
+- [x] **Application Source Code (Phases 01–10):** Clean C#, XAML Views, ViewModels, Calculators, Services & Migrations ([CampusMate.csproj](../../CampusMate/CampusMate.csproj)) — *(সম্পূর্ণ সোর্স কোড প্রস্তুত)*
+- [x] **Solution & Automated Test Suite:** [CampusMate.sln](../../CampusMate.sln) and `16` test classes in [CampusMate.Tests.csproj](../../CampusMate.Tests/CampusMate.Tests.csproj) — *(সমাধান ও ১৬টি টেস্ট সুইট প্রস্তুত)*
+- [x] **Root Bilingual README:** Complete setup, commands, screenshots & quick architecture links ([README.md](../../README.md)) — *(প্রজেক্টের প্রথম পাতা বাংলা ও ইংরেজিতে প্রস্তুত)*
+- [x] **Academic Project Report & 16-Step Live Demo Script:** All `20` sections + demo flow ([10_FINAL_PROJECT_REPORT.md](./10_FINAL_PROJECT_REPORT.md)) — *(২০-অধ্যায়ের রিপোর্ট টেমপ্লেট ও ডেমো স্ক্রিপ্ট)*
+- [x] **System Architecture & 22 Design Decisions:** Diagrams, DI lifetimes & `ADR-01`–`22` ([10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), [ARCHITECTURE_DECISIONS.md](../reference/ARCHITECTURE_DECISIONS.md)) — *(সিস্টেম আর্কিটেকচার ও সিদ্ধান্তসমূহ)*
+- [x] **Database & Data Safety Guides:** `8` tables, ER relationships, WAL mode, `.backup` restore guide ([10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md), [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)) — *(ডাটাবেস ও ব্যাকআপ গাইড)*
+- [x] **Final QA & Build/Test Reports:** `BUG-01`–`BUG-12` log & observed outputs ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md), [10_FINAL_QA_REPORT.md](./10_FINAL_QA_REPORT.md)) — *(টেস্ট ও বাগ-ফিক্স প্রমাণ)*
+- [x] **Student User Manual, Installation & Troubleshooting Guides:** Bilingual everyday guides ([10_USER_MANUAL.md](./10_USER_MANUAL.md), [10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md), [10_TROUBLESHOOTING.md](./10_TROUBLESHOOTING.md)) — *(ব্যবহারকারী ও ইনস্টলেশন গাইড)*
+- [x] **Learning Summary & `220`-Item Bilingual Viva Bank:** Beginner-to-Viva mastery guides ([10_PROJECT_LEARNING_SUMMARY.md](./10_PROJECT_LEARNING_SUMMARY.md), [10_VIVA_PREPARATION.md](./10_VIVA_PREPARATION.md)) — *(২০টি টপিক ও ২২০টি ভাইভা প্রশ্নোত্তর)*
+- [x] **Verified Skia Visual Screenshots:** `25` Light/Dark PNG captures stored cleanly inside `docs/screenshots/`
+- [x] **macOS Release Package & Custom Icons:** `v1.0.0`, `CampusMate.icns`, `campusmate.ico`, [package-macos.sh](../../scripts/package-macos.sh), `releases/CampusMate.app`, `.zip`, `.dmg`
+- [x] **Honest Scope & Limitations Disclosure:** Zero hidden gaps ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md))
 
 ---
 
-## C. Professor-Specific Requirements (Verify Manually Against Course Guidelines)
+## B. Technical Verification Status (প্রযুক্তিগত যাচাইয়ের অবস্থা)
 
-- [ ] Cover page formatting, course code, student ID, supervisor name, and institutional PDF/Word export rules filled inside [10_FINAL_PROJECT_REPORT.md](./10_FINAL_PROJECT_REPORT.md).
-- [ ] Target OS confirmation: Verify whether your department accepts macOS `osx-arm64` `.app`/`.zip`/`.dmg` + source repo, OR additionally requires compiling a Windows `.exe` on a Windows/CI machine.
-- [ ] Submission portal upload (`GitHub` push / `Google Classroom` / USB ZIP — **remember repo is NOT pushed automatically** per your rules!).
+- [x] **`dotnet format --verify-no-changes`:** Exits `0` (`CLEAN`)
+- [x] **Debug & Release Builds (`0 Warning(s), 0 Error(s)`):** Verified cleanly with incremental disabled
+- [x] **`68 / 68` Automated Tests Passing:** Math, real temp SQLite CRUD/FKs, Skia UI, GC `WeakReference`, Bengali UTF-8, `1,095`-row perf (`0` skipped)
+- [x] **Standalone Package Verification (`v1.0.0`):** Tested outside repo with `LOG_BYTES=0`, `codesign --verify --deep --strict` Exit `0`, and `hdiutil verify` VALID
+- [x] **Clean Production Database:** `~/Library/Application Support/CampusMate/campusmate.db` confirmed untouched (`0` test rows)
+- [ ] **Manual Interactive Desktop Click-Through & Live VoiceOver Check:** Walk through the `16` steps inside [09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md) using your own mouse/keyboard inside the open Mac window before Viva! *(এখনো আপনার নিজের হাতে একবার ক্লিক করে ও VoiceOver চালিয়ে দেখা বাকি আছে।)*
+
+---
+
+## C. Student & Department Final Actions (সাবমিশনের ঠিক আগে আপনার ৪টি কাজ)
+
+- [ ] **Complete Report Cover Page:** Fill your **Full Name, Student ID, Course Code, Supervisor Name & Date** in [10_FINAL_PROJECT_REPORT.md](./10_FINAL_PROJECT_REPORT.md) (and print/export PDF if your department wants hardcopy/PDF). *(রিপোর্টে আপনার নাম, আইডি ও শিক্ষকের নাম বসান।)*
+- [ ] **Check Target OS Format:** Confirm with your department whether macOS Apple Silicon (`CampusMate.app` / `.dmg` + full Git repository) suffices, or if an extra Windows `.exe` compile on a Windows machine is expected. *(ডকুমেন্টে ও রিডমিতে macOS arm64 স্পষ্ট লেখা আছে।)*
+- [ ] **Review 5-Minute Viva Demo Flow:** Practice the 16-step sequence in `10_FINAL_PROJECT_REPORT.md` using a clean test DB (`Protect` your real data by backing up before demo). *(প্রফেসরের সামনে যেভাবে ক্লিক করে দেখাবেন তা ১ বার অনুশীলন করুন।)*
+- [ ] **Git Commit & Remote Push (`commit koren`):** Review local cleanup changes (`git status`), commit cleanly when ready, and push to GitHub/LMS portal (`Note:` large `releases/*.dmg` / `.app` binaries are git-ignored by default — attach `.zip` or `.dmg` directly in GitHub Releases or Google Drive/LMS if required!). *(সবশেষে লোকাল পরিবর্তন কমিট ও পুশ করুন।)*

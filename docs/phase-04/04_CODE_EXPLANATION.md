@@ -4,7 +4,7 @@
 
 ---
 
-## 1. [DatabasePathProvider.cs](../CampusMate/Data/DatabasePathProvider.cs)
+## 1. [DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs)
 
 ### কোড কী করে:
 - ডিফল্ট কনস্ট্রাক্টর `GetDefaultDatabaseFilePath()` কল করে macOS-এ `~/Library/Application Support/CampusMate/campusmate.db` এবং অন্যান্য OS-এ `LocalApplicationData/CampusMate/campusmate.db` ঠিক করে।
@@ -21,7 +21,7 @@
 
 ---
 
-## 2. [CampusMateDbContext.cs](../CampusMate/Data/CampusMateDbContext.cs) & [CampusMateDbContextFactory.cs](../CampusMate/Data/CampusMateDbContextFactory.cs)
+## 2. [CampusMateDbContext.cs](../../CampusMate/Data/CampusMateDbContext.cs) & [CampusMateDbContextFactory.cs](../../CampusMate/Data/CampusMateDbContextFactory.cs)
 
 ### `CampusMateDbContext`:
 - কনস্ট্রাক্টর `DbContextOptions<CampusMateDbContext>` গ্রহণ করে base `DbContext`-এ পাঠায় — DI ও design-time উভয় ক্ষেত্রেই এটি অপরিহার্য।
@@ -37,21 +37,21 @@
 
 ## 3. Fluent API Configurations (`CampusMate/Data/Configurations/*.cs`)
 
-- **[CourseConfiguration.cs](../CampusMate/Data/Configurations/CourseConfiguration.cs):**
+- **[CourseConfiguration.cs](../../CampusMate/Data/Configurations/CourseConfiguration.cs):**
   - `HasCheckConstraint("CK_Courses_CreditHours", "\"CreditHours\" > 0 AND \"CreditHours\" <= 10")` — ০ বা নেগেটিভ ক্রেডিট আওয়ার ইনসার্ট হওয়া আটকায়।
   - `HasIndex(c => c.CourseCode).IsUnique()` — একই কোর্স কোড দুবার সেভ করা আটকায়।
-- **[ClassScheduleConfiguration.cs](../CampusMate/Data/Configurations/ClassScheduleConfiguration.cs):**
+- **[ClassScheduleConfiguration.cs](../../CampusMate/Data/Configurations/ClassScheduleConfiguration.cs):**
   - `HasCheckConstraint("CK_ClassSchedules_TimeOrder", "\"EndTime\" > \"StartTime\"")` — শেষ হওয়ার সময় শুরুর সময়ের পরে হতে বাধ্য করে।
   - `Property(cs => cs.DayOfWeek).HasConversion<string>()` — Enum-কে SQLite-এ `"Monday"`-র মতো টেক্সট হিসেবে সেভ করে।
   - `OnDelete(DeleteBehavior.Restrict)` — ক্লাস রুটিন থাকলে কোর্স মুছতে দেয় না।
-- **[AttendanceConfiguration.cs](../CampusMate/Data/Configurations/AttendanceConfiguration.cs):**
+- **[AttendanceConfiguration.cs](../../CampusMate/Data/Configurations/AttendanceConfiguration.cs):**
   - `HasIndex(a => new { a.CourseId, a.ClassDate }).IsUnique()` — Composite Unique Index; এক কোর্সের এক তারিখে একাধিক হাজিরা আটকায়।
-- **[NoteConfiguration.cs](../CampusMate/Data/Configurations/NoteConfiguration.cs):**
+- **[NoteConfiguration.cs](../../CampusMate/Data/Configurations/NoteConfiguration.cs):**
   - `.IsRequired(false).OnDelete(DeleteBehavior.SetNull)` — নোট কোনো কোর্স ছাড়াও থাকতে পারে (`int? CourseId`), এবং linked কোর্স ডিলিট হলেও নোট মুছে না গিয়ে `CourseId = NULL` হয়।
 
 ---
 
-## 4. [DatabaseInitializer.cs](../CampusMate/Services/DatabaseInitializer.cs)
+## 4. [DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs)
 
 - `await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);` — সংক্ষিপ্ত আয়ুর `DbContext` খোলে।
 - `await context.Database.MigrateAsync(cancellationToken);` — ডাটাবেস তৈরি/আপডেট করে (**কখনোই** `EnsureDeleted()` চালায় না)।
@@ -62,7 +62,7 @@
 
 ---
 
-## 5. [DatabaseService.cs](../CampusMate/Services/DatabaseService.cs) & [DatabaseErrorTranslator.cs](../CampusMate/Data/DatabaseErrorTranslator.cs)
+## 5. [DatabaseService.cs](../../CampusMate/Services/DatabaseService.cs) & [DatabaseErrorTranslator.cs](../../CampusMate/Data/DatabaseErrorTranslator.cs)
 
 - **`CheckConnectionAsync` ও `GetTableNamesAsync`:** সংযোগ, applied/pending migrations ও টেবিলের তালিকা রিটার্ন করে।
 - **`ExecuteInTransactionAsync`:** `BeginTransactionAsync` -> `operation(context)` -> `SaveChangesAsync` -> `CommitAsync`; আর ব্যর্থ হলে `RollbackAsync(CancellationToken.None)` চালিয়ে partial write ঠেকায়।
@@ -70,7 +70,7 @@
 
 ---
 
-## 6. [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs), [App.axaml.cs](../CampusMate/App.axaml.cs) & [SettingsViewModel.cs](../CampusMate/ViewModels/SettingsViewModel.cs)
+## 6. [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs), [App.axaml.cs](../../CampusMate/App.axaml.cs) & [SettingsViewModel.cs](../../CampusMate/ViewModels/SettingsViewModel.cs)
 
 - **`ServiceRegistration`:** `AddDbContextFactory<CampusMateDbContext>` রেজিস্টার করে; `customDatabaseFilePath` দিলে টেস্টের জন্য temp DB ব্যবহার করে।
 - **`App.axaml.cs`:** কেবল desktop runtime (`IClassicDesktopStyleApplicationLifetime`) চললে `InitializeDatabaseSafely` কল করে, যেন এক্সেপশন হলে shell window ভেঙে না যায়।

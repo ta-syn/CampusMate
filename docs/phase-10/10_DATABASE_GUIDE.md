@@ -1,23 +1,25 @@
-# 10 — Database Guide (SQLite + EF Core 10)
+# 10 — Database Guide (SQLite + EF Core 10 — English + বাংলা)
 
-CampusMate persists all application data locally inside a **single SQLite database file** managed via **Entity Framework Core `10.0.15`**.
-
----
-
-## 1. Storage Location & Initialization
-
-- **macOS Path:** `~/Library/Application Support/CampusMate/campusmate.db` ([DatabasePathProvider.cs](../CampusMate/Data/DatabasePathProvider.cs))
-- **Fallback (Windows/Linux if compiled there):** `%LOCALAPPDATA%/CampusMate/campusmate.db`
-- **Connection Settings:** `Mode=ReadWriteCreate`, `ForeignKeys=True`, `DefaultTimeout=5`
-- **Startup Initialization ([DatabaseInitializer.cs](../CampusMate/Services/DatabaseInitializer.cs)):** Creates the directory safely, runs `context.Database.MigrateAsync()` (zero `EnsureDeleted()` calls ever!), and executes `PRAGMA journal_mode=WAL;`.
+> **English + বাংলা সম্পূর্ণ ডাটাবেস গাইড**  
+> CampusMate persists every student, academic, and productivity record cleanly inside one local **SQLite** database controlled by **Entity Framework Core `10.0.15`**.
 
 ---
 
-## 2. Schema & Relational Blueprint (`8` Tables, `2` Migrations)
+## 1. Database Location & Safety Rules (ডাটাবেসের অবস্থান ও নিরাপত্তা)
 
-- **Applied Migrations:**
-  1. `20261128153532_InitialCreate` — Creates all 8 tables, primary keys, unique indexes, check constraints, and foreign keys.
-  2. `20261128164359_AddNotePinning` — Additively adds `Notes.IsPinned` (`INTEGER NOT NULL DEFAULT 0`) and composite index `(IsPinned, UpdatedAt)`.
+- **Exact macOS Path:** `~/Library/Application Support/CampusMate/campusmate.db` ([DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs))
+- **Fallback Path (other OS):** `%LOCALAPPDATA%/CampusMate/campusmate.db`
+- **Connection Options:** `Mode=ReadWriteCreate`, `ForeignKeys=True`, `DefaultTimeout=5`
+- **বাংলা ব্যাখ্যা:** ডাটাবেস ফাইল কখনোই সোর্স কোডের ভেতর বা `/Applications/CampusMate.app`-এর ভেতর রাখা হয় না — যাতে প্রজেক্ট ক্লিন (`dotnet clean`) করলে বা নতুন অ্যাপ ভার্সন কপি করলে শিক্ষার্থীর আসল ডাটা কখনো মুছে না যায়!
+
+### Startup Lifecycle ([DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs))
+1. Creates `~/Library/Application Support/CampusMate/` cleanly if missing.
+2. Runs `await context.Database.MigrateAsync()` — safely applies any pending migrations without deleting existing rows (**never calls `EnsureDeleted()`**).
+3. Executes `PRAGMA journal_mode=WAL;` (Write-Ahead Logging) for fast reads and crash resilience.
+
+---
+
+## 2. Schema & Entity Relationships (`8` Tables, `2` Applied Migrations)
 
 ```mermaid
 erDiagram
@@ -29,6 +31,8 @@ erDiagram
         string Department
         string University
         string Semester
+        datetime CreatedAt
+        datetime UpdatedAt
     }
     Courses ||--o{ ClassSchedules : "Restrict"
     Courses ||--o{ Attendances : "Restrict"
@@ -38,13 +42,31 @@ erDiagram
     StudyTasks {
         int Id PK
         string Title
+        string Description
         datetime DueDate
         string Priority
         bool IsCompleted
+        datetime CreatedAt
+        datetime UpdatedAt
     }
 ```
 
-### Integrity Rules
-- **Course Delete Protection (`Restrict`):** Deleting a Course owning `ClassSchedules`, `Attendances`, `Assignments`, or `Exams` is blocked cleanly with `DatabaseErrorKind.ForeignKeyConstraint` -> user-friendly error message.
-- **Note Preservation (`SetNull`):** Deleting an unlinked Course sets linked `Note.CourseId = NULL`, preserving student study notes as `Independent Notes`.
-- **SQLite Check & Unique Constraints:** Unique `StudentId`, `Email`, `CourseCode` (nocase), `(CourseId, ClassDate)` on `Attendances`; CHECK guards `CreditHours > 0 AND CreditHours <= 10` and `EndTime > StartTime`.
+### Detailed Table & Integrity Rules (বাংলা + ইংরেজি ব্যাখ্যা)
+
+| Table Name | Primary Rules & Constraints | Delete Behavior (`OnDelete`) & Why |
+|---|---|---|
+| **`Students`** | `Unique` `StudentId` & `Email`; single active student rule in `StudentService` | Independent root profile table |
+| **`Courses`** | `Unique` `CourseCode` (case-insensitive `COLLATE NOCASE`); `CHECK (CreditHours > 0 AND <= 10)` | Parent course referenced by academic children |
+| **`ClassSchedules`** | `CHECK (EndTime > StartTime)`, `TimeOnly`/`DayOfWeek` storage | **`Restrict`** — কোর্সের ক্লাস রুটিন থাকলে ভুল করে কোর্স ডিলিট করা যাবে না |
+| **`Attendances`** | Composite **`Unique` `(CourseId, ClassDate)`** preventing duplicate attendance per day | **`Restrict`** — অ্যাটেনডেন্স ইতিহাস সুরক্ষিত থাকে |
+| **`Assignments`** | Enum strings (`Status`, `Priority`); local due date normalized cleanly | **`Restrict`** — অ্যাসাইনমেন্ট থাকলে কোর্স ডিলিট ব্লক হয় |
+| **`Exams`** | Enum string `ExamType` (`Quiz`, `Midterm`, `Final`, etc.); calendar date storage | **`Restrict`** — পরীক্ষার রেকর্ড সুরক্ষিত থাকে |
+| **`Notes`** | Nullable **`int? CourseId`** + **`IsPinned`** (`DEFAULT 0`) + `(IsPinned, UpdatedAt)` index | **`SetNull`** — খালি কোর্স ডিলিট করলেও শিক্ষার্থীর নোট `CourseId = null` হয়ে **Independent Note** হিসেবে টিকে থাকে! |
+| **`StudyTasks`** | Nullable `DueDate`; `Priority`, `IsCompleted` | Independent personal goals table |
+
+---
+
+## 3. Code-First Migrations in `CampusMate/Data/Migrations/`
+
+1. **`20261128153532_InitialCreate.cs`:** Builds all `8` tables, primary keys, foreign keys, `CHECK` constraints, and `UNIQUE` indexes.
+2. **`20261128164359_AddNotePinning.cs`:** Additive migration upgrading existing databases cleanly with `Notes.IsPinned` (`DEFAULT 0`) and composite index `IX_Notes_IsPinned_UpdatedAt` without losing a single existing note!

@@ -37,14 +37,14 @@ sequenceDiagram
 
 ## 2. Responsibilities Across Layers
 
-1. **Views ([CoursesView.axaml](../CampusMate/Views/Courses/CoursesView.axaml), [ProfileView.axaml](../CampusMate/Views/Profile/ProfileView.axaml)):** কোনো SQL বা ডাটাবেস কোড থাকে না; কেবল `{Binding ...}` ও `Command` ব্যবহার করে।
-2. **ViewModels ([CoursesViewModel.cs](../CampusMate/ViewModels/CoursesViewModel.cs), [ProfileViewModel.cs](../CampusMate/ViewModels/ProfileViewModel.cs)):** `PageViewModelBase` (যা `BaseViewModel : ObservableObject` থেকে এসেছে) ব্যবহার করে `SetProperty` দিয়ে `INotifyPropertyChanged` নোটিফিকেশন পাঠায়, আর `RelayCommand` / `AsyncRelayCommand` দিয়ে ইউজার অ্যাকশন চালায়।
-3. **Services ([StudentService.cs](../CampusMate/Services/StudentService.cs), [CourseService.cs](../CampusMate/Services/CourseService.cs)):** Async business logic, validation, ও EF Core অ্যাক্সেস পরিচালনা করে।
-4. **Models ([Student.cs](../CampusMate/Models/Student.cs), [Course.cs](../CampusMate/Models/Course.cs), [CourseListItem.cs](../CampusMate/Models/CourseListItem.cs)):** প্রকৃত ডাটা ও UI display প্রজেকশন ধারণ করে।
+1. **Views ([CoursesView.axaml](../../CampusMate/Views/Courses/CoursesView.axaml), [ProfileView.axaml](../../CampusMate/Views/Profile/ProfileView.axaml)):** কোনো SQL বা ডাটাবেস কোড থাকে না; কেবল `{Binding ...}` ও `Command` ব্যবহার করে।
+2. **ViewModels ([CoursesViewModel.cs](../../CampusMate/ViewModels/CoursesViewModel.cs), [ProfileViewModel.cs](../../CampusMate/ViewModels/ProfileViewModel.cs)):** `PageViewModelBase` (যা `BaseViewModel : ObservableObject` থেকে এসেছে) ব্যবহার করে `SetProperty` দিয়ে `INotifyPropertyChanged` নোটিফিকেশন পাঠায়, আর `RelayCommand` / `AsyncRelayCommand` দিয়ে ইউজার অ্যাকশন চালায়।
+3. **Services ([StudentService.cs](../../CampusMate/Services/StudentService.cs), [CourseService.cs](../../CampusMate/Services/CourseService.cs)):** Async business logic, validation, ও EF Core অ্যাক্সেস পরিচালনা করে।
+4. **Models ([Student.cs](../../CampusMate/Models/Student.cs), [Course.cs](../../CampusMate/Models/Course.cs), [CourseListItem.cs](../../CampusMate/Models/CourseListItem.cs)):** প্রকৃত ডাটা ও UI display প্রজেকশন ধারণ করে।
 
 ---
 
 ## 3. Navigation & Dependency Injection Connection
 
-- [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs)-এ `IStudentService` এবং `ICourseService` **Singleton** হিসেবে এবং `ProfileViewModel` ও `CoursesViewModel` **Transient** হিসেবে রেজিস্টার রয়েছে।
+- [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs)-এ `IStudentService` এবং `ICourseService` **Singleton** হিসেবে এবং `ProfileViewModel` ও `CoursesViewModel` **Transient** হিসেবে রেজিস্টার রয়েছে।
 - ফলে প্রতিবার সাইডবার থেকে `Student Profile` বা `Courses` ওপেন করলে একটি ফ্রেশ ViewModel তৈরি হয়ে `InitializationTask` (`LoadProfileAsync` / `LoadCoursesAsync`) চালিয়ে SQLite থেকে সর্বশেষ ডাটা লোড করে।

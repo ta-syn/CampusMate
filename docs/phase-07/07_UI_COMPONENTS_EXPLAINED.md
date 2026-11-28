@@ -1,28 +1,28 @@
-# 07 — Reusable UI Components Explained (Phase 07)
+# 07 — Reusable UI Components Explained (Phase 07 — English + বাংলা)
 
-This guide explains the **5 new domain UI components** created in Phase 07 alongside the existing Phase 03/05/06 components, plus the XAML layout fix caught during screenshot review.
-
-*(সহজ বাংলা সারাংশ: Phase 07-এ ৫টি নতুন পুনর্ব্যবহারযোগ্য UI কম্পোনেন্ট তৈরি করা হয়েছে এবং Light/Dark স্ক্রিনশট পরীক্ষা করে ২-সারির ফিল্টার বার দিয়ে টেক্সট কাটা যাওয়া ঠিক করা হয়েছে।)*
+> **Phase 07 পুনর্ব্যবহারযোগ্য ৫টি UI কম্পোনেন্ট পরিচিতি**  
+> Explains the **5 new domain UI components** built in `CampusMate/Views/Components/` alongside the Avalonia compiled-binding (`AVLN2000`) and 2-row toolbar improvements caught during visual screenshot review.  
+> *(বাংলা সারসংক্ষেপ: Phase 07-এ অ্যাসাইনমেন্ট ও পরীক্ষার কার্ড, ফর্ম ও জরুরি অ্যালার্ট ব্যানারের জন্য ৫টি নতুন কম্পোনেন্ট তৈরি করা হয়েছে এবং পিক্সেল স্ক্রিনশট দেখে ২-সারির ফিল্টার বারের সমস্যা ঠিক করা হয়েছে।)*
 
 ---
 
-## 1. New Components Created in `CampusMate/Views/Components/`
+## 1. Five New Components Created in `CampusMate/Views/Components/`
 
-| Component | Binding Pattern | Responsibility & Key Properties |
+| Component | Binding Approach | Responsibility & Features (English + বাংলা) |
 |---|---|---|
-| [DeadlineAlertBanner.axaml](../CampusMate/Views/Components/DeadlineAlertBanner.axaml) | `StyledProperty` (`Title`, `Subtitle`, `Alerts`) | Calm in-app alert banner showing overdue assignments, due-today/tomorrow tasks, and today/tomorrow exams. Automatically hides when `Alerts.Count == 0`. |
-| [AssignmentCard.axaml](../CampusMate/Views/Components/AssignmentCard.axaml) | `StyledProperty` + `ICommand`s | Displays Course badge, wrapped Title, Priority badge, Stored Status pill, Dynamic Deadline/Overdue pill, Due Date, Description, Timestamps, plus `Details`, `Edit`, and `Delete` actions. |
-| [AssignmentForm.axaml](../CampusMate/Views/Components/AssignmentForm.axaml) | `x:DataType="vm:AssignmentsViewModel"` | Inline create/edit form with Course `ComboBox`, `CalendarDatePicker`, Title, 3 Priority toggle buttons (`Low`/`Medium`/`High`), 3 Workflow Status buttons (`Pending`/`In Progress`/`Submitted`), Description box, inline errors, Save & Cancel. |
-| [ExamCard.axaml](../CampusMate/Views/Components/ExamCard.axaml) | `StyledProperty` + `ICommand`s | Displays Course badge, wrapped Exam Title, ExamType badge, Calendar Countdown pill (`Exam today`, `Exam tomorrow`, `Exam in X days`, `Exam date passed`), Exam Date, Location, Notes, plus `Details`, `Edit`, and `Delete`. |
-| [ExamForm.axaml](../CampusMate/Views/Components/ExamForm.axaml) | `x:DataType="vm:ExamsViewModel"` | Inline create/edit form with Course, ExamType, Exam Date picker, Exam Title, Location/Room, Syllabus Notes, inline errors, Save & Cancel. |
+| [DeadlineAlertBanner.axaml](../../CampusMate/Views/Components/DeadlineAlertBanner.axaml) | `StyledProperty` (`Title`, `Subtitle`, `Alerts`) | Calm read-only reminder strip listing overdue, due-today/tomorrow tasks & today/tomorrow exams; collapses (`IsVisible=false`) cleanly when `Alerts.Count == 0`. *(জরুরি কাজের অ্যালার্ট ব্যানার)* |
+| [AssignmentCard.axaml](../../CampusMate/Views/Components/AssignmentCard.axaml) | `StyledProperty` + item `ICommand`s | Displays Course pill, wrapped Title, Priority chip, workflow Status badge, live Deadline/Overdue pill, Due Date, Description, plus `Details`, `Edit`, `Delete`. *(অ্যাসাইনমেন্ট কার্ড)* |
+| [AssignmentForm.axaml](../../CampusMate/Views/Components/AssignmentForm.axaml) | `x:DataType="vm:AssignmentsViewModel"` | Inline create/edit drawer with Course selector, `CalendarDatePicker`, Title, 3 Priority toggles (`Low`/`Medium`/`High`), 3 Workflow buttons (`Pending`/`In Progress`/`Submitted`), inline red errors, Save & Cancel. *(ইনলাইন অ্যাসাইনমেন্ট ফর্ম)* |
+| [ExamCard.axaml](../../CampusMate/Views/Components/ExamCard.axaml) | `StyledProperty` + item `ICommand`s | Displays Course pill, wrapped Exam Title, `ExamType` chip, Calendar countdown pill (`Exam today`, `Exam tomorrow`, `Exam in X days`, `Exam date passed`), Venue, Notes, `Details`, `Edit`, `Delete`. *(পরীক্ষার কার্ড)* |
+| [ExamForm.axaml](../../CampusMate/Views/Components/ExamForm.axaml) | `x:DataType="vm:ExamsViewModel"` | Inline form with Course, `ExamType` dropdown, Exam Date picker, Title, Room/Venue, Syllabus Notes, inline validation & Save/Cancel. *(পরীক্ষার ফর্ম)* |
 
-### Shared Design System Components Reused
-`PageContainer`, `SectionHeader`, `SummaryCard` (updated with `TextWrapping="Wrap"` on titles), `StatusBadge`, `FormField`, `SearchField`, `EmptyState`, `LoadingState`, `FeedbackBanner`, and `ConfirmationDialog`.
+### Reused Design System Primitives
+`PageContainer`, `SectionHeader`, `SummaryCard` (with `TextWrapping="Wrap"`), `StatusBadge`, `FormField`, `SearchField`, `EmptyState`, `LoadingState`, `FeedbackBanner`, & `ConfirmationDialog`.
 
 ---
 
-## 2. Style Extension & Visual Bugs Fixed
+## 2. Style Additions & Visual Bugs Fixed in Phase 07 (ডিজাইন সিস্টেম ও বাগ ফিক্স)
 
-1. **Added `Button.cm-choice-btn.active-primary` ([AppStyles.axaml](../CampusMate/Styles/AppStyles.axaml)):** Paired with existing `.active-success`, `.active-warning`, and `.active-danger` so Priority (`Low`/`Medium`/`High`) and Status (`Pending`/`In Progress`/`Submitted`) segmented buttons render distinct active borders & soft tints in both Light and Dark themes.
-2. **Avalonia Compiled Binding `DataContext` Lesson:** Changing `DataContext="{Binding SelectedAssignmentDetail}"` directly on the same `<Border>` that checks `IsVisible="{Binding IsDetailOpen}"` causes `AVLN2000` compile error because `IsVisible` evaluates against the child `x:DataType`. Moving `DataContext` onto the inner `<StackPanel>` fixed both detail cards cleanly.
-3. **Discovery Filter Bar 2-Row Split Caught Visually:** In the first `assignments-light.png` & `exams-light.png` renders, placing Search + Sort + 3 Filter ComboBoxes + Clear on a single 6-column row clipped `"Sort: Due Da..."` and `"All Exam Typ..."`. Splitting Search + Sort + Clear into Row 1 and 3 equal-width filter dropdowns (`*,*,*`) into Row 2 eliminated all text clipping completely.
+1. **Added `Button.cm-choice-btn.active-primary` ([AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml)):** Pairs cleanly with `.active-success`, `.active-warning`, and `.active-danger` so Priority & Workflow toggle groups paint crisp borders and soft tints in both Light and Dark themes! *(লাইট ও ডার্ক দুই থিমেই সিলেক্টেড টগল বাটন স্পষ্ট থাকে।)*
+2. **Avalonia Compiled Binding `AVLN2000` Fix:** Assigning `DataContext="{Binding SelectedAssignmentDetail}"` directly onto the outer `<Border>` holding `IsVisible="{Binding IsDetailOpen}"` fails compilation because `IsVisible` evaluates against child `x:DataType` (`AssignmentListItem`). Moving `DataContext` onto the inner `<StackPanel>` fixed both Assignments & Exams detail cards! *(আউটার বর্ডারে `IsVisible` রেখে ইনার প্যানেলে `DataContext` বসানো হয়েছে।)*
+3. **2-Row Filter Toolbar Visual Fix:** Splitting 6 cramped single-row controls (`Search + Sort + 3 Dropdowns + Clear`) into Row 1 (`Search + Sort + Clear`) and Row 2 (`*,*,*` equal Filter ComboBoxes) eliminated horizontal text clipping completely! *(টেক্সট কাটা যাওয়া সম্পূর্ণ বন্ধ করা হয়েছে।)*

@@ -21,7 +21,7 @@
 - `ICollection<Assignment> Assignments` হলো **Collection Navigation Property** যা বলে "একটি কোর্সের একাধিক অ্যাসাইনমেন্ট থাকতে পারে"।
 
 ### B. `CampusMateDbContext` & `DbSet<T>`
-[CampusMateDbContext.cs](../CampusMate/Data/CampusMateDbContext.cs) `DbContext` থেকে inherit করে এবং ৮টি টেবিলের গেটওয়ে দেয়:
+[CampusMateDbContext.cs](../../CampusMate/Data/CampusMateDbContext.cs) `DbContext` থেকে inherit করে এবং ৮টি টেবিলের গেটওয়ে দেয়:
 ```csharp
 public DbSet<Student> Students => Set<Student>();
 public DbSet<Course> Courses => Set<Course>();
@@ -53,7 +53,7 @@ Entity ক্লাসের ভেতর `[Required]`, `[MaxLength(120)]` ল�
 ## 4. Design-Time Factory (`CampusMateDbContextFactory`)
 
 আপনি যখন টার্মিনালে `dotnet ef migrations add InitialCreate` চালান, তখন `dotnet ef` পুরো Avalonia UI উইন্ডো ওপেন করতে চায় না। সে খুঁজে দেখে প্রজেক্টে `IDesignTimeDbContextFactory<CampusMateDbContext>` ইমপ্লিমেন্ট করা কোনো ক্লাস আছে কিনা।
-[CampusMateDbContextFactory.cs](../CampusMate/Data/CampusMateDbContextFactory.cs) exactly সে কাজটিই করে — ডিজাইন টাইমে `DatabasePathProvider` থেকে connection string নিয়ে একটি `CampusMateDbContext` তৈরি করে দেয়।
+[CampusMateDbContextFactory.cs](../../CampusMate/Data/CampusMateDbContextFactory.cs) exactly সে কাজটিই করে — ডিজাইন টাইমে `DatabasePathProvider` থেকে connection string নিয়ে একটি `CampusMateDbContext` তৈরি করে দেয়।
 
 ---
 

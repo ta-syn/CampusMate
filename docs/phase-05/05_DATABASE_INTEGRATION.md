@@ -7,7 +7,7 @@
 ## 1. Zero Duplicate Databases or Schemas
 
 - কোনো দ্বিতীয় `.db` ফাইল, দ্বিতীয় `DbContext` বা mock ইন-মেমরি তালিকা তৈরি করা হয়নি।
-- Phase 04-এর [20261128153532_InitialCreate.cs](../CampusMate/Data/Migrations/20261128153532_InitialCreate.cs) স্কিমাতেই ইতিমধ্যে `Students` এবং `Courses` টেবিলের সব কলাম, `UNIQUE` indexes এবং `CK_Courses_CreditHours` check constraint উপস্থিত থাকায় কোনো নতুন মাইগ্রেশন দরকার হয়নি।
+- Phase 04-এর [20261128153532_InitialCreate.cs](../../CampusMate/Data/Migrations/20261128153532_InitialCreate.cs) স্কিমাতেই ইতিমধ্যে `Students` এবং `Courses` টেবিলের সব কলাম, `UNIQUE` indexes এবং `CK_Courses_CreditHours` check constraint উপস্থিত থাকায় কোনো নতুন মাইগ্রেশন দরকার হয়নি।
 
 ---
 

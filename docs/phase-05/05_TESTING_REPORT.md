@@ -1,42 +1,42 @@
-# 05 — Testing & Verification Report (CampusMate)
+# 05 — Testing & Verification Report (Student & Course Management — English + বাংলা)
 
-এই ডকুমেন্টে **Phase 05 Student & Course Management**-এর অটোমেটেড টেস্ট স্যুট, বিচ্ছিন্ন টেস্ট ডাটাবেস কৌশল, হেডলেস UI ভেরিফিকেশন এবং সেকশন ১৭ ম্যানুয়াল টেস্ট চেকলিস্ট **English + বাংলা**-তে সংকলিত হয়েছে।
-
----
-
-## 1. Automated Verification Summary
-
-- **Total Automated Tests:** **45 Passing, 0 Failed, 0 Skipped** (`dotnet test CampusMate.sln`).
-  - **8 New Phase 05 Tests** across [StudentProfileManagementTests.cs](../CampusMate.Tests/StudentProfileManagementTests.cs) (`4`) ও [CourseManagementTests.cs](../CampusMate.Tests/CourseManagementTests.cs) (`4`)
-  - **31 Existing Phase 01–03 UI/MVVM/Navigation/DI Tests** (including `Theory` cases; updated to isolate temp DB paths into `Path.GetTempPath()/CampusMateTests/` so real user data at `~/Library/Application Support/CampusMate/campusmate.db` is never touched)
-  - **6 Existing Phase 04 SQLite Foundation Tests** ([DatabaseTests.cs](../CampusMate.Tests/DatabaseTests.cs))
-- **Build Cleanliness:** `0 Warning(s), 0 Error(s)` in both Debug and Release configurations.
-- **Headless Visual UI Check:** `HeadlessUiRenderTests` rendered active Student Profile, Edit Profile Form, Courses lists, and Course Form validation error states across Light & Dark themes ([profile-light.png](./screenshots/profile-light.png), [profile-form-light.png](./screenshots/profile-form-light.png), [courses-light.png](./screenshots/courses-light.png), [courses-dark.png](./screenshots/courses-dark.png), [course-form-dark.png](./screenshots/course-form-dark.png)), plus `920×600` MacBook minimum resize. Visual inspection caught & fixed three UI bugs (`ConfirmationDialog` initial backdrop visibility, Sort ComboBox width truncation, and `FormField` error-text horizontal `StackPanel` wrapping).
+> **Phase 05 টেস্টিং, বিচ্ছিন্ন ডাটাবেস ও স্কিয়া UI ভেরিফিকেশন রিপোর্ট**  
+> Documents the automated test suite (`45 / 45` passing at the Phase 05 milestone), isolated temporary SQLite testing strategy, Skia PNG screenshot checks, and manual checklist boundary in English + বাংলা।  
+> *(বাংলা সারসংক্ষেপ: Phase 05-এ প্রোফাইল ও কোর্স মডিউলের ৪৫টি অটোমেটেড টেস্ট পাস, `ConfirmationDialog` ও `FormField` ক্লিক/র‍্যাপিং ফিক্স এবং মূল ডাটাবেসে `০` রো অক্ষত থাকার পূর্ণ প্রমাণ এখানে রয়েছে।)*
 
 ---
 
-## 2. Test Coverage Matrix
+## 1. Automated Verification Summary (`45 / 45` Passing at Phase 05 Milestone)
 
-### Student Profile Tests ([StudentProfileManagementTests.cs](../CampusMate.Tests/StudentProfileManagementTests.cs))
-- `StudentService_CreateRetrieveUpdateDelete_PersistsInSqlite`: Create -> reopen `DbContext` persistence check -> Update -> Delete -> empty check.
-- `StudentService_PreventsDuplicateActiveProfiles_AndValidatesInputs`: Whitespace name, short Student ID, invalid email, blank Department/Semester validation errors + blocking second concurrent profile.
-- `StudentService_UpdateRejectsConflictingStudentIdOrEmail`: Verifies case-insensitive unique `StudentId` & `Email` conflict rejection (`InputValidationException` field errors) during updates.
-- `ProfileViewModel_ManagesStatesValidationAndConfirmationFlow`: Empty state -> create -> validation error preserving entered inputs -> save -> confirmation dialog cancel preserves profile -> confirmed delete restores empty state.
-
-### Course Management Tests ([CourseManagementTests.cs](../CampusMate.Tests/CourseManagementTests.cs))
-- `CourseService_CrudAndDuplicateCodeValidation_WorksEndToEnd`: Create, Read All, Read by ID, case-insensitive duplicate `CourseCode` blocking (`"cse 3101"`), invalid `CreditHours` (`0`), Update preserving `CreatedAt` & persistence across fresh `DbContext`, Delete.
-- `CourseService_SearchFilterAndSort_ReturnExpectedResults`: Partial case-insensitive search by code, name, instructor; empty search results; `CreditHours` filter (`FourOrMore`); sorting (`CourseName`, `CreditHours`, `RecentlyAdded`).
-- `CourseService_DeleteRestrictsCoursesWithRelatedAcademicRecords_AndPreservesNotes`: Blocks deleting course linked to `Assignment` with `DatabaseErrorKind.ForeignKeyConstraint`; cleanly deletes course with linked `Note` while preserving the `Note` (`CourseId = null`).
-- `CoursesViewModel_EndToEndStatesValidationSearchAndDeletion_WorkCleanly`: Empty state -> invalid `CreditHours` preserving form text -> valid create -> search no-match -> `ClearFilters` -> edit mode update -> confirmation dialog delete.
+- **Automated Test Execution (`dotnet test CampusMate.sln`):** **`45 Passing, 0 Failed, 0 Skipped`**:
+  - **8 New Phase 05 Integration Tests:** [StudentProfileManagementTests.cs](../../CampusMate.Tests/StudentProfileManagementTests.cs) (`4`) & [CourseManagementTests.cs](../../CampusMate.Tests/CourseManagementTests.cs) (`4`).
+  - **31 Existing UI / Navigation / DI Tests (Phases 01–03):** Updated to pass isolated temp SQLite files inside `Path.GetTempPath()/CampusMateTests/` so real AppData `~/Library/Application Support/CampusMate/campusmate.db` stays completely safe.
+  - **6 Existing SQLite Foundation Tests (Phase 04):** [DatabaseTests.cs](../../CampusMate.Tests/DatabaseTests.cs).
+- **Build Health:** `0 Warning(s), 0 Error(s)` in Debug & Release.
+- **Headless Skia Visual Audit:** `HeadlessUiRenderTests` generated real Light/Dark frames ([profile-light.png](../screenshots/profile-light.png), [profile-form-light.png](../screenshots/profile-form-light.png), [courses-light.png](../screenshots/courses-light.png), [courses-dark.png](../screenshots/courses-dark.png), [course-form-dark.png](../screenshots/course-form-dark.png)) + `920 × 600` resize — catching & fixing 3 visual defects (`ConfirmationDialog` click blocking, Sort dropdown truncation, & `FormField` horizontal error wrapping)! *(বাংলা: স্ক্রিনশট দেখে ডায়ালগ ও লাল এরর টেক্সটের ৩টি UI ত্রুটি সাথে সাথেই সমাধান করা হয়েছে।)*
 
 ---
 
-## 3. Manual Testing Checklist (Section 17 Scope Status)
+## 2. Test Coverage Matrix (টেস্টের বিস্তারিত বিবরণ)
 
-অটোমেটেড হেডলেস UI ও সার্ভিস টেস্টের মাধ্যমে নিচের ফ্লোগুলো কোড ও রেন্ডার পর্যায়ে যাচাই করা হয়েছে, আর আসল macOS ডেস্কটপ উইন্ডোতে মাউস-ক্লিক ইন্টারঅ্যাকশন ইউজারের চূড়ান্ত ম্যানুয়াল চেকের জন্য প্রস্তুত:
+### Student Profile Tests ([StudentProfileManagementTests.cs](../../CampusMate.Tests/StudentProfileManagementTests.cs))
+- `StudentService_CreateRetrieveUpdateDelete_PersistsInSqlite`: Create -> reopen `DbContext` -> Update -> Delete -> empty verification. *(তৈরি, আপডেট ও রিস্টার্ট যাচাই।)*
+- `StudentService_PreventsDuplicateActiveProfiles_AndValidatesInputs`: Checks whitespace names, short IDs, bad emails, blank Department/Semester, and second-profile blocking. *(একক প্রোফাইল ও ইনপুট যাচাই।)*
+- `StudentService_UpdateRejectsConflictingStudentIdOrEmail`: Enforces case-insensitive uniqueness via `InputValidationException`. *(ডুপ্লিকেট আইডি/ইমেইল রোধ।)*
+- `ProfileViewModel_ManagesStatesValidationAndConfirmationFlow`: Verifies empty state, validation preserving typed drafts, Cancel retaining profile, and Confirm Delete cleanup. *(ক্যান্সেল ও ডিলিট প্রবাহ।)*
 
-| Workflow Item | Automated Service/VM Verified | Automated Headless UI Verified | Live Interactive Click Verified |
+### Course Management Tests ([CourseManagementTests.cs](../../CampusMate.Tests/CourseManagementTests.cs))
+- `CourseService_CrudAndDuplicateCodeValidation_WorksEndToEnd`: Duplicate `"cse 3101"` block, `0` credit block, `CreatedAt` preservation & fresh `DbContext` reload. *(কোর্স কোড ও ক্রেডিট যাচাই।)*
+- `CourseService_SearchFilterAndSort_ReturnExpectedResults`: Partial search across Code/Name/Instructor, `FourOrMore` filter & sorts. *(সার্চ, ফিল্টার ও সর্টিং।)*
+- `CourseService_DeleteRestrictsCoursesWithRelatedAcademicRecords_AndPreservesNotes`: Verifies `Restrict` (`DatabaseErrorKind.ForeignKeyConstraint`) vs `SetNull` note survival! *(`Restrict` বনাম `SetNull` প্রমাণ।)*
+- `CoursesViewModel_EndToEndStatesValidationSearchAndDeletion_WorkCleanly`: Full ViewModel CRUD + `ClearFilters` + delete confirmation flow. *(সম্পূর্ণ ViewModel পরীক্ষা।)*
+
+---
+
+## 3. Verification Distinction Table (যা স্বয়ংক্রিয় বনাম যা হাতে বাকি)
+
+| Workflow Item (পরীক্ষার বিষয়) | Service / VM Verified | Skia PNG Rendered | Live Interactive Mouse Click |
 |---|---|---|---|
-| Student Profile: Empty state, Create, Persistence, Edit, Validation, Delete confirmation | Yes | Rendered Light (`profile-light.png`) | Pending user manual click-through |
-| Courses: Empty state, Add, Duplicate code, Invalid credit, Search, Filter, Sort, Edit, Delete & FK protect | Yes | Rendered Light & Dark (`courses-light.png`, `courses-dark.png`) | Pending user manual click-through |
-| Live desktop binary startup (`~/Library/Application Support/CampusMate/campusmate.db` WAL init) | N/A | N/A | Verified clean launch & exit (`0` stderr bytes) |
+| Student Profile: Empty, Create, Persist, Edit, Validate, Delete | Yes | Yes (`profile-light.png`) | Pending user manual click-through |
+| Courses: Add, Duplicate Code, Invalid Credit, Search/Filter/Sort & FK Protect | Yes | Yes (`courses-light.png`, `courses-dark.png`) | Pending user manual click-through |
+| Desktop Binary Startup (`campusmate.db` WAL Init) | — | — | Verified clean launch (`0` stderr bytes) |

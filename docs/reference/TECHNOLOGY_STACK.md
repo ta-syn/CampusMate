@@ -38,7 +38,7 @@
 
 ## 4. XAML (`.axaml`)
 - **কী:** XML-ভিত্তিক declarative markup language যা দিয়ে UI layout ও styles লেখা হয়।
-- **ভূমিকা:** `MainWindow.axaml`, `PageShellControl.axaml`, এবং `AppStyles.axaml`-এ UI ডিজাইন করা।
+- **ভূমিকা:** `MainWindow.axaml`, ১০টি পেজ ভিউ (`DashboardView.axaml`–`SettingsView.axaml`), এবং `AppStyles.axaml`-এ UI ডিজাইন করা।
 
 ## 5. MVVM (`CommunityToolkit.Mvvm` `8.4.2`)
 - **কী:** Microsoft-এর অফিশিয়াল lightweight MVVM library (`ObservableObject`, `RelayCommand`)।

@@ -1,58 +1,44 @@
-# 07 — Beginner Learning Notes: Assignments, Exams & Technical Concepts
+# 07 — Beginner Learning Notes: Assignments, Exams & Core C# (English + বাংলা)
 
-This learning guide explains every core **Assignment**, **Exam**, and **C#/MVVM/EF Core** concept required in **Master Prompt 07 (Section 15)** using actual CampusMate code examples (with **বাংলা সহজ ব্যাখ্যা** notes).
-
----
-
-## Part 1: Assignment Concepts
-
-1. **What is assignment management?**
-   A structured system for organizing coursework deliverables (`Assignment`) per course (`CourseId`) — tracking due dates, priorities, instructions, and progress from `Pending` -> `InProgress` -> `Submitted` *(সহজ বাংলা: কোর্স অনুযায়ী অ্যাসাইনমেন্টের শিরোনাম, শেষ তারিখ, গুরুত্ব ও কাজের ধাপ নিয়ন্ত্রণ করা)*।
-2. **What is CRUD?**
-   **C**reate (`CreateAssignmentAsync`), **R**ead (`GetAssignmentsAsync`, `GetAssignmentByIdAsync`), **U**pdate (`UpdateAssignmentAsync`), and **D**elete (`DeleteAssignmentAsync`) directly in SQLite.
-3. **What is an enum?**
-   A strongly typed set of named constants in C# (`TaskPriority { Low = 1, Medium = 2, High = 3 }`, `AssignmentStatus`, `ExamType`). Enums prevent typos like `"Hihg"` or `"Submited"`.
-4. **What is assignment priority?**
-   `TaskPriority` (`Low`, `Medium`, `High`) helps students rank urgent tasks when two assignments have similar due dates (`OrderBy(a => a.DueDate).ThenByDescending(a => a.Priority)`).
-5. **What is an assignment workflow?**
-   Moving work from **`Pending`** (not started) -> **`InProgress`** (working on it) -> **`Submitted`** (turned in).
-6. **What is a calculated overdue status?**
-   Rather than storing `Overdue` inside SQLite, `AcademicDeadlinesCalculator` calculates `daysDelta < 0 && !isSubmitted` live against today's local date — preserving whether the unfinished task is `Pending` or `InProgress`.
-7. **What is deadline classification?**
-   Mapping `daysDelta = dueDate.DayNumber - todayLocal.DayNumber` into readable categories: `Submitted`, `Overdue`, `Due Today`, `Due Tomorrow`, `Due Soon` (2–7 days left), and `Due in X days`.
-8. **What is filtering by status?**
-   In `AssignmentService.GetAssignmentsAsync`, `AssignmentFilterOption` narrows rows cleanly: choosing `Overdue` returns only unsubmitted past-due items (`Where(a => a.IsOverdue)`), while choosing `Pending` shows all active pending tasks (including overdue ones!).
-9. **How does course-wise assignment management work?**
-   Every `Assignment` references `CourseId` via a foreign key with `DeleteBehavior.Restrict`. Filtering by `SelectedCourseFilter` passes `courseId` straight into `query.Where(a => a.CourseId == courseId.Value)`.
+> **Phase 07 শেখার সম্পূর্ণ সহজ গাইড (English + বাংলা)**  
+> Explains every **Assignment**, **Exam**, and **C# / MVVM / EF Core** concept from Phase 07 cleanly with real CampusMate source examples.  
+> *(বাংলা সারসংক্ষেপ: প্রজেক্টের অ্যাসাইনমেন্ট ধাপ, ডাইনামিক `Overdue`, পরীক্ষার কাউন্টডাউন, `enum`, `LINQ`, `async/await`, এবং `Dependency Injection` কীভাবে একসাথে কাজ করে তা সহজ উদাহরণে শেখার জন্য এই নোট তৈরি।)*
 
 ---
 
-## Part 2: Exam Concepts
+## Part 1: Assignment Concepts (অ্যাসাইনমেন্ট সম্পর্কিত ধারণা)
 
-1. **How is an exam stored?**
-   As an `Exam` row in the SQLite `Exams` table with `CourseId` (`FK`), `Title`, `ExamDate` (`TEXT`), `ExamType` (`TEXT`), optional `Location`, optional `Notes`, and `CreatedAt` (UTC).
-2. **What is an exam type?**
-   The `ExamType` enum (`Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`, plus legacy `LabTest`), stored as human-readable strings in SQLite.
-3. **How does an exam countdown work?**
-   Using pure calendar days: `daysUntil = examDate.DayNumber - todayLocal.DayNumber` -> `0` renders `"Exam today"`, `1` renders `"Exam tomorrow"`, `3` renders `"Exam in 3 days"`, and `< 0` renders `"Exam date passed"`.
-4. **How do we distinguish upcoming and completed exams?**
-   `IsUpcoming` is `daysUntil >= 0` (today or future calendar dates); `IsCompleted` is `daysUntil < 0` (dates in the past), placed separately under *Upcoming Exams* vs *Completed Exam Dates (History)*.
-5. **Why should we not assume a past exam means passed or failed?**
-   A calendar date only tells us **when** the exam occurred, never the student's marks, attendance at the hall, or grade. Showing `"Exam date passed"` stays honest and avoids fabricating grades.
+1. **What is Assignment Management?** Structured coursework tracking per `Course` (`CourseId`) logging deliverables, deadlines, priority levels, and completion progress from `Pending` -> `InProgress` -> `Submitted`. *(বাংলা: প্রতিটি কোর্সের কাজের শেষ তারিখ, গুরুত্ব ও অবস্থার হিসাব রাখা।)*
+2. **What is CRUD?** **C**reate (`CreateAssignmentAsync`), **R**ead (`GetAssignmentsAsync`, `GetAssignmentByIdAsync`), **U**pdate (`UpdateAssignmentAsync`), and **D**elete (`DeleteAssignmentAsync`) backed by SQLite. *(বাংলা: ডাটাবেসে তথ্য যোগ, পড়া, পরিবর্তন ও মোছা।)*
+3. **Why Use Enums?** Named typed constants (`TaskPriority`, `AssignmentStatus`, `ExamType`) eliminate fragile typos like `"Hihg"` or `"Submited"` at compile time! *(বাংলা: বানান ভুল এড়াতে নির্দিষ্ট মানের তালিকা ব্যবহার করা।)*
+4. **How Does Priority Help?** Sorting breaks ties cleanly via `OrderBy(a => a.DueDate).ThenByDescending(a => a.Priority)` so high-priority tasks due soon rank above minor tasks. *(বাংলা: জরুরি কাজগুলো যেন তালিকার ওপরে থাকে তা নিশ্চিত করে।)*
+5. **What Is Assignment Workflow?** Transitions logically from `Pending` (not started) -> `InProgress` (working) -> `Submitted` (finished). *(বাংলা: কাজটির বর্তমান বাস্তব অবস্থা ট্র্যাক করা।)*
+6. **What Is Dynamic `Overdue` Status?** Instead of freezing stale flags in DB, `AcademicDeadlinesCalculator` calculates `daysDelta < 0 && !isSubmitted` cleanly at runtime while keeping underlying `Pending`/`InProgress` info! *(বাংলা: তারিখ মিলিয়ে তাৎক্ষণিক Overdue দেখানো।)*
+7. **Deadline Classification Thresholds:** Classifies `daysDelta = dueDate.DayNumber - todayLocal.DayNumber` into `Submitted`, `Overdue`, `Due Today` (`0`), `Due Tomorrow` (`1`), `Due Soon` (`2..7`), or `Due in X days`. *(বাংলা: কত দিন বাকি তা অনুযায়ী রঙ ও টেক্সট নির্ধারণ।)*
+8. **Pending vs Overdue Filters:** Choosing `Overdue` shows `!IsSubmitted && daysDelta < 0`; choosing `Pending` displays all unstarted work (including unsubmitted overdue tasks so nothing hides!). *(বাংলা: বকেয়া হয়ে গেলেও পেন্ডিং তালিকায় থেকে যায় যাতে ভুলে বাদ না পড়ে।)*
+9. **Course Foreign Key Safety (`Restrict`):** Assignments belong strictly to enrolled Courses (`CourseId FK`); deleting a course owning assignments is blocked safely unless assignments delete first! *(বাংলা: কোর্স মুছে অ্যাসাইনমেন্ট হারানো ঠেকায়।)*
 
 ---
 
-## Part 3: Technical Concepts (Real CampusMate Examples)
+## Part 2: Exam Concepts (পরীক্ষা সম্পর্কিত ধারণা)
 
-- **LINQ (`Where`, `OrderBy`, `Select`):**
-  ```csharp
-  // Filtering + Projecting + Sorting in AssignmentService.cs
-  var entities = await query.Where(a => a.CourseId == courseId.Value).ToListAsync(ct);
-  var items = entities.Select(a => AcademicDeadlinesCalculator.ToAssignmentListItem(a, todayLocal));
-  ```
-  `Where` filters rows, `Select` transforms entities into `AssignmentListItem` projections, and `OrderBy` / `ThenByDescending` sorts results predictably.
-- **`ObservableCollection<T>` & Data Binding:** `FilteredAssignments`, `UpcomingExams`, and `CompletedExams` notify Avalonia's UI automatically whenever `.Clear()` / `.Add(...)` updates items after CRUD or filtering.
-- **`async` / `await`:** Every database query uses `ToListAsync`, `FirstOrDefaultAsync`, `AnyAsync`, and `SaveChangesAsync` so file I/O never freezes the desktop UI thread.
-- **Dependency Injection & Service Layer:** `ServiceRegistration` registers `IAssignmentService` and `IExamService` as Singletons and injects them into Transient `AssignmentsViewModel` and `ExamsViewModel`.
-- **Database Persistence & Entity Tracking:** `CreateAssignmentAsync` adds a tracked object via `context.Assignments.Add(entity)`; `UpdateAssignmentAsync` fetches the existing tracked row (`FirstOrDefaultAsync`) and updates `UpdatedAt` before `SaveChangesAsync()`.
-- **ViewModel Command & Form Validation:** `SaveAssignmentCommand` (`AsyncRelayCommand`) runs `AcademicValidators.ValidateAssignment(input)` first, populates `TitleError` / `DueDateError` on failure while preserving user inputs, and prevents double-clicks with `IsSaving`.
+1. **How Is an Exam Persisted?** Stored inside SQLite `Exams` with `CourseId` (`FK`), `Title`, normalized `ExamDate` (`TEXT`), `ExamType` (`TEXT`), optional `Location`, syllabus `Notes`, and `CreatedAt` (`UTC`). *(বাংলা: কোর্স আইডিসহ পরীক্ষার সব তথ্য টেবিলে সেভ হয়।)*
+2. **Exam Categories:** `Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other` (plus legacy `LabTest`), stored cleanly as readable strings! *(বাংলা: ৭ ধরনের পরীক্ষার নাম টেক্সট আকারে সংরক্ষিত থাকে।)*
+3. **Calendar-Day Countdown Formula:** `daysUntil = examDate.DayNumber - todayLocal.DayNumber` computes `"Exam today"` (`0`), `"Exam tomorrow"` (`1`), `"Exam in 3 days"` (`3`), or `"Exam date passed"` (`< 0`). *(বাংলা: ক্যালেন্ডারের দিন বিয়োগ করে সঠিক বাকি দিন দেখানো।)*
+4. **Upcoming vs Completed Split:** `IsUpcoming` (`daysUntil >= 0`) sits in Upcoming & Dashboard; `IsCompleted` (`daysUntil < 0`) moves cleanly into Completed History. *(বাংলা: ভবিষ্যতের ও অতীতের পরীক্ষা আলাদা রাখা।)*
+5. **Honesty About Unrecorded Grades:** Past calendar dates prove only time elapsed — NEVER whether someone attended, passed, or failed. Displaying `"Exam date passed"` stays honest without fabricating marks! *(বাংলা: নম্বর ইনপুট না থাকায় ভুয়া পাস/ফেল তৈরি করা হয় না।)*
+
+---
+
+## Part 3: Technical Concepts in Real Code (প্রযুক্তিগত বাস্তবায়ন)
+
+```csharp
+// LINQ Filtering + Projection + Sorting inside AssignmentService.cs
+var entities = await query.Where(a => a.CourseId == courseId.Value).ToListAsync(ct);
+var items = entities.Select(a => AcademicDeadlinesCalculator.ToAssignmentListItem(a, todayLocal));
+```
+- **LINQ:** `Where` filters inside SQL, `Select` maps entities cleanly to display projections, and `OrderBy` sorts deterministically. *(SQLite কুয়েরি ও প্রজেকশন সহজ করে।)*
+- **`ObservableCollection<T>` & `x:DataType`:** Notifies AXAML `ItemsControl` rows dynamically while validating binding paths at build time. *(পর্দায় তাৎক্ষণিক আপডেট ও কম্পাইল চেক।)*
+- **`async` / `await` & `CancellationToken`:** Offloads SQLite queries cleanly without stalling UI interactions or letting old searches overwrite new typing. *(অ্যাপ হ্যাং হওয়া থামায়।)*
+- **Singleton Services + Transient Pages (`DI`):** `IAssignmentService` & `IExamService` share SQLite cleanly while Transient ViewModels guarantee fresh reloads whenever opening a tab. *(ড্যাশবোর্ড সবসময় টাটকা তথ্য পায়।)*
+- **Validation Preserving Drafts:** `AcademicValidators` populates field errors while leaving typed boxes untouched so mistakes fix cleanly in one edit! *(ভুলে লিখলেও ফর্মের লেখা হারায় না।)*

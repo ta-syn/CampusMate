@@ -88,18 +88,18 @@
 
 ---
 
-## Part B: 10 Short Practical Questions (Quick-Fire Viva)
+## Part B: 10 Short Practical Questions (Quick-Fire Viva — ইংরেজি ও বাংলা)
 
-1. **What NuGet packages enable SQLite in CampusMate?** `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) & `Microsoft.EntityFrameworkCore.Design` (`10.0.15`).
-2. **Which table tracks applied EF Core migrations?** `__EFMigrationsHistory` (and EF Core 10 also creates `__EFMigrationsLock`).
-3. **Why did we filter `name NOT LIKE '__EFMigrations%'` when counting tables?** So system migration tables (`__EFMigrationsHistory`, `__EFMigrationsLock`) aren't counted among our 8 user tables.
-4. **Can a `Note` exist without a `Course`?** Yes — `Note.CourseId` is `int?` (nullable) with `OnDelete(DeleteBehavior.SetNull)`.
-5. **What prevents two attendance records on the same day for the same course?** Unique composite index `IX_Attendances_CourseId_ClassDate` on `(CourseId, ClassDate)`.
-6. **What happens if someone tries to save `CreditHours = 0`?** SQLite rejects it via `CK_Courses_CreditHours`, translated to `DatabaseErrorKind.ConstraintViolation`.
-7. **Where is database initialization triggered at runtime?** `App.OnFrameworkInitializationCompleted()` inside `InitializeDatabaseSafely` (only when `ApplicationLifetime` is `IClassicDesktopStyleApplicationLifetime`).
-8. **Why wasn't a Generic Repository (`IRepository<T>`) created?** `DbContext` + `DbSet<T>` already implement Unit of Work and Repository cleanly; adding heavy wrappers adds complexity without benefit for a beginner-friendly MVVM desktop app.
-9. **What should `AsNoTracking()` be used for in future modules?** Read-only queries (displaying lists/dashboards) where we don't edit entities, reducing memory overhead.
-10. **How can we inspect the live `.db` file from macOS Terminal?** Using `/usr/bin/sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db"`.
+1. **What NuGet packages enable SQLite in CampusMate?** `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) & `Microsoft.EntityFrameworkCore.Design` (`10.0.15`). *(বাংলা: মূল রানটাইম ও ডিজাইন-টাইম মাইগ্রেশন প্যাকেজ।)*
+2. **Which table tracks applied EF Core migrations?** `__EFMigrationsHistory` (and EF Core 10 also creates `__EFMigrationsLock`). *(বাংলা: কোন মাইগ্রেশন চালানো হয়েছে তা এই সিস্টেম টেবিলে লেখা থাকে।)*
+3. **Why did we filter `name NOT LIKE '__EFMigrations%'` when counting tables?** So system migration tables (`__EFMigrationsHistory`, `__EFMigrationsLock`) aren't counted among our 8 user tables. *(বাংলা: সিস্টেম টেবিল বাদ দিয়ে আসল ৮টি ইউজার টেবিল গুনতে।)*
+4. **Can a `Note` exist without a `Course`?** Yes — `Note.CourseId` is `int?` (nullable) with `OnDelete(DeleteBehavior.SetNull)`. *(বাংলা: হ্যাঁ, `CourseId` নালযোগ্য হওয়ায় স্বাধীন নোট রাখা যায়।)*
+5. **What prevents two attendance records on the same day for the same course?** Unique composite index `IX_Attendances_CourseId_ClassDate` on `(CourseId, ClassDate)`. *(বাংলা: কম্পোজিট ইউনিক ইনডেক্স একই তারিখে ডুপ্লিকেট এন্ট্রি আটকায়।)*
+6. **What happens if someone tries to save `CreditHours = 0`?** SQLite rejects it via `CK_Courses_CreditHours`, translated to `DatabaseErrorKind.ConstraintViolation`. *(বাংলা: ডাটাবেস চেক কনস্ট্রেইন্ট ০ বা ঋণাত্মক ক্রেডিট প্রত্যাখ্যান করে।)*
+7. **Where is database initialization triggered at runtime?** `App.OnFrameworkInitializationCompleted()` inside `InitializeDatabaseSafely` (only when `ApplicationLifetime` is `IClassicDesktopStyleApplicationLifetime`). *(বাংলা: অ্যাপ চালু হওয়ার সাথে সাথেই নিরাপদে ইনিশিয়ালাইজ হয়।)*
+8. **Why wasn't a Generic Repository (`IRepository<T>`) created?** `DbContext` + `DbSet<T>` already implement Unit of Work and Repository cleanly; adding heavy wrappers adds complexity without benefit for a beginner-friendly MVVM desktop app. *(বাংলা: EF Core আগে থেকেই রিপোজিটরি প্যাটার্ন দেয়, তাই অযথা কোড বাড়ানো হয়নি।)*
+9. **What should `AsNoTracking()` be used for in future modules?** Read-only queries (displaying lists/dashboards) where we don't edit entities, reducing memory overhead. *(বাংলা: শুধু পড়ার ও প্রদর্শনের সময় মেমোরি সাশ্রয়ের জন্য।)*
+10. **How can we inspect the live `.db` file from macOS Terminal?** Using `/usr/bin/sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db"`. *(বাংলা: টার্মিনালে `sqlite3` দিয়ে সরাসরি টেবিল দেখা যায়।)*
 
 ---
 
@@ -136,7 +136,9 @@ SELECT Title, Priority, DueDate FROM StudyTasks WHERE IsCompleted = 0 ORDER BY D
 
 ---
 
-## Part D: 5 Example EF Core LINQ Queries (For Phase 05+ Reference)
+## Part D: 5 Example EF Core LINQ Queries (C# LINQ উদাহরণ — Phase 05+ Reference)
+
+*(বাংলা নির্দেশনা: নিচের ৫টি বাস্তব C# LINQ উদাহরণ দেখাচ্ছে কীভাবে ট্র্যাকিং ছাড়া লিস্ট পড়া, `.Include` দিয়ে JOIN করা, গ্রুপ করে উপস্থিতি গোনা এবং `ExecuteInTransactionAsync` দিয়ে নিরাপদ রোলব্যাক করা হয়।)*
 
 ```csharp
 // 1. Read-only course list using AsNoTracking()
@@ -176,12 +178,12 @@ await databaseService.ExecuteInTransactionAsync(ctx =>
 
 ---
 
-## Part E: 5 Common Beginner Database Mistakes & Solutions
+## Part E: 5 Common Beginner Database Mistakes & Solutions (সাধারণ ৫টি ভুল ও সমাধান)
 
-| # | Common Mistake | Why It Breaks | Solution in CampusMate |
+| # | Common Mistake (সাধারণ ভুল) | Why It Breaks (কেন সমস্যা হয়?) | Solution in CampusMate (সঠিক সমাধান) |
 |---|---|---|---|
-| 1 | Storing `campusmate.db` inside `bin/` or source folder | Rebuilds wipe data; Git commits personal DB files | Store in `~/Library/Application Support/CampusMate/campusmate.db` via `DatabasePathProvider` |
-| 2 | Calling `EnsureDeleted()` + `EnsureCreated()` in `App.axaml.cs` | Destroys all user data on every restart & breaks migrations | Use `context.Database.MigrateAsync()` inside `DatabaseInitializer` |
-| 3 | Registering `DbContext` as `Singleton` in desktop DI | Stale ChangeTracker cache + concurrency exceptions | Register `AddDbContextFactory<CampusMateDbContext>` and use `await using` per operation |
-| 4 | Forgetting `ForeignKeys = true` in SQLite connection string | SQLite silently ignores invalid foreign keys & `Restrict` rules | Explicitly set `ForeignKeys = true` in `SqliteConnectionStringBuilder` |
-| 5 | Testing against the real user `.db` file | Tests pollute or delete real student records | Pass an isolated temp DB path into `ServiceRegistration.ConfigureServices(services, tempPath)` |
+| 1 | Storing `campusmate.db` inside `bin/` or source folder | Rebuilds wipe data; Git commits personal DB files *(বিল্ড করলে ডাটা মুছে যেতে পারে)* | Store in `~/Library/Application Support/CampusMate/campusmate.db` via `DatabasePathProvider` |
+| 2 | Calling `EnsureDeleted()` + `EnsureCreated()` in `App.axaml.cs` | Destroys all user data on every restart & breaks migrations *(সব ডাটা হারিয়ে যায়)* | Use `context.Database.MigrateAsync()` inside `DatabaseInitializer` |
+| 3 | Registering `DbContext` as `Singleton` in desktop DI | Stale ChangeTracker cache + concurrency exceptions *(পুরোনো ক্যাশ ও থ্রেড ত্রুটি)* | Register `AddDbContextFactory<CampusMateDbContext>` and use `await using` per operation |
+| 4 | Forgetting `ForeignKeys = true` in SQLite connection string | SQLite silently ignores invalid foreign keys & `Restrict` rules *(সম্পর্ক রক্ষা করে না)* | Explicitly set `ForeignKeys = true` in `SqliteConnectionStringBuilder` |
+| 5 | Testing against the real user `.db` file | Tests pollute or delete real student records *(আসল ডাটাবেস নষ্ট হয়)* | Pass an isolated temp DB path into `ServiceRegistration.ConfigureServices(services, tempPath)` |

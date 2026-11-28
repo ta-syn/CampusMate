@@ -1,10 +1,14 @@
 # 10 — System Architecture (CampusMate v1.0.0)
 
-CampusMate enforces strict **Model-View-ViewModel (MVVM)** layered separation where dependencies flow strictly downward (`Views -> ViewModels -> Services -> Data / Models`).
+> **English + বাংলা বিস্তারিত আর্কিটেকচার গাইড**  
+> CampusMate implements strict **4-Layer MVVM (Model-View-ViewModel)** separation where dependencies flow cleanly **downward** (`Views -> ViewModels -> Services -> Data / Models`). No XAML View ever touches SQLite or `DbContext`.
+
+**বাংলা মূল ধারণা:**  
+সফটওয়্যার আর্কিটেকচার মানে হলো কোডকে এমনভাবে ভাগ করা যাতে UI-এর ডিজাইন বদলালে ডাটাবেস নষ্ট না হয়, আবার ডাটাবেসের কোড বদলালে UI ভেঙে না যায়। CampusMate-এ প্রতিটি লেয়ারের কাজ আলাদা ও সুনির্দিষ্ট।
 
 ---
 
-## 1. Architecture Diagram
+## 1. Visual Layer Diagram
 
 ```mermaid
 flowchart TB
@@ -19,7 +23,7 @@ flowchart TB
         PVM["10 Transient Page ViewModels (BaseViewModel.OnNavigatedFrom lifecycle cleanup)"]
     end
 
-    subgraph Infrastructure["Infrastructure & Calculators"]
+    subgraph Infrastructure["Infrastructure & Pure Logic"]
         DI["ServiceRegistration (Microsoft.Extensions.DependencyInjection)"]
         NAV["NavigationService + ViewLocator"]
         CALC["Pure Calculators (AttendanceCalculator, AcademicDeadlinesCalculator, ProductivityCalculator) & AcademicValidators"]
@@ -27,7 +31,7 @@ flowchart TB
 
     subgraph Data["Services, EF Core 10 & SQLite"]
         SVC["11 Domain Services (Student, Course, Routine, Attendance, Assignment, Exam, Note, StudyPlanner, Dashboard, DB Init/Service)"]
-        CTX["IDbContextFactory<CampusMateDbContext> + Fluent API Configs + 2 Migrations"]
+        CTX["IDbContextFactory<CampusMateDbContext> + 8 Entity Configs + 2 Migrations"]
         DB[("SQLite File: ~/Library/Application Support/CampusMate/campusmate.db (WAL + ForeignKeys=True)")]
     end
 
@@ -43,9 +47,35 @@ flowchart TB
 
 ---
 
-## 2. Key Architectural Decisions
+## 2. How Each Layer Works (প্রতিটি লেয়ারের কাজ)
 
-1. **Composition Root ([App.axaml.cs](../CampusMate/App.axaml.cs) & [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs)):** Registers DB services, Calculators, `NavigationService`, `ThemeService`, `AppInfoService`, and `MainViewModel` as `Singleton`; registers all 10 page ViewModels as `Transient`.
-2. **Short-Lived `DbContext` Factory (`IDbContextFactory<CampusMateDbContext>`):** Every service method opens a fresh short-lived `CampusMateDbContext`, preventing stale entity tracking or cross-operation locks.
-3. **Explicit `ViewLocator` (`[typeof(TViewModel)] => new TView()`):** Avoids slow runtime reflection/naming magic so NativeAOT/trim-friendly compiled bindings stay predictable (`10/10` routes unit-tested).
-4. **Navigation Lifecycle Hook (`BaseViewModel.OnNavigatedFrom()`):** Releases event handlers (`ThemeChanged`) and `CancellationTokenSource` tokens cleanly on leave without pinning transient objects in Microsoft root DI's `_disposables` list.
+1. **Views (`CampusMate/Views/` & `Styles/`):**
+   - **English:** Pure `.axaml` visual markup using `x:DataType` compiled bindings and `{DynamicResource}` Light/Dark color tokens. Code-behind (`.axaml.cs`) calls only `InitializeComponent()`.
+   - **বাংলা:** স্ক্রিনে কী দেখাবে তা এখানে থাকে। কোনো SQL বা ব্যবসার হিসাব এখানে লেখা নেই।
+2. **ViewModels (`CampusMate/ViewModels/`):**
+   - **English:** Holds UI properties (`SearchText`, `IsLoading`, `IsSaving`, form fields), `AsyncRelayCommand` actions with double-click guards (`!IsSaving`), inline error fields, and confirmation modal toggles.
+   - **বাংলা:** ভিউ ও সার্ভিসের মাঝে সেতু হিসেবে কাজ করে। বাটন ক্লিকে কী হবে, লোডিং বা এরর মেসেজ কখন দেখাবে — সব এখানে নিয়ন্ত্রিত হয়।
+3. **Services & Pure Calculators (`CampusMate/Services/`):**
+   - **English:** Domain services orchestrate validation (`AcademicValidators`), EF Core reads (`.AsNoTracking()`, escaped `EF.Functions.Like`), and writes. Pure static calculators compute Attendance `%`, Overdue/Countdown dates, Conflict intervals, and Weekly Planner progress deterministically.
+   - **বাংলা:** আসল নিয়ম-কানুন ও ডাটাবেস লেনদেন এখানে হয়। ক্যালকুলেটর ক্লাসগুলো পুরোপুরি স্ট্যাটিক ও ডাটাবেস-মুক্ত হওয়ায় মিলিসেকেন্ডে ইউনিট টেস্ট করা যায়।
+4. **Data & Infrastructure (`CampusMate/Data/`, `Infrastructure/`):**
+   - **English:** `CampusMateDbContext`, Fluent configurations, 2 Code-First migrations, semantic `DatabaseErrorTranslator`, explicit `ViewLocator`, and DI `ServiceRegistration`.
+
+---
+
+## 3. Crucial Design Patterns Explained
+
+### A. Composition Root & Lifetimes ([ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs))
+- **`Singleton`:** `MainViewModel`, `INavigationService`, `IThemeService`, `IAppInfoService`, `IDatabasePathProvider`, and domain services share one stateless or global instance for the app's entire run.
+- **`Transient`:** All 10 Page ViewModels (`DashboardViewModel`..`SettingsViewModel`) are created fresh on each navigation click so stale form validation or scroll states never carry over accidentally.
+
+### B. Lifecycle Cleanup Hook (`OnNavigatedFrom()`) vs `IDisposable`
+- **Problem Solved (`BUG-08`):** Implementing `IDisposable` directly on Transient objects resolved from root Microsoft DI causes the root container (`_disposables`) to hold them permanently in RAM!
+- **Solution ([BaseViewModel.cs](../../CampusMate/ViewModels/BaseViewModel.cs) & [NavigationService.cs](../../CampusMate/Services/NavigationService.cs)):**
+  ```csharp
+  if (!ReferenceEquals(previousPage, nextPage))
+  {
+      previousPage?.OnNavigatedFrom();
+  }
+  ```
+- **বাংলা ব্যাখ্যা:** এক পেজ থেকে অন্য পেজে গেলে `NavigationService` স্বয়ংক্রিয়ভাবে আগের পেজের `OnNavigatedFrom()` কল করে ইভেন্ট (`ThemeChanged`) ও চলমান সার্চ `CancellationToken` মুক্ত করে দেয় — ফলে .NET Garbage Collector পুরোনো পেজ মেমোরি থেকে পরিষ্কার করতে পারে।

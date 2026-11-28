@@ -1,98 +1,118 @@
-# 10 — Final University Project Report Template & Live Demo Script
+# 10 — Final University Project Report & Live Demo Script (English + বাংলা)
 
-Complete **20-Section Academic Report** structured for university submission alongside a **16-Step Live Viva Demonstration Script**. Fill in the institutional fields marked `[Professor / Student Info]` to match your department's cover rules; **zero fabricated research, survey data, or fake user quotes exist here**.
+> **ইউনিভার্সিটি প্রজেক্ট রিপোর্ট টেমপ্লেট (সকল ২০টি অধ্যায়) + ১৬-ধাপের লাইভ ডেমো স্ক্রিপ্ট**  
+> Complete submission report blueprint grounded strictly in real **CampusMate v1.0.0** code & verified test measurements — **zero fabricated research, survey numbers, or fake user quotes exist here**. Update Sections `1` and `20` with your name, student ID, supervisor name, and university citation style before printing or exporting to PDF.  
+> *(বাংলা নোট: এই নথির প্রতিটি অধ্যায় আসল সোর্স কোড ও পরীক্ষিত ফলাফল অনুযায়ী সাজানো। প্রফেসরকে জমা দেওয়ার আগে শুধু ১ নম্বর অধ্যায়ে আপনার নাম-রোল ও শিক্ষকের নাম বসান, আর চাইলে পুরো রিপোর্ট বাংলা ও ইংরেজি দুভাবেই প্রিন্ট বা উপস্থাপন করতে পারবেন।)*
 
 ---
 
-## Part 1: 20-Section University Project Report Blueprint
+## Part 1: 20-Section Academic Report Blueprint (২০-অধ্যায়ের একাডেমিক প্রজেক্ট রিপোর্ট)
 
-### 1. Title Page
+### 1. Title Page (শিরোনাম পাতা)
 - **Project Title:** CampusMate — Student Life Manager (`v1.0.0`)
-- **Platform & Tech Stack:** `.NET 10.0 LTS`, C#, Avalonia UI `12.2.0`, MVVM (`CommunityToolkit.Mvvm`), Entity Framework Core `10.0.15`, SQLite
-- **Author / Student / ID / Course / Supervisor / Institution:** *[Adapt to your official university template]*
+- **Platform & Tech Stack:** macOS Apple Silicon (`osx-arm64`), C#, `.NET 10.0 LTS`, Avalonia UI `12.2.0`, MVVM (`CommunityToolkit.Mvvm 8.4.2`), EF Core `10.0.15`, SQLite
+- **Student / ID / Course / Supervisor / University:** *[আপনার বিশ্ববিদ্যালয়ের নিয়ম অনুযায়ী আপনার নাম, স্টুডেন্ট আইডি, কোর্স কোড, সুপারভাইজারের নাম ও জমা দেওয়ার তারিখ বসান]*
 
-### 2. Abstract
-An offline-first, cross-platform desktop application written in C# and Avalonia UI using strict MVVM and local SQLite persistence (`8` relational tables, `2` EF Core migrations) to unify Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and a Live 8-KPI Dashboard.
+### 2. Abstract (সারসংক্ষেপ)
+- **English:** CampusMate is an offline-first desktop application engineered in C# and Avalonia UI using strict 4-layer MVVM architecture and local SQLite persistence (`8` relational tables, `2` additive migrations). It enables university students to manage academic profiles, enrolled courses, weekly timetables, attendance analytics, assignment deadlines, exam schedules, lecture notes, and weekly study goals reliably within one unified interface verified by `68` automated tests and standalone macOS packaging (`CampusMate.app`).
+- **বাংলা:** CampusMate হলো একটি সম্পূর্ণ অফলাইন ডেস্কটপ অ্যাপ্লিকেশন যা C#, .NET 10, Avalonia UI, ৪-স্তরের MVVM আর্কিটেকচার এবং SQLite ডাটাবেস (`৮টি` রিলেশনাল টেবিল ও `২টি` অ্যাডিটিভ মাইগ্রেশন) ব্যবহার করে তৈরি। ইন্টারনেট ছাড়াই বিশ্ববিদ্যালয়ের শিক্ষার্থীরা এখানে প্রোফাইল, কোর্স, সাপ্তাহিক ক্লাস রুটিন, ওয়েটেড অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, নোটস এবং সাপ্তাহিক স্টাডি প্ল্যান নিরাপদে পরিচালনা করতে পারেন। প্রজেক্টটি `৬৮টি` অটোমেটেড টেস্ট ও আলাদাভাবে ইনস্টলযোগ্য `CampusMate.app` দিয়ে সম্পূর্ণ প্রমাণিত।
 
-### 3. Introduction
-Explains daily academic coordination challenges faced by university students using fragmented notes, spreadsheets, and reminders, and introduces CampusMate's desktop-first solution ([10_FINAL_PROJECT_OVERVIEW.md](./10_FINAL_PROJECT_OVERVIEW.md)).
+### 3. Introduction (ভূমিকা)
+- **English:** Explains the everyday academic coordination problem faced by students juggling class schedules, attendance policies, deadlines, and notes across disconnected files, and introduces CampusMate's integrated desktop design ([10_FINAL_PROJECT_OVERVIEW.md](./10_FINAL_PROJECT_OVERVIEW.md)).
+- **বাংলা:** শিক্ষার্থীরা সাধারণত রুটিন কাগজে, উপস্থিতির হিসাব এক্সেলে এবং নোট আলাদা ফোল্ডারে রাখে—ফলে তথ্যে অসঙ্গতি ও ডেডলাইন মিস হওয়ার ঝুঁকি থাকে। CampusMate সেই সমস্যাগুলো দূর করে সব একাডেমিক কার্যক্রমকে একটি একক, পরিষ্কার এবং টাইপ-সেফ ডেস্কটপ সিস্টেমে একত্রিত করে।
 
-### 4. Problem Statement
-Students juggle overlapping class slots, course-wise attendance thresholds (`80%`), shifting coursework deadlines, exam countdowns, and fragmented study notes across disconnected tools without reliable referential integrity.
+### 4. Problem Statement (মূল সমস্যা চিহ্নিতকরণ)
+- **English:** Disconnected spreadsheets and sticky notes cause four recurring issues: accidental overlapping timetable slots, inaccurate attendance percentage math (especially `Late` classes and division-by-zero edge cases), orphaned lecture notes when course schedules drop, and stale manual overdue tracking.
+- **বাংলা:** ছড়ানো-ছিটানো কাগজ ও এক্সেল শিটে চারটি বড় সমস্যা দেখা যায়: (১) একই সময়ে দুটি ক্লাস বসিয়ে ফেলা, (২) `Late` বা শূন্য ক্লাসের ক্ষেত্রে উপস্থিতির ভুল হিসাব, (৩) কোর্স পরিবর্তন করলে নোট হারিয়ে যাওয়া এবং (৪) সময়মতো Overdue অ্যাসাইনমেন্ট বা আসন্ন পরীক্ষার সতর্কতা না পাওয়া।
 
-### 5. Project Objectives
-1. Implement strict 4-layer MVVM separation without UI-coupled SQLite queries.
-2. Persist all academic & productivity data safely in local SQLite (`WAL` + `ForeignKeys=True`).
-3. Provide real-time derived calculations (`Attendance %`, dynamic `Overdue`, `Study Progress %`) without stored stale flags or placeholder stats.
-4. Achieve clean automated QA (`68` tests) and reproducible Apple Silicon (`osx-arm64`) `.app` distribution.
+### 5. Project Objectives (প্রজেক্টের প্রধান লক্ষ্য)
+1. Enforce clean 4-layer MVVM separation without SQL queries or domain math inside AXAML views.
+2. Persist all academic data offline safely using SQLite (`WAL` mode + `ForeignKeys=True`) outside `/bin/`.
+3. Compute live `Overdue`, weighted `Attendance %`, Exam countdowns, and `Study Progress %` dynamically without fake placeholders.
+4. Deliver verified automated QA (`68/68` passing tests, GC leak proof, `1,095`-row performance) and standalone Apple Silicon packaging (`CampusMate.app`).
+*(বাংলা লক্ষ্যসমূহ: পরিষ্কার ৪-লেয়ার MVVM বজায় রাখা, `Restrict` ও `SetNull` ফরেন-কি দিয়ে অফলাইন ডাটা রক্ষা করা, নির্ভুল ডায়নামিক ক্যালকুলেশন দেওয়া এবং স্বয়ংক্রিয় টেস্ট ও পোর্টেবল macOS `.app` বিল্ড তৈরি করা।)*
 
-### 6. Scope
-Covers single-student local macOS Apple Silicon desktop usage across `10` modules (`Dashboard`, `Profile`, `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, `Study Planner`, `Settings`). Excludes cloud sync, authentication, multi-user accounts, and Windows binary packaging ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+### 6. Scope (আওতা ও সীমাবদ্ধতা)
+- **English:** Single-student personal local macOS desktop workspace covering `10` modules (`Dashboard` through `Settings`). Explicitly excludes cloud accounts, multi-user authentication, fabricated telemetry, Windows binary packaging on macOS hosts, and unverified third-party platforms ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+- **বাংলা:** এটি একজন শিক্ষার্থীর ব্যক্তিগত অফলাইন macOS (`osx-arm64`) ডেস্কটপ প্রজেক্ট, যাতে ১০টি পূর্ণাঙ্গ মডিউল রয়েছে। ক্লাউড সিঙ্ক, মাল্টি-ইউজার লগইন বা অন্য অপারেটিং সিস্টেমে (Windows/Linux) বাইনারি বিল্ড এই `v1.0.0` ভার্সনের আওতাভুক্ত নয়।
 
-### 7. Requirements Analysis
-Lists functional requirements per module (CRUD, overlap guard, unique attendance dates, `SetNull` note preservation, pinned notes, Mon–Sun planning) and non-functional requirements (startup safety, Fluent Light/Dark themes, `< 2 s` queries at `1,095+` rows, `110/110` accessible buttons).
+### 7. Requirements Analysis (সিস্টেম চাহিদা বিশ্লেষণ)
+- **English:** Functional requirements cover validated CRUD across all modules, half-open interval routine conflict checks, composite `(CourseId, ClassDate)` attendance uniqueness, `SetNull` note protection, and Monday–Sunday weekly planning. Non-functional requirements guarantee safe startup error translation, Light/Dark dynamic theming, `< 2 s` queries on `1,095+` rows, and `110/110` accessible button labels.
+- **বাংলা:** ফাংশনাল চাহিদায় রয়েছে প্রতিটি মডিউলে নিরাপদ CRUD, ক্লাস টাইম ওভারল্যাপ প্রতিরোধ, ডুপ্লিকেট অ্যাটেনডেন্স রোধ ও সাপ্তাহিক স্টাডি বোর্ড; নন-ফাংশনাল চাহিদায় রয়েছে বাংলা ইউনিকোড সাপোর্ট, থিম সুইচিং, দ্রুত পারফরম্যান্স (`< ২ সেকেন্ড`) ও স্ক্রিন-রিডার এক্সেসিবিলিটি।
 
-### 8. Technology Selection
-Justifies C# / `.NET 10.0 LTS` (vs `.NET 8` EOL Nov 2026), Avalonia UI `12.2.0` (native macOS vs Windows-only WPF/WinForms), `CommunityToolkit.Mvvm`, EF Core `10.0.15`, SQLite, and `xunit.v3` ([10_TECHNOLOGY_STACK.md](./10_TECHNOLOGY_STACK.md)).
+### 8. Technology Selection (প্রযুক্তি নির্বাচনের যুক্তি)
+- **English:** Documents concrete trade-off reasons for choosing `.NET 10.0 LTS` (vs EOL `.NET 8`), Avalonia `12.2.0` (native macOS UI vs Windows-only WPF), `CommunityToolkit.Mvvm 8.4.2`, EF Core `10.0.15`, SQLite, and `xunit.v3` ([10_TECHNOLOGY_STACK.md](./10_TECHNOLOGY_STACK.md)).
+- **বাংলা:** WPF বা WinForms শুধু Windows-এ চলে বলে Mac-এ নেটিভ ডেস্কটপ UI বানানোর জন্য Avalonia UI বেছে নেওয়া হয়েছে। লং-টার্ম সাপোর্ট হিসেবে `.NET 10`, স্ট্রং-টাইপড ORM হিসেবে EF Core, অফলাইন এক-ফাইল ডাটাবেস হিসেবে SQLite এবং আধুনিক টেস্ট রানার হিসেবে `xunit.v3` ব্যবহৃত হয়েছে।
 
-### 9. System Architecture
-Includes Mermaid layer diagram from [10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), Composition Root DI table (`Singleton` vs `Transient`), `ViewLocator`, and `OnNavigatedFrom()` lifecycle cleanup.
+### 9. System Architecture (সিস্টেম আর্কিটেকচার)
+- **English:** Presents the 4-layer dependency diagram (`Views -> ViewModels -> Services -> Data/Models`) from [10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), `Singleton` vs `Transient` DI wiring, explicit `ViewLocator`, and `BaseViewModel.OnNavigatedFrom()` cleanup (`ADR-01`–`22`).
+- **বাংলা:** অ্যাপের ৪টি স্তর পুরোপুরি আলাদা: `Views` শুধু XAML পর্দা দেখায়, `ViewModels` বাটন কমান্ড ও প্রোপার্টি নিয়ন্ত্রণ করে, `Services` লজিক ও গণনা চালায় এবং `Data/Models` SQLite টেবিলের সাথে যোগাযোগ করে। পেজ ছাড়ার সময় মেমোরি ও ইভেন্ট পরিষ্কার করার জন্য `OnNavigatedFrom()` ব্যবহার করা হয়েছে।
 
-### 10. Database Design
-Embeds schema & constraints from [10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md): `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, `StudyTasks`, plus migrations (`InitialCreate`, `AddNotePinning`) and `WAL` configuration.
+### 10. Database Design (ডাটাবেস ডিজাইন ও স্কিমা)
+- **English:** Details the `8` SQLite table schemas, database-level constraints (`CreditHours > 0 AND <= 10`, `EndTime > StartTime`), unique indexes, WAL durability mode, and additive migrations (`InitialCreate`, `AddNotePinning`) from [10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md).
+- **বাংলা:** `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, ও `StudyTasks`—এই ৮টি টেবিল, `UNIQUE` ও `CHECK` কনস্ট্রেইন্ট এবং ডাটা না হারিয়ে নতুন কলাম (`IsPinned`) যোগ করার কোড-ফার্স্ট মাইগ্রেশন এখানে বর্ণিত।
 
-### 11. Entity Relationship Explanation
-Documents the ER diagram and referential behavior: `Courses` enforces `DeleteBehavior.Restrict` on academic children (`ClassSchedules`, `Attendances`, `Assignments`, `Exams`) while using `DeleteBehavior.SetNull` on optional `Notes` so student notes survive empty course deletion.
+### 11. Entity Relationship Explanation (ER ডায়াগ্রাম ও রিলেশনশিপ নীতি)
+- **English:** Explains the relational model where `Courses` enforces `DeleteBehavior.Restrict` across `ClassSchedules`, `Attendances`, `Assignments`, and `Exams` to stop accidental history loss, while configuring `DeleteBehavior.SetNull` on optional `Notes` (`Note.CourseId?`).
+- **বাংলা:** একটি কোর্সের অধীনে ক্লাস রুটিন, উপস্থিতি, অ্যাসাইনমেন্ট বা পরীক্ষা থাকলে `Restrict` নীতি ভুলে কোর্স মোছা আটকে দেয়। কিন্তু নোটস (`Notes`) কোর্সের বাইরেও দরকারি হওয়ায় `SetNull` নীতিতে কোর্স মুছলেও নোট `CourseId = null` হয়ে টিকে থাকে।
 
-### 12. UI/UX Design
-References centralized design tokens ([Tokens.axaml](../CampusMate/Styles/Tokens.axaml)), custom SVG `StreamGeometry` icons, branded `CampusMate.icns`, non-color dot+text `StatusBadge`, and Light/Dark evidence screenshots (`dashboard-light.png`, `dashboard-dark.png`, `courses-dark.png`, `settings-patterns-dark.png`).
+### 12. UI/UX Design (ডিজাইন সিস্টেম ও ভিজ্যুয়াল স্ক্রিনশট)
+- **English:** Details centralized Light/Dark color tokens ([Tokens.axaml](../../CampusMate/Styles/Tokens.axaml)), custom SVG icons, branded `CampusMate.icns` badge, accessible color-blind-safe `StatusBadge` controls, and verified Skia PNG screenshots (`dashboard-light.png`, `dashboard-dark.png`, `courses-dark.png`, `settings-patterns-dark.png`).
+- **বাংলা:** `Tokens.axaml`-এ এক জায়গা থেকে লাইট ও ডার্ক থিম নিয়ন্ত্রিত হয় (`{DynamicResource}`), রঙের পাশাপাশি ডট ও টেক্সট ব্যবহার করে এক্সেসিবল ব্যাজ তৈরি হয়েছে এবং Skia ইঞ্জিন দিয়ে তোলা ২৫টি আসল স্ক্রিনশটে সব UI-এর প্রমাণ রয়েছে।
 
-### 13. Module Descriptions
-Covers every module's purpose, UI controls, and user workflow across all 10 desktop destinations (`Dashboard` through `Settings`) linking to [10_COMPLETE_FEATURE_GUIDE.md](./10_COMPLETE_FEATURE_GUIDE.md).
+### 13. Module Descriptions (সকল ১০টি মডিউলের সংক্ষিপ্ত বিবরণ)
+- **English:** Summarizes user workflows across all `10` sections ([10_COMPLETE_FEATURE_GUIDE.md](./10_COMPLETE_FEATURE_GUIDE.md)): `Dashboard`, `Student Profile`, `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, `Study Planner`, and `Settings`.
+- **বাংলা:** ড্যাশবোর্ডের ৮টি লাইভ কার্ড থেকে শুরু করে স্টুডেন্ট প্রোফাইল, কোর্স, রুটিন সংঘর্ষ যাচাই, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, পিনযোগ্য নোটস, সাপ্তাহিক স্টাডি বোর্ড এবং থিম/ডিবি সেটিংসের কাজ ব্যাখ্যা করে।
 
-### 14. Implementation Details
-Documents each ViewModel/Service pair, exact domain math (`Present / (Present + Absent + Late) * 100`, `newStart < existingEnd && newEnd > existingStart`, `(Completed / Total) * 100`), wildcard-escaped SQL `LIKE`, `OnNavigatedFrom()`, and semantic exception translation (`DatabaseErrorTranslator`).
+### 14. Implementation Details (গুরুত্বপূর্ণ কোড বাস্তবায়ন)
+- **English:** Explains short-lived `IDbContextFactory` scopes, ViewModel `IsSaving` command locks, pure calculator classes, `AcademicValidators.BuildContainsLikePattern` SQL escaping (`BUG-04`), and `DatabaseErrorTranslator` SQLite error `19` handling.
+- **বাংলা:** প্রতিটি সার্ভিস কলে আলাদা ছোট `DbContext` ব্যবহার, ডাবল-ক্লিক ঠেকাতে `AsyncRelayCommand`, ডাটাবেস-মুক্ত ক্যালকুলেটর ক্লাস এবং সার্চে `%`/`_` ওয়াইল্ডকার্ড এস্কেপিং এখানে তুলে ধরা হয়েছে।
 
-### 15. Testing Methodology
-Explains the five-tier verification pyramid: pure unit tests, isolated temp-SQLite integration tests (no `InMemory` fake), `Avalonia.Headless.XUnit` Skia UI rendering, GC `WeakReference` regression tests, and standalone packaged `.app` Launch 1/Launch 2 startup checks.
+### 15. Testing Methodology (৫-স্তরের টেস্টিং কৌশল)
+- **English:** Outlines the 5-tier testing pipeline: Pure Domain Calculators, Isolated Temp SQLite Integration, Skia Headless Visual UI, Regression/GC/Unicode/Scale (`1,095` rows), and Standalone Packaged Launch 1/2 verification.
+- **বাংলা:** শুধু ইউনিট টেস্ট নয়—আসল টেম্প SQLite ফাইলে CRUD, বিদেশি-চাবি (FK) যাচাই, `WeakReference` দিয়ে GC মেমোরি লিক পরীক্ষা, বাংলা ইউনিকোড সার্চ এবং আলাদা ফোল্ডারে `.app` রান করে পরীক্ষা করা হয়েছে।
 
-### 16. Testing Results
-Cites actual verified numbers: **`68 / 68` passing automated tests**, `0` Debug/Release build warnings/errors, `0` vulnerable packages, `1,095`-row scale check `< 2 s`, `25` genuine PNG screenshots, and clean `codesign`/`hdiutil` verification ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
+### 16. Testing Results (বাস্তব টেস্টিং ফলাফল)
+- **English:** Documents actual measured outcomes: **`68 / 68` passing tests**, `0` warnings/errors in Debug & Release, `0` vulnerable NuGet packages, `1,095`-row queries well `< 2 s`, `codesign --verify --strict` Exit `0`, and Launch 1/Launch 2 `LOG_BYTES: 0` ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
+- **বাংলা:** সর্বশেষ রানে ৬৮টি টেস্টের সব কটি পাস করেছে, কোনো বিল্ড ওয়ার্নিং বা নিরাপত্তাহীন প্যাকেজ নেই এবং প্যাকেজড অ্যাপ দুবার চালু হয়ে (`0.76 s`-এ দ্বিতীয় লঞ্চ) কোনো লগ-এরর ছাড়াই ডাটা ধরে রেখেছে।
 
-### 17. Limitations
-Discloses session-scoped theme persistence, planned header global search (`IsSearchEnabled="False"`), local ad-hoc signing (`Right-click -> Open`), offline unencrypted SQLite storage, macOS arm64-only build verification, and pending hands-on desktop walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+### 17. Limitations (সৎ সীমাবদ্ধতাসমূহ)
+- **English:** Honestly reports session-scoped Light/Dark theme persistence, read-only planned header search pill, local ad-hoc code signing (`Right-click -> Open`), unencrypted offline local SQLite file, macOS arm64-only testing, and pending interactive human walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+- **বাংলা:** অ্যাপ বন্ধ করলে ডার্ক থিম রিসেট হওয়া, হেডার গ্লোবাল সার্চ পরিকল্পিত অবস্থায় থাকা, পেইড Apple Notarization না থাকা এবং macOS arm64 ছাড়া অন্য OS-এ টেস্ট না করা স্পষ্টভাবে উল্লেখ করা হয়েছে।
 
-### 18. Future Improvements
-Outlines realistic next upgrades cleanly without breaking current architecture: persistent JSON theme preferences, an in-app SQLite backup/restore utility, global header cross-module search, Windows/Intel CI build verification, and live macOS VoiceOver walkthrough.
+### 18. Future Improvements (ভবিষ্যৎ উন্নয়ন পরিকল্পনা)
+- **English:** Recommends saving Light/Dark preference via JSON settings, adding one-click SQLite `.backup` export inside Settings, enabling cross-module Header Global Search, targeting Windows `win-x64` / Intel `osx-x64`, and completing live VoiceOver screen-reader review.
+- **বাংলা:** ভবিষ্যতে `settings.json`-এ থিম সেভ করা, অ্যাপের ভেতরেই বাটন চেপে ডাটাবেস ব্যাকআপ/রিস্টোর, গ্লোবাল সার্চ চালু এবং Windows ভার্সন বিল্ড করা সহজ হবে।
 
-### 19. Conclusion
-Summarizes verified completion across Phases 01–10 and architectural readiness for academic evaluation.
+### 19. Conclusion (উপসংহার)
+- **English:** Summarizes clean technical completion across architecture, relational integrity, automated QA verification, Apple Silicon standalone delivery, and comprehensive bilingual learning documentation.
+- **বাংলা:** CampusMate একটি বাস্তবসম্মত, পরিচ্ছন্ন কোড কাঠামো, শক্তিশালী রিলেশনাল সুরক্ষা, পূর্ণাঙ্গ অটোমেটেড টেস্ট এবং বাংলা-ইংরেজি ডকুমেন্টেশনসহ বিশ্ববিদ্যালয়ে জমা ও ভাইভা প্রদর্শনের জন্য সম্পূর্ণ প্রস্তুত।
 
-### 20. References *(Factual Official Tooling Docs Only — Add University Formatting If Required)*
-- Microsoft .NET 10 & Entity Framework Core Official Documentation
-- Avalonia UI `12.2` Documentation & Fluent2 Theme Guides
-- SQLite Documentation (`WAL` Mode & Foreign Key Support)
-- xUnit v3 Testing Documentation
+### 20. References *(Adapt Formatting to Department Guidelines / অফিশিয়াল রেফারেন্স)*
+- Microsoft .NET 10.0 LTS & Entity Framework Core 10 Documentation (https://learn.microsoft.com/en-us/ef/core/)
+- Avalonia UI `12.2` Documentation & Fluent2 Theme Architecture (https://docs.avaloniaui.net/)
+- SQLite Documentation — `WAL` Mode & Foreign Key Constraints (https://www.sqlite.org/pragma.html)
+- xUnit v3 & `Avalonia.Headless.XUnit` Documentation
 
 ---
 
-## Part 2: 16-Step Live University Demonstration Script (`10–12 Minutes`)
+## Part 2: 16-Step Live University Demonstration Script (`10–12 Minutes` — প্রফেসরকে দেখানোর গাইড)
 
-| Step | What the Professor Sees | Action & What Happens Internally | Technical Concepts Demonstrated |
+| Step | What the Professor Sees (প্রফেসর কী দেখবেন?) | Action & Internal Behavior (কী করবেন ও ভেতরে কী ঘটে?) | Concept Proven (প্রমাণিত ধারণা) |
 |---|---|---|---|
-| **01** | Finder / Applications launch | Open `CampusMate.app` (`v1.0.0`, branded icon) -> `App.axaml.cs` runs `InitializeDatabaseSafely` (`MigrateAsync` + `WAL`) | Self-contained `.NET 10` single-file packaging, non-destructive startup |
-| **02** | Clean empty Dashboard | Explain offline SQLite status badge (`Connected · 8 tables · 2 migrations`) and honest zero/N/A states | Honest empty states, zero fake mock metrics |
-| **03** | **Student Profile** | Create active profile -> SQLite `Students` inserts row -> profile card shows initials | Single-profile invariant, email/ID uniqueness, `InputValidationException` |
-| **04** | **Courses** | Add `CSE 3101`, `CSE 3205`, empty `CSE 4000` -> test search `"100%"` or invalid credit `0` rejection | Preserved form draft, SQL `LIKE` escaping (`BUG-04`), `Courses` CRUD |
-| **05** | **Class Routine** | Add `9:00–10:30`; attempt conflicting `10:00–11:00` (blocked cleanly!), then save back-to-back `10:30–12:00` | Half-open overlap formula `newStart < existingEnd && newEnd > existingStart` |
-| **06** | **Attendance** | Mark Present, Absent, Late -> reselect same course/date to show auto-Update guard | Composite index `(CourseId, ClassDate)`, weighted overall `(P / Total) * 100` |
-| **07** | **Assignments** | Create past-due Pending (shows **Overdue** red badge), upcoming task, & quick-Submit another | Dynamic derived `Overdue` status without storing stale DB flags |
-| **08** | **Exams** | Add upcoming Midterm (+3 days) & past Quiz (-2 days) showing countdown vs history split | Calendar `DayNumber` math without fabricating pass/fail grades |
-| **09** | **Notes** | Create Pinned Course note + Standalone note -> click Reader -> show dirty-cancel modal | Optional `Note.CourseId`, `IsPinned` index, dirty snapshot guard |
-| **10** | **Study Planner** | Add Today's tasks, toggle **Complete**, inspect Progress Bar `%`, step `Previous / Next Week` | Zero-safe completion `(Completed / Total) * 100`, Mon–Sun modulo week math |
-| **11** | **Dashboard Overview** | Click **Dashboard** -> inspect all `8` live KPIs, Urgent Alerts, Today schedule, Attendance & Study overview | Single-pass `DashboardService` SQLite aggregation across 8 tables |
-| **12** | **Theme Switching** | Toggle top-right **Dark / Light** button across crowded views cleanly without restart | `{DynamicResource}` `ThemeVariant` live re-evaluation + contrast tokens |
-| **13** | **Referential Integrity Demo** | Try deleting linked `CSE 3101` (safely blocked!); delete empty `CSE 4000` (succeeds, linked Note remains!) | `DeleteBehavior.Restrict` vs `DeleteBehavior.SetNull` in SQLite |
-| **14** | **Settings Inspection** | Open **Settings** -> verify `Version 1.0.0`, `Runtime Platform`, and live `~/Library/.../campusmate.db` path | `IAppInfoService` + `IDatabasePathProvider` + `WeakReference`-safe cleanup |
-| **15** | **Quit Application (`Cmd+Q`)** | Quit `CampusMate` completely cleanly (`desktop.Exit` disposes `ServiceProvider`) | Clean resource shutdown & `WAL` checkpoint durability |
-| **16** | **Reopen to Prove Persistence** | Relaunch `CampusMate.app` -> every student, course, pin, attendance & completed study task loads directly from SQLite | End-to-end real disk persistence across process restarts |
+| **01** | Finder launch with branded icon | Open `CampusMate.app` -> `InitializeDatabaseSafely` runs `MigrateAsync` + `WAL` *(ব্র্যান্ডেড আইকনে অ্যাপ ওপেন ও অটো-মাইগ্রেশন)* | Standalone `.NET 10` packaging, safe startup |
+| **02** | Honest empty Dashboard | Point out `Connected · 8 tables · 2 migrations` & `"N/A"` metrics *(শূন্য ভুয়া সংখ্যা ছাড়া পরিষ্কার ড্যাশবোর্ড)* | Zero fake placeholder metrics |
+| **03** | **Student Profile** | Create active profile -> profile card initials render immediately *(নতুন প্রোফাইল তৈরি ও ইনশিয়াল ব্যাজ)* | Single-profile invariant, email/ID uniqueness |
+| **04** | **Courses** | Add `CSE 3101`, `CSE 3205`, empty `CSE 4000`; test `0` credit error vs `"100%"` literal search *(ভ্যালিডেশন ও ওয়াইল্ডকার্ড সেফ সার্চ)* | Draft-preserving validation, `BUG-04` SQL escape |
+| **05** | **Class Routine** | Add `9:00–10:30`; test overlapping `10:00–11:00` (blocked!) then back-to-back `10:30–12:00` *(কনফ্লিক্ট আটকানো বনাম পরপর ক্লাস)* | `newStart < existingEnd && newEnd > existingStart` |
+| **06** | **Attendance** | Mark Present, Absent, Late; reselect same date showing auto-Update *(ওয়েটেড হিসাব ও ডুপ্লিকেট রোধ)* | Composite key `(CourseId, ClassDate)`, weighted `%` |
+| **07** | **Assignments** | Add past-due Pending (`Overdue` badge) + quick-Submit another *(স্বয়ংক্রিয় Overdue ও Submit)* | Dynamic local-calendar `Overdue` derivation |
+| **08** | **Exams** | Add upcoming Midterm (+3 days) & past Quiz (-2 days) *(কাউন্টডাউন বনাম অতীতের তারিখ)* | Chronological split without fabricated grades |
+| **09** | **Notes** | Create Pinned course note + Independent note -> open Reader -> dirty cancel guard *(পিন ও সেভ ছাড়া বের হওয়ায় সতর্কতা)* | Optional `CourseId`, `IsPinned`, snapshot guard |
+| **10** | **Study Planner** | Toggle task **Complete**, check Progress Bar %, step Weekly Mon–Sun arrows *(সপ্তাহ পরিবর্তন ও প্রগ্রেস %)* | Zero-safe `(Completed / Total) * 100`, week math |
+| **11** | **Dashboard Overview** | Return to **Dashboard** -> inspect all `8` live KPIs & urgent alerts *(সব মডিউলের লাইভ একত্রিত রূপ)* | Multi-table SQLite `DashboardService` summary |
+| **12** | **Theme Switching** | Toggle top-right **Dark / Light** button live without restarting *(অ্যাপ রিস্টার্ট ছাড়াই লাইভ থিম বদল)* | `{DynamicResource}` `ThemeVariant` live refresh |
+| **13** | **Foreign Key Safety Demo** | Try deleting linked `CSE 3101` (blocked!); delete empty `CSE 4000` (Note remains cleanly!) *(`Restrict` ও `SetNull` লাইভ প্রমাণ)* | `DeleteBehavior.Restrict` vs `SetNull` |
+| **14** | **Settings Inspection** | Open **Settings** -> show `Version 1.0.0`, OS arch, & `~/Library/.../campusmate.db` *(ডাটাবেসের আসল ফাইল পথ প্রদর্শন)* | `IAppInfoService`, `IDatabasePathProvider` |
+| **15** | **Quit App (`Cmd+Q`)** | Exit cleanly (`desktop.Exit` disposes `ServiceProvider`) *(অ্যাপ সম্পূর্ণ বন্ধ করা)* | Safe lifecycle & WAL durability |
+| **16** | **Reopen to Prove Persistence** | Relaunch `CampusMate.app` -> all records, pins & task completions load cleanly *(আবার চালু করে সব ডাটা ফেরত দেখানো)* | Real local SQLite persistence across restarts |

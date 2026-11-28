@@ -8,14 +8,14 @@
 
 | Component | Exact Path | Role (কাজ) |
 |---|---|---|
-| Input & Enum Models | [AcademicInputs.cs](../CampusMate/Models/AcademicInputs.cs) | `CourseInput`, `CourseCreditFilter`, `CourseSortOption` |
-| UI Projection Model | [CourseListItem.cs](../CampusMate/Models/CourseListItem.cs) | `Course` wrapper (`"3 Credits"`, instructor fallback, timestamps) ও `SelectionOption<T>` |
-| Service Contract | [ICourseService.cs](../CampusMate/Services/ICourseService.cs) | CRUD, count, restricted-record count ও query মেথডসমূহ |
-| SQLite Service | [CourseService.cs](../CampusMate/Services/CourseService.cs) | `Course` CRUD, case-insensitive `CourseCode` চেক ও FK সুরক্ষা |
-| ViewModel | [CoursesViewModel.cs](../CampusMate/ViewModels/CoursesViewModel.cs) | ফর্ম স্টেট, search/filter/sort, counts, validation ও confirmation |
-| Page View | [CoursesView.axaml](../CampusMate/Views/Courses/CoursesView.axaml) | Header badges, Toolbar, Form, Empty/No-Result states, List ও Confirmation |
-| Card Component | [CourseCard.axaml](../CampusMate/Views/Components/CourseCard.axaml) | প্রতি কোর্সের কোড, ক্রেডিট, ইনস্ট্রাক্টর, বিবরণ এবং Edit/Delete অ্যাকশন |
-| Form Component | [CourseForm.axaml](../CampusMate/Views/Components/CourseForm.axaml) | Add / Edit ফর্ম (`CourseCode`, `CourseName`, `CreditHours`, `InstructorName`, `Description`) |
+| Input & Enum Models | [AcademicInputs.cs](../../CampusMate/Models/AcademicInputs.cs) | `CourseInput`, `CourseCreditFilter`, `CourseSortOption` |
+| UI Projection Model | [CourseListItem.cs](../../CampusMate/Models/CourseListItem.cs) | `Course` wrapper (`"3 Credits"`, instructor fallback, timestamps) ও `SelectionOption<T>` |
+| Service Contract | [ICourseService.cs](../../CampusMate/Services/ICourseService.cs) | CRUD, count, restricted-record count ও query মেথডসমূহ |
+| SQLite Service | [CourseService.cs](../../CampusMate/Services/CourseService.cs) | `Course` CRUD, case-insensitive `CourseCode` চেক ও FK সুরক্ষা |
+| ViewModel | [CoursesViewModel.cs](../../CampusMate/ViewModels/CoursesViewModel.cs) | ফর্ম স্টেট, search/filter/sort, counts, validation ও confirmation |
+| Page View | [CoursesView.axaml](../../CampusMate/Views/Courses/CoursesView.axaml) | Header badges, Toolbar, Form, Empty/No-Result states, List ও Confirmation |
+| Card Component | [CourseCard.axaml](../../CampusMate/Views/Components/CourseCard.axaml) | প্রতি কোর্সের কোড, ক্রেডিট, ইনস্ট্রাক্টর, বিবরণ এবং Edit/Delete অ্যাকশন |
+| Form Component | [CourseForm.axaml](../../CampusMate/Views/Components/CourseForm.axaml) | Add / Edit ফর্ম (`CourseCode`, `CourseName`, `CreditHours`, `InstructorName`, `Description`) |
 
 ---
 
@@ -38,7 +38,7 @@
 ## 3. Visual Previews (Light & Dark Themes)
 
 ### Light Theme — Courses List
-![Courses Light Theme](./screenshots/courses-light.png)
+![Courses Light Theme](../screenshots/courses-light.png)
 
 ### Dark Theme — Courses List
-![Courses Dark Theme](./screenshots/courses-dark.png)
+![Courses Dark Theme](../screenshots/courses-dark.png)

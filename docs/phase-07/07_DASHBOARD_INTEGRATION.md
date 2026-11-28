@@ -1,37 +1,34 @@
-# 07 — Live Dashboard Integration (Assignments, Exams & Reminders)
+# 07 — Live Dashboard Integration (Assignments, Exams & Reminders — English + বাংলা)
 
-This guide explains how **Phase 07** extends the existing SQLite-powered Dashboard ([DashboardService.cs](../CampusMate/Services/DashboardService.cs), [DashboardViewModel.cs](../CampusMate/ViewModels/DashboardViewModel.cs), and [DashboardView.axaml](../CampusMate/Views/Dashboard/DashboardView.axaml)) with live Assignment, Exam, and Reminder summaries without duplicating database queries or redesigning the app shell.
-
-*(সহজ বাংলা সারাংশ: Phase 07-এ Dashboard এখন SQLite থেকে ছাত্রের প্রোফাইল, কোর্স, আজকের ক্লাস, উপস্থিতির শতকরা হারের পাশাপাশি Pending/Overdue অ্যাসাইনমেন্ট, পরবর্তী পরীক্ষার Countdown এবং জরুরি রিমাইন্ডার লাইভ দেখায়।)*
+> **Phase 07 লাইভ ড্যাশবোর্ড ইন্টিগ্রেশন**  
+> Explains how **Phase 07** wired Assignment summaries, Exam countdowns, and Urgent Deadline Reminders cleanly into [DashboardService.cs](../../CampusMate/Services/DashboardService.cs), [DashboardViewModel.cs](../../CampusMate/ViewModels/DashboardViewModel.cs), and [DashboardView.axaml](../../CampusMate/Views/Dashboard/DashboardView.axaml).  
+> *(বাংলা সারসংক্ষেপ: Phase 07-এ ড্যাশবোর্ডে ছাত্রের প্রোফাইল, কোর্স ও উপস্থিতির পাশাপাশি বাকি অ্যাসাইনমেন্ট, Overdue সংখ্যা, পরবর্তী পরীক্ষার দিন এবং জরুরি সতর্কবার্তা (Reminders) সরাসরি SQLite থেকে যুক্ত করা হয়েছে।)*
 
 ---
 
-## 1. What Was Added to the Live Dashboard
+## 1. Live Dashboard Sections Added in Phase 07 (ড্যাশবোর্ডে যুক্ত নতুন অংশসমূহ)
 
-1. **6 Live KPI Cards (`SummaryMetrics` in a 3×2 `UniformGrid`):**
-   - `Enrolled Courses` (`Courses` count & credit hours)
-   - `Today's Classes` (Today's slot count & running/next class status)
-   - `Overall Attendance` (Weighted percentage / `N/A`)
-   - `Pending Assignments` (`Pending + InProgress` count + nearest assignment deadline caption)
-   - `Overdue Assignments` (`OverdueCount` strictly excluding submitted assignments + `"X submitted of Y total"`)
-   - `Upcoming Exams` (`UpcomingCount` excluding past dates + `"Next: CSE 3101 · Quiz (Exam tomorrow)"`)
+1. **Assignment & Exam KPI Cards (Expanded from `3` to `6` in Phase 07, and `8` in Phase 08):**
+   - **Pending Assignments:** `Pending + InProgress` count + nearest assignment deadline caption *(অবশিষ্ট কাজ ও নিকটতম তারিখ)*
+   - **Overdue Assignments:** Strictly `!IsSubmitted && DueDate < Today` count + `"X submitted of Y total"` *(মেয়াদোত্তীর্ণ ও সাবমিট সংখ্যা)*
+   - **Upcoming Exams:** `ExamDate >= Today` count + `"Next: CSE 3101 · Quiz (Exam tomorrow)"` *(আসন্ন পরীক্ষার কাউন্টডাউন)*
 2. **Urgent Reminders Banner (`DeadlineAlertBanner`):**
-   - Displays overdue / due-today / due-tomorrow assignments and today/tomorrow exams cleanly at the top when any exist.
-3. **Upcoming & Active Assignments Section:**
-   - Displays up to 5 active unsubmitted assignments ordered by `DueDate` & priority, or `"No Pending Assignments"` empty state.
-4. **Upcoming Exams Section:**
-   - Displays up to 5 upcoming exams (`IsUpcoming == true`, never past exams) with `ExamType`, `ExamDate`, `Location`, and live calendar countdown badge, or `"No Upcoming Exams"` empty state.
+   - Collects overdue, due-today, and due-tomorrow assignments alongside today/tomorrow exams in one calm header alert (`IsVisible = Alerts.Count > 0`). *(আজ বা কাল থাকা জরুরি পরীক্ষা ও অ্যাসাইনমেন্টের ব্যানার।)*
+3. **Upcoming & Active Assignments Panel:**
+   - Displays up to `5` prioritized unsubmitted tasks ordered cleanly by deadline & priority, or honest `"No Pending Assignments"` empty view. *(সর্বোচ্চ ৫টি আসন্ন অ্যাসাইনমেন্ট বা খালি অবস্থা।)*
+4. **Upcoming Exams Panel:**
+   - Displays up to `5` upcoming exams (`IsUpcoming == true`, never completed past dates) with type badge, calendar date, venue, and live countdown pill, or `"No Upcoming Exams"` empty state. *(শুধু আসন্ন পরীক্ষাগুলোই দেখাবে, পুরোনো নয়।)*
 
 ---
 
-## 2. Single-Pass Query Efficiency & Automatic Refresh
+## 2. Single-Pass Efficiency & Automatic Fresh Reload (অটো-রিফ্রেশ সুবিধা)
 
-- `DashboardService.GetDashboardSnapshotAsync` executes **one** call to `_assignmentService.GetAssignmentOverviewAsync(now, ct)` and **one** call to `_examService.GetExamOverviewAsync(now, ct)` — returning both the summary metrics AND item lists from a single SQLite read per table.
-- Because `DashboardViewModel` is registered as **Transient** in [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs), navigating back to Dashboard after creating, updating, or deleting an assignment or exam automatically reloads fresh SQLite data, alongside an explicit **Refresh Dashboard** button.
+- `DashboardService.GetDashboardSnapshotAsync` calls `_assignmentService.GetAssignmentOverviewAsync` and `_examService.GetExamOverviewAsync` **once each**, deriving both KPI summaries AND upcoming card lists from a single SQLite pass per table! *(প্রতি টেবিল একবার পড়ে সামারি ও তালিকা দুই-ই তৈরি হয়।)*
+- Because `DashboardViewModel` is registered **`Transient`** inside [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs), switching back from Assignments or Exams immediately reloads live SQLite counts alongside the manual **Refresh** button. *(পেজে ফিরলেই নতুন ভিউমডেল তৈরি হয়ে তাজা ডেটা লোড করে।)*
 
 ---
 
 ## 3. Visual Previews (Light & Dark Themes)
 
-![Dashboard Live Light Theme Phase 07](./screenshots/dashboard-light.png)
-![Dashboard Live Dark Theme Phase 07](./screenshots/dashboard-dark.png)
+![Dashboard Live Light Theme](../screenshots/dashboard-light.png)
+![Dashboard Live Dark Theme](../screenshots/dashboard-dark.png)

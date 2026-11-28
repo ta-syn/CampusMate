@@ -36,7 +36,7 @@
 
 | Method | Behaviour (আচরণ) | Verdict in CampusMate |
 |---|---|---|
-| **`context.Database.MigrateAsync()`** | ডাটাবেস না থাকলে বানায়, আর থাকলে শুধু নতুন pending migration চালায় — পুরোনো ডাটা অক্ষত থাকে | ✅ **ব্যবহৃত** ([DatabaseInitializer.cs](../CampusMate/Services/DatabaseInitializer.cs#L44)) |
+| **`context.Database.MigrateAsync()`** | ডাটাবেস না থাকলে বানায়, আর থাকলে শুধু নতুন pending migration চালায় — পুরোনো ডাটা অক্ষত থাকে | ✅ **ব্যবহৃত** ([DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs#L44)) |
 | `EnsureCreated()` | ফাঁকা ডাটাবেসে একবার টেবিল বানায়, কিন্তু `__EFMigrationsHistory` লেখে না; ভবিষ্যতে নতুন কলাম যোগ করতে গেলে ভেঙে যায় | ❌ ব্যবহার করা হয়নি |
 | `EnsureDeleted()` | পুরো `.db` ফাইল ডিলিট করে সব ডাটা মুছে দেয়! | ⛔ অ্যাপ startup-এ **কঠোরভাবে নিষিদ্ধ** |
 

@@ -208,3 +208,16 @@ erDiagram
 | `IsCompleted` | `bool` | `INTEGER` | `NOT NULL`, Default `0` | Completion flag |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
 | `UpdatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
+
+---
+
+## 4. Bangla Schema Summary (সব ৮টি টেবিলের বাংলা সংক্ষিপ্ত বিবরণ)
+
+1. **`Students` (শিক্ষার্থী প্রোফাইল):** একক ছাত্রের নাম, ইউনিক `StudentId` ও `Email`, ডিপার্টমেন্ট, ইউনিভার্সিটি ও সেমিস্টার রাখে।
+2. **`Courses` (কোর্সসমূহ):** ইউনিক `CourseCode` (বড়-ছোট অক্ষর নির্বিশেষে), নাম ও `0 < CreditHours <= 10` চেকসহ মূল অভিভাবক টেবিল হিসেবে কাজ করে।
+3. **`ClassSchedules` (ক্লাস রুটিন):** `CourseId` (`Restrict`), সপ্তাহের দিন, `StartTime`/`EndTime` (`CHECK EndTime > StartTime`) ও রুম নম্বর সংরক্ষণ করে।
+4. **`Attendances` (উপস্থিতি):** `(CourseId, ClassDate)` কম্পোজিট ইউনিক ইনডেক্সের কারণে একই দিনে দুইবার হাজিরা এন্ট্রি হয় না; `Late` টেক্সট আকারে সংরক্ষিত থাকে।
+5. **`Assignments` (অ্যাসাইনমেন্ট):** শুধু কাজের অগ্রগতি (`Pending`, `InProgress`, `Submitted`) সেভ রাখে; `Overdue` কখনো স্ট্যাটিক হিসেবে সেভ না হয়ে রানটাইমে তারিখ দেখে নির্ধারিত হয়।
+6. **`Exams` (পরীক্ষার সময়সূচী):** `Quiz`/`Midterm`/`Final` ইত্যাদি ৭ ধরনের পরীক্ষার তারিখ ও ভেন্যু রাখে (মিথ্যা গ্রেড ছাড়াই)।
+7. **`Notes` (নোটস):** ঐচ্ছিক `CourseId?` (`DeleteBehavior.SetNull`) থাকায় কোর্স ছাড়াও নোট সেভ হয় এবং কোর্স মুছলে নোট বাঁচে; Phase 08-এ `IsPinned` কলাম যুক্ত হয়েছে।
+8. **`StudyTasks` (স্টাডি প্ল্যানার):** তারিখসহ বা তারিখ ছাড়া (`DueDate?`) পড়াশোনার লক্ষ্য ও `IsCompleted` অবস্থা রাখে, যা ড্যাশবোর্ডে `Study Progress %` দেখায়।

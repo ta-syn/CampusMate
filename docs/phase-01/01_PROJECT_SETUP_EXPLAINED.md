@@ -1,6 +1,6 @@
 # 01 — Project Setup & Baseline Source Explained
 
-এই ডকুমেন্টে **Phase 01**-এ কীভাবে **CampusMate** প্রজেক্ট তৈরি করা হয়েছিল, প্রতিটি কমান্ড ও NuGet package কেন দরকার, এবং Phase 01-এর প্রথম desktop window-র কোডগুলো কীভাবে কাজ করে তা **English + বাংলা**-তে ধাপে ধাপে বোঝানো হয়েছে। *(Phase 02-তে যুক্ত নতুন architecture ও ফাইলগুলোর ব্যাখ্যা [`CODE_EXPLANATION.md`](CODE_EXPLANATION.md)-এ পাবে।)*
+এই ডকুমেন্টে **Phase 01**-এ কীভাবে **CampusMate** প্রজেক্ট তৈরি করা হয়েছিল, প্রতিটি কমান্ড ও NuGet package কেন দরকার, এবং Phase 01-এর প্রথম desktop window-র কোডগুলো কীভাবে কাজ করে তা **English + বাংলা**-তে ধাপে ধাপে বোঝানো হয়েছে। *(Phase 02-তে যুক্ত নতুন architecture ও ফাইলগুলোর ব্যাখ্যা [`CODE_EXPLANATION.md`](../reference/CODE_EXPLANATION.md)-এ পাবে।)*
 
 ---
 

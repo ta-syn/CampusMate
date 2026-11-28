@@ -26,13 +26,13 @@
 - ViewModel যখন কোনো প্রপার্টির মান বদলায় (`IsFormOpen = true`), তখন `BaseViewModel` (`ObservableObject`)-এর `SetProperty(...)` একটি ইভেন্ট পাঠায় যাতে Avalonia শুধু সেই নির্দিষ্ট UI অংশটুকু নতুন করে আঁকে।
 
 ### 8. What Is Dependency Injection?
-- প্রতিটি ক্লাস নিজে `new CourseService(...)` তৈরি না করে কনস্ট্রাক্টরে `ICourseService` চায়; আর [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs) স্বয়ংক্রিয়ভাবে তা ইনজেক্ট করে দেয় — এতে টেস্টে আলাদা টেম্পোরারি ডাটাবেস পাস করা সহজ হয়।
+- প্রতিটি ক্লাস নিজে `new CourseService(...)` তৈরি না করে কনস্ট্রাক্টরে `ICourseService` চায়; আর [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs) স্বয়ংক্রিয়ভাবে তা ইনজেক্ট করে দেয় — এতে টেস্টে আলাদা টেম্পোরারি ডাটাবেস পাস করা সহজ হয়।
 
 ### 9. What Is a Service Layer?
 - বিজনেস নিয়ম ও SQLite অ্যাক্সেসের আলাদা স্তর (`StudentService`, `CourseService`)। ViewModel যেন ডাটাবেস বা `CampusMateDbContext` সম্পর্কে সরাসরি না জানে, সেজন্য সার্ভিস লেয়ার রাখা হয়।
 
 ### 10. What Is Form Validation?
-- ভুল ডাটা ডাটাবেসে ঢোকার আগেই তা ধরা (যেমন খালি `CourseCode`, ভুল `Email`, বা `CreditHours = 0`) এবং ইউজারের লেখা ডাটা না মুছে প্রতিটি ফিল্ডের নিচে পরিষ্কার লাল এরর দেখানো ([AcademicValidators.cs](../CampusMate/Services/AcademicValidators.cs))।
+- ভুল ডাটা ডাটাবেসে ঢোকার আগেই তা ধরা (যেমন খালি `CourseCode`, ভুল `Email`, বা `CreditHours = 0`) এবং ইউজারের লেখা ডাটা না মুছে প্রতিটি ফিল্ডের নিচে পরিষ্কার লাল এরর দেখানো ([AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs))।
 
 ### 11. What Is Asynchronous Programming (`async / await`)?
 - SQLite পড়া বা লেখার সময় (`await _courseService.CreateCourseAsync(...)`) UI থ্রেডকে আটকে না রাখা — যাতে অ্যাপ সবসময় মসৃণভাবে ক্লিক ও স্ক্রল গ্রহণ করে।

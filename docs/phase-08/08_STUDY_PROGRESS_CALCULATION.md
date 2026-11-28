@@ -1,14 +1,16 @@
-# 08 — Study Progress Calculation & Zero-Safe Math
+# 08 — Study Progress Calculation & Zero-Safe Math (English + বাংলা)
 
-All study completion metrics across the Study Planner and Dashboard come from a single deterministic formula inside [ProductivityCalculator.cs](../CampusMate/Services/ProductivityCalculator.cs).
+> **পড়াশোনার অগ্রগতি শতাংশ ও শূন্য-নিরাপদ গণনা**  
+> All Study Progress percentages across Dashboard and Study Planner come from one single static formula inside [ProductivityCalculator.cs](../../CampusMate/Services/ProductivityCalculator.cs).
+
+**বাংলা মূল ধারণা:**  
+C#-এ দুটি পূর্ণসংখ্যা (`2 / 8`) ভাগ করলে দশমিক কেটে `0` হয়ে যায়, আর কোনো টাস্ক না থাকলে (`0 / 0`) ভাগ করলে ক্র্যাশ বা `"NaN%"` দেখায়। এই দুটি বাগ আটকাতে নিচে `double` কাস্টিং ও `null -> "N/A"` সুরক্ষা দেওয়া হয়েছে।
 
 ---
 
-## 1. Completion Rate Formula
+## 1. Exact Formula & Code Implementation
 
 $$\text{Completion Percentage} = \begin{cases} \text{N/A } (\text{null}) & \text{if } \text{TotalTasks} \le 0 \\ \text{round}\left(\dfrac{\text{CompletedTasks}}{\text{TotalTasks}} \times 100,\ 2\right)\% & \text{if } \text{TotalTasks} > 0 \end{cases}$$
-
-### C# Implementation
 
 ```csharp
 public static double? CalculateCompletionPercentage(int completedCount, int totalCount)
@@ -29,34 +31,16 @@ public static string FormatPercentage(double? percentage) =>
 
 ---
 
-## 2. Verified Calculation Examples
+## 2. Verified Examples ([StudyPlannerTests.cs](../../CampusMate.Tests/StudyPlannerTests.cs))
 
-Every example below is asserted in automated unit tests ([StudyPlannerTests.cs](../CampusMate.Tests/StudyPlannerTests.cs)):
-
-| Example | `CompletedTasks` | `TotalTasks` | `CalculateCompletionPercentage` | Displayed Badge | Progress Bar Value (`?? 0.0`) |
+| Example | `Completed` | `Total` | Return Value | Badge Display | ProgressBar (`?? 0`) |
 |---|---|---|---|---|---|
-| **Example A** | `7` | `10` | `70.0` | **`70%`** | `70` |
-| **Example B** | `0` | `0` | `null` | **`N/A`** | `0` |
-| **Example C** | `5` | `5` | `100.0` | **`100%`** | `100` |
-| **Example D** | `2` | `8` | `25.0` | **`25%`** | `25` |
+| **A** | `7` | `10` | `70.0` | **`70%`** | `70` |
+| **B** | `0` | `0` | `null` | **`N/A`** | `0` |
+| **C** | `5` | `5` | `100.0` | **`100%`** | `100` |
+| **D** | `2` | `8` | `25.0` | **`25%`** | `25` |
 
 ---
 
-## 3. Semantic Tone Thresholds
-
-`SummarizeStudyTasks` selects a visual `SemanticTone` based on the computed completion rate:
-
-| Completion Rate | `SemanticTone` | Meaning |
-|---|---|---|
-| `null` (0 tasks) | `Neutral` | Empty planner — no tasks tracked yet |
-| `>= 80%` | `Success` | Strong completion momentum |
-| `>= 40%` and `< 80%` | `Primary` | Active study progress |
-| `< 40%` | `Warning` | Early stage / remaining backlog needs attention |
-
----
-
-## 4. Honest Metric Boundaries (No Speculative Study Hours)
-
-The `StudyTasks` database schema stores task title, optional description, optional due date, priority, and `IsCompleted`. It does **not** record stopwatch timers, actual hours studied, or session durations.
-
-Therefore, CampusMate **does not** invent a fake *"Hours Studied Today"* KPI or synthetic streak number. Both the Dashboard KPI (`Study Progress`) and the Study Planner header (`Completion` + progress bar) calculate progress exclusively from verified SQLite task completion rows.
+## 3. Honest Boundaries (কোনো নকল পড়ার ঘণ্টা নেই)
+Because `StudyTasks` tracks task completion rather than stopwatch hours, CampusMate **never invents fake *"Hours Studied Today"* KPIs** — percentages reflect 100% genuine task completion in SQLite! *(বাংলা: স্টপওয়াচ না থাকায় কাল্পনিক পড়ার ঘণ্টা না দেখিয়ে শুধু সম্পন্ন হওয়া টাস্ক থেকেই অগ্রগতি দেখানো হয়েছে।)*

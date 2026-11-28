@@ -1,52 +1,52 @@
-# 06 — Testing & Verification Report (CampusMate)
+# 06 — Testing & Verification Report (Class Routine & Attendance — English + বাংলা)
 
-এই ডকুমেন্টে **Phase 06 Class Routine, Attendance & Live Dashboard**-এর অটোমেটেড টেস্ট স্যুট (**51/51 Passing**), সূত্র ও সংঘর্ষ পরীক্ষার প্রমাণ, হেডলেস UI রেন্ডারিং যাচাই এবং Section 14 ম্যানুয়াল চেকলিস্ট **English + বাংলা**-তে দেওয়া হলো।
-
----
-
-## 1. Build & Automated Test Results
-
-- **Release & Debug Build:** `dotnet build CampusMate.sln` → **`0 Warning(s), 0 Error(s)`** (Avalonia 12 `CalendarDatePicker.Watermark` warning ঠিক করে `PlaceholderText` করা হয়েছে)।
-- **Total Automated Tests (`dotnet test CampusMate.sln`):** **51 Passed, 0 Failed, 0 Skipped**:
-  - **31 Tests** (Phases 01–03 UI, Navigation, MVVM, DI, ViewLocator, Skia Headless Rendering)
-  - **6 Tests** (Phase 04 [DatabaseTests.cs](../CampusMate.Tests/DatabaseTests.cs))
-  - **8 Tests** (Phase 05 [StudentProfileManagementTests.cs](../CampusMate.Tests/StudentProfileManagementTests.cs) & [CourseManagementTests.cs](../CampusMate.Tests/CourseManagementTests.cs))
-  - **3 New Routine Tests** ([ClassRoutineTests.cs](../CampusMate.Tests/ClassRoutineTests.cs)) — CRUD, Saturday–Friday ordering, chronological `StartTime` sorting, `GetScheduleByIdAsync`, Today's `InProgress` / `Upcoming` / `Completed` states, `EndTime <= StartTime` and `Room > 80` validation, conflict Examples A–C, self-edit exclusion, nonexistent course blocking, and VM confirmation delete.
-  - **3 New Attendance & Formula Tests** ([AttendanceManagementTests.cs](../CampusMate.Tests/AttendanceManagementTests.cs)) — calculation Examples A–D, zero-record `N/A`, duplicate `(CourseId, ClassDate)` prevention at service + VM levels, filtering by course/status/date/search, ascending & descending date sort, summary refresh on edit/delete, and course preservation.
-  - **Live SQLite Dashboard Integration Tests** inside updated [ThemeAndDashboardTests.cs](../CampusMate.Tests/ThemeAndDashboardTests.cs) — plus single-pass weekly+today query reuse inside `DashboardService`.
+> **Phase 06 টেস্টিং, গণনা প্রমাণ ও ভিজ্যুয়াল UI ভেরিফিকেশন রিপোর্ট**  
+> Presents automated suite results (**`51 / 51` passing** at Phase 06 milestone), verified Attendance & Conflict mathematical examples, Skia layout fixes, and honest manual verification boundaries in **English + বাংলা**.  
+> *(বাংলা সারসংক্ষেপ: Phase 06 শেষে রুটিন সংঘর্ষ (Examples A–C), ওয়েটেড অ্যাটেনডেন্স (Examples A–D), লং-টাইটেল কার্ড র‍্যাপিং এবং স্কিয়া PNG স্ক্রিনশট সবকিছু ৫১টি টেস্টে প্রমাণিত হয়েছিল।)*
 
 ---
 
-## 2. Exact Section 13 Formula & Conflict Examples Verified
+## 1. Phase 06 Build & Automated Test Results (`51 / 51` Passing)
 
-### Calculation Verification ([AttendanceManagementTests.cs](../CampusMate.Tests/AttendanceManagementTests.cs))
-- **Example A:** Present `7`, Absent `2`, Late `1` → Verified **`70%`** (`70.0`)
-- **Example B:** Present `0`, Absent `0`, Late `0` → Verified **`N/A`** (`null`, no divide-by-zero)
-- **Example C:** Course A `9/10` + Course B `1/2` → Verified Weighted Overall **`83.33%`** (not `70%`)
-- **Example D:** Present `5`, Absent `3`, Late `2` → Verified **`50%`** (`50.0`)
-
-### Conflict Verification ([ClassRoutineTests.cs](../CampusMate.Tests/ClassRoutineTests.cs))
-- **Example A:** `09:00–10:30` vs `10:00–11:30` (same weekday) → Blocked with `InputValidationException`
-- **Example B:** `09:00–10:30` vs `10:30–12:00` (back-to-back) → Allowed & persisted
-- **Example C:** Monday `09:00–10:30` vs Tuesday `09:00–10:30` → Allowed & persisted
-- **Edit Exclusion:** Updating existing slot `09:00–10:30` → `09:00–10:15` excludes its own `Id` and succeeds
+- **Debug & Release Builds (`dotnet build CampusMate.sln`):** **`0 Warning(s), 0 Error(s)`** (also upgraded Avalonia 12 `CalendarDatePicker.Watermark` -> `PlaceholderText` warning cleanly).
+- **Automated Tests at Phase 06 Milestone:** **`51 Passed, 0 Failed, 0 Skipped`**:
+  - **31 Tests:** Phases 01–03 UI shell, Navigation, MVVM, DI, `ViewLocator`, Skia rendering.
+  - **6 Tests:** Phase 04 SQLite engine ([DatabaseTests.cs](../../CampusMate.Tests/DatabaseTests.cs)).
+  - **8 Tests:** Phase 05 Student Profile & Course management suites.
+  - **3 New Class Routine Tests** ([ClassRoutineTests.cs](../../CampusMate.Tests/ClassRoutineTests.cs)): CRUD, Saturday–Friday grouping, `StartTime` ordering, Today `InProgress`/`Upcoming`/`Completed`, `EndTime <= StartTime` & `Room > 80` rejections, conflict Examples A–C, self-edit exclusion, & deletion modal. *(রুটিন সংঘর্ষ ও সাপ্তাহিক ক্রম যাচাই সম্পন্ন।)*
+  - **3 New Attendance & Formula Tests** ([AttendanceManagementTests.cs](../../CampusMate.Tests/AttendanceManagementTests.cs)): Examples A–D math, zero-record `N/A`, duplicate `(CourseId, ClassDate)` auto-update & DB protection, multi-filters, date sorts, and Course survival after row delete. *(হাজিরা গণনা ও ডুপ্লিকেট প্রোটেকশন যাচাই সম্পন্ন।)*
+  - **Live Dashboard Verification** ([ThemeAndDashboardTests.cs](../../CampusMate.Tests/ThemeAndDashboardTests.cs)): Verified single-pass queries & real SQLite updates.
 
 ---
 
-## 3. Headless Visual Verification & Real UI Fixes
+## 2. Exact Mathematical & Conflict Examples Verified (প্রমাণিত গাণিতিক উদাহরণ)
 
-`HeadlessUiRenderTests` seeded isolated temp records (`Student`, `2 Courses`, `3 ClassSchedules`, `5 Attendance logs`), rendered Light & Dark themes across all 10 routes, and captured 11 verified PNGs including [routine-light.png](./screenshots/routine-light.png), [routine-dark.png](./screenshots/routine-dark.png), [routine-form-light.png](./screenshots/routine-form-light.png), [attendance-light.png](./screenshots/attendance-light.png), [attendance-dark.png](./screenshots/attendance-dark.png), [dashboard-light.png](./screenshots/dashboard-light.png), and [dashboard-dark.png](./screenshots/dashboard-dark.png).
+### Attendance Formula ([AttendanceManagementTests.cs](../../CampusMate.Tests/AttendanceManagementTests.cs))
+- **Example A (`P=7, A=2, L=1`):** **`70%`** (`7 / 10.0 * 100`) — `Late` counts inside total denominator cleanly!
+- **Example B (`P=0, A=0, L=0`):** **`"N/A"`** (`null`, zero divide-by-zero exception!)
+- **Example C (`Course A: 9/10` + `Course B: 1/2`):** Weighted overall **`83.33%`** (`10 / 12`), never naive unweighted `70%`!
+- **Example D (`P=5, A=3, L=2`):** **`50%`** (`5 / 10`).
 
-Visual inspection caught & fixed:
-1. Long course titles overlapping time/percentage badges in narrower Dashboard/Summary columns (fixed by switching horizontal `StackPanel` -> `Grid ColumnDefinitions="Auto,*"` + `TextWrapping="Wrap"`).
-2. Parallel test races mutating global `Avalonia.Application.Current.RequestedThemeVariant` (isolated via `AvaloniaUiStateCollection`).
+### Routine Conflict Detection ([ClassRoutineTests.cs](../../CampusMate.Tests/ClassRoutineTests.cs))
+- **Example A (`09:00–10:30` vs `10:00–11:30` same day):** Blocked via `InputValidationException`! *(সংঘর্ষ আটকানো হয়েছে)*
+- **Example B (`09:00–10:30` vs `10:30–12:00` back-to-back):** Allowed & persisted cleanly! *(পরপর ক্লাস বৈধ)*
+- **Example C (`Mon 09:00–10:30` vs `Tue 09:00–10:30`):** Allowed across different days!
+- **Self-Edit Exclusion:** Updating existing `09:00–10:30` -> `09:00–10:15` excludes self `Id` and succeeds.
 
 ---
 
-## 4. Section 14 Verification Distinction (Automated vs Manual Interactive GUI)
+## 3. Skia Visual Audit & Thread-Safety Fixes (ছবি দেখে ধরা পড়া উন্নতি)
 
-| Workflow Area | Build Verified | Automated Service / VM / SQLite Verified | Headless Skia Visual Verified | Manual Interactive Mouse Click Verified |
+Headless Skia rendered Light & Dark screenshots ([routine-light.png](../screenshots/routine-light.png), [routine-dark.png](../screenshots/routine-dark.png), [routine-form-light.png](../screenshots/routine-form-light.png), [attendance-light.png](../screenshots/attendance-light.png), [attendance-dark.png](../screenshots/attendance-dark.png), [dashboard-light.png](../screenshots/dashboard-light.png), [dashboard-dark.png](../screenshots/dashboard-dark.png)), catching two subtle bugs:
+1. Long course titles overlapping time/percentage chips in compact cards -> fixed cleanly via `Grid ColumnDefinitions="Auto,*"` + `TextWrapping="Wrap"`. *(লম্বা কোর্স নামে লেখা চাপা পড়া বন্ধ হয়েছে।)*
+2. Parallel UI tests colliding on global `Application.Current.RequestedThemeVariant` -> serialized cleanly via `[Collection("AvaloniaUiState")]`. *(প্যারালাল থিম রেস কন্ডিশন সমাধান হয়েছে।)*
+
+---
+
+## 4. Verification Distinction Table (সৎ ও স্বচ্ছ ফলাফল)
+
+| Feature Area (কার্যক্ষেত্র) | Clean Build | Automated SQLite / VM Tests | Headless Skia PNG Verified | Manual Live Mouse Click |
 |---|---|---|---|---|
-| Class Routine CRUD, Week Grouping, Conflict Detection & Today Status | Yes | Yes | Yes (`routine-light/dark/form-light.png`) | Pending user hands-on click-through |
-| Attendance Marking, Duplicate Guard, Editing, Deleting, Filters & Weighted Math | Yes | Yes | Yes (`attendance-light/dark.png`) | Pending user hands-on click-through |
-| Live SQLite Dashboard (Today's Classes, Weighted Attendance, Empty States) | Yes | Yes | Yes (`dashboard-light/dark.png`) | Pending user hands-on click-through |
+| Class Routine CRUD, Week Grouping, Conflict Check & Today Status | Yes | Yes | Yes | Pending user hands-on check |
+| Attendance Marking, Duplicate Guard, Edit/Delete, Filters & Weighted % | Yes | Yes | Yes | Pending user hands-on check |
+| Live SQLite Dashboard (`TodayClasses`, Attendance, Empty States) | Yes | Yes | Yes | Pending user hands-on check |

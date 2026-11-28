@@ -1,64 +1,47 @@
-# 08 — Notes Organization, Pinning, Search & Sorting Explained
+# 08 — Notes Organization, Pinning, Search & Sorting (English + বাংলা)
 
-The Notes workspace organizes notes across four dimensions simultaneously so a student with dozens of lecture summaries can locate a specific formula or topic immediately.
+> **নোটস সাজানো, পিন করা, সার্চ ও ৫-মোড সর্টিং গাইড**  
+> Explains how CampusMate organizes student lecture notes across course-linked and independent modes, persists `IsPinned` safely in SQLite, searches 4 text fields cleanly with `BUG-04` wildcard escaping, and sorts titles case-insensitively.  
+> *(বাংলা সারসংক্ষেপ: কোর্স-ভিত্তিক বা স্বাধীন নোট আলাদা করা, জরুরি নোট উপরে পিন করা, ৪টি ফিল্ডে একসাথে নিরাপদ সার্চ চালানো এবং বড়-ছোট অক্ষর নির্বিশেষে নিখুঁত A–Z সর্টিং কীভাবে কাজ করে তা এখানে দেওয়া আছে।)*
 
 ---
 
-## 1. Course-Wise & Independent Organization (`courseFilter`)
+## 1. Three-Mode Course Filtering (`int? courseFilter`)
 
-In [INoteService.cs](../CampusMate/Services/INoteService.cs), `GetNotesAsync` uses a clean three-mode integer filter convention for `int? courseFilter`:
-
-| `courseFilter` Value | Meaning | SQL / LINQ Translation |
+| `courseFilter` | Meaning (বাংলা ও ইংরেজি) | LINQ Translation |
 |---|---|---|
-| `null` | **All Notes** | No `CourseId` filter applied |
-| `0` | **Independent Notes (No Course)** | `n.CourseId == null` |
-| `> 0` | **Specific Course** | `n.CourseId == courseFilter.Value` |
+| `null` | **All Notes** (সকল নোট একসাথে) | No `CourseId` predicate applied |
+| `0` | **Independent Notes** (কোর্সবিহীন ব্যক্তিগত নোট) | `n.CourseId == null` |
+| `> 0` | **Specific Course** (নির্দিষ্ট একটি কোর্সের নোট) | `n.CourseId == courseFilter.Value` |
 
-Notice why `0` is completely safe as the sentinel for Independent Notes: SQLite auto-increment primary keys start at `1`, and `AcademicValidators.ValidateNote` rejects `CourseId <= 0`, so no real course can ever have `Id == 0`.
-
-When courses are loaded in `NotesViewModel`, `FilterCourseOptions` is populated dynamically from SQLite via `ICourseService.GetCoursesAsync()` with:
-1. `(null, "All Courses")`
-2. `(0, "Independent Notes (No Course)")`
-3. Each enrolled `Course` sorted cleanly as `"CODE — Name"`.
+**Why sentinel `0` never collides with real Courses:**  
+SQLite auto-increment primary keys begin cleanly at `1` and `AcademicValidators` rejects `CourseId <= 0`. Therefore zero real `Course` can ever hold `Id == 0`! *(বাংলা: ডাটাবেসে কোনো কোর্সের আইডি শূন্য হতে পারে না, তাই `0` দিয়ে নিশ্চিন্তে কোর্সছাড়া নোট ফিল্টার করা যায়।)*
 
 ---
 
-## 2. Pinned Study Notes & `NotePinFilter`
+## 2. SQLite-Persisted Pinning (`NotePinFilter`)
 
-Pinning was upgraded from memory-only UI state into an actual SQLite column (`Notes.IsPinned`) via migration `20261128164359_AddNotePinning`.
-
-- `NotesView` displays a dedicated **Pinned Study Notes** card section at the top whenever `PinnedNotes.Count > 0`.
-- Users can also filter the main list using the segmented buttons bound to `NotePinFilter`:
-  - `All` (`All Notes`)
-  - `PinnedOnly` (`Pinned Only`)
-  - `UnpinnedOnly` (`Unpinned`)
-- Toggling Pin/Unpin on either a Pinned showcase item or a list card updates SQLite immediately (`SetNotePinnedAsync`), refreshes `PinnedCount`, and moves the card into or out of `PinnedNotes`.
+Toggling a note's pin invokes `INoteService.SetNotePinnedAsync`, saving `Notes.IsPinned` (`IX_Notes_IsPinned_UpdatedAt` index) directly in SQLite:
+- Pinned notes surface inside the **Pinned Study Notes** highlight card whenever `PinnedNotes.Count > 0`.
+- Filter segments switch cleanly among `All` (`All Notes`), `PinnedOnly` (`Pinned Only`), and `UnpinnedOnly` (`Unpinned`).
+- *(বাংলা: নোট পিন করলে ডাটাবেসের ইনডেক্সড কলামে সেভ হয়, ফলে অ্যাপ বন্ধ করে পুনরায় খুললেও পিন করা নোট সবার ওপরে দৃশ্যমান থাকে।)*
 
 ---
 
-## 3. SQLite `LIKE` Multi-Field Search
+## 3. Escaped SQLite `LIKE` Search Across 4 Fields (`BUG-04`)
 
-When `searchText` is non-empty, [NoteService.cs](../CampusMate/Services/NoteService.cs) trims the query and wraps it as `%pattern%`, querying SQLite across **four fields** simultaneously:
-
-1. `n.Title`
-2. `n.Content`
-3. `n.Course.CourseCode` (when linked)
-4. `n.Course.CourseName` (when linked)
-
-Because `Course` can be `null`, null checks guard `n.Course != null` before translating `EF.Functions.Like(...)`. In SQLite, `LIKE` on ASCII Latin text is case-insensitive by default, matching `"MVVM"`, `"mvvm"`, `"clustered"`, or `"Database Systems"` smoothly.
+`NoteService.GetNotesAsync` searches SQLite cleanly across **`Title`**, **`Content`**, **`Course.CourseCode`**, and **`Course.CourseName`** using parameterized `EF.Functions.Like(col, pattern, AcademicValidators.LikeEscapeCharacter)` so searching `"100%"`, `"CSE_3101"`, or `"নরমালাইজেশন"` matches exact literal strings without wildcard surprises! *(বাংলা: শিরোনাম, নোটের ভেতরকার লেখা, কোর্স কোড ও কোর্সের নাম—এই চার জায়গাতেই `%`/`_` ওয়াইল্ডকার্ড ঝামেলা ছাড়া সঠিক সার্চ চলে।)*
 
 ---
 
-## 4. Five Predictable `NoteSortOption` Modes
+## 4. Five Deterministic `NoteSortOption` Modes
 
-`NotesViewModel.SortOptions` exposes five explicit, deterministic sorts (with secondary tie-breakers so order never flickers):
-
-| Option | Primary Key | Tie-Breaker | Executed Where |
+| Option | Primary Sort | Secondary Tie-Breaker | Executed Where |
 |---|---|---|---|
 | `RecentlyUpdated` (default) | `UpdatedAt DESC` | `Id DESC` | SQLite (`ORDER BY`) |
 | `RecentlyCreated` | `CreatedAt DESC` | `Id DESC` | SQLite (`ORDER BY`) |
 | `OldestFirst` | `CreatedAt ASC` | `Id ASC` | SQLite (`ORDER BY`) |
-| `TitleAsc` | `Title ASC` (`OrdinalIgnoreCase`) | `UpdatedAt DESC` | Projected client sort |
-| `TitleDesc` | `Title DESC` (`OrdinalIgnoreCase`) | `UpdatedAt DESC` | Projected client sort |
+| `TitleAsc` | `Title ASC` (`OrdinalIgnoreCase`) | `UpdatedAt DESC` | Client projected sort |
+| `TitleDesc` | `Title DESC` (`OrdinalIgnoreCase`) | `UpdatedAt DESC` | Client projected sort |
 
-Why does `TitleAsc` / `TitleDesc` apply `StringComparer.OrdinalIgnoreCase` on the projected `NoteListItem` list? SQLite's default binary collation sorts uppercase `"Z"` before lowercase `"a"`; client-side `OrdinalIgnoreCase` ensures predictable A–Z / Z–A alphabetical order regardless of capitalization.
+**Why client `OrdinalIgnoreCase` for A–Z sorts?** SQLite's binary collation orders `'Z'` ahead of `'a'`. Running `StringComparer.OrdinalIgnoreCase` in .NET guarantees natural dictionary ordering! *(বাংলা: SQLite বড় হাতের অক্ষর ছোট হাতের আগে ফেলে, তাই প্রদর্শনের সময় `.NET OrdinalIgnoreCase` দিয়ে সঠিক বর্ণানুক্রম রাখা হয়।)*

@@ -45,7 +45,7 @@
 - **Reason:** ১০ জায়গায় একই ৪৫ লাইনের XAML copy-paste না করেও সব ১০টি destination আসল `ViewLocator` mapping এবং DI ব্যবহার করছে।
 - **Alternatives Considered:** সব ১০টি View-তে একই XAML copy-paste করা, অথবা সব ১০ পেজের জন্য মাত্র ১টি generic ViewModel বানানো।
 - **Benefits:** XAML কোডের কোনো পুনরাবৃত্তি (duplication) নেই, এবং Phase 03+ থেকে প্রতিটি পেজ স্বাধীনভাবে নিজস্ব UI গড়ে নিতে পারবে।
-- **Trade-offs:** `Views/Shared/`-এ একটি ছোট shared `UserControl` (`PageShellControl`) যোগ হয়েছে।
+- **Trade-offs:** Phase 02–03-এ `Views/Shared/PageShellControl.axaml` রাখা হয়েছিল; সব ১০টি আসল মডিউল সম্পন্ন হওয়ায় Phase 10 ফাইনাল ক্লিনআপে অব্যবহৃত `PageShellControl` ফাইলটি নিরাপদে সরিয়ে ফেলা হয়েছে।
 
 ---
 
@@ -167,7 +167,7 @@
 ---
 
 ## ADR-19 (Phase 09): `BaseViewModel.OnNavigatedFrom()` Lifecycle Hook Over Root-DI `IDisposable`
-- **Decision:** `SettingsViewModel` ও CTS-ব্যবহারকারী Transient ViewModels-এ সরাসরি `IDisposable` না রেখে [BaseViewModel.cs](../CampusMate/ViewModels/BaseViewModel.cs)-এ `OnNavigatedFrom()` যুক্ত করে `NavigationService.NavigateTo()`-এ কল করা হয়েছে।
+- **Decision:** `SettingsViewModel` ও CTS-ব্যবহারকারী Transient ViewModels-এ সরাসরি `IDisposable` না রেখে [BaseViewModel.cs](../../CampusMate/ViewModels/BaseViewModel.cs)-এ `OnNavigatedFrom()` যুক্ত করে `NavigationService.NavigateTo()`-এ কল করা হয়েছে।
 - **Reason:** `Microsoft.Extensions.DependencyInjection`-এ root `ServiceProvider` থেকে resolved হওয়া প্রতিটি Transient `IDisposable` অবজেক্ট `_disposables` তালিকায় ধরে রাখে — ফলে অ্যাপ বন্ধ না হওয়া পর্যন্ত মেমোরি মুক্ত হতো না (`BUG-08`, যা আমাদের `WeakReference` টেস্ট সরাসরি ধরেছে)।
 - **Alternatives Considered:** প্রতিটি পেজ নেভিগেশনে আলাদা `IServiceScope` তৈরি ও সংরক্ষণ করা।
 - **Benefits:** শূন্য root-DI memory retention, তাৎক্ষণিক event unsubscribe ও CTS cancel, এবং beginner-friendly কোড।
@@ -176,7 +176,7 @@
 ---
 
 ## ADR-20 (Phase 09): Escaped SQL `LIKE` Wildcards & Dead Phase 03 Preview Service Retirement
-- **Decision:** [AcademicValidators.cs](../CampusMate/Services/AcademicValidators.cs)-এ `BuildContainsLikePattern` যোগ করে ৬টি search সার্ভিসে `%`, `_`, ও `\` escape করা হয়েছে, পাশাপাশি অব্যবহৃত `IDashboardPreviewService` / `DashboardPreviewService` DI থেকে সরানো হয়েছে।
+- **Decision:** [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)-এ `BuildContainsLikePattern` যোগ করে ৬টি search সার্ভিসে `%`, `_`, ও `\` escape করা হয়েছে, পাশাপাশি অব্যবহৃত `IDashboardPreviewService` / `DashboardPreviewService` DI থেকে সরানো হয়েছে।
 - **Reason:** Escape ছাড়া `"100%"` বা `"CSE_3101"` সার্চে `_` ও `%` wildcard হিসেবে কাজ করতো (`BUG-04`), এবং Phase 06 থেকে live SQLite `DashboardService` চালু হওয়ায় Phase 03-এর sample preview service dead code হিসেবে পড়ে ছিল (`BUG-05`)।
 - **Alternatives Considered:** SQL `LIKE` ছাড়া সব রো মেমোরিতে এনে `.Contains(...)` চালানো।
 - **Benefits:** নিখুঁত SQL-স্তরের আক্ষরিক অনুসন্ধান এবং পরিষ্কার DI container (`DashboardMetric` DTO অক্ষুণ্ণ রেখে)।
@@ -185,7 +185,7 @@
 ---
 
 ## ADR-21 (Phase 10): Self-Contained Single-File `osx-arm64` `.app` Packaging & Ad-Hoc Signing (`BUG-12`)
-- **Decision:** [package-macos.sh](../scripts/package-macos.sh) স্ক্রিপ্টে `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` ব্যবহার করে `CampusMate.app` তৈরি ও ad-hoc `codesign --force --deep --sign -` করা হয়েছে, এবং `.gitignore`-এ `releases/` আলাদা রাখা হয়েছে।
+- **Decision:** [package-macos.sh](../../scripts/package-macos.sh) স্ক্রিপ্টে `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` ব্যবহার করে `CampusMate.app` তৈরি ও ad-hoc `codesign --force --deep --sign -` করা হয়েছে, এবং `.gitignore`-এ `releases/` আলাদা রাখা হয়েছে।
 - **Reason:** Multi-file প্রকাশে `.dll` ফাইলগুলো `Contents/MacOS/`-এ থাকায় strict `codesign --verify --deep --strict` ব্যর্থ হচ্ছিল (`BUG-12`)। Single-file বাইনারি ব্যবহার করায় কোনো pre-installed `.NET 10 SDK` ছাড়াই `CampusMate.app` সরাসরি চলে ও signature verify `Exit 0` দেয়।
 - **Alternatives Considered:** Framework-dependent publish বা multi-file `Contents/MacOS/`.
 - **Benefits:** শূন্য runtime dependency, পরিষ্কার `115 MB` `.app` বান্ডল, `44 MB` `.zip`, ও `50 MB` verified `.dmg`।
@@ -194,6 +194,6 @@
 ---
 
 ## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Custom Branded Icons & Honest Session-Scoped Theme Scope
-- **Decision:** [CampusMate.csproj](../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, template `avalonia-logo.ico` সরিয়ে কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে, ও [10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)-এ session-scoped Light/Dark থিম সৎভাবে উল্লেখ করা হয়েছে।
+- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, template `avalonia-logo.ico` সরিয়ে কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে, ও [10_KNOWN_LIMITATIONS.md](../phase-10/10_KNOWN_LIMITATIONS.md)-এ session-scoped Light/Dark থিম সৎভাবে উল্লেখ করা হয়েছে।
 - **Reason:** Production `1.0.0` অ্যাপে `"Phase 08 Live"` বা `"All 6 Core Modules"`-এর মতো বিভ্রান্তিকর ডেভ-টেক্সট (`BUG-10`) ও ডিফল্ট Avalonia টেমপ্লেট আইকন (`BUG-11`) থাকা অনুচিত।
 - **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` ভার্সন লেবেল, ও শতভাগ সৎ ফিচার বর্ণনা।

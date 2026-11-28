@@ -56,27 +56,27 @@ ASP.NET Core web অ্যাপে প্রতিটি HTTP request শেষ
 
 ## 4. Startup Initialization Sequence (`App.axaml.cs`)
 
-অ্যাপ চালুর সময় [App.axaml.cs](../CampusMate/App.axaml.cs)-এ নিচের ধাপগুলো চলে:
+অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs)-এ নিচের ধাপগুলো চলে:
 1. `ServiceRegistration.ConfigureServices(services)` কল করে DI container তৈরি হয়।
 2. `IClassicDesktopStyleApplicationLifetime` পাওয়া গেলে `InitializeDatabaseSafely(_serviceProvider)` রান করে (ডিজাইন-টাইম XAML previewer যাতে অযথা ডিস্কে ফাইল না লেখে)।
 3. `IDatabaseInitializer.InitializeAsync()` কল হয়:
    - ডিরেক্টরি না থাকলে তৈরি করে (`EnsureDirectoryExists()`),
    - `MigrateAsync()` দিয়ে শুধু নতুন/বাকি থাকা migration চালায় (**কখনোই** `EnsureDeleted()` চালায় না),
    - `PRAGMA journal_mode=WAL;` চালু করে,
-   - `LastStatus` আপডেট করে (যেমন `Connected · 8 tables · 1 migration(s)`), যা [SettingsViewModel](../CampusMate/ViewModels/SettingsViewModel.cs) সরাসরি **Settings** পেজে দেখায়।
+   - `LastStatus` আপডেট করে (যেমন `Connected · 8 tables · 1 migration(s)`), যা [SettingsViewModel](../../CampusMate/ViewModels/SettingsViewModel.cs) সরাসরি **Settings** পেজে দেখায়।
 4. কোনো সমস্যা হলে `DatabaseOperationException` ধরে `LastErrorMessage` সেট ও লগ করা হয় — অ্যাপ হঠাৎ crash করে না।
 
 ---
 
 ## 5. Related Files & Docs
-- [CampusMateDbContext.cs](../CampusMate/Data/CampusMateDbContext.cs)
-- [ServiceRegistration.cs](../CampusMate/Infrastructure/ServiceRegistration.cs)
-- [DatabaseInitializer.cs](../CampusMate/Services/DatabaseInitializer.cs)
-- [DatabaseService.cs](../CampusMate/Services/DatabaseService.cs)
-- [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
-- [DATABASE_RELATIONSHIPS.md](./DATABASE_RELATIONSHIPS.md)
-- [05_DATABASE_INTEGRATION.md](./05_DATABASE_INTEGRATION.md) — Phase 05 থেকে `StudentService` ও `CourseService` সরাসরি এই আর্কিটেকচার ও `IDbContextFactory<CampusMateDbContext>` ব্যবহার করে পূর্ণ CRUD পরিচালনা করছে।
-- [06_DATABASE_INTEGRATION.md](./06_DATABASE_INTEGRATION.md) — Phase 06 থেকে `ClassRoutineService`, `AttendanceService` এবং `DashboardService` একই `IDbContextFactory<CampusMateDbContext>` প্যাটার্নে রুটিন, উপস্থিতি ও লাইভ ড্যাশবোর্ড কুয়েরি চালাচ্ছে (বিদ্যমান `ClassSchedules` ও `Attendances` টেবিল ও `IX_Attendances_CourseId_ClassDate` ইউনিক ইনডেক্স ব্যবহার করে)।
-- [07_DATABASE_INTEGRATION.md](./07_DATABASE_INTEGRATION.md) — Phase 07 থেকে `AssignmentService` ও `ExamService` কোনো বাড়তি মাইগ্রেশন ছাড়াই বিদ্যমান `Assignments` এবং `Exams` টেবিলে CRUD, SQL `LIKE` সার্চ, এবং `CourseId` রেফারেনশিয়াল অখণ্ডতা পরিচালনা করছে।
-- [08_DATABASE_INTEGRATION.md](./08_DATABASE_INTEGRATION.md) — Phase 08 থেকে additive migration `20261128164359_AddNotePinning` (`Notes.IsPinned` + `(IsPinned, UpdatedAt)` index) যুক্ত করে `NoteService` ও `StudyPlannerService` সব ৮টি টেবিল চালু রেখেছে (`2 migration(s)`)।
-- [09_DATABASE_TESTING.md](./09_DATABASE_TESTING.md) ও [09_DATA_INTEGRITY_REPORT.md](./09_DATA_INTEGRITY_REPORT.md) — Phase 09 QA অডিটে `GetDbConnection()` ownership বাগ (`BUG-01`) ও `LIKE` wildcard escaping (`BUG-04`) ঠিক করে সম্পূর্ণ SQLite Integrity ও >1,000-row পারফরম্যান্স যাচাই করা হয়েছে।
+- [CampusMateDbContext.cs](../../CampusMate/Data/CampusMateDbContext.cs)
+- [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs)
+- [DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs)
+- [DatabaseService.cs](../../CampusMate/Services/DatabaseService.cs)
+- [DATABASE_SCHEMA.md](../reference/DATABASE_SCHEMA.md)
+- [DATABASE_RELATIONSHIPS.md](../reference/DATABASE_RELATIONSHIPS.md)
+- [05_DATABASE_INTEGRATION.md](../phase-05/05_DATABASE_INTEGRATION.md) — Phase 05 থেকে `StudentService` ও `CourseService` সরাসরি এই আর্কিটেকচার ও `IDbContextFactory<CampusMateDbContext>` ব্যবহার করে পূর্ণ CRUD পরিচালনা করছে।
+- [06_DATABASE_INTEGRATION.md](../phase-06/06_DATABASE_INTEGRATION.md) — Phase 06 থেকে `ClassRoutineService`, `AttendanceService` এবং `DashboardService` একই `IDbContextFactory<CampusMateDbContext>` প্যাটার্নে রুটিন, উপস্থিতি ও লাইভ ড্যাশবোর্ড কুয়েরি চালাচ্ছে (বিদ্যমান `ClassSchedules` ও `Attendances` টেবিল ও `IX_Attendances_CourseId_ClassDate` ইউনিক ইনডেক্স ব্যবহার করে)।
+- [07_DATABASE_INTEGRATION.md](../phase-07/07_DATABASE_INTEGRATION.md) — Phase 07 থেকে `AssignmentService` ও `ExamService` কোনো বাড়তি মাইগ্রেশন ছাড়াই বিদ্যমান `Assignments` এবং `Exams` টেবিলে CRUD, SQL `LIKE` সার্চ, এবং `CourseId` রেফারেনশিয়াল অখণ্ডতা পরিচালনা করছে।
+- [08_DATABASE_INTEGRATION.md](../phase-08/08_DATABASE_INTEGRATION.md) — Phase 08 থেকে additive migration `20261128164359_AddNotePinning` (`Notes.IsPinned` + `(IsPinned, UpdatedAt)` index) যুক্ত করে `NoteService` ও `StudyPlannerService` সব ৮টি টেবিল চালু রেখেছে (`2 migration(s)`)।
+- [09_DATABASE_TESTING.md](../phase-09/09_DATABASE_TESTING.md) ও [09_DATA_INTEGRITY_REPORT.md](../phase-09/09_DATA_INTEGRITY_REPORT.md) — Phase 09 QA অডিটে `GetDbConnection()` ownership বাগ (`BUG-01`) ও `LIKE` wildcard escaping (`BUG-04`) ঠিক করে সম্পূর্ণ SQLite Integrity ও >1,000-row পারফরম্যান্স যাচাই করা হয়েছে।

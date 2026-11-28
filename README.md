@@ -1,16 +1,23 @@
 # CampusMate — Student Life Manager (`v1.0.0`)
 
-## Project Overview
+## Project Overview (প্রজেক্ট পরিচিতি)
 
 **CampusMate** is an offline-first desktop application built with **C#**, **.NET 10.0 LTS**, **Avalonia UI (`12.2.0`)**, **MVVM**, **Entity Framework Core (`10.0.15`)**, and **SQLite** for **macOS (Apple Silicon `osx-arm64`)**.
 
-- **Main Purpose:** Unifies student profile records, courses, conflict-checked timetables, weighted attendance, deadlines, exam countdowns, study notes, and weekly planning inside one calm workspace backed by local relational persistence.
-- **Target Users:** University and college students who want reliable offline academic organization without cloud logins or fragile spreadsheets.
-- **Key Benefits:** Zero internet dependency, single-file macOS `.app` packaging, relational foreign-key safety (`Restrict` & `SetNull`), dynamic Light/Dark theming, and beginner-friendly layered C# code.
+**বাংলা সারাংশ:**  
+**CampusMate** হলো বিশ্ববিদ্যালয়ের শিক্ষার্থীদের দৈনন্দিন একাডেমিক জীবন গুছিয়ে রাখার জন্য তৈরি একটি সম্পূর্ণ **অফলাইন ডেস্কটপ অ্যাপ্লিকেশন**। ইন্টারনেট বা ক্লাউড অ্যাকাউন্ট ছাড়াই এটি স্টুডেন্ট প্রোফাইল, কোর্স, ক্লাস রুটিন, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট, পরীক্ষা, স্টাডি নোটস এবং স্টাডি প্ল্যানার — এই সবকিছুকে এক জায়গায় নিরাপদ লোকাল **SQLite ডাটাবেসে** সংরক্ষণ করে।
+
+- **Main Purpose (মূল উদ্দেশ্য):** Unifies student profile records, enrolled courses, conflict-checked weekly timetables, weighted attendance percentages, dynamic assignment deadlines, exam countdowns, study notes, and weekly study goals in one workspace.
+- **Target Users (কার জন্য তৈরি):** University and college students learning `.NET` or needing a reliable, zero-subscription offline academic planner.
+- **Key Benefits (প্রধান সুবিধা):**
+  - Zero internet dependency — 100% local SQLite persistence (`WAL` mode + `ForeignKeys=True`).
+  - Standalone self-contained macOS `.app` bundle (`v1.0.0`) needing no separate `.NET` runtime installation.
+  - Strict relational safety (`DeleteBehavior.Restrict` protects courses with academic records; `DeleteBehavior.SetNull` preserves course notes cleanly).
+  - Live Light & Dark themes + beginner-friendly 4-layer MVVM codebase documented step by step in **English + বাংলা**.
 
 ---
 
-## Visual Previews (Avalonia Headless Skia Captures)
+## Visual Previews (Avalonia Headless Skia Captures / অ্যাপের বাস্তব স্ক্রিনশট)
 
 ![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 ![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
@@ -21,29 +28,29 @@
 
 ---
 
-## Features (10 Implemented Desktop Modules)
+## Features — All 10 Implemented Desktop Modules (মডিউলসমূহ)
 
-1. **Dashboard:** 8 live SQLite KPI cards, Urgent Deadline & Exam alerts (`Overdue`, `Due Today`, `Due Tomorrow`), Today's classes & study tasks, Attendance progress bars, Recent Study Notes, Enrolled Courses list, empty states, and manual refresh.
-2. **Student Profile:** Single active profile creation/view/update/delete, email & ID uniqueness enforcement, confirmation dialog before deletion.
-3. **Course Management:** Full CRUD, unique case-insensitive `CourseCode`, credit bounds (`0.5–10`), wildcard-escaped SQLite `LIKE` search, credit filters, 4 sorts, safe FK delete guards.
-4. **Class Routine:** Weekly timetable grouped Saturday–Friday chronologically (`TimeOnly`), Today's running/upcoming/completed indicators, `EndTime > StartTime` check, interval conflict detection (`newStart < existingEnd && newEnd > existingStart`) with back-to-back allowance.
-5. **Attendance:** `Present`, `Absent`, and `Late` marking, automatic duplicate `(CourseId, ClassDate)` Update detection, filtering/search, course-wise & weighted overall percentage `(Present / (Present + Absent + Late)) * 100` (`N/A` on zero records).
-6. **Assignments:** Full CRUD, stored `Pending`/`InProgress`/`Submitted` states, automatic local-calendar `Overdue` derivation excluding submitted items, quick Submit toggle, priority badges, search/filter/sort & details pane.
-7. **Exams:** Full CRUD across `Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, and `Other`, chronological Upcoming vs Historical Completed split without fabricated grades, calendar countdowns, search/filter/sort.
-8. **Notes:** Full CRUD for optional course-linked (`SetNull` preserves note if empty course deletes) or standalone notes, SQLite-persisted `IsPinned` pinning, inline Reader, wildcard-escaped `Title/Content` search, 5 sorts, dirty-edit discard confirmation.
-9. **Study Planner:** Full CRUD (`StudyTask`), nullable target dates, Immediate Complete/Reopen toggling, dynamic `Overdue`/`Pending`/`Completed`, Daily planner (`Today`, `Overdue`, `Upcoming`) + Monday–Sunday Weekly board across month/year boundaries, zero-safe completion `%` (`N/A` on `0`).
-10. **Settings:** Instant session Light/Dark theme switching, live version (`1.0.0`), target runtime metadata, live SQLite path + migration status table, and reusable design-system component showcase.
+1. **Dashboard (`DashboardView`):** Live 8 SQLite KPI cards, Urgent Deadline & Exam alerts (`Overdue`, `Due Today`, `Due Tomorrow`), Today's classes & study tasks, Attendance progress bars, Recent Notes, empty states (`"N/A"` on `0`), and manual refresh. *(ড্যাশবোর্ডে সব ৮টি মডিউলের রিয়েল-টাইম হিসাব সরাসরি SQLite থেকে দেখানো হয়, কোনো নকল স্ট্যাটিস্টিক্স নেই।)*
+2. **Student Profile (`ProfileView`):** Single active student profile Create / View / Update / Delete, unique `StudentId` & `Email` validation, confirmation modal before deletion. *(একজন শিক্ষার্থীর একক প্রোফাইল তৈরি, এডিট ও ডিলিট করা যায়।)*
+3. **Course Management (`CoursesView`):** Full CRUD, unique case-insensitive `CourseCode`, credit bounds (`0.5–10`), wildcard-escaped SQLite `LIKE` search, credit filters, 4 sort options, safe FK delete guards. *(কোর্স যোগ, খোঁজা, ফিল্টার, সর্ট এবং নিরাপদ ডিলিট সুবিধা।)*
+4. **Class Routine (`RoutineView`):** Weekly timetable grouped Saturday–Friday chronologically (`TimeOnly`), Today's running/upcoming/completed indicators, `EndTime > StartTime` check, interval conflict detection (`newStart < existingEnd && newEnd > existingStart`) permitting back-to-back slots. *(একই দিনে ওভারল্যাপিং ক্লাস স্লট স্বয়ংক্রিয়ভাবে আটকে দেয়।)*
+5. **Attendance (`AttendanceView`):** `Present`, `Absent`, and `Late` logging, auto-detection of existing `(CourseId, ClassDate)` into Update mode, filters/search, weighted overall & course-wise formula `(Present / (Present + Absent + Late)) * 100` (`N/A` on zero classes). *(Late গণনায় মোট ক্লাসে থাকে কিন্তু উপস্থিতিতে নয়, আর সব কোর্সের Weighted হিসাব দেখায়।)*
+6. **Assignments (`AssignmentsView`):** Full CRUD, `Pending`/`InProgress`/`Submitted` workflow states, dynamic local-calendar `Overdue` derivation excluding submitted tasks, quick Submit toggle, priorities, filters & details drawer. *(সাবমিট না করা অতীত ডেডলাইন স্বয়ংক্রিয়ভাবে Overdue দেখায়।)*
+7. **Exams (`ExamsView`):** Full CRUD across 7 categories (`Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`), chronological Upcoming vs Completed split without fabricated grades, calendar countdowns. *(পরীক্ষার দিন গণনা ও পূর্বের পরীক্ষা আলাদা তালিকায় দেখায়।)*
+8. **Notes (`NotesView`):** Full CRUD for optional course-linked (`SetNull` preserves notes if empty course deletes) or standalone notes, SQLite `IsPinned` pinning, inline Reader, wildcard-escaped `Title/Content` search, 5 sorts, dirty-edit discard confirmation. *(গুরুত্বপূর্ণ নোট পিন করা, এডিটর বাতিলের আগে সতর্কতা এবং কোর্স ছাড়াও নোট রাখা যায়।)*
+9. **Study Planner (`StudyPlannerView`):** Full CRUD (`StudyTask`), nullable target dates, instant Complete/Reopen toggling, dynamic `Overdue`/`Pending`/`Completed`, Daily (`Today`, `Overdue`, `Upcoming`) + Monday–Sunday Weekly board across month/year boundaries, zero-safe completion `%` (`N/A` on `0`). *(সোম–রবিবার সাপ্তাহিক বোর্ড ও দৈনিক টাস্ক সম্পূর্ণভাবে ট্র্যাক করে।)*
+10. **Settings (`SettingsView`):** Instant session Light/Dark theme switching, displayed version (`1.0.0`), target runtime metadata, live SQLite path + migration status badge table, reusable pattern showcase. *(তাৎক্ষণিক থিম বদল, ভার্সন `1.0.0` এবং SQLite সংযোগ অবস্থা দেখায়।)*
 
 ---
 
-## Technology Stack
+## Technology Stack (ব্যবহৃত প্রযুক্তি ও সংস্করণ)
 
-| Layer | Technology & Verified Version | Role in CampusMate |
+| Layer | Technology & Verified Version | Role in CampusMate (বাংলা ও ইংরেজি ব্যাখ্যা) |
 |---|---|---|
-| **Language** | C# (`<Nullable>enable</Nullable>`) | Entities, calculators, validators, services, ViewModels |
-| **Platform** | `.NET 10.0` LTS (SDK `10.0.404` / Runtime `10.0.15`) | Compilation & self-contained `osx-arm64` runtime |
-| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Native macOS rendering, Light/Dark dynamic tokens, vector `PathIcon`s |
-| **UI Markup** | XAML (`.axaml`, `x:DataType` compiled bindings) | Layouts, templates, accessibility (`110/110` accessible buttons) |
+| **Language** | C# (`<Nullable>enable</Nullable>`) | Strongly-typed models, validators, calculators & ViewModels (কম্পাইল-টাইম নাল নিরাপত্তা) |
+| **Platform** | `.NET 10.0` LTS (SDK `10.0.404` / Runtime `10.0.15`) | Long-Term Support runtime & self-contained `osx-arm64` compilation (Mac-এ নেটিভ পারফরম্যান্স) |
+| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Cross-platform desktop rendering where WPF cannot run on macOS (নেটিভ Mac UI ও থিম সাপোর্ট) |
+| **UI Markup** | XAML (`.axaml`, `x:DataType` compiled bindings) | Declarative layouts, ControlTemplates, `110/110` accessible buttons |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `RelayCommand`, `AsyncRelayCommand` |
 | **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition root (`Singleton` services/shell, `Transient` pages) |
 | **ORM & Database** | EF Core `10.0.15` (`Sqlite` + `Design`) + SQLite (`WAL` + `ForeignKeys=True`) | Relational persistence across 8 tables & 2 additive migrations |
@@ -51,9 +58,10 @@
 
 ---
 
-## Architecture
+## Architecture (সিস্টেম আর্কিটেকচার)
 
-CampusMate follows strict **4-Layer MVVM** separation (`Views -> ViewModels -> Services -> Data / Models`), ensuring `.axaml` UI code never calls SQLite directly and math/validation live in pure testable static helpers (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`, `AcademicValidators`).
+CampusMate follows strict **4-Layer MVVM** separation (`Views -> ViewModels -> Services -> Data / Models`): UI markup never touches SQLite, domain math lives in static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), and `BaseViewModel.OnNavigatedFrom()` cleans up event subscriptions & cancellation tokens without leaking memory.  
+*(বাংলা ব্যাখ্যা: অ্যাপের ৪টি স্তর সম্পূর্ণ আলাদা—AXAML ভিউ কখনোই সরাসরি ডাটাবেসে SQL চালায় না, সমস্ত গণনা পিউর ক্যালকুলেটর ক্লাসে থাকে এবং পেজ ছাড়ামাত্র মেমোরি ও ইভেন্ট পরিষ্কার হয়।)*
 
 ```mermaid
 flowchart LR
@@ -64,7 +72,9 @@ flowchart LR
 
 ---
 
-## Project Structure
+## Project Structure (ফোল্ডার কাঠামো)
+
+*(মূল অ্যাপ `CampusMate/`, ৬৮টি টেস্ট সুইট `CampusMate.Tests/`, ডকুমেন্টেশন `docs/` এবং macOS রিলিজ স্ক্রিপ্ট `scripts/` আলাদা রাখা হয়েছে।)*
 
 ```text
 CampusMate/
@@ -76,7 +86,7 @@ CampusMate/
 ├── CampusMate/                       # Main Avalonia desktop app (v1.0.0)
 │   ├── CampusMate.csproj             # net10.0, Version 1.0.0, RuntimeIdentifiers osx-arm64
 │   ├── Program.cs / App.axaml(.cs)   # Entry point, Composition Root & safe DB init
-│   ├── Assets/                       # Branded CampusMate.icns, campusmate.ico & PNG
+│   ├── Assets/                       # Branded CampusMate.icns & campusmate.ico
 │   ├── Data/                         # DbContext, 8 Entity Configs, 2 Migrations, Error Translator
 │   ├── Infrastructure/               # ServiceRegistration, ViewLocator, IconResourceConverter
 │   ├── Models/                       # Entities, Enums, Input DTOs, Schedule/Productivity Models
@@ -85,122 +95,107 @@ CampusMate/
 │   ├── ViewModels/                   # BaseViewModel, PageViewModelBase, MainViewModel, 10 Pages
 │   └── Views/                        # MainWindow, 28 reusable UI Components, 10 Page Views
 ├── CampusMate.Tests/                 # 16 test files (68 passing automated tests)
-├── docs/                             # Phase 01–10 bilingual guides, QA reports, Viva bank & PNGs
+├── docs/                             # Organized bilingual docs (README.md, phase-01..10/, reference/, screenshots/)
 └── releases/                         # Git-ignored macOS .app, .zip & .dmg release artifacts
 ```
 
 ---
 
-## Prerequisites
+## Prerequisites (পূর্বশর্ত)
 
-- **Running Prebuilt App (`CampusMate.app`):** Apple Silicon Mac (`M1/M2/M3/M4`) running macOS `12.0` or newer (verified on macOS `27.2.1`). No `.NET SDK` needed because `CampusMate.app` is self-contained.
-- **Building from Source / Running Tests:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (`arm64`), macOS Command Line Tools (`codesign`, `hdiutil`, `sips`, `iconutil` for `.app`/`.dmg` packaging).
+- **Running Prebuilt App (`CampusMate.app`):** Apple Silicon Mac (`M1/M2/M3/M4`), macOS `12.0`+ (verified on macOS `27.2.1`). No `.NET SDK` required! *(Prebuilt `.app` চালাতে আলাদা `.NET` ইনস্টল করতে হবে না।)*
+- **Building from Source / Running Tests:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (`arm64`), macOS Command Line Tools (`codesign`, `hdiutil`, `sips`, `iconutil`).
 
 ---
 
-## Setup Instructions
+## Setup Instructions & Running Commands (সেটআপ, রান ও টেস্ট)
+
+*(বাংলা নির্দেশনা: নিচের কমান্ডগুলো প্রজেক্টের মূল ফোল্ডার থেকে চালালে ফরম্যাটিং যাচাই, ডিবাগ বিল্ড, ৬৮টি অটোমেটেড টেস্ট এবং ডেস্কটপ অ্যাপ চালু হবে।)*
 
 ```bash
-git clone <your-repo-url> /Users/nishan/CampusMate
 cd /Users/nishan/CampusMate
 
-# Restore dependencies cleanly
+# 1. Restore NuGet packages & check formatting
 dotnet restore CampusMate.sln
-
-# Verify formatting
 dotnet format CampusMate.sln --verify-no-changes
-```
 
----
+# 2. Build Debug & run all 68 automated tests (isolated temp SQLite, zero production impact)
+dotnet build CampusMate.sln --no-restore
+dotnet test CampusMate.sln --no-build
 
-## Running the Application
-
-```bash
-# Run directly from C# source
+# 3. Launch CampusMate desktop app from source
 dotnet run --project /Users/nishan/CampusMate/CampusMate/CampusMate.csproj
 ```
 
-To launch the packaged bundle on macOS: right-click `releases/CampusMate.app` (or `/Applications/CampusMate.app`) -> **Open** -> confirm **Open** cleanly on first run.
-
 ---
 
-## Running Tests
-
-```bash
-cd /Users/nishan/CampusMate
-dotnet build CampusMate.sln --no-restore
-dotnet test CampusMate.sln --no-build
-```
-
-Verified result: **`Passed: 68, Failed: 0, Skipped: 0, Total: 68`** across Unit Calculators, Isolated Temp SQLite Integration, Headless Skia Light/Dark Rendering (`25` PNGs), GC `WeakReference` Memory Leak Regression, Bengali/Unicode Search, `1,095`-Row Performance, and Multi-Session Container Restart E2E.
-
----
-
-## Release Build & macOS Packaging
+## Release Build & macOS Packaging (রিলিজ বিল্ড ও প্যাকেজিং)
 
 ```bash
 cd /Users/nishan/CampusMate
 ./scripts/package-macos.sh
 ```
 
-Builds a self-contained single-file `osx-arm64` executable and generates verified deliverables inside `releases/` (git-ignored):
-- `releases/CampusMate.app` (`115 MB`, `codesign --verify --deep --strict` valid via local ad-hoc signature)
-- `releases/CampusMate-1.0.0-osx-arm64.zip` (`44 MB`, verified via `unzip -tqq`)
-- `releases/CampusMate-1.0.0-osx-arm64.dmg` (`50 MB`, verified via `hdiutil verify`)
+Publishes a self-contained single-file `osx-arm64` binary and builds verified artifacts inside `releases/` (git-ignored):
+- `releases/CampusMate.app` (`115 MB`, ad-hoc signed, `codesign --verify --deep --strict` valid)
+- `releases/CampusMate-1.0.0-osx-arm64.zip` (`44 MB`, `unzip -tqq` clean)
+- `releases/CampusMate-1.0.0-osx-arm64.dmg` (`50 MB`, `hdiutil verify` VALID)
+
+*(Prebuilt অ্যাপ চালু করতে Finder-এ Right-click -> Open ব্যবহার করুন — বিস্তারিত দেখুন [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md)।)*
 
 ---
 
-## Database & Backup
+## Database & Backup (ডাটাবেস ও ব্যাকআপ)
 
-- **Location:** `~/Library/Application Support/CampusMate/campusmate.db`
-- **Initialization & Safety:** `DatabaseInitializer` automatically creates missing directories, runs EF Core migrations (`InitialCreate`, `AddNotePinning`) cleanly without `EnsureDeleted()`, enables `ForeignKeys=True`, and turns on `PRAGMA journal_mode=WAL;`.
-- **Manual Backup (`Cmd + Q` to quit first):**
+- **Location (অবস্থান):** `~/Library/Application Support/CampusMate/campusmate.db`
+- **Initialization & Safety:** `DatabaseInitializer` runs `MigrateAsync()` cleanly (`InitialCreate`, `AddNotePinning`) with zero `EnsureDeleted()` calls, `ForeignKeys=True`, and `PRAGMA journal_mode=WAL;`.
+- **Manual Backup (`Cmd + Q` দিয়ে অ্যাপ বন্ধ করে চালান):**
   ```bash
   sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" ".backup '$HOME/Desktop/campusmate-backup.db'"
   ```
 
 ---
 
-## Key Documentation (Phases 01–10)
+## Key Documentation — Bilingual Guides (`docs/`)
 
-| Document | Purpose |
+| Document | Purpose (English + বাংলা বিবরণ) |
 |---|---|
-| [`docs/10_FINAL_PROJECT_OVERVIEW.md`](docs/10_FINAL_PROJECT_OVERVIEW.md) | Executive summary across Phases 01–10 |
-| [`docs/10_SYSTEM_ARCHITECTURE.md`](docs/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM diagram, DI lifetimes & navigation hooks |
-| [`docs/10_TECHNOLOGY_STACK.md`](docs/10_TECHNOLOGY_STACK.md) | Verified package versions & technology choices |
-| [`docs/10_COMPLETE_FEATURE_GUIDE.md`](docs/10_COMPLETE_FEATURE_GUIDE.md) | Feature inventory across all 10 sidebar modules |
-| [`docs/10_DATABASE_GUIDE.md`](docs/10_DATABASE_GUIDE.md) | 8-table schema, ER diagram, `Restrict`/`SetNull` & migrations |
-| [`docs/10_BUILD_AND_RUN_GUIDE.md`](docs/10_BUILD_AND_RUN_GUIDE.md) | Verified Debug, Test, EF & Release terminal commands |
-| [`docs/10_RELEASE_AND_PACKAGING.md`](docs/10_RELEASE_AND_PACKAGING.md) | `osx-arm64` single-file packaging, checksums & signing details |
-| [`docs/10_INSTALLATION_GUIDE.md`](docs/10_INSTALLATION_GUIDE.md) | Beginner macOS DMG/ZIP installation & Gatekeeper steps |
-| [`docs/10_USER_MANUAL.md`](docs/10_USER_MANUAL.md) | End-user guide for every CampusMate workflow |
-| [`docs/10_TROUBLESHOOTING.md`](docs/10_TROUBLESHOOTING.md) | Solutions for common macOS, DB, build & UI questions |
-| [`docs/10_BACKUP_AND_DATA_SAFETY.md`](docs/10_BACKUP_AND_DATA_SAFETY.md) | Safe manual SQLite backup & restore procedures |
-| [`docs/10_FINAL_TEST_REPORT.md`](docs/10_FINAL_TEST_REPORT.md) | Full build, `68`-test suite, security & Launch 1/2 evidence |
-| [`docs/10_FINAL_QA_REPORT.md`](docs/10_FINAL_QA_REPORT.md) | Consolidated `BUG-01`–`BUG-12` fixes & QA ledger |
-| [`docs/10_KNOWN_LIMITATIONS.md`](docs/10_KNOWN_LIMITATIONS.md) | Honest engineering disclosure of current constraints |
-| [`docs/10_CODE_EXPLANATION.md`](docs/10_CODE_EXPLANATION.md) | Production file walkthroughs for students |
-| [`docs/10_PROJECT_LEARNING_SUMMARY.md`](docs/10_PROJECT_LEARNING_SUMMARY.md) | Complete 20-topic beginner-to-intermediate C# guide |
-| [`docs/10_VIVA_PREPARATION.md`](docs/10_VIVA_PREPARATION.md) | **`225` Viva Q&As, practical coding problems & debugging scenarios** |
-| [`docs/10_UNIVERSITY_SUBMISSION_CHECKLIST.md`](docs/10_UNIVERSITY_SUBMISSION_CHECKLIST.md) | Pre-submission checklist separating repo vs professor items |
-| [`docs/10_FINAL_PROJECT_REPORT.md`](docs/10_FINAL_PROJECT_REPORT.md) | 20-section academic report structure + 16-step live demo script |
-| [`docs/09_MANUAL_TEST_CHECKLIST.md`](docs/09_MANUAL_TEST_CHECKLIST.md) | Hands-on interactive desktop walkthrough checklist |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Complete ADR log (`ADR-01`–`ADR-22`) |
-| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Exact workspace file inventory |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Index of bilingual C# / MVVM / DB learning guides (`01`–`10`) |
+| [`docs/README.md`](docs/README.md) | **Master Documentation Hub** — Start here to browse `phase-01..10/`, `reference/` & `screenshots/` |
+| [`docs/phase-10/10_FINAL_PROJECT_OVERVIEW.md`](docs/phase-10/10_FINAL_PROJECT_OVERVIEW.md) | Executive summary across Phases 01–10 (পূর্ণ প্রজেক্ট পরিচিতি) |
+| [`docs/phase-10/10_SYSTEM_ARCHITECTURE.md`](docs/phase-10/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM diagram, DI lifetimes & lifecycle hooks |
+| [`docs/phase-10/10_TECHNOLOGY_STACK.md`](docs/phase-10/10_TECHNOLOGY_STACK.md) | Verified package versions & selection rationale |
+| [`docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md`](docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md) | Feature inventory across all 10 desktop modules |
+| [`docs/phase-10/10_DATABASE_GUIDE.md`](docs/phase-10/10_DATABASE_GUIDE.md) | 8-table schema, ER relationships, `Restrict`/`SetNull` & migrations |
+| [`docs/phase-10/10_BUILD_AND_RUN_GUIDE.md`](docs/phase-10/10_BUILD_AND_RUN_GUIDE.md) | Exact Debug, Test, EF & Release terminal commands |
+| [`docs/phase-10/10_RELEASE_AND_PACKAGING.md`](docs/phase-10/10_RELEASE_AND_PACKAGING.md) | `osx-arm64` packaging steps, SHA-256 checksums & signing |
+| [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md) | Beginner macOS DMG/ZIP installation & Gatekeeper guide |
+| [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) | End-user step-by-step usage guide (শিক্ষার্থীদের ব্যবহারবিধি) |
+| [`docs/phase-10/10_TROUBLESHOOTING.md`](docs/phase-10/10_TROUBLESHOOTING.md) | Solutions for common macOS, DB, build & UI issues |
+| [`docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md`](docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md) | Safe manual SQLite backup & restore procedures |
+| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build, `68`-test suite, security & Launch 1/2 evidence |
+| [`docs/phase-10/10_FINAL_QA_REPORT.md`](docs/phase-10/10_FINAL_QA_REPORT.md) | Consolidated `BUG-01`–`BUG-12` fixes & QA ledger |
+| [`docs/phase-10/10_KNOWN_LIMITATIONS.md`](docs/phase-10/10_KNOWN_LIMITATIONS.md) | Honest disclosure of current constraints (সীমাবদ্ধতাসমূহ) |
+| [`docs/phase-10/10_CODE_EXPLANATION.md`](docs/phase-10/10_CODE_EXPLANATION.md) | Production code walkthroughs (কোডের বিস্তারিত ব্যাখ্যা) |
+| [`docs/phase-10/10_PROJECT_LEARNING_SUMMARY.md`](docs/phase-10/10_PROJECT_LEARNING_SUMMARY.md) | Complete 20-topic C#/OOP/MVVM/SQLite learning guide |
+| [`docs/phase-10/10_VIVA_PREPARATION.md`](docs/phase-10/10_VIVA_PREPARATION.md) | **`220` Viva Q&As, practical coding problems & debugging scenarios** |
+| [`docs/phase-10/10_UNIVERSITY_SUBMISSION_CHECKLIST.md`](docs/phase-10/10_UNIVERSITY_SUBMISSION_CHECKLIST.md) | Pre-submission checklist separating repo vs professor items |
+| [`docs/phase-10/10_FINAL_PROJECT_REPORT.md`](docs/phase-10/10_FINAL_PROJECT_REPORT.md) | 20-section academic report template + 16-step live demo script |
+| [`docs/phase-09/09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md) | Hands-on desktop window test checklist |
+| [`docs/reference/ARCHITECTURE_DECISIONS.md`](docs/reference/ARCHITECTURE_DECISIONS.md) | Complete ADR log (`ADR-01`–`ADR-22`) |
+| [`docs/reference/PROJECT_STRUCTURE.md`](docs/reference/PROJECT_STRUCTURE.md) | Exact workspace directory & file map |
+| [`docs/reference/LEARNING_NOTES.md`](docs/reference/LEARNING_NOTES.md) | Index of all Phase 01–10 bilingual study guides |
 
 ---
 
-## Known Limitations
+## Limitations (সীমাবদ্ধতাসমূহ)
 
-- Designed and tested exclusively for **macOS Apple Silicon (`osx-arm64`)**; no Windows `.exe` was built or tested here.
-- Bundled `.app` carries local **ad-hoc** signing (`codesign --sign -`), not commercial Apple Developer ID notarization (**Right-click -> Open** cleanly bypasses Gatekeeper per macOS standard practice).
-- Selected Light/Dark theme applies immediately in-session and resets to Light on restart (`1.0.0` baseline); global header search is marked **Planned** (`module search` handles each page independently).
-- No in-app database backup UI or SQLCipher encryption yet (rely on macOS account permissions + manual `sqlite3 .backup` command).
-- Interactive mouse/keyboard desktop click-through and live macOS VoiceOver testing remain pending hands-on user execution (`09_MANUAL_TEST_CHECKLIST.md`).
+- Built & verified strictly on **macOS Apple Silicon (`osx-arm64`)** — no Windows `.exe` built or tested here. *(শুধু Apple Silicon Mac-এ বিল্ড ও পরীক্ষিত; Windows `.exe` এখনো তৈরি করা হয়নি।)*
+- Bundled `.app` carries local **ad-hoc** signing (`codesign --sign -`), not Apple Developer ID notarization (**Right-click -> Open** required on first launch on another Mac). *(অন্য ম্যাক-এ প্রথমবার চালু করতে `Right-click -> Open` ব্যবহার করতে হবে।)*
+- Selected Light/Dark theme applies in-session and resets to Light cleanly on restart (`1.0.0`); header `Global search...` displays **Planned** (each CRUD module has its own live SQLite search). *(`v1.0.0`-এ থিম পছন্দ রিস্টার্টে রিসেট হয় এবং গ্লোবাল সার্চ পরিকল্পিত; তবে ভেতরের সব মডিউলে লাইভ সার্চ চালু আছে।)*
+- Backups use manual `sqlite3 .backup`; interactive manual GUI mouse click-through and live VoiceOver narration remain pending hands-on user execution ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)). *(নিজ হাতে মাউসে ক্লিক করে এবং VoiceOver চালিয়ে একবার পরীক্ষা করা বাকি আছে।)*
 
 ---
 
 ## Credits & Open-Source Dependencies
 
-Built for academic learning on `.NET 10.0 LTS` using official MIT/Apache-licensed open-source packages: **Avalonia UI**, **CommunityToolkit.Mvvm**, **Microsoft.EntityFrameworkCore.Sqlite**, **Microsoft.Extensions.DependencyInjection**, **SQLite**, **SkiaSharp**, and **xUnit v3**.
+Built for academic learning on `.NET 10.0 LTS` using open-source libraries: **Avalonia UI**, **CommunityToolkit.Mvvm**, **Microsoft.EntityFrameworkCore.Sqlite**, **Microsoft.Extensions.DependencyInjection**, **SQLite**, **SkiaSharp**, and **xUnit v3**.

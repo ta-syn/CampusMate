@@ -1,13 +1,13 @@
 # 04 — Database Testing Guide (CampusMate)
 
-এই ডকুমেন্টে CampusMate-এর ডাটাবেস টেস্ট স্যুট ([DatabaseTests.cs](../CampusMate.Tests/DatabaseTests.cs)), টেম্পোরারি ডাটাবেস আইসোলেশন কৌশল এবং `.NET` / `xunit.v3` টেস্ট চালানোর নিয়ম **English + বাংলা**-তে বর্ণনা করা হয়েছে।
+এই ডকুমেন্টে CampusMate-এর ডাটাবেস টেস্ট স্যুট ([DatabaseTests.cs](../../CampusMate.Tests/DatabaseTests.cs)), টেম্পোরারি ডাটাবেস আইসোলেশন কৌশল এবং `.NET` / `xunit.v3` টেস্ট চালানোর নিয়ম **English + বাংলা**-তে বর্ণনা করা হয়েছে।
 
 ---
 
 ## 1. Golden Rule of Database Testing: Never Touch Real User Data
 
 ডাটাবেস টেস্ট চালানোর সময় কখনোই ব্যবহারকারীর আসল `~/Library/Application Support/CampusMate/campusmate.db` ফাইলে ডাটা লেখা বা মোছা উচিত নয়!
-CampusMate-এ [ServiceRegistration.ConfigureServices](../CampusMate/Infrastructure/ServiceRegistration.cs#L16-L18) অপশনাল প্যারামিটার `string? customDatabaseFilePath = null` গ্রহণ করে।
+CampusMate-এ [ServiceRegistration.ConfigureServices](../../CampusMate/Infrastructure/ServiceRegistration.cs#L16-L18) অপশনাল প্যারামিটার `string? customDatabaseFilePath = null` গ্রহণ করে।
 
 `DatabaseTests` কনস্ট্রাক্টর প্রতিটি টেস্ট রানারের জন্য ইউনিক টেম্পোরারি ফাইল তৈরি করে:
 ```csharp
@@ -26,7 +26,7 @@ _provider = services.BuildServiceProvider();
 
 ## 2. Verified Database Test Cases (6 Automated Tests)
 
-Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা `v1.0.0` রিলিজ পর্যন্ত মোট **৬৮টি পাসিং টেস্ট**-এর অংশ — যার সাথে Student, Course, Routine, Attendance, Assignment, Exam, Notes (`NotesManagementTests.cs`), Study Planner (`StudyPlannerTests.cs`), QA/E2E/Performance (`QualityAssuranceTests.cs`), ও standalone `.app` Launch 1/Launch 2 যাচাই যুক্ত হয়েছে; বিস্তারিত দেখুন [`09_DATABASE_TESTING.md`](./09_DATABASE_TESTING.md), [`10_BACKUP_AND_DATA_SAFETY.md`](./10_BACKUP_AND_DATA_SAFETY.md), এবং [`10_FINAL_TEST_REPORT.md`](./10_FINAL_TEST_REPORT.md)-এ):
+Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা `v1.0.0` রিলিজ পর্যন্ত মোট **৬৮টি পাসিং টেস্ট**-এর অংশ — যার সাথে Student, Course, Routine, Attendance, Assignment, Exam, Notes (`NotesManagementTests.cs`), Study Planner (`StudyPlannerTests.cs`), QA/E2E/Performance (`QualityAssuranceTests.cs`), ও standalone `.app` Launch 1/Launch 2 যাচাই যুক্ত হয়েছে; বিস্তারিত দেখুন [`09_DATABASE_TESTING.md`](../phase-09/09_DATABASE_TESTING.md), [`10_BACKUP_AND_DATA_SAFETY.md`](../phase-10/10_BACKUP_AND_DATA_SAFETY.md), এবং [`10_FINAL_TEST_REPORT.md`](../phase-10/10_FINAL_TEST_REPORT.md)-এ):
 
 | Test Method | What It Verifies (কী যাচাই করে?) |
 |---|---|
@@ -56,4 +56,4 @@ dotnet test CampusMate.sln --filter "FullyQualifiedName~DatabaseTests"
 
 ### ⚠️ `xunit.v3` (`3.2.2`) ও `CampusMate.Tests.csproj` টিপস:
 1. **`xUnit1051` Analyzer:** `xunit.v3` সব async EF Core ও সার্ভিস কলে `TestContext.Current.CancellationToken` পাস করার পরামর্শ দেয় যাতে টেস্ট টাইমআউট হলে ক্যান্সেলেশন ঠিকমতো কাজ করে।
-2. **`MSB3277` Version Conflict Prevention:** [CampusMate.Tests.csproj](../CampusMate.Tests/CampusMate.Tests.csproj#L13)-এ `Microsoft.Extensions.Logging.Abstractions` (`10.0.15`) পিন করা আছে যাতে EF Core 10 ও `xunit.v3`-এর ট্রানজিটিভ `8.0.0` ভার্সনের মধ্যে কোনো assembly conflict না হয়।
+2. **`MSB3277` Version Conflict Prevention:** [CampusMate.Tests.csproj](../../CampusMate.Tests/CampusMate.Tests.csproj#L13)-এ `Microsoft.Extensions.Logging.Abstractions` (`10.0.15`) পিন করা আছে যাতে EF Core 10 ও `xunit.v3`-এর ট্রানজিটিভ `8.0.0` ভার্সনের মধ্যে কোনো assembly conflict না হয়।

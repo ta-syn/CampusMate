@@ -1,16 +1,14 @@
-# 07 — Assignment Deadline Tracking & Non-Mutating Reminders
+# 07 — Assignment Deadline Tracking & Non-Mutating Reminders (English + বাংলা)
 
-This document explains CampusMate's calendar-date deadline policy, exact classification thresholds, local/UTC date normalization rules, and in-app reminder generation.
-
-*(সহজ বাংলা সারাংশ: কীভাবে `Due Today`, `Due Tomorrow`, `Due Soon` (৭ দিনের মধ্যে), `Overdue` এবং অ-পরিবর্তনশীল (non-mutating) ইন-অ্যাপ রিমাইন্ডার সঠিকভাবে হিসাব করা হয় তা এখানে ব্যাখ্যা করা হয়েছে।)*
+> **ডেডলাইন শ্রেণিবিন্যাস, টাইমজোন সমন্বয় ও নন-মিউটেটিং রিমাইন্ডার গাইড**  
+> Details how CampusMate converts UTC/Local timestamps cleanly to calendar days, computes `Due Today` / `Due Tomorrow` / `Due Soon` / `Overdue` thresholds, and raises calm in-app alerts without modifying DB rows.  
+> *(বাংলা সারসংক্ষেপ: বাংলাদেশে UTC+6 সময়ের কারণে অনেক সময় সাধারণ ডেডলাইন ১ দিন আগে বা পরে দেখায়; এখানে কীভাবে কেন্দ্রীয়ভাবে তারিখ একরকম রেখে নিখুঁত `Overdue` ও সতর্কবার্তা তৈরি হয় তা বোঝানো হয়েছে।)*
 
 ---
 
-## 1. Consistent Local Calendar-Date Normalization
+## 1. Local Calendar Normalization (`NormalizeToLocalDate`)
 
-One common bug in desktop apps happens when a date picker selects `2026-12-10 00:00:00` (local midnight) while another helper compares against `DateTime.UtcNow`. Across timezones like UTC+6 (Bangladesh), comparing raw UTC timestamps against midnight dates can misclassify `Due Today` by an entire day!
-
-CampusMate solves this centrally in [AcademicDeadlinesCalculator.cs](../CampusMate/Services/AcademicDeadlinesCalculator.cs):
+Desktop apps frequently fail when a date picker captures local midnight (`2026-12-10 00:00:00`) while another service checks `DateTime.UtcNow`: in UTC+6, evening comparisons mismatch by 1 full day! CampusMate prevents this inside [AcademicDeadlinesCalculator.cs](../../CampusMate/Services/AcademicDeadlinesCalculator.cs):
 
 ```csharp
 public static DateOnly NormalizeToLocalDate(DateTime value)
@@ -22,35 +20,31 @@ public static DateOnly NormalizeToLocalDate(DateTime value)
     return DateOnly.FromDateTime(normalized);
 }
 ```
-
-- When saving (`AssignmentService` / `ExamService`), dates are normalized to calendar midnight (`dateOnly.ToDateTime(TimeOnly.MinValue)`).
-- When evaluating deadlines or countdowns, `todayLocal` is resolved via `NormalizeToLocalDate(currentDateTime ?? DateTime.Now)` and compared using integer calendar days: `var daysDelta = dueDate.DayNumber - todayLocal.DayNumber;`.
+- When persisting (`AssignmentService` / `ExamService`), chosen `DateOnly` normalizes to calendar midnight (`dateOnly.ToDateTime(TimeOnly.MinValue)`).
+- When classifying statuses, `todayLocal` derives via `NormalizeToLocalDate(currentDateTime ?? DateTime.Now)` and compares integer day numbers (`dueDate.DayNumber - todayLocal.DayNumber`). *(বাংলা: শুধু `DateOnly.DayNumber` বিয়োগ করায় ঘণ্টা-মিনিট বা টাইমজোনের ঝামেলা থাকে না।)*
 
 ---
 
-## 2. Documented Deadline Classification Rules
+## 2. Exact Deadline Classification Matrix (অ্যাসাইনমেন্ট অবস্থার সম্পূর্ণ নিয়ম)
 
-For any assignment whose status is **not** `Submitted`:
-
-| `daysDelta = dueDate.DayNumber - todayLocal.DayNumber` | `AssignmentDeadlineState` | Badge Label Shown | Semantic Tone |
+| Condition / `daysDelta` | `AssignmentDeadlineState` | Badge Text Displayed | Tone & Accessibility (`EN + বাংলা`) |
 |---|---|---|---|
-| `isSubmitted == true` | `Submitted` | `Submitted` | `Success` (Green + dot) |
-| `daysDelta < 0` | `Overdue` | `Overdue · 1 day late` / `X days late` | `Danger` (Red + dot) |
-| `daysDelta == 0` | `DueToday` | `Due Today` | `Danger` (Red + dot) |
-| `daysDelta == 1` | `DueTomorrow` | `Due Tomorrow` | `Warning` (Amber + dot) |
-| `2 <= daysDelta <= 7` (`DueSoonThresholdDays = 7`) | `DueSoon` | `Due Soon · X days left` | `Warning` (Amber + dot) |
-| `daysDelta > 7` | `Upcoming` | `Due in X days` | `Primary` (Blue + dot) |
+| `isSubmitted == true` | `Submitted` | `Submitted` | `Success` (Green + dot) *(জমা সম্পন্ন)* |
+| `daysDelta < 0` | `Overdue` | `Overdue · 1 day late` / `X days late` | `Danger` (Red + dot) *(নির্ধারিত সময় পার)* |
+| `daysDelta == 0` | `DueToday` | `Due Today` | `Danger` (Red + dot) *(আজই শেষ দিন)* |
+| `daysDelta == 1` | `DueTomorrow` | `Due Tomorrow` | `Warning` (Amber + dot) *(আগামীকাল শেষ দিন)* |
+| `2 <= daysDelta <= 7` (`DueSoonThresholdDays`) | `DueSoon` | `Due Soon · X days left` | `Warning` (Amber + dot) *(৭ দিনের মধ্যে বাকি)* |
+| `daysDelta > 7` | `Upcoming` | `Due in X days` | `Primary` (Blue + dot) *(হাতে যথেষ্ট সময় আছে)* |
 
-Notice every indicator pairs both color AND clear descriptive text plus dot/icon markers (`StatusBadge`), so status is never communicated by color alone.
+*(Note: Every `StatusBadge` combines color + indicator dot + full readable label so color-blind users always understand urgency without relying solely on hue!)*
 
 ---
 
-## 3. In-App Deadline Awareness & Reminders ([DeadlineAlertBanner.axaml](../CampusMate/Views/Components/DeadlineAlertBanner.axaml))
+## 3. Non-Mutating In-App Reminders ([DeadlineAlertBanner.axaml](../../CampusMate/Views/Components/DeadlineAlertBanner.axaml))
 
-- `AcademicDeadlinesCalculator.BuildInAppReminders` collects urgent items from SQLite in memory:
-  - Assignments that are `Overdue`, `DueToday`, or `DueTomorrow`.
-  - Exams occurring `Exam today` (`daysUntil == 0`) or `Exam tomorrow` (`daysUntil == 1`).
-- **Strict Rules & Limitations:**
-  - Read-only / non-mutating: displaying an alert **never** modifies SQLite rows (`Status` is not auto-submitted or altered).
-  - Calm & session-bounded: shows inside Dashboard, Assignments, and Exams cards cleanly without modal popups, OS daemon notifications, cloud push, SMS, or email dependencies.
-  - Automatically disappears once the user submits the overdue/due-today assignment or deletes it.
+- `AcademicDeadlinesCalculator.BuildInAppReminders` gathers urgent items cleanly in memory:
+  - Assignments marked `Overdue`, `DueToday`, or `DueTomorrow`.
+  - Exams landing `Exam today` (`daysUntil == 0`) or `Exam tomorrow` (`daysUntil == 1`).
+- **Design Guarantees (গুরুত্বপূর্ণ নিয়ম):**
+  - **Read-Only / Non-Mutating:** Showing an alert banner **never modifies** SQLite rows or fabricates notification flags.
+  - **Calm & Offline:** Renders cleanly inline across Dashboard, Assignments, and Exams with zero noisy popups, background OS daemons, cloud push, SMS, or emails. Disappears immediately once submitted or deleted! *(বাংলা: শুধুমাত্র ডাটা পড়েই ওপরের ব্যানার তৈরি হয়, সাবমিট করার সাথে সাথে ব্যানার নিজেই গায়েব হয়ে যায়।)*

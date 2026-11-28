@@ -54,7 +54,7 @@
 - **File Location:** `CampusMate/Views/Components/EmptyState.axaml` (+ `.cs`)
 - **Purpose:** কোনো মডিউল এখনো তৈরি না হলে বা কোনো লিস্ট খালি থাকলে সুন্দর বার্তা দেখানো।
 - **Properties:** `Title`, `Description`, `IconKey`, `BadgeText`।
-- **Reuse:** `PageShellControl.axaml` ও `SettingsView.axaml`-এ ব্যবহৃত।
+- **Reuse:** `DashboardView.axaml`, `CoursesView.axaml`, `NotesView.axaml`, `StudyPlannerView.axaml` ও `SettingsView.axaml`-সহ সব মডিউলে ব্যবহৃত।
 
 ### 7. `LoadingState`
 - **File Location:** `CampusMate/Views/Components/LoadingState.axaml` (+ `.cs`)
@@ -82,4 +82,4 @@
 ---
 
 ## Phase 05 Module Components (Student & Courses)
-Phase 05-এ `FeedbackBanner`, `ConfirmationDialog`, `StudentProfileCard`, `StudentProfileForm`, `CourseCard` ও `CourseForm` যুক্ত হয়েছে — বিস্তারিত গাইড দেখুন [`05_UI_COMPONENTS_EXPLAINED.md`](./05_UI_COMPONENTS_EXPLAINED.md)।
+Phase 05-এ `FeedbackBanner`, `ConfirmationDialog`, `StudentProfileCard`, `StudentProfileForm`, `CourseCard` ও `CourseForm` যুক্ত হয়েছে — বিস্তারিত গাইড দেখুন [`05_UI_COMPONENTS_EXPLAINED.md`](../phase-05/05_UI_COMPONENTS_EXPLAINED.md)।

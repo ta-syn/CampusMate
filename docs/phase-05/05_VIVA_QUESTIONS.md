@@ -108,42 +108,42 @@
 
 ---
 
-## Part B: 10 Practical Questions
+## Part B: 10 Practical Questions (ব্যবহারিক প্রশ্নোত্তর — English + বাংলা)
 
-1. **Where do you change max length rules for `CourseCode`?** -> `AcademicValidators.CourseCodeMaxLength` AND `CourseConfiguration.cs` (note both `24`).
-2. **Which command triggers adding a new course from `CoursesView.axaml`?** -> `BeginAddCourseCommand`.
-3. **Which property controls whether `CourseForm` shows `"Add Course"` vs `"Save Changes"`?** -> `CoursesViewModel.IsEditMode` (`_editingCourseId.HasValue`).
-4. **How do you clear active search and credit filters programmatically?** -> Call `CoursesViewModel.ClearFilters()` (or execute `ClearFiltersCommand`).
-5. **What happens if a user enters `12` for `CreditHours`?** -> `AcademicValidators.ValidateCourse` flags `CreditHoursError`: `"Credit hours must be greater than 0 and at most 10."`.
-6. **Where is the delete confirmation note about linked records generated?** -> `CoursesViewModel.RequestDeleteCourseAsync` calling `GetRestrictedRelatedRecordCountAsync`.
-7. **How can a developer inspect saved courses directly from macOS terminal?** -> `sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" "SELECT * FROM Courses;"`.
-8. **Why is `Students` guaranteed to stay a single active profile when UI allows creating one?** -> `StudentService.CreateProfileAsync` checks `context.Students.AnyAsync()` and throws `InputValidationException` if a row exists.
-9. **Which component renders `FullNameError` automatically under the TextBox?** -> `<components:FormField ErrorMessage="{Binding FullNameError}">` styled in `AppStyles.axaml`.
-10. **What happens to `Notes` if their linked course has no exams/assignments/attendance/schedules and is deleted?** -> SQLite `DeleteBehavior.SetNull` sets `Note.CourseId = NULL` and preserves the note.
-
----
-
-## Part C: 10 Short Code-Explanation Questions
-
-1. **Explain `CourseInput` (`record`) in `AcademicInputs.cs`:** Immutable C# data-transfer record carrying trimmed/validated course values from ViewModel to `CourseService`.
-2. **Explain `if (SetProperty(ref _searchText, value ?? string.Empty))`:** Updates backing field only when text actually changes, raises `PropertyChanged`, and triggers live query reload cleanly.
-3. **Explain `EF.Functions.Like(c.CourseCode, pattern)`:** Translates directly to SQLite `LIKE` for case-insensitive partial matching inside SQL instead of fetching all rows first.
-4. **Explain `query = query.Where(...);` chaining in `CourseService.GetCoursesAsync`:** Deferred execution — EF Core combines filter, search, and sort into one SQL query executed only at `ToListAsync()`.
-5. **Explain `BeginEditCommand = new RelayCommand(BeginEdit, () => HasProfile && !IsLoading && !IsSaving);`:** Ties button availability directly to ViewModel state so Edit stays disabled when empty or saving.
-6. **Explain `Dispatcher.UIThread.CheckAccess()` in `ThemeService.cs`:** Safely updates `RequestedThemeVariant` immediately on UI thread or posts to dispatcher if constructed on a background worker thread.
-7. **Explain `await using var context = await _contextFactory.CreateDbContextAsync(ct);`:** Ensures each async service call creates and disposes its own isolated `DbContext` cleanly.
-8. **Explain `UpdateDialogVisibility()` in `ConfirmationDialog.axaml.cs`:** Synchronizes both `IsVisible` and `IsHitTestVisible` with `IsOpen` so closed dialogs never paint backdrops or intercept mouse clicks.
-9. **Explain `ApplyFieldErrors(ex.FieldErrors)`:** Maps service-side `InputValidationException` dictionary entries directly onto ViewModel inline `*Error` properties.
-10. **Explain `CreatedAt = now; UpdatedAt = now;` in `Create` vs `existing.UpdatedAt = DateTime.UtcNow;` in `Update`:** Preserves original creation timestamp across edits while updating modification time.
+1. **Where do you change max length rules for `CourseCode`?** -> `AcademicValidators.CourseCodeMaxLength` AND `CourseConfiguration.cs` (both `24`). *(বাংলা: ভ্যালিডেটর এবং ফ্লুয়েন্ট কনফিগ দুই জায়গায়ই সীমা ২৪।)*
+2. **Which command triggers adding a new course from `CoursesView.axaml`?** -> `BeginAddCourseCommand`. *(বাংলা: ফর্ম খোলার জন্য এই রিলে কমান্ড কল হয়।)*
+3. **Which property controls whether `CourseForm` shows `"Add Course"` vs `"Save Changes"`?** -> `CoursesViewModel.IsEditMode` (`_editingCourseId.HasValue`). *(বাংলা: এডিট আইডি আছে কি না তা দেখে শিরোনাম বদলায়।)*
+4. **How do you clear active search and credit filters programmatically?** -> Call `CoursesViewModel.ClearFilters()` (or `ClearFiltersCommand`). *(বাংলা: এক ক্লিকেই সব সার্চ ও ফিল্টার রিসেট করে।)*
+5. **What happens if a user enters `12` for `CreditHours`?** -> `AcademicValidators.ValidateCourse` flags `CreditHoursError`: `"Credit hours must be greater than 0 and at most 10."`. *(বাংলা: ১০-এর বেশি হলে সাথে সাথে লাল বার্তা দেখায়।)*
+6. **Where is the delete confirmation note about linked records generated?** -> `CoursesViewModel.RequestDeleteCourseAsync` calling `GetRestrictedRelatedRecordCountAsync`. *(বাংলা: ডিলিটের আগেই সংযুক্ত রেকর্ডের সংখ্যা গুনে জানায়।)*
+7. **How can a developer inspect saved courses directly from macOS terminal?** -> `sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" "SELECT * FROM Courses;"`. *(বাংলা: সরাসরি টার্মিনাল থেকে SQL দিয়ে দেখা যায়।)*
+8. **Why is `Students` guaranteed to stay a single active profile when UI allows creating one?** -> `StudentService.CreateProfileAsync` checks `context.Students.AnyAsync()` and throws `InputValidationException` if a row exists. *(বাংলা: সার্ভিস স্তরেও দ্বিতীয় প্রোফাইল তৈরি আটকে দেওয়া হয়।)*
+9. **Which component renders `FullNameError` automatically under the TextBox?** -> `<components:FormField ErrorMessage="{Binding FullNameError}">` styled in `AppStyles.axaml`. *(বাংলা: `FormField` নিজেই লাল এরর টেক্সট রেন্ডার করে।)*
+10. **What happens to `Notes` if their linked course has no exams/assignments/attendance/schedules and is deleted?** -> SQLite `DeleteBehavior.SetNull` sets `Note.CourseId = NULL` and preserves the note. *(বাংলা: নোট না মুছে কোর্সবিহীন নোট হয়ে টিকে থাকে।)*
 
 ---
 
-## Part D: 5 Debugging Scenarios
+## Part C: 10 Short Code-Explanation Questions (কোড ব্যাখ্যা — English + বাংলা)
 
-| # | Symptom (সমস্যা) | Root Cause (আসল কারণ) | Diagnosis & Fix (সমাধান) |
+1. **Explain `CourseInput` (`record`) in `AcademicInputs.cs`:** Immutable C# data-transfer record carrying trimmed/validated course values from ViewModel to `CourseService`. *(বাংলা: ভিউমডেল থেকে সার্ভিসে অপরিবর্তনীয় ইনপুট পাঠানোর প্যাকেট।)*
+2. **Explain `if (SetProperty(ref _searchText, value ?? string.Empty))`:** Updates backing field only when text actually changes, raises `PropertyChanged`, and triggers live query reload cleanly. *(বাংলা: সার্চ লেখা বদলালেই সাথে সাথে ফিল্টার চালায়।)*
+3. **Explain `EF.Functions.Like(c.CourseCode, pattern)`:** Translates directly to SQLite `LIKE` for case-insensitive partial matching inside SQL instead of fetching all rows first. *(বাংলা: সব ডেটা র‍্যামে না এনে সরাসরি SQLite-এ সার্চ চালায়।)*
+4. **Explain `query = query.Where(...);` chaining in `CourseService.GetCoursesAsync`:** Deferred execution — EF Core combines filter, search, and sort into one SQL query executed only at `ToListAsync()`. *(বাংলা: সব শর্ত একত্রিত করে একবারেই একটি SQL চালায়।)*
+5. **Explain `BeginEditCommand = new RelayCommand(BeginEdit, () => HasProfile && !IsLoading && !IsSaving);`:** Ties button availability directly to ViewModel state so Edit stays disabled when empty or saving. *(বাংলা: প্রোফাইল না থাকলে বা সেভ চলাকালীন এডিট বাটন অক্ষম রাখে।)*
+6. **Explain `Dispatcher.UIThread.CheckAccess()` in `ThemeService.cs`:** Safely updates `RequestedThemeVariant` immediately on UI thread or posts to dispatcher if constructed on a background worker thread. *(বাংলা: থিম পরিবর্তন সর্বদা মূল UI থ্রেডে চালানো নিশ্চিত করে।)*
+7. **Explain `await using var context = await _contextFactory.CreateDbContextAsync(ct);`:** Ensures each async service call creates and disposes its own isolated `DbContext` cleanly. *(বাংলা: প্রতিবার নিরাপদ শর্ট-লাইভড ডাটাবেস সেশন ব্যবহার করে।)*
+8. **Explain `UpdateDialogVisibility()` in `ConfirmationDialog.axaml.cs`:** Synchronizes both `IsVisible` and `IsHitTestVisible` with `IsOpen` so closed dialogs never paint backdrops or intercept mouse clicks. *(বাংলা: বন্ধ থাকা ডায়ালগ যেন মাউস ক্লিক আটকে না দেয় তা নিশ্চিত করে।)*
+9. **Explain `ApplyFieldErrors(ex.FieldErrors)`:** Maps service-side `InputValidationException` dictionary entries directly onto ViewModel inline `*Error` properties. *(বাংলা: প্রতিটি ঘরের এরর আলাদা আলাদা লাল লেবেলে দেখায়।)*
+10. **Explain `CreatedAt = now; UpdatedAt = now;` in `Create` vs `existing.UpdatedAt = DateTime.UtcNow;` in `Update`:** Preserves original creation timestamp across edits while updating modification time. *(বাংলা: তৈরির আসল সময় অপরিবর্তিত রেখে কেবল পরিবর্তনের সময় আপডেট করে।)*
+
+---
+
+## Part D: 5 Debugging Scenarios (বাস্তব ডিবাগিং কেস)
+
+| # | Symptom (সমস্যা) | Root Cause (আসল কারণ) | Diagnosis & Fix (সমাধান — EN + বাংলা) |
 |---|---|---|---|
-| 1 | Confirmation dialog dark backdrop stays visible over the entire Profile/Courses page when closed | Binding `IsVisible` on `<UserControl>` using `AncestorType` looked above the UserControl instead of at itself | Move `IsVisible` binding onto inner `<Border>` AND set `IsVisible = IsOpen; IsHitTestVisible = IsOpen;` in `ConfirmationDialog.axaml.cs` (`OnPropertyChanged`) |
-| 2 | Creating course `"cse 3101"` succeeds even though `"CSE 3101"` exists | SQLite `UNIQUE` index uses case-sensitive `BINARY` collation by default | Compare `.ToUpperInvariant()` in `CourseService.EnsureUniqueCourseCodeAsync` before `SaveChangesAsync()` |
-| 3 | Parallel unit tests fail on `Dispatcher.VerifyAccess()` in `ThemeService` | Previous `[AvaloniaFact]` initialized `Application.Current` on UI thread while `[Fact]` resolved `MainViewModel` on worker thread | Check `Dispatcher.UIThread.CheckAccess()` in `ThemeService.SetTheme` and dispatch via `Dispatcher.UIThread.Post` |
-| 4 | Deleting a course throws `DatabaseOperationException` (`ForeignKeyConstraint`) | The course has linked `Assignments`, `Exams`, `Attendances`, or `ClassSchedules` protected by `DeleteBehavior.Restrict` | Expected safety behavior! Surface `ex.UserMessage` in `FeedbackBanner` and instruct user to remove child records first |
-| 5 | ComboBox text (`"Sort: Course Code (A–Z)"`) truncates with `-` at default window width | `Grid` column star proportions allocated too little horizontal space for longer sort text | Use concise option labels (`"Sort: Code (A–Z)"`) and widen the sort column proportion (`1.25*`) in `CoursesView.axaml` |
+| 1 | Confirmation dialog dark backdrop stays visible over the entire Profile/Courses page when closed | Binding `IsVisible` on `<UserControl>` using `AncestorType` looked above the UserControl instead of at itself | Move `IsVisible` binding onto inner `<Border>` AND set `IsVisible = IsOpen; IsHitTestVisible = IsOpen;` in `.axaml.cs` *(বন্ধ ডায়ালগ ক্লিক আটকানো দূর হয়)* |
+| 2 | Creating course `"cse 3101"` succeeds even though `"CSE 3101"` exists | SQLite `UNIQUE` index uses case-sensitive `BINARY` collation by default | Compare `.ToUpperInvariant()` in `CourseService.EnsureUniqueCourseCodeAsync` before `SaveChangesAsync()` *(বড়-ছোট হাতের অক্ষরে ডুপ্লিকেট রোধ)* |
+| 3 | Parallel unit tests fail on `Dispatcher.VerifyAccess()` in `ThemeService` | Previous `[AvaloniaFact]` initialized `Application.Current` on UI thread while `[Fact]` ran on worker thread | Check `Dispatcher.UIThread.CheckAccess()` in `ThemeService.SetTheme` and post via `Dispatcher.UIThread.Post` *(থ্রেড-সেফ থিম আপডেট)* |
+| 4 | Deleting a course throws `DatabaseOperationException` (`ForeignKeyConstraint`) | The course owns `Assignments`, `Exams`, `Attendances`, or `ClassSchedules` under `DeleteBehavior.Restrict` | Expected safety guard! Display `ex.UserMessage` inside `FeedbackBanner` and keep data safe *(ভুলবশত ডেটা মোছা আটকায়)* |
+| 5 | ComboBox text (`"Sort: Course Code (A–Z)"`) truncates with `-` at default window width | `Grid` column width too narrow for long sort text | Shorten option labels (`"Sort: Code (A–Z)"`) and widen `1.25*` sort column in `CoursesView.axaml` *(কাটা লেখা ঠিক করা হয়)* |

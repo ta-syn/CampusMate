@@ -1,28 +1,27 @@
-# 08 — Reusable UI Components Explained
+# 08 — Reusable UI Components Explained (English + বাংলা)
 
-Phase 08 adds four reusable Avalonia `UserControl` components under `CampusMate/Views/Components/` styled exclusively via CampusMate's centralized theme tokens (`ThemeBrushes.axaml`, `ComponentStyles.axaml`) so every view adapts seamlessly to **Light** and **Dark** themes.
+> **Phase 08 পুনর্ব্যবহারযোগ্য UI কম্পোনেন্ট পরিচিতি**  
+> Details the 4 domain `UserControl` components introduced in `CampusMate/Views/Components/` styled centrally with Light/Dark theme tokens.  
+> *(বাংলা সারসংক্ষেপ: একই পাতায় হাজার লাইন XAML লিখে জটিলতা না বাড়িয়ে নোট কার্ড, নোট এডিটর, স্টাডি টাস্ক কার্ড ও টাস্ক ফর্ম—এই ৪টি আলাদা কম্পোনেন্ট বানিয়ে মূল ভিউ পরিষ্কার রাখা হয়েছে।)*
 
 ---
 
-## 1. Component Inventory
+## 1. Component Inventory (কম্পোনেন্ট তালিকা)
 
-| Component | Files | Where Used | Purpose |
+| Component | Exact Files | Parent Screen | Responsibility & Behavior (EN + বাংলা) |
 |---|---|---|---|
-| **NoteCard** | [NoteCard.axaml](../CampusMate/Views/Components/NoteCard.axaml) / [.axaml.cs](../CampusMate/Views/Components/NoteCard.axaml.cs) | `NotesView` (both Pinned showcase & main Notes library) | Renders Course/Independent pill, Pinned pill, Title, single-line trimmed preview, timestamps, and Read/Pin/Edit/Delete actions. |
-| **NoteEditor** | [NoteEditor.axaml](../CampusMate/Views/Components/NoteEditor.axaml) / [.axaml.cs](../CampusMate/Views/Components/NoteEditor.axaml.cs) | `NotesView` (Create/Edit mode) | Renders Course dropdown, `Pin This Note` toggle, required Title box, large multiline plain-text Content area (`AcceptsReturn="True"`), inline validation feedback, and dirty-edit discard confirmation banner. |
-| **StudyTaskCard** | [StudyTaskCard.axaml](../CampusMate/Views/Components/StudyTaskCard.axaml) / [.axaml.cs](../CampusMate/Views/Components/StudyTaskCard.axaml.cs) | `StudyPlannerView` (Weekly selected-day list, Today tasks, Overdue & Upcoming, and All Tasks list) | Displays priority badge (`Low`/`Medium`/`High`), dynamic status pill (`Pending` / `Due Today` / `Overdue · X days` / `Completed`), formatted target date column, Complete/Reopen button, Edit, and Delete buttons. |
-| **StudyTaskForm** | [StudyTaskForm.axaml](../CampusMate/Views/Components/StudyTaskForm.axaml) / [.axaml.cs](../CampusMate/Views/Components/StudyTaskForm.axaml.cs) | `StudyPlannerView` (Add/Edit mode) | Provides required Title box, `CalendarDatePicker` + **Clear Date** button for nullable `DueDate`, segmented Priority selector (`Low`/`Medium`/`High`), optional Description multiline field, and inline validation errors. |
+| **NoteCard** | [NoteCard.axaml](../../CampusMate/Views/Components/NoteCard.axaml) / [.axaml.cs](../../CampusMate/Views/Components/NoteCard.axaml.cs) | `NotesView` | Course/Independent pill, Pinned chip, Title, 1-line preview + Read/Pin/Edit/Delete actions *(নোটের সংক্ষিপ্ত কার্ড ও এক-ক্লিক অ্যাকশন)* |
+| **NoteEditor** | [NoteEditor.axaml](../../CampusMate/Views/Components/NoteEditor.axaml) / [.axaml.cs](../../CampusMate/Views/Components/NoteEditor.axaml.cs) | `NotesView` | Optional Course selector, Pin toggle, Title, multiline editor (`AcceptsReturn="True"`), inline validation & discard confirm *(লিখতে বা এডিট করতে নিরাপদ ইনলাইন ফর্ম)* |
+| **StudyTaskCard** | [StudyTaskCard.axaml](../../CampusMate/Views/Components/StudyTaskCard.axaml) / [.axaml.cs](../../CampusMate/Views/Components/StudyTaskCard.axaml.cs) | `StudyPlannerView` | Priority badge, dynamic status (`Pending`/`Due Today`/`Overdue`/`Completed`), due date, Complete/Reopen, Edit & Delete *(কাজের অবস্থা ও দ্রুত টিক চিহ্ন)* |
+| **StudyTaskForm** | [StudyTaskForm.axaml](../../CampusMate/Views/Components/StudyTaskForm.axaml) / [.axaml.cs](../../CampusMate/Views/Components/StudyTaskForm.axaml.cs) | `StudyPlannerView` | Title, optional `CalendarDatePicker` + **Clear Date**, Priority buttons, Description & inline errors *(তারিখসহ বা তারিখ ছাড়াই নতুন টাস্ক ফর্ম)* |
 
 ---
 
-## 2. Two Binding Strategies in Avalonia `UserControl`s
+## 2. Two Avalonia Binding Strategies (কেন ২ ধরনের ডাটা বাইন্ডিং?)
 
-Why do `NoteCard` and `StudyTaskCard` define `StyledProperty<T>` properties with `{Binding $parent[UserControl]...}`, while `NoteEditor` and `StudyTaskForm` inherit their parent `DataContext` directly?
-
-1. **Card Controls (`NoteCard`, `StudyTaskCard`) are rendered inside `ItemsControl.ItemTemplate`:**
-   - Inside an `ItemsControl`, each item's `DataContext` is the row DTO (`NoteListItem` or `StudyTaskListItem`), which **does not hold ViewModel commands** like `ReadNoteCommand` or `ToggleCompletionCommand`.
-   - Defining `StyledProperty` dependencies (`TitleProperty`, `CommandItemProperty`, `EditCommandProperty`, `DeleteCommandProperty`, `ToggleCompletionCommandProperty`) lets the card pull row fields from each list item AND pull commands cleanly via `$parent[ItemsControl].((vm:NotesViewModel)DataContext)...` without breaking compiled XAML type checking (`x:DataType`)!
-
-2. **Form Controls (`NoteEditor`, `StudyTaskForm`) live outside item templates:**
-   - Placed directly inside `NotesView` and `StudyPlannerView`, they inherit `NotesViewModel` / `StudyPlannerViewModel` automatically and set `x:DataType="vm:NotesViewModel"` / `x:DataType="vm:StudyPlannerViewModel"` on the root `<UserControl>`.
-   - Moving 140+ lines of editor/form XAML out into dedicated components keeps [NotesView.axaml](../CampusMate/Views/Notes/NotesView.axaml) and [StudyPlannerView.axaml](../CampusMate/Views/StudyPlanner/StudyPlannerView.axaml) clean and modular.
+1. **Item Cards (`NoteCard`, `StudyTaskCard`) Inside `ItemsControl.ItemTemplate`:**  
+   - Every list card receives the row DTO (`NoteListItem` / `StudyTaskListItem`) as `DataContext`, which doesn't own ViewModel commands (`TogglePinCommand`, `ReadNoteCommand`). Using `StyledProperty` exposes DTO text cleanly while ancestor syntax `$parent[ItemsControl].((vm:NotesViewModel)DataContext)...` invokes parent ViewModel commands type-safely!
+   - *(বাংলা: প্রতিটি কার্ডের নিজস্ব ডাটা আইটেম থাকে, কিন্তু ডিলিট/পিন কমান্ড থাকে প্যারেন্ট পেজের ViewModel-এ—তাই `StyledProperty` ও `$parent` দিয়ে নিরাপদে সংযোগ দেওয়া হয়েছে।)*
+2. **Inline Forms (`NoteEditor`, `StudyTaskForm`) Directly Inside Page Layout:**  
+   - Outside item templates, forms inherit page `DataContext` directly (`x:DataType="vm:NotesViewModel"`), shrinking `NotesView.axaml` & `StudyPlannerView.axaml` dramatically while preserving compiled binding checks.
+   - *(বাংলা: ফর্ম সরাসরি প্যারেন্ট ভিউমডেল শেয়ার করে, ফলে মূল ভিউ ফাইলগুলো ছোট ও পড়তে সহজ থাকে।)*

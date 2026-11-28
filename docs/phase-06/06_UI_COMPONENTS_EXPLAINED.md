@@ -8,16 +8,16 @@
 
 | Component | Pattern | Purpose & Key Properties |
 |---|---|---|
-| [ScheduleCard.axaml](../CampusMate/Views/Components/ScheduleCard.axaml) | `StyledProperty` | কোর্স কোড, নাম (wrapping-safe Grid), রুম, সময়সীমা, স্ট্যাটাস ব্যাজ ও Edit/Delete |
-| [ScheduleForm.axaml](../CampusMate/Views/Components/ScheduleForm.axaml) | `x:DataType` Form | `ComboBox` (Course, Weekday), `TimePicker` (Start/End), `Room` ও live overlap warning banner |
-| [AttendanceSummaryCard.axaml](../CampusMate/Views/Components/AttendanceSummaryCard.axaml) | `StyledProperty` | কোর্স-ভিত্তিক শতকরা ব্যাজ, থিম-সংবেদী `ProgressBar` (`Safe`/`Below 80%`) ও Present/Absent/Late গণনা |
-| [AttendanceForm.axaml](../CampusMate/Views/Components/AttendanceForm.axaml) | `x:DataType` Form | Course, `CalendarDatePicker`, 3টি `cm-choice-btn` (`Present`/`Absent`/`Late`), Remarks ও auto-update warning |
+| [ScheduleCard.axaml](../../CampusMate/Views/Components/ScheduleCard.axaml) | `StyledProperty` | কোর্স কোড, নাম (wrapping-safe Grid), রুম, সময়সীমা, স্ট্যাটাস ব্যাজ ও Edit/Delete |
+| [ScheduleForm.axaml](../../CampusMate/Views/Components/ScheduleForm.axaml) | `x:DataType` Form | `ComboBox` (Course, Weekday), `TimePicker` (Start/End), `Room` ও live overlap warning banner |
+| [AttendanceSummaryCard.axaml](../../CampusMate/Views/Components/AttendanceSummaryCard.axaml) | `StyledProperty` | কোর্স-ভিত্তিক শতকরা ব্যাজ, থিম-সংবেদী `ProgressBar` (`Safe`/`Below 80%`) ও Present/Absent/Late গণনা |
+| [AttendanceForm.axaml](../../CampusMate/Views/Components/AttendanceForm.axaml) | `x:DataType` Form | Course, `CalendarDatePicker`, 3টি `cm-choice-btn` (`Present`/`Absent`/`Late`), Remarks ও auto-update warning |
 
 *পাশাপাশি Phase 03 ও 05-এর `PageContainer`, `SectionHeader`, `SummaryCard`, `StatusBadge`, `FormField`, `SearchField`, `EmptyState`, `LoadingState`, `FeedbackBanner`, এবং `ConfirmationDialog` সরাসরি পুনর্ব্যবহার করা হয়েছে।*
 
 ---
 
-## 2. Custom Theme Styles Added ([AppStyles.axaml](../CampusMate/Styles/AppStyles.axaml))
+## 2. Custom Theme Styles Added ([AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml))
 
 - **`Button.cm-choice-btn` (`active-success`, `active-warning`, `active-danger`):**
   Attendance status বাটনগুলো থিম-নিরপেক্ষভাবে সক্রিয় অবস্থায় নরম ব্যাকগ্রাউন্ড ও উজ্জ্বল বর্ডার দেখায় (`Present` সবুজ, `Absent` লাল, `Late` হলুদ)।

@@ -24,7 +24,7 @@ CampusMate একটি সিঙ্গেল-ইউজার, অফলাই�
 
 ### ⚠️ একটি গুরুত্বপূর্ণ macOS `.NET` সতর্কতা!
 macOS-এ `.NET`-এর `Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)` রিটার্ন করে `~/.config` — Apple-এর স্ট্যান্ডার্ড `~/Library/Application Support` নয়!
-তাই [DatabasePathProvider.cs](../CampusMate/Data/DatabasePathProvider.cs#L54-L68)-এ `OperatingSystem.IsMacOS()` চেক করে সরাসরি `Path.Combine(userHome, "Library", "Application Support", "CampusMate", "campusmate.db")` তৈরি করা হয়েছে।
+তাই [DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs#L54-L68)-এ `OperatingSystem.IsMacOS()` চেক করে সরাসরি `Path.Combine(userHome, "Library", "Application Support", "CampusMate", "campusmate.db")` তৈরি করা হয়েছে।
 
 ### কেন প্রজেক্ট বা `bin/` ফোল্ডারে রাখা হয়নি?
 - **Git Cleanliness:** প্রজেক্ট ফোল্ডারে `.db` রাখলে পার্সোনাল স্টুডেন্ট ডাটা Git-এ কমিট হয়ে যাওয়ার ঝুঁকি থাকে।
@@ -47,7 +47,7 @@ macOS-এ `.NET`-এর `Environment.GetFolderPath(Environment.SpecialFolder.App
 
 ## 4. Write-Ahead Logging (WAL) Mode
 
-[DatabaseInitializer.cs](../CampusMate/Services/DatabaseInitializer.cs#L47)-এ প্রতি startup-এ চালানো হয়:
+[DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs#L47)-এ প্রতি startup-এ চালানো হয়:
 ```sql
 PRAGMA journal_mode=WAL;
 ```
@@ -85,7 +85,7 @@ sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" "SELECT * F
 
 | Package / Tool | Verified Version | Where Configured |
 |---|---|---|
-| `Microsoft.EntityFrameworkCore.Sqlite` | `10.0.15` | [CampusMate.csproj](../CampusMate/CampusMate.csproj) |
-| `Microsoft.EntityFrameworkCore.Design` | `10.0.15` | [CampusMate.csproj](../CampusMate/CampusMate.csproj) |
+| `Microsoft.EntityFrameworkCore.Sqlite` | `10.0.15` | [CampusMate.csproj](../../CampusMate/CampusMate.csproj) |
+| `Microsoft.EntityFrameworkCore.Design` | `10.0.15` | [CampusMate.csproj](../../CampusMate/CampusMate.csproj) |
 | `dotnet-ef` global CLI tool | `10.0.15` | Global `.NET` tool (`dotnet tool list -g`) |
 | `sqlite3` CLI (macOS) | `3.54.0` | `/usr/bin/sqlite3` |

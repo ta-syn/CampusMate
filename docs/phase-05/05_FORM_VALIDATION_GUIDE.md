@@ -7,7 +7,7 @@
 ## 1. Where Validation Belongs in MVVM (MVVM-এ ভ্যালিডেশনের সঠিক স্থান)
 
 শুধু UI বা View-তে ভ্যালিডেশন রাখলে তা সহজে এড়িয়ে যাওয়া যায় (যেমন অন্য সার্ভিস বা টেস্ট সরাসরি `CourseService` কল করলে)। আবার শুধু ডাটাবেস exception-এর ওপর নির্ভর করলে ইউজার কোন ফিল্ডে ভুল করেছে তা তাৎক্ষণিক বুঝতে পারে না।
-তাই CampusMate [AcademicValidators.cs](../CampusMate/Services/AcademicValidators.cs)-এ একটিমাত্র কেন্দ্রীয় validator ব্যবহার করে:
+তাই CampusMate [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)-এ একটিমাত্র কেন্দ্রীয় validator ব্যবহার করে:
 1. **ViewModel Layer:** `SaveProfileAsync` / `SaveCourseAsync` কল হলে সাথে সাথে ফিল্ড অনুযায়ী এরর (`FullNameError`, `EmailError`, `CreditHoursError`) সেট করে `<components:FormField ErrorMessage="{Binding ...}" />`-এ লাল সতর্কবার্তা দেখায় — এবং ইউজারের টাইপ করা কোনো ডাটা মুছে দেয় না!
 2. **Service Layer:** `StudentService` ও `CourseService` সেভ করার আগে **পুনরায়** `AcademicValidators` চালায় এবং ডুপ্লিকেট `StudentId`/`Email`/`CourseCode` (case-insensitive) চেক করে `InputValidationException` ছোঁড়ে।
 3. **Database Layer (SQLite):** `NOT NULL`, `HasMaxLength`, `UNIQUE` indexes এবং `CK_Courses_CreditHours` শেষ প্রতিরক্ষা স্তর হিসেবে কাজ করে; ব্যর্থ হলে `DatabaseErrorTranslator` সেটিকে নিরাপদ বার্তায় রূপান্তর করে।

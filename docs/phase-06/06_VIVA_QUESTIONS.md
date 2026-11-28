@@ -128,45 +128,45 @@
 
 ---
 
-## Part B: 10 Practical Coding Questions
+## Part B: 10 Practical Coding Questions (ব্যবহারিক কোডিং — English + বাংলা)
 
-1. **Where do you change the `80%` attendance warning threshold?** -> `AttendanceCalculator.MinimumSafeAttendanceThreshold`.
-2. **Which method checks time conflicts in `ClassRoutineService`?** -> `FindConflictsAsync` & `EnsureNoOverlapAsync`.
-3. **Which Fluent API constraint enforces `"EndTime" > "StartTime"` in SQLite?** -> `CK_ClassSchedules_TimeOrder` in `ClassScheduleConfiguration.cs`.
-4. **How do you make Monday appear third after Saturday & Sunday in CampusMate?** -> Order using index in `AttendanceCalculator.UniversityWeekOrder`.
-5. **How does `AttendanceForm` mark which status (`Present`/`Absent`/`Late`) is selected?** -> `IsPresentSelected`, `IsAbsentSelected`, `IsLateSelected` binding `Classes.active-*`.
-6. **How do you query only today's schedules for a deterministic test time?** -> `await routineService.GetTodaysSchedulesAsync(simulatedDateTime, ct)`.
-7. **Which index stops duplicate `(CourseId, ClassDate)` at SQLite level?** -> `IX_Attendances_CourseId_ClassDate`.
-8. **How do you clear active filters in `AttendanceViewModel`?** -> `ClearHistoryFiltersCommand` (`ClearHistoryFilters()`).
-9. **Which property in `WeekdayScheduleGroup` hides the schedule list when a day has no classes?** -> `HasClasses` / `IsEmptyDay`.
-10. **Which service populates `DashboardViewModel.SummaryMetrics`?** -> `IDashboardService` (`DashboardService.GetDashboardSnapshotAsync`).
-
----
-
-## Part C: 10 Code Explanation Questions
-
-1. **Explain `newStart < existingEnd && newEnd > existingStart`:** Checks whether two intervals overlap strictly without treating adjacent edge `10:30 == 10:30` as a conflict.
-2. **Explain `TimeOnly.FromDateTime(now)`:** Extracts pure wall-clock time (`HH:mm:ss`) from local `DateTime.Now` to classify today's running vs finished classes.
-3. **Explain `recordsByCourse = allRecords.GroupBy(a => a.CourseId).ToDictionary(...)`:** Groups all attendance logs into course buckets in memory with one DB query instead of N+1 queries per course.
-4. **Explain `Math.Round((double)presentCount / total * 100.0, 2)`:** Casts integer numerator to `double` before division (avoiding integer division truncation like `7 / 10 == 0`!) and rounds cleanly to 2 decimals.
-5. **Explain `ToString("0.##", CultureInfo.InvariantCulture)`:** Formats `70.0` as `"70"` and `83.33` as `"83.33"` consistently regardless of OS locale comma/period rules.
-6. **Explain `.Include(cs => cs.Course)`:** Generates SQL `LEFT/INNER JOIN` with `Courses` so `Course.CourseCode` and `CourseName` are loaded eagerly cleanly.
-7. **Explain `MultiBinding StringFormat="{}{0} Present · {1} Absent..."`:** Combines 4 separate integer bindings (`PresentCount`, `AbsentCount`, `LateCount`, `TotalRecordedClasses`) natively in XAML without extra model bloat.
-8. **Explain `NormalizeMinutePrecision` in `AcademicValidators.cs`:** Strips stray seconds/milliseconds from `TimePicker` `TimeSpan` values so `StartTime`/`EndTime` stay clean minute-aligned `TimeOnly`.
-9. **Explain `var existing = await context.ClassSchedules.FirstOrDefaultAsync(...)` (no `AsNoTracking`):** Attaches entity to ChangeTracker so EF Core updates modified properties on `SaveChangesAsync()`.
-10. **Explain `[Collection("AvaloniaUiState")]`:** Prevents two UI tests from toggling `Application.Current.RequestedThemeVariant` simultaneously on parallel worker threads.
+1. **Where do you change the `80%` attendance warning threshold?** -> `AttendanceCalculator.MinimumSafeAttendanceThreshold`. *(বাংলা: কনস্ট্যান্ট বদলেই সতর্কতা সীমা বদলানো যায়।)*
+2. **Which method checks time conflicts in `ClassRoutineService`?** -> `FindConflictsAsync` & `EnsureNoOverlapAsync`. *(বাংলা: রুটিন সেভের আগে সময় সংঘর্ষ যাচাই করে।)*
+3. **Which Fluent API constraint enforces `"EndTime" > "StartTime"` in SQLite?** -> `CK_ClassSchedules_TimeOrder` in `ClassScheduleConfiguration.cs`. *(বাংলা: শুরুর আগে শেষ সময় সেভ হওয়া ডাটাবেস পর্যায়েই আটকায়।)*
+4. **How do you make Monday appear third after Saturday & Sunday in CampusMate?** -> Order using index in `AttendanceCalculator.UniversityWeekOrder`. *(বাংলা: শনিবার থেকে শুক্রবারের ক্রমে সাজায়।)*
+5. **How does `AttendanceForm` mark which status (`Present`/`Absent`/`Late`) is selected?** -> `IsPresentSelected`, `IsAbsentSelected`, `IsLateSelected` binding `Classes.active-*`. *(বাংলা: সিলেক্টেড অবস্থা অনুযায়ী রঙ ও বর্ডার বদলায়।)*
+6. **How do you query only today's schedules for a deterministic test time?** -> `await routineService.GetTodaysSchedulesAsync(simulatedDateTime, ct)`. *(বাংলা: টেস্টে নির্দিষ্ট সময় পাঠিয়ে আজকের ক্লাস পাওয়া যায়।)*
+7. **Which index stops duplicate `(CourseId, ClassDate)` at SQLite level?** -> `IX_Attendances_CourseId_ClassDate`. *(বাংলা: এক কোর্সের এক দিনে দুইবার হাজিরা ঠেকায়।)*
+8. **How do you clear active filters in `AttendanceViewModel`?** -> `ClearHistoryFiltersCommand` (`ClearHistoryFilters()`). *(বাংলা: সব ইতিহাস ফিল্টার এক ক্লিকে রিসেট করে।)*
+9. **Which property in `WeekdayScheduleGroup` hides the schedule list when a day has no classes?** -> `HasClasses` / `IsEmptyDay`. *(বাংলা: ফাঁকা দিনের ক্লাস তালিকা লুকিয়ে "No class" দেখায়।)*
+10. **Which service populates `DashboardViewModel.SummaryMetrics`?** -> `IDashboardService` (`DashboardService.GetDashboardSnapshotAsync`). *(বাংলা: সব SQLite সারাংশ সংগ্রহ করে ড্যাশবোর্ডে দেয়।)*
 
 ---
 
-## Part D: 8 Debugging Scenarios
+## Part C: 10 Code Explanation Questions (কোড ব্যাখ্যা — English + বাংলা)
 
-| # | Bug / Symptom | Root Cause | Solution Applied / Action |
+1. **Explain `newStart < existingEnd && newEnd > existingStart`:** Checks whether two intervals overlap strictly without treating adjacent edge `10:30 == 10:30` as a conflict. *(বাংলা: ঠিক পরের মিনিটে পরের ক্লাস শুরু হতে বাধা না দিয়ে প্রকৃত ওভারল্যাপ ধরে।)*
+2. **Explain `TimeOnly.FromDateTime(now)`:** Extracts pure wall-clock time (`HH:mm:ss`) from local `DateTime.Now` to classify today's running vs finished classes. *(বাংলা: তারিখ ছাড়া শুধু ঘড়ির সময় দিয়ে চলমান ক্লাস যাচাই করে।)*
+3. **Explain `recordsByCourse = allRecords.GroupBy(a => a.CourseId).ToDictionary(...)`:** Groups all attendance logs into course buckets in memory with one DB query instead of N+1 queries per course. *(বাংলা: লুপে বারবার SQL না চালিয়ে একবারে এনে কোর্স অনুযায়ী ভাগ করে।)*
+4. **Explain `Math.Round((double)presentCount / total * 100.0, 2)`:** Casts integer numerator to `double` before division (avoiding truncation like `7 / 10 == 0`!) and rounds cleanly to 2 decimals. *(বাংলা: পূর্ণসংখ্যা ভাগের শূন্য হয়ে যাওয়া আটকে দশমিক শতাংশ দেয়।)*
+5. **Explain `ToString("0.##", CultureInfo.InvariantCulture)`:** Formats `70.0` as `"70"` and `83.33` as `"83.33"` consistently regardless of OS locale. *(বাংলা: যেকোনো দেশে দশমিক বিন্দু একরকম রাখে।)*
+6. **Explain `.Include(cs => cs.Course)`:** Generates SQL `JOIN` with `Courses` so `Course.CourseCode` and `CourseName` load eagerly cleanly. *(বাংলা: আলাদা কুয়েরি ছাড়াই কোর্সের কোড ও নাম নিয়ে আসে।)*
+7. **Explain `MultiBinding StringFormat="{}{0} Present · {1} Absent..."`:** Combines 4 separate integer bindings natively in XAML without extra model bloat. *(বাংলা: C#-এ বাড়তি প্রোপার্টি না বানিয়ে XAML-এই সংখ্যাগুলো সুন্দরভাবে জুড়ে দেয়।)*
+8. **Explain `NormalizeMinutePrecision` in `AcademicValidators.cs`:** Strips stray seconds/milliseconds from `TimePicker` values so `StartTime`/`EndTime` stay clean minute-aligned `TimeOnly`. *(বাংলা: সেকেন্ড/মিলিসেকেন্ড বাদ দিয়ে নিখুঁত মিনিটে সময় রাখে।)*
+9. **Explain `var existing = await context.ClassSchedules.FirstOrDefaultAsync(...)` (no `AsNoTracking`):** Attaches entity to ChangeTracker so EF Core updates modified columns on `SaveChangesAsync()`. *(বাংলা: পরিবর্তনের হিসাব রাখতে এখানে ট্র্যাকিং চালু রাখা হয়।)*
+10. **Explain `[Collection("AvaloniaUiState")]`:** Prevents two UI tests from toggling `Application.Current.RequestedThemeVariant` simultaneously on parallel worker threads. *(বাংলা: থিম-নির্ভর টেস্টের সমান্তরাল সংঘর্ষ থামায়।)*
+
+---
+
+## Part D: 8 Debugging Scenarios (ডিবাগিং কেস — English + বাংলা)
+
+| # | Bug / Symptom (সমস্যা) | Root Cause | Solution Applied (সমাধান — EN + বাংলা) |
 |---|---|---|---|
-| 1 | `"Database Management Systems"` overlaps `"11:00 AM – 12:30 PM"` or `"50%"` on Dashboard | Horizontal `<StackPanel>` gave inner `TextBlock` infinite width inside `Grid.Column="0"` | Replaced with `<Grid ColumnDefinitions="Auto,*">` + `TextWrapping="Wrap"` in `ScheduleCard`, `AttendanceSummaryCard`, `DashboardView` |
-| 2 | `HeadlessUiRenderTests` fails expecting `Light` theme while `ThemeAndDashboardTests` toggles `Dark` concurrently | Both tests ran in parallel sharing `Application.Current.RequestedThemeVariant` | Added `AvaloniaUiStateCollection` (`DisableParallelization = true`) across tests touching `Application.Current` |
-| 3 | `ScheduleUpdate` conflicts with itself when changing room/time slightly | Conflict check didn't exclude the edited row's own `Id` | Pass `excludeScheduleId: id` (`cs.Id != id`) in `UpdateScheduleAsync` |
-| 4 | Attendance percentage prints `0%` for `7 Present / 10 Total` | Integer division `7 / 10` evaluates to `0` in C# | Cast numerator `(double)presentCount / total` |
-| 5 | Clicking Save twice fast tries to insert duplicate `(Course, ClassDate)` | Missing repeat guard / mode switch after create | `IsSaving` disables button + successful save switches `_editingAttendanceId = saved.Id` (`Update Mode`) |
-| 6 | Dividing by zero throws exception on new course with `0` attendance records | Calculating `present / 0` directly | Guard `if (total <= 0) return null;` -> render `"N/A"` |
-| 7 | Avalonia warning `AVLN5001: 'CalendarDatePicker.Watermark' is obsolete` | Avalonia 12 renamed `Watermark` to `PlaceholderText` | Replaced with `PlaceholderText="Filter date"` -> 0 build warnings |
-| 8 | Calling `ThemeService` from a `[Fact]` worker thread throws `Dispatcher.VerifyAccess()` | `Application.Current` belongs to Avalonia's UI thread | Check `Dispatcher.UIThread.CheckAccess()` and post off-thread updates via `Dispatcher.UIThread.Post` |
+| 1 | `"Database Management Systems"` overlaps `"11:00 AM – 12:30 PM"` or `"50%"` on Dashboard | Horizontal `<StackPanel>` gave inner `TextBlock` infinite width | `<Grid ColumnDefinitions="Auto,*">` + `TextWrapping="Wrap"` *(লম্বা কোর্স নাম র‍্যাপ হয়)* |
+| 2 | `HeadlessUiRenderTests` fails expecting `Light` while `ThemeAndDashboardTests` sets `Dark` | Parallel test threads mutated shared `Application.Current.RequestedThemeVariant` | `[Collection("AvaloniaUiState")]` (`DisableParallelization = true`) *(থিম টেস্ট এক এক করে চলে)* |
+| 3 | `ScheduleUpdate` conflicts with itself when changing room | Conflict query checked edited row's own `Id` | Pass `excludeScheduleId: id` (`cs.Id != id`) *(নিজের পুরোনো সময় বাদ দেয়)* |
+| 4 | Attendance prints `0%` for `7 Present / 10 Total` | Integer division `7 / 10 == 0` | Cast numerator `(double)presentCount / total` *(দশমিক ভাগ নিশ্চিত)* |
+| 5 | Double-clicking Save tries to insert duplicate `(Course, ClassDate)` | Missing guard / switch after first save | `IsSaving` locks button + save enters `Update Mode` *(ডুপ্লিকেট এন্ট্রি রোধ)* |
+| 6 | Dividing by zero crashes on new course with `0` attendance | Computing `present / 0` directly | Guard `if (total <= 0) return null;` -> `"N/A"` *(শূন্যে ক্র্যাশ না করে `N/A`)* |
+| 7 | Avalonia warning `AVLN5001: 'CalendarDatePicker.Watermark' is obsolete` | Avalonia 12 renamed property to `PlaceholderText` | Replaced with `PlaceholderText="Filter date"` -> `0` warnings *(ওয়ার্নিং দূর হয়)* |
+| 8 | Calling `ThemeService` off UI thread throws `Dispatcher.VerifyAccess()` | `Application.Current` belongs to UI thread only | `Dispatcher.UIThread.CheckAccess()` + `Dispatcher.UIThread.Post` *(নিরাপদ থ্রেড সুইচিং)* |

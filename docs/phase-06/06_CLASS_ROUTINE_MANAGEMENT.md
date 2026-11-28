@@ -6,9 +6,9 @@
 
 ## 1. Entity Reused & How Dates/Times Are Stored in SQLite
 
-Phase 04-এর [ClassSchedule.cs](../CampusMate/Models/ClassSchedule.cs) কোনো schema বদল ছাড়াই সরাসরি ব্যবহৃত হয়েছে:
+Phase 04-এর [ClassSchedule.cs](../../CampusMate/Models/ClassSchedule.cs) কোনো schema বদল ছাড়াই সরাসরি ব্যবহৃত হয়েছে:
 - **`CourseId` (`int` FK):** `Courses.Id`-এর সাথে `DeleteBehavior.Restrict`-এ যুক্ত — ফলে কোর্সের কোড/নাম রিলেশনশিপ (`.Include(cs => cs.Course)`) দিয়ে পাওয়া যায়, ডুপ্লিকেট করে রাখতে হয় না।
-- **`DayOfWeek` (`System.DayOfWeek`):** [ClassScheduleConfiguration.cs](../CampusMate/Data/Configurations/ClassScheduleConfiguration.cs)-এ `.HasConversion<string>()` থাকায় SQLite-এ `"Saturday"`, `"Monday"` ইত্যাদি মানুষের পড়ার উপযোগী `TEXT` হিসেবে থাকে।
+- **`DayOfWeek` (`System.DayOfWeek`):** [ClassScheduleConfiguration.cs](../../CampusMate/Data/Configurations/ClassScheduleConfiguration.cs)-এ `.HasConversion<string>()` থাকায় SQLite-এ `"Saturday"`, `"Monday"` ইত্যাদি মানুষের পড়ার উপযোগী `TEXT` হিসেবে থাকে।
 - **`StartTime` & `EndTime` (`TimeOnly`):** তারিখবিহীন ঘড়ি সময় বোঝাতে `DateTime` না নিয়ে .NET-এর `TimeOnly` ব্যবহৃত হয়েছে। EF Core SQLite এটিকে ISO `HH:mm:ss` টেক্সটে সংরক্ষণ করে এবং `CK_ClassSchedules_TimeOrder` নিশ্চিত করে `"EndTime" > "StartTime"`।
 - **`Room` (`string`, required, max 80 chars)** ও **`CreatedAt` (`DateTime` UTC)**।
 
@@ -18,11 +18,11 @@ Phase 04-এর [ClassSchedule.cs](../CampusMate/Models/ClassSchedule.cs) কো
 
 | Role | Exact File Path | Purpose |
 |---|---|---|
-| Models & Projections | [AcademicScheduleModels.cs](../CampusMate/Models/AcademicScheduleModels.cs) | `ClassScheduleInput`, `ScheduleTimeStatus`, `ClassScheduleItem`, `WeekdayScheduleGroup` |
-| Shared Math / Ordering | [AttendanceCalculator.cs](../CampusMate/Services/AttendanceCalculator.cs) | `UniversityWeekOrder` (`Sat–Fri`), `HasTimeOverlap`, `ClassifyTodayStatus` |
-| Service Contract & Impl | [IClassRoutineService.cs](../CampusMate/Services/IClassRoutineService.cs) · [ClassRoutineService.cs](../CampusMate/Services/ClassRoutineService.cs) | CRUD, 7-day grouping, Today filter, `FindConflictsAsync` |
-| ViewModel | [RoutineViewModel.cs](../CampusMate/ViewModels/RoutineViewModel.cs) | ফর্ম স্টেট, `WeeklyGroups`, `TodaysClasses`, live conflict warning & delete modal |
-| Views & Components | [RoutineView.axaml](../CampusMate/Views/Routine/RoutineView.axaml) · [ScheduleForm.axaml](../CampusMate/Views/Components/ScheduleForm.axaml) · [ScheduleCard.axaml](../CampusMate/Views/Components/ScheduleCard.axaml) | রেসপন্সিভ ৭-দিনের কার্ড রুটিন, `TimePicker` ফর্ম ও Edit/Delete বাটন |
+| Models & Projections | [AcademicScheduleModels.cs](../../CampusMate/Models/AcademicScheduleModels.cs) | `ClassScheduleInput`, `ScheduleTimeStatus`, `ClassScheduleItem`, `WeekdayScheduleGroup` |
+| Shared Math / Ordering | [AttendanceCalculator.cs](../../CampusMate/Services/AttendanceCalculator.cs) | `UniversityWeekOrder` (`Sat–Fri`), `HasTimeOverlap`, `ClassifyTodayStatus` |
+| Service Contract & Impl | [IClassRoutineService.cs](../../CampusMate/Services/IClassRoutineService.cs) · [ClassRoutineService.cs](../../CampusMate/Services/ClassRoutineService.cs) | CRUD, 7-day grouping, Today filter, `FindConflictsAsync` |
+| ViewModel | [RoutineViewModel.cs](../../CampusMate/ViewModels/RoutineViewModel.cs) | ফর্ম স্টেট, `WeeklyGroups`, `TodaysClasses`, live conflict warning & delete modal |
+| Views & Components | [RoutineView.axaml](../../CampusMate/Views/Routine/RoutineView.axaml) · [ScheduleForm.axaml](../../CampusMate/Views/Components/ScheduleForm.axaml) · [ScheduleCard.axaml](../../CampusMate/Views/Components/ScheduleCard.axaml) | রেসপন্সিভ ৭-দিনের কার্ড রুটিন, `TimePicker` ফর্ম ও Edit/Delete বাটন |
 
 ---
 
@@ -39,6 +39,6 @@ Phase 04-এর [ClassSchedule.cs](../CampusMate/Models/ClassSchedule.cs) কো
 
 ## 4. Visual Previews
 
-![Class Routine Light Theme](./screenshots/routine-light.png)
-![Class Routine Schedule Form with Conflict Warning](./screenshots/routine-form-light.png)
-![Class Routine Dark Theme](./screenshots/routine-dark.png)
+![Class Routine Light Theme](../screenshots/routine-light.png)
+![Class Routine Schedule Form with Conflict Warning](../screenshots/routine-form-light.png)
+![Class Routine Dark Theme](../screenshots/routine-dark.png)

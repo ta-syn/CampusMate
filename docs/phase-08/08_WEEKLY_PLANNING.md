@@ -1,14 +1,12 @@
-# 08 — Weekly Planning & Calendar Navigation Explained
+# 08 — Weekly Planning & Calendar Navigation Explained (English + বাংলা)
 
-The Weekly Study Planner renders a consistent **Monday through Sunday (7-day)** board capable of navigating smoothly backward and forward across week, month, and year boundaries.
+> **সাপ্তাহিক পড়াশোনা পরিকল্পনা ও ক্যালেন্ডার নেভিগেশন (সোমবার–রবিবার)**  
+> Explains CampusMate's interactive **Monday through Sunday (`7`-day)** board stepping cleanly across week borders, month ends (`Nov 30 -> Dec 6`), and year boundaries (`Dec 28, 2026 -> Jan 3, 2027`).  
+> *(বাংলা সারসংক্ষেপ: .NET-এ সাধারণত `Sunday = 0` ধরা হয়, তাই সরাসরি বিয়োগ করলে রবিবার এলেই সপ্তাহ গোলমাল হয়ে যায়। এখানে গাণিতিক মডুলো সূত্র `((int)day + 6) % 7` দিয়ে মাস ও বছর বদলালেও সবসময় সোমবার থেকে রবিবার ঠিক রাখা হয়েছে।)*
 
 ---
 
-## 1. Computing Monday of Any Week (`GetMondayOfWeek`)
-
-In `.NET`, `DayOfWeek` starts on `Sunday = 0, Monday = 1, ..., Saturday = 6`. Simply subtracting `(int)dayOfWeek` would anchor weeks to Sunday rather than Monday, and handling Sunday `(0)` naively without wrapping causes off-by-one bugs.
-
-[ProductivityCalculator.GetMondayOfWeek](../CampusMate/Services/ProductivityCalculator.cs#L85-L89) resolves Monday uniformly for all 7 weekdays with modulo arithmetic:
+## 1. Modulo Monday Anchor (`ProductivityCalculator.GetMondayOfWeek`)
 
 ```csharp
 public static DateOnly GetMondayOfWeek(DateOnly referenceDate)
@@ -18,36 +16,20 @@ public static DateOnly GetMondayOfWeek(DateOnly referenceDate)
 }
 ```
 
-### Verification Table
+### Verification Across Month & Year Boundaries (বাস্তব উদাহরণ ও প্রমাণ)
 
-| `referenceDate` (`DayOfWeek`) | `(int)DayOfWeek` | `(+6) % 7` | Subtracted Days | Result (`Monday`) |
+| Input `referenceDate` | `(int)DayOfWeek` | `(+6) % 7` Offset | Computed `Monday` | বাংলা ব্যাখ্যা |
 |---|---|---|---|---|
-| Monday (`2026-11-30`) | `1` | `0` | `0` | Monday `2026-11-30` |
-| Thursday (`2026-12-03`) | `4` | `3` | `-3` | Monday `2026-11-30` (Nov/Dec crossing!) |
-| Saturday (`2027-01-02`) | `6` | `5` | `-5` | Monday `2026-12-28` (Dec/Jan year crossing!) |
-| Sunday (`2027-01-03`) | `0` | `6` | `-6` | Monday `2026-12-28` (Sunday stays at end of Monday-start week!) |
+| Mon `2026-11-30` | `1` | `0` | Mon `2026-11-30` | সোমবারই সপ্তাহের শুরু (`0` দিন বিয়োগ) |
+| Thu `2026-12-03` | `4` | `3` | Mon `2026-11-30` *(Nov -> Dec crossing!)* | নতুন মাসেও নিখুঁতভাবে আগের মাসে সোমবারে পৌঁছায় |
+| Sat `2027-01-02` | `6` | `5` | Mon `2026-12-28` *(Dec -> Jan crossing!)* | নতুন বছর ২০২৭-এ গিয়েও সঠিক ২০২৬-এর সোমবার পায় |
+| Sun `2027-01-03` | `0` | `6` | Mon `2026-12-28` *(Sunday end of week!)* | `Sunday = 0` হলেও ঠিক ৬ দিন পেছনে সোমবারে যায় |
 
 ---
 
-## 2. Crossing Month & Year Boundaries Safely
+## 2. Week Switching & Interactive Column Cards (সপ্তাহ বদলানো ও ক্লিকেবল দিন)
 
-Using `DateOnly.AddDays(-daysSinceMonday)` and `weekStartMonday.AddDays(i)` (`i = 0..6`) delegates calendar length rules (28/29/30/31-day months and leap years) to `.NET`'s `DateOnly` calendar engine:
-- `PreviousWeekCommand`: `_currentWeekStartMonday = _currentWeekStartMonday.AddDays(-7);`
-- `NextWeekCommand`: `_currentWeekStartMonday = _currentWeekStartMonday.AddDays(7);`
-- `CurrentWeekCommand`: jumps `_currentWeekStartMonday` back to `GetMondayOfWeek(today)` and resets `_selectedDayDate = today`.
-
-When navigating weeks, `WeekRangeDisplay` formats intelligently across boundary cases:
-- Same year & month: `"Nov 23 – 29, 2026 (Mon–Sun)"`
-- Same year, different month: `"Nov 30 – Dec 6, 2026 (Mon–Sun)"`
-- Different year: `"Dec 28, 2026 – Jan 3, 2027 (Mon–Sun)"`
-
----
-
-## 3. Weekly Grid Columns & Interactive Day Selection
-
-`BuildWeeklyPlannerDays` builds 7 `StudyPlannerDayColumn` records (`Mon`..`Sun`):
-- Groups `allTasks` by `t.DueDate!.Value`.
-- Computes `TotalCount`, `CompletedCount`, and `CountSummary` (`"0 tasks"` or `"{completed}/{total} done"`).
-- Marks `IsToday` on today's column (`TODAY` green pill) and `IsSelected` on `_selectedDayDate` (highlighted purple border on the button card).
-- Clicking any day button invokes `SelectPlannerDayCommand`, updating `SelectedDayTasks`, `SelectedDayLabel`, and pre-filling `DueDateInput` when `+ Add Study Task` is clicked!
-- Weekly completion summary displays honestly in the card footer (`This week: {WeeklyCompletedCount} of {WeeklyTotalCount} completed ({WeeklyPercentageDisplay})`, or `"No tasks due in this Mon–Sun week"`).
+- **`PreviousWeekCommand`:** Steps cleanly backward (`_currentWeekStartMonday.AddDays(-7)`). *(আগের সপ্তাহ)*
+- **`NextWeekCommand`:** Steps cleanly forward (`_currentWeekStartMonday.AddDays(7)`). *(পরের সপ্তাহ)*
+- **`CurrentWeekCommand`:** Snaps back to `GetMondayOfWeek(today)` and focuses `today`. *(আজকের চলতি সপ্তাহে ফেরা)*
+- **`BuildWeeklyPlannerDays` ($O(N)$ Single Pass):** Groups tasks once by `DueDate` via `.GroupBy(...)` dictionary rather than querying 7 loops, displays `TODAY` & active highlight chips (`IsToday`, `IsSelected`), calculates `"{completed}/{total} done"` per day, and pre-fills `DueDateInput` cleanly when adding a task for a clicked day card! *(বাংলা: লুপে ৭ বার কুয়েরি না করে এক পাসেই সব দিনের কাজের সংখ্যা বের করে এবং কোনো দিনে ক্লিক করে টাস্ক যোগ করলে তারিখ নিজেই বসে যায়।)*

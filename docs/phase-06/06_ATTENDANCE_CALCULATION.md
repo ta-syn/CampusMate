@@ -33,7 +33,7 @@ $$\text{Overall Attendance Percentage} = \left(\frac{\sum \text{Present Across A
 
 ---
 
-## 3. Shared Calculator Implementation ([AttendanceCalculator.cs](../CampusMate/Services/AttendanceCalculator.cs))
+## 3. Shared Calculator Implementation ([AttendanceCalculator.cs](../../CampusMate/Services/AttendanceCalculator.cs))
 
 যাতে `AttendanceViewModel` ও `DashboardViewModel` কোথাও সূত্র ডুপ্লিকেট না করে, তাই একটি কেন্দ্রীয় pure মেথড তৈরি করা হয়েছে:
 

@@ -1,314 +1,198 @@
-# 08 — University Viva Questions, Practical Coding & Debugging Bank
+# 08 — University Viva Bank (`Notes & Study Planner` — English + বাংলা)
 
-Complete viva and examination preparation guide for **Phase 08 (Notes & Study Planner)** grounded directly in CampusMate's codebase: **36 Viva Q&As + 12 Practical Coding Questions + 10 Code Explanation Questions + 8 Debugging Scenarios**.
+> **Phase 08 সম্পূর্ণ ভাইভা প্রস্তুতি ব্যাংক (English + সহজ বাংলা)**  
+> **36 Core Viva Q&As + 12 Practical Coding Questions + 10 Code Explanations + 8 Debugging Scenarios** strictly verified against CampusMate source files!
 
 ---
 
-## Part A: 36 Viva Questions & Answers
+## Part A: 36 Viva Questions & Answers (বাংলা ব্যাখ্যাসহ ৩৬টি মূল প্রশ্ন)
 
-### 1. What are the two main modules added in Phase 08?
-**Notes Management** (`INoteService` / `NotesViewModel`) and **Study Planner** (`IStudyPlannerService` / `StudyPlannerViewModel`), both persisted locally in SQLite and integrated into the Dashboard.
+### 1. What two productivity modules launched in Phase 08?
+**Notes Management** (`INoteService` / `NotesViewModel`) and **Study Planner** (`IStudyPlannerService` / `StudyPlannerViewModel`), integrated into SQLite & the 8-KPI Dashboard. *(বাংলা: নোটস ম্যানেজমেন্ট ও স্টাডি প্ল্যানার—উভয়ই SQLite ডাটাবেস ও ড্যাশবোর্ডে যুক্ত।)*
 
-### 2. Why did Phase 08 add a migration (`AddNotePinning`) instead of using `EnsureCreated` or wiping the database?
-`EnsureCreated` skips schema upgrades on existing SQLite files. Adding migration `20261128164359_AddNotePinning` alters `Notes` non-destructively (`IsPinned DEFAULT 0`), preserving every Phase 04–07 student record.
+### 2. Why did Phase 08 add migration `AddNotePinning` instead of calling `EnsureCreated` or wiping DB?
+`EnsureCreated` ignores existing SQLite files. Migration `20261128164359_AddNotePinning` additively inserts `Notes.IsPinned` (`DEFAULT 0`), keeping all Phase 04–07 user records safe! *(বাংলা: পুরোনো ডাটা না মুছে টেবিলে নতুন `IsPinned` কলাম যোগ করতে মাইগ্রেশন ব্যবহৃত হয়।)*
 
 ### 3. How does `Note.CourseId` differ from `Assignment.CourseId`?
-`Assignment.CourseId` is required (`int`, `DeleteBehavior.Restrict`), whereas `Note.CourseId` is **optional** (`int?`, `DeleteBehavior.SetNull`), letting students keep standalone study notes unattached to any course.
+`Assignment.CourseId` is required (`int`, `Restrict`), whereas `Note.CourseId` is nullable (`int?`, `SetNull`) allowing standalone personal notes cleanly. *(বাংলা: নোট কোর্স ছাড়াও রাখা যায় তাই নালযোগ্য (`int?`)।)*
 
-### 4. What happens to a linked Note when its parent Course is deleted?
-Because [NoteConfiguration.cs](../CampusMate/Data/Configurations/NoteConfiguration.cs) uses `DeleteBehavior.SetNull`, SQLite sets `Notes.CourseId = NULL` automatically, turning the note into an `Independent Note` without losing text.
+### 4. What happens to linked Notes when an empty Course is deleted?
+SQLite invokes `DeleteBehavior.SetNull` ([NoteConfiguration.cs](../../CampusMate/Data/Configurations/NoteConfiguration.cs)), setting `Notes.CourseId = NULL` so notes persist safely as `Independent Notes`. *(বাংলা: নোট ডিলিট না হয়ে স্বাধীন নোট হিসেবে বেঁচে থাকে।)*
 
-### 5. What happens to a Course when a linked Note is deleted?
-Deleting a note via `NoteService.DeleteNoteAsync` deletes **only** that `Note` row; the parent `Course` remains untouched.
+### 5. What happens to a Course when a Note is deleted?
+Only that `Note` row is removed; the parent `Course` stays completely intact. *(বাংলা: শুধু নোটটিই মোছে, মূল কোর্সে কোনো প্রভাব পড়ে না।)*
 
-### 6. How are course-filtered vs independent notes represented cleanly in `INoteService.GetNotesAsync`?
-By convention on `int? courseFilter`: `null` returns all notes, `0` filters `CourseId == null` (independent notes), and `> 0` filters that specific `CourseId`.
+### 6. How does `INoteService.GetNotesAsync` distinguish All vs Independent vs Course Notes?
+Via `int? courseFilter`: `null` = All Notes, `0` = Independent (`CourseId == null`), `> 0` = that specific `CourseId`. *(বাংলা: নাল, শূন্য ও ধনাত্মক সংখ্যা দিয়ে তিন মোড আলাদা করা হয়।)*
 
-### 7. Why can `0` safely mean "Independent Notes"?
-SQLite `INTEGER PRIMARY KEY` auto-increment IDs start at `1`, and `AcademicValidators.ValidateNote` rejects `CourseId <= 0`, so no real `Course` can ever hold `Id = 0`.
+### 7. Why can `0` safely act as sentinel for Independent Notes?
+SQLite keys start at `1` and `AcademicValidators` blocks `CourseId <= 0`, so zero real Courses can hold `Id == 0`. *(বাংলা: আসল কোর্সের আইডি কখনো `0` হতে পারে না।)*
 
-### 8. Is Note Pinning temporary UI state or persisted in SQLite?
-It is persisted in SQLite (`Notes.IsPinned`), indexed by `IX_Notes_IsPinned_UpdatedAt`, and toggled atomically via `NoteService.SetNotePinnedAsync`.
+### 8. Does Note pinning survive restarting CampusMate?
+Yes — persisted in SQLite `Notes.IsPinned` (indexed via `IX_Notes_IsPinned_UpdatedAt`) through `SetNotePinnedAsync`. *(বাংলা: হ্যাঁ, ডাটাবেসে সেভ থাকে বলে রিস্টার্টেও পিন টিকে থাকে।)*
 
-### 9. How does CampusMate represent Note formatting honestly?
-`Notes.Content` stores UTF-8 plain text edited in a multiline Avalonia `TextBox` (`AcceptsReturn="True"`) that supports clean Markdown-style headings/bullets (`# Heading`, `- Bullet`) without claiming a fake WYSIWYG rich-text editor.
+### 9. How does CampusMate handle formatting inside Note content honestly?
+Clean UTF-8 plain text supporting Markdown headings/bullets (`# Heading`, `- Bullet`) inside `TextBox` without pretending to ship a fake HTML toolbar. *(বাংলা: সৎ প্লেইন-টেক্সট এডিটর যেখানে সাধারণ `#` বা `-` দিয়ে সুন্দর নোট লেখা যায়।)*
 
-### 10. Why does `NormalizeNote` call `TrimEnd()` instead of `Trim()` on `Note.Content`?
-Students indent nested bullets with leading spaces on early lines; `.TrimEnd()` strips trailing empty space cleanly while keeping intentional leading indentation intact.
+### 10. Why invoke `TrimEnd()` instead of `Trim()` on Note text?
+Students write indented sub-bullets (`  - Subpoint`). `Trim()` wipes leading indentation on line 1, while `TrimEnd()` keeps leading spaces cleanly! *(বাংলা: বুলেট লিস্টের শুরুতে থাকা ইনডেন্টেশন অক্ষত রাখতে `.TrimEnd()` ব্যবহৃত হয়।)*
 
-### 11. Why does `ValidateNote` check `content.Any(char.IsLetterOrDigit)`?
-So punctuation-only inputs like `"---..."` cannot pass off blank/dummy divider lines as valid study note content.
+### 11. Why check `content.Any(char.IsLetterOrDigit)` in `AcademicValidators`?
+Rejects blank whitespace and punctuation-only dividers like `"---..."` before saving to SQLite. *(বাংলা: শুধু দাগ বা চিহ্ন দিয়ে অর্থহীন নোট সেভ হওয়া আটকায়।)*
 
-### 12. How does `NotesViewModel` protect against losing unsaved note edits?
-It records `_originalTitle`, `_originalContent`, `_originalCourseId`, and `_originalIsPinned` on editor open, computes `HasUnsavedChanges`, and opens `IsDiscardConfirmVisible` storing `_pendingDiscardAction` before switching/closing a dirty editor.
+### 12. How does `NotesViewModel` protect unsaved edits?
+Snapshots `_originalTitle`, `_originalContent`, `_originalCourseId`, and `_originalIsPinned`, exposes `HasUnsavedChanges`, and asks confirmation cleanly holding `_pendingDiscardAction`. *(বাংলা: সেভ না করে পেজ বদলাতে গেলে সতর্কবার্তা দেখিয়ে নোট হারানো রোধ করে।)*
 
-### 13. How does Notes Search find matches across multiple fields?
-`NoteService.GetNotesAsync` applies SQL `EF.Functions.Like` across four fields: `Title`, `Content`, `Course.CourseCode`, and `Course.CourseName`.
+### 13. Which 4 fields are searched by Notes search?
+`Title`, `Content`, `Course.CourseCode`, and `Course.CourseName` via `EF.Functions.Like`. *(বাংলা: টাইটেল, লেখা, কোর্স কোড এবং কোর্সের নাম—চারটিতেই সার্চ হয়।)*
 
-### 14. Why are `NoteSortOption.TitleAsc` and `TitleDesc` applied after projection with `StringComparer.OrdinalIgnoreCase`?
-SQLite's default binary collation places uppercase `'Z'` before lowercase `'a'`. Case-insensitive .NET sorting guarantees predictable A–Z alphabetical ordering regardless of casing.
+### 14. Why sort `TitleAsc` / `TitleDesc` using `StringComparer.OrdinalIgnoreCase`?
+SQLite's binary collation puts `'Z'` before `'a'`; `.NET` `OrdinalIgnoreCase` ensures natural dictionary order! *(বাংলা: বড় ও ছোট হাতের অক্ষর নির্বিশেষে স্বাভাবিক A–Z ক্রম বজায় রাখতে।)*
 
-### 15. How does the inline Note Reader improve UX?
-Clicking **Read** sets `SelectedNoteReader` and shows a spacious full-content reading panel without opening a blocking OS modal or navigating away from search/filter state.
+### 15. Why render an inline Note Reader drawer rather than a popup window?
+Displays full note text cleanly while retaining active search/filter selections inside the same window. *(বাংলা: বাড়তি পপ-আপ উইন্ডো না খুলে একই জায়গায় পরিষ্কার রিডিং অভিজ্ঞতা দেয়।)*
 
-### 16. If a user edits or pins the note currently open in `SelectedNoteReader`, what happens?
-`NotesViewModel.SaveNoteAsync` and `TogglePinAsync` reload `SelectedNoteReader` by ID so the reader never displays stale text or stale pin badges.
+### 16. What happens if a Note changes while open inside the Reader?
+`SaveNoteAsync` & `TogglePinAsync` reload `SelectedNoteReader` by ID so text and `Pinned` state remain synchronized immediately. *(বাংলা: পিন বা এডিট করলে রিডারের লেখাও সাথে সাথে আপডেট হয়।)*
 
-### 17. What fields exist in `StudyTask`?
-`Id`, `Title` (max 160), `Description` (optional, max 1000), `DueDate` (`DateTime?`), `Priority` (`TaskPriority`), `IsCompleted` (`bool`), `CreatedAt`, and `UpdatedAt`.
+### 17. What properties make up `StudyTask`?
+`Id`, `Title` (160), `Description?` (1000), nullable `DueDate?`, `Priority` (`TaskPriority`), `IsCompleted`, `CreatedAt`, `UpdatedAt`. *(বাংলা: শিরোনাম, বিবরণ, ঐচ্ছিক তারিখ, অগ্রাধিকার, অবস্থা এবং সময়স্ট্যাম্প।)*
 
-### 18. Why is `StudyTask.DueDate` nullable?
-Personal study goals like *"Organize Git tags"* don't always belong to a specific calendar deadline; nullable `DueDate` makes unscheduled backlog items first-class citizens without fake dates.
+### 18. Why make `StudyTask.DueDate` nullable?
+Ongoing habits/goals (*"Organize Lab Git Repo"*) don't require forced deadlines. *(বাংলা: নির্ধারিত তারিখ ছাড়াই যেকোনো পড়ার লক্ষ্য তালিকাভুক্ত করতে।)*
 
-### 19. Can a Study Task with `DueDate == null` become Overdue?
-No. `ClassifyStudyTaskStatus` requires `dueDate.HasValue && dueDate.Value < todayLocal` alongside `!isCompleted`.
+### 19. Can a task with `DueDate == null` ever become Overdue?
+No — `ClassifyStudyTaskStatus` requires `dueDate.HasValue && dueDate < todayLocal && !isCompleted`. *(বাংলা: তারিখহীন কাজ কখনোই Overdue লাল ব্যাজ দেখায় না।)*
 
-### 20. Is `"Overdue"` stored in `StudyTasks`? Why not?
-No — only `IsCompleted` and `DueDate` are persisted. Calculating Overdue at read time prevents stale database labels whenever midnight passes without user interaction.
+### 20. Why avoid storing `"Overdue"` strings inside SQLite `StudyTasks`?
+Midnight changes expiration status automatically without user interaction; live evaluation prevents stale DB status values. *(বাংলা: প্রতিদিন তারিখ বদলালেও ডাটাবেস আপডেট না করেই পর্দায় সঠিক অবস্থা দেখায়।)*
 
-### 21. What happens when an overdue Study Task is marked Complete?
-`ClassifyStudyTaskStatus` evaluates `if (isCompleted)` **first**, switching it to `Completed`, removing it from `OverdueCount`, and increasing `CompletionPercentage`.
+### 21. What happens when an Overdue task is clicked Complete?
+`ClassifyStudyTaskStatus` checks `if (isCompleted)` first, converting it immediately to green `Completed` and recalculating `CompletionPercentage`. *(বাংলা: সাথে সাথে সবুজ Completed হয়ে প্রগ্রেস বার বেড়ে যায়।)*
 
-### 22. What happens when a completed Study Task is reopened?
-`SetTaskCompletionAsync(id, false)` restores `IsCompleted = false`; if its `DueDate` was earlier than `todayLocal`, `ClassifyStudyTaskStatus` automatically restores its accurate `Overdue` badge.
+### 22. What if a finished past-due task is Reopened?
+Flipping `IsCompleted = false` automatically reclassifies it back to `Overdue` on read without corrupting `DueDate`. *(বাংলা: তারিখ মেয়াদোত্তীর্ণ থাকলে আবার খোলার পর স্বয়ংক্রিয়ভাবে লাল Overdue হয়ে যায়।)*
 
-### 23. How do `Daily` and `Weekly` planning differ in Study Planner?
-Daily planning separates **Today's Study Tasks**, **Overdue & Upcoming Tasks**, and **Tasks Scheduled For `<SelectedDay>`**; Weekly planning displays a 7-day Monday–Sunday column grid with task counts per day.
+### 23. Explain Daily vs Weekly planning inside Study Planner.
+Daily organizes `TodayTasks`, backlog `OverdueAndUpcomingTasks`, and `SelectedDayTasks`; Weekly renders a clickable Mon–Sun 7-day board showing completed/total badges! *(বাংলা: আজকের কাজের পাশাপাশি ৭ দিনের সাপ্তাহিক বোর্ড একসাথে দেখায়।)*
 
-### 24. How is Monday reliably calculated for any date across month and year transitions?
-`ProductivityCalculator.GetMondayOfWeek` computes `referenceDate.AddDays(-(((int)referenceDate.DayOfWeek + 6) % 7))`, anchoring Sunday `(0)` cleanly `6` days back to the previous Monday.
+### 24. How does `GetMondayOfWeek` anchor Monday reliably across Sunday = 0?
+`((int)dayOfWeek + 6) % 7` moves Sunday (`0`) back `6` days cleanly onto Monday (`2026-12-28`). *(বাংলা: `DayOfWeek.Sunday = 0` হলেও ঠিক ৬ দিন পেছনের সোমবার বের করে আনে।)*
 
-### 25. Why does `DateOnly` prevent off-by-one week boundary bugs?
-`DateOnly` models pure calendar dates (without UTC offset shifts or DST 23-hour days), so `AddDays(-7)` and `AddDays(+7)` step identically across Nov/Dec and Dec/Jan transitions.
+### 25. Why use `DateOnly` for weekly boundaries?
+Pure date math avoids timezone hour shifts & DST issues across month/year turns. *(বাংলা: টাইমজোন বা ঘণ্টার পার্থক্যে দিন পাল্টে যাওয়ার ভয় থাকে না।)*
 
-### 26. How does `WeekRangeDisplay` format weeks that cross years vs same month?
-It adapts dynamically: `"Nov 23 – 29, 2026"` (same month), `"Nov 30 – Dec 6, 2026"` (month cross), and `"Dec 28, 2026 – Jan 3, 2027"` (year cross).
+### 26. How does `WeekRangeDisplay` format week spans cleanly?
+Formats `"Nov 23 – 29, 2026"`, `"Nov 30 – Dec 6, 2026"`, and `"Dec 28, 2026 – Jan 3, 2027"`. *(বাংলা: একই মাস, দুই মাস বা দুই বছরের সপ্তাহগুলো স্পষ্টভাবে দেখায়।)*
 
-### 27. What is the exact formula for Study Completion Rate?
-`Math.Round((double)completedCount / totalCount * 100.0, 2)` when `totalCount > 0`, and `null` -> `"N/A"` when `totalCount == 0`.
+### 27. State the exact Study Completion Rate formula.
+`Math.Round((double)completedCount / totalCount * 100.0, 2)` if `totalCount > 0`, returning `null` -> `"N/A"` when `0`. *(বাংলা: মোট টাস্কের মধ্যে সম্পন্ন টাস্কের শতকরা হার; `0` হলে `"N/A"`।)*
 
-### 28. Why must `(double)completedCount / totalCount` cast to `double` before multiplying?
-Integer division in C# (`2 / 8`) truncates to `0`, making `0 * 100 = 0` instead of `25%`. Casting first produces `0.25 * 100 = 25.0`.
+### 28. Why cast `completedCount` to `double` before dividing?
+Prevents integer division truncation (`2 / 8 == 0` -> `2 / 8.0 * 100 = 25%`). *(বাংলা: `int` ভাগ করলে `2/8` শূন্য হয়ে যেত, তাই `double` কাস্ট করা হয়।)*
 
-### 29. Why should `0 / 0` study tasks return `"N/A"` instead of `"0%"`?
-When zero tasks exist, no study performance failure occurred; `"N/A"` honestly distinguishes an empty planner from failing all tasks (`0 / 5 = 0%`).
+### 29. Why show `"N/A"` instead of `"0%"` when 0 tasks exist?
+Empty planner means undefined `0 / 0`, NOT `0 / 5` failed progress. *(বাংলা: কোনো টাস্কই না থাকলে শূন্য সাফল্য বোঝানো ঠিক নয়, তাই `"N/A"` দেখায়।)*
 
-### 30. Does CampusMate estimate "Hours Studied Today"? Why or why not?
-No. Since `StudyTask` does not record actual time logs or stopwatch durations, fabricating hours studied would violate truthfulness constraints.
+### 30. Why doesn't CampusMate report *"Hours Studied Today"*?
+`StudyTasks` has no active stopwatch duration; inventing hours would be dishonest mock metrics. *(বাংলা: আসল স্টপওয়াচ না থাকায় মিথ্যা ঘণ্টার হিসাব বানানো হয় না।)*
 
-### 31. How many KPI cards does Dashboard display after Phase 08?
-**8** KPI cards in `UniformGrid Columns="4"`: Courses, Today's Classes, Overall Attendance, Pending Assignments, Overdue Assignments, Upcoming Exams, **Study Notes**, and **Study Progress**.
+### 31. How many KPI cards show on Dashboard?
+**8** live KPI cards (`UniformGrid Columns="4"`): Courses, Today's Classes, Attendance, Pending Assignments, Overdue Assignments, Upcoming Exams, **Study Notes**, and **Study Progress**. *(বাংলা: ৪×২ গ্রিডে মোট ৮টি লাইভ সূচক কার্ড দেখায়।)*
 
-### 32. Why does Dashboard show `TodayStudyTasks` including completed items at the bottom?
-Checking off a task scheduled for today should show daily accomplishment (`Completed` badge below active items) rather than making it vanish immediately from today's list.
+### 32. Why keep Today's completed tasks beneath Today's pending tasks?
+Gives immediate visible encouragement of completed daily targets. *(বাংলা: আজ কতটুকু কাজ হলো তা চোখের সামনে দৃশ্যমান রাখে।)*
 
-### 33. How does `MainViewModel` refresh Dashboard metrics after editing Notes or Study Tasks?
-Because `DashboardViewModel`, `NotesViewModel`, and `StudyPlannerViewModel` are registered **Transient** in DI, returning to Dashboard builds a fresh instance querying live SQLite data via `DashboardService`.
+### 33. How does returning to Dashboard show changes immediately?
+`DashboardViewModel` is registered **`Transient`**, building fresh state querying live SQLite every navigation visit. *(বাংলা: ড্যাশবোর্ডে ফিরলেই নতুন ViewModel তৈরি হয়ে টাটকা SQLite ডাটা আনে।)*
 
-### 34. Why did `DashboardService` wrap all 8 module queries inside one snapshot method?
-So `DashboardViewModel` performs a single coordinated async load (`IsLoading = true` -> snapshot -> `IsLoading = false`) with consistent local `todayLocal` across every metric.
+### 34. Why fetch all 8 modules inside `GetDashboardSnapshotAsync`?
+Guarantees uniform `todayLocal` snapshots and smooth single loading state transitions. *(বাংলা: সব কার্ড যেন একই মুহূর্তের সঠিক হিসাব দেখায়।)*
 
-### 35. How do `NotesViewModel` and `StudyPlannerViewModel` handle rapid typing in search boxes cleanly?
-Through `CancellationTokenSource` replacement (`_queryCts?.Cancel()`) paired with `PendingQueryTask` so stale queries cancel safely and tests can await deterministic completion.
+### 35. How do filter ViewModels prevent slow search race bugs?
+`_queryCts?.Cancel()` aborts older queries while exposing `PendingQueryTask` for deterministic async tests! *(বাংলা: পুরোনো সার্চ বাতিল করে সর্বশেষ ইনপুটই কেবল পর্দায় দেখায়।)*
 
-### 36. Why do `CampusMate.Tests` avoid touching the user's real AppData SQLite file?
-Every test instantiates a fresh `ServiceCollection` with a unique `Path.GetTempPath()/CampusMateTests/...db` path passed into `ServiceRegistration.ConfigureServices(services, tempDbPath)` and deletes all temp files on `Dispose`.
-
----
-
-## Part B: 12 Practical Coding Questions (With Model Solutions)
-
-### P1. Write `ProductivityCalculator.CalculateCompletionPercentage(int completed, int total)` safely handling `total <= 0`.
-```csharp
-public static double? CalculateCompletionPercentage(int completedCount, int totalCount)
-{
-    if (totalCount <= 0)
-    {
-        return null;
-    }
-
-    return Math.Round((double)completedCount / totalCount * 100.0, 2);
-}
-```
-
-### P2. Write `GetMondayOfWeek(DateOnly date)` returning Monday for every weekday including Sunday.
-```csharp
-public static DateOnly GetMondayOfWeek(DateOnly referenceDate)
-{
-    var daysSinceMonday = ((int)referenceDate.DayOfWeek + 6) % 7;
-    return referenceDate.AddDays(-daysSinceMonday);
-}
-```
-
-### P3. Classify a `StudyTask` dynamically into `Pending`, `Completed`, or `Overdue`.
-```csharp
-public static (StudyTaskStatusState Status, string Label, SemanticTone Tone) ClassifyStudyTaskStatus(
-    DateOnly? dueDate, bool isCompleted, DateOnly todayLocal)
-{
-    if (isCompleted)
-        return (StudyTaskStatusState.Completed, "Completed", SemanticTone.Success);
-    if (dueDate.HasValue && dueDate.Value < todayLocal)
-    {
-        var days = todayLocal.DayNumber - dueDate.Value.DayNumber;
-        return (StudyTaskStatusState.Overdue, days == 1 ? "Overdue · 1 day" : $"Overdue · {days} days", SemanticTone.Danger);
-    }
-    if (dueDate.HasValue && dueDate.Value == todayLocal)
-        return (StudyTaskStatusState.Pending, "Due Today", SemanticTone.Warning);
-    return (StudyTaskStatusState.Pending, "Pending", SemanticTone.Primary);
-}
-```
-
-### P4. Write EF Core configuration for nullable `Note.CourseId` with `DeleteBehavior.SetNull`.
-```csharp
-builder.HasOne(n => n.Course)
-    .WithMany(c => c.Notes)
-    .HasForeignKey(n => n.CourseId)
-    .OnDelete(DeleteBehavior.SetNull);
-```
-
-### P5. Implement SQLite `EF.Functions.Like` multi-field note search in LINQ.
-```csharp
-if (!string.IsNullOrWhiteSpace(searchText))
-{
-    var pattern = $"%{searchText.Trim()}%";
-    query = query.Where(n =>
-        EF.Functions.Like(n.Title, pattern) ||
-        EF.Functions.Like(n.Content, pattern) ||
-        (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern)) ||
-        (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern)));
-}
-```
-
-### P6. Filter Notes for All (`null`), Independent (`0`), or Specific Course (`> 0`).
-```csharp
-if (courseFilter == 0)
-    query = query.Where(n => n.CourseId == null);
-else if (courseFilter is > 0)
-    query = query.Where(n => n.CourseId == courseFilter.Value);
-```
-
-### P7. Build a dirty-check expression for `NoteEditor` preventing silent edit loss.
-```csharp
-public bool HasUnsavedChanges =>
-    IsEditorOpen &&
-    (TitleInput != _originalTitle ||
-     ContentInput != _originalContent ||
-     SelectedEditorCourse.Value != _originalCourseId ||
-     IsPinnedInput != _originalIsPinned);
-```
-
-### P8. Update only `IsCompleted` and `UpdatedAt` safely inside `StudyPlannerService`.
-```csharp
-var existing = await context.StudyTasks.FirstOrDefaultAsync(st => st.Id == id, cancellationToken)
-    ?? throw new InputValidationException("The selected study task could not be found.");
-
-existing.IsCompleted = isCompleted;
-existing.UpdatedAt = DateTime.UtcNow;
-await context.SaveChangesAsync(cancellationToken);
-return existing;
-```
-
-### P9. Sort `StudyTaskListItem` records by DueDate with incomplete tasks first and undated tasks last.
-```csharp
-items.OrderBy(t => t.IsCompleted)
-     .ThenBy(t => t.DueDate ?? DateOnly.MaxValue)
-     .ThenByDescending(t => t.Priority)
-     .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase);
-```
-
-### P10. Build the 7-column `Mon–Sun` weekly board from a single dictionary lookup (`O(N)` instead of `7 × N`).
-```csharp
-var tasksByDate = allTasks
-    .Where(t => t.DueDate.HasValue)
-    .GroupBy(t => t.DueDate!.Value)
-    .ToDictionary(g => g.Key, g => g.OrderBy(t => t.IsCompleted).ThenByDescending(t => t.Priority).ToList());
-```
-
-### P11. Validate note content requiring at least one letter or digit (max 10,000 chars).
-```csharp
-var content = (input.Content ?? string.Empty).Trim();
-if (string.IsNullOrEmpty(content))
-    errors[nameof(Note.Content)] = "Note content is required.";
-else if (!content.Any(char.IsLetterOrDigit))
-    errors[nameof(Note.Content)] = "Note content must contain meaningful text (letters or numbers).";
-else if (content.Length > NoteContentMaxLength)
-    errors[nameof(Note.Content)] = $"Note content cannot exceed {NoteContentMaxLength} characters.";
-```
-
-### P12. Register new Phase 08 services and Transient ViewModels in DI cleanly.
-```csharp
-services.AddSingleton<INoteService, NoteService>();
-services.AddSingleton<IStudyPlannerService, StudyPlannerService>();
-services.AddTransient<NotesViewModel>();
-services.AddTransient<StudyPlannerViewModel>();
-```
+### 36. Why do tests never touch `campusmate.db` in AppData?
+Fixtures inject unique GUID temp SQLite files inside OS Temp and delete them cleanly in `Dispose()`. *(বাংলা: মূল অ্যাপের ডাটাবেস শতভাগ নিরাপদ রেখে টেম্প ফাইলে টেস্ট চলে।)*
 
 ---
 
-## Part C: 10 Code Explanation Questions
+## Part B: 12 Practical Coding Questions (With Clean Solutions)
 
-1. **Explain why `Note.CourseId` uses `DeleteBehavior.SetNull` while `Assignment.CourseId` uses `DeleteBehavior.Restrict`.**
-   - Graded assignments cannot legally exist detached from a course syllabus, so `Restrict` guards course deletion. Study notes frequently contain cross-topic exam hints and remain useful as Independent Notes when a course is removed, so `SetNull` preserves them safely.
+### P1. Zero-safe completion % formula
+```csharp
+public static double? CalculateCompletionPercentage(int completedCount, int totalCount) =>
+    totalCount <= 0 ? null : Math.Round((double)completedCount / totalCount * 100.0, 2);
+```
+*(বাংলা: শূন্য টাস্কে `null` দিয়ে ক্র্যাশ ঠেকায়, আর `double` দিয়ে নিখুঁত দশমিক ভাগ দেয়।)*
 
-2. **Explain why `NoteService.GetNotesAsync` sorts `TitleAsc` and `TitleDesc` after projecting rather than inside SQLite.**
-   - SQLite's default binary string comparison ranks uppercase ASCII ahead of lowercase ASCII (`'Z' < 'a'`). Calling `StringComparer.OrdinalIgnoreCase` on projected results ensures true case-insensitive alphabetical ordering.
+### P2. Compute Monday of any `DateOnly` week
+```csharp
+public static DateOnly GetMondayOfWeek(DateOnly referenceDate) =>
+    referenceDate.AddDays(-(((int)referenceDate.DayOfWeek + 6) % 7));
+```
+*(বাংলা: যেকোনো দিনের সপ্তাহের শুরুর সোমবার বের করার মডুলো ফর্মুলা।)*
 
-3. **Explain the role of `_pendingDiscardAction` in `NotesViewModel`.**
-   - It captures a delegate (e.g. close editor, create new note, or edit clicked note) paused by `HasUnsavedChanges`. If the student clicks **Discard Changes**, `ConfirmDiscardChanges()` runs that exact continuation cleanly.
+### P3. Classify StudyTask dynamically without DB flags
+```csharp
+if (isCompleted) return (StudyTaskStatusState.Completed, "Completed", SemanticTone.Success);
+if (dueDate < todayLocal) return (StudyTaskStatusState.Overdue, ..., SemanticTone.Danger);
+```
+*(বাংলা: আগে সম্পন্ন অবস্থা যাচাই করে তবেই Overdue সিদ্ধান্ত নেয়।)*
 
-4. **Explain why `StudyTask.Priority` stores a string in SQLite (`HasConversion<string>()`).**
-   - Storing `"High"`, `"Medium"`, `"Low"` makes inspected SQLite database rows human-readable and prevents silent corruption if an enum member order ever shifts.
+### P4. Configure optional `Note.CourseId` (`SetNull`)
+`builder.HasOne(n => n.Course).WithMany(c => c.Notes).HasForeignKey(n => n.CourseId).OnDelete(DeleteBehavior.SetNull);` *(বাংলা: কোর্স মুছলেও নোটের সংযোগ নাল করে ডাটা বাঁচায়।)*
 
-5. **Explain how `NoteListItem.CourseCode` handles orphaned vs unlinked notes.**
-   - `note.Course?.CourseCode ?? (note.CourseId.HasValue ? $"Course #{note.CourseId}" : "Independent")`. Normal linked notes display the course code; unlinked notes show `"Independent"`; an unexpected missing navigation property still falls back informatively instead of throwing `NullReferenceException`.
+### P5. Multi-field `EF.Functions.Like` search (`Title`, `Content`, `Course`)
+`EF.Functions.Like(n.Title, pattern, esc) || EF.Functions.Like(n.Content, pattern, esc) || (n.Course != null && ...)` *(বাংলা: ৪টি কলামে একসাথে নিরাপদ প্যারামিটারাইজড সার্চ।)*
 
-6. **Explain why `DashboardService.GetDashboardSnapshotAsync` queries `AsNoTracking()`.**
-   - Dashboard display snapshots are read-only. Disabling EF Core change tracking avoids allocating tracking snapshots across all 8 tables, reducing memory allocations and improving speed.
+### P6. Filter All (`null`), Independent (`0`), or Course (`>0`)
+`if (courseFilter == 0) query = query.Where(n => n.CourseId == null); else if (courseFilter is > 0) query = query.Where(n => n.CourseId == courseFilter.Value);` *(বাংলা: সেন্টিনেল `0` দিয়ে কোর্সছাড়া নোট ফিল্টার।)*
 
-7. **Explain how `BuildContentPreview` turns multiline Markdown notes into clean 1-line previews.**
-   - Replacing `"\r\n"` and `'\n'` with single spaces, trimming, and slicing `..147` + `"..."` keeps cards uniform in height while letting the inline Reader show the complete formatted multi-line text.
+### P7. Dirty-edit check expression in `NotesViewModel`
+Compare `TitleInput`, `ContentInput`, `SelectedEditorCourse.Value`, & `IsPinnedInput` against `_original*` snapshots. *(বাংলা: কোনো কিছু বদলালেই `HasUnsavedChanges` সত্য হয়।)*
 
-8. **Explain how `TriggerQueryReload` in `NotesViewModel` and `StudyPlannerViewModel` avoids race conditions.**
-   - Each call cancels the previous `CancellationTokenSource`, creates a fresh `CancellationTokenSource`, and tracks `PendingQueryTask`. Even if typing rapidly overlaps queries, superseded SQL loads abort cleanly and cannot overwrite fresher UI results.
+### P8. Toggle `IsCompleted` & bump `UpdatedAt` safely
+Load entity -> throw `InputValidationException` if missing -> update `IsCompleted` + `UpdatedAt = DateTime.UtcNow` -> `SaveChangesAsync`. *(বাংলা: অবস্থার সাথে পরিবর্তনের সময়ও সেভ করে।)*
 
-9. **Explain why `SelectedEditorCourse` and `SelectedCourseFilter` share `SelectionOption<int?>` but differ at `null` vs `0`.**
-   - In the editor, `null` directly means `Independent Note (CourseId = null)`. In the filter dropdown, `null` means `All Courses` (no SQL filter), so `0` cleanly disambiguates `Independent Notes Only`.
+### P9. Sort StudyTasks cleanly (incomplete first, undated last)
+`OrderBy(t => t.IsCompleted).ThenBy(t => t.DueDate ?? DateOnly.MaxValue).ThenByDescending(t => t.Priority)` *(বাংলা: বাকি কাজ উপরে ও তারিখছাড়া কাজ নিচে সাজায়।)*
 
-10. **Explain why `StudyTaskCard` declares `StyledProperty` dependencies instead of casting `DataContext` inside code-behind.**
-    - `StyledProperty` exposes bindable Avalonia XAML attributes (`Title="{Binding Title}"`, `ToggleCompletionCommand="..."`) matching Avalonia's compiled binding system and works seamlessly both inside `ItemsControl` templates and static previews.
+### P10. $O(N)$ Weekly column lookup
+`.GroupBy(t => t.DueDate!.Value).ToDictionary(...)` instead of running 7 separate queries. *(বাংলা: একবারেই সব দিনের কাজের তালিকা তৈরি করে।)*
+
+### P11. Validate non-punctuation Note text
+Check `content.Any(char.IsLetterOrDigit)` rejecting `"---..."` and enforce max `10,000` characters cleanly. *(বাংলা: শুধু চিহ্ন বা সীমাতিরিক্ত টেক্সট আটকায়।)*
+
+### P12. Register Phase 08 services & Transient ViewModels
+`AddSingleton<INoteService, NoteService>()`, `AddSingleton<IStudyPlannerService, StudyPlannerService>()`, `AddTransient<NotesViewModel>()`, `AddTransient<StudyPlannerViewModel>()`. *(বাংলা: সার্ভিস একক ও ভিউমডেল প্রতিবার নতুন হিসেবে রেজিস্টার করা হয়।)*
 
 ---
 
-## Part D: 8 Debugging Scenarios & Fixes
+## Part C: 10 Code Explanation Questions (কোড ব্যাখ্যা — English + বাংলা)
 
-### D1. Bug: Updating `Note` does not move it to the top of `RecentlyUpdated`.
-- **Root Cause:** `UpdatedAt` wasn't bumped in `UpdateNoteAsync` or `SetNotePinnedAsync`, or two operations within <1ms had equal `UpdatedAt` without a secondary `ThenByDescending(n => n.Id)`.
-- **Fix:** Always assign `existing.UpdatedAt = DateTime.UtcNow;` on update/pin, and order by `OrderByDescending(n => n.UpdatedAt).ThenByDescending(n => n.Id)`.
+1. **`Note.CourseId` (`SetNull`) vs `Assignment.CourseId` (`Restrict`):** Assignments belong strictly to enrolled courses; personal notes stay useful even if a course is dropped. *(বাংলা: নোট একাও দরকারি বলে কোর্স মুছলে হারায় না।)*
+2. **Client-side `OrdinalIgnoreCase` sorting for Notes:** Avoids SQLite `'Z' < 'a'` ASCII sort surprise cleanly. *(বাংলা: বড়-ছোট অক্ষর মিলিয়ে স্বাভাবিক A–Z সর্টিং দেয়।)*
+3. **Role of `_pendingDiscardAction`:** Holds pending close/switch action while awaiting Discard confirmation. *(বাংলা: ইউজার কনফার্ম করলে স্থগিত থাকা পরবর্তী কাজ সম্পন্ন করে।)*
+4. **Why persist `TaskPriority` as strings (`"High"`):** Clear human DB readability & safe enum refactoring. *(বাংলা: সংখ্যা নয় বরং পাঠযোগ্য টেক্সট সেভ হয়।)*
+5. **`NoteListItem.CourseCode` fallback:** Distinguishes assigned courses cleanly from `"Independent"` notes. *(বাংলা: কোর্স না থাকলে স্পষ্ট ব্যাজ দেখায়।)*
+6. **Why `DashboardService` applies `.AsNoTracking()`:** Skips change-tracking snapshot memory on read-only 8-table loads. *(বাংলা: দ্রুত পঠনের জন্য ট্র্যাকিং খরচ বাঁচায়।)*
+7. **`BuildContentPreview` line stripping:** Flattens newlines and trims cleanly to `147 + "..."` keeping card grid heights uniform. *(বাংলা: কার্ডের আকার সমান রাখতে লম্বা লেখা ছোট প্রিভিউ বানায়।)*
+8. **`TriggerQueryReload()` CTS pattern:** Cancels stale keystroke searches cleanly while exposing `PendingQueryTask` for xUnit! *(বাংলা: দ্রুত টাইপে রেস কন্ডিশন আটকায়।)*
+9. **`null` vs `0` in Editor vs Filter dropdowns:** Editor `null` = Independent; Filter `null` = All Notes, `0` = Independent Only. *(বাংলা: এডিটরের খালি ও ফিল্টারের শূন্যের অর্থ পরিষ্কার আলাদা।)*
+10. **`StyledProperty` usage in `StudyTaskCard`:** Binds DTO values safely inside `ItemsControl.ItemTemplate` cards. *(বাংলা: তালিকা কার্ডে টাইপ-সেফ ডাটা প্রদর্শন করে।)*
 
-### D2. Bug: `CalculateCompletionPercentage(2, 8)` returns `0` instead of `25`.
-- **Root Cause:** Integer division `(2 / 8) * 100` evaluates `2 / 8 == 0` in C#.
-- **Fix:** Cast numerator to `double`: `Math.Round((double)completedCount / totalCount * 100.0, 2)`.
+---
 
-### D3. Bug: Empty planner throws `DivideByZeroException` or displays `"NaN%"` on Dashboard.
-- **Root Cause:** Dividing by `totalCount` when `totalCount == 0`.
-- **Fix:** Guard `if (totalCount <= 0) return null;` and format `null` as `"N/A"`.
+## Part D: 8 Debugging Scenarios (বাস্তব ডিবাগিং কেস)
 
-### D4. Bug: Navigating from Dec 30, 2026 (`Wednesday`) to Monday jumps forward into Sunday instead of Dec 28.
-- **Root Cause:** Computing `date.AddDays(-(int)date.DayOfWeek)` anchors to **Sunday** (`0`), and Sunday itself doesn't shift back 6 days!
-- **Fix:** Use Monday offset `((int)referenceDate.DayOfWeek + 6) % 7` inside `GetMondayOfWeek`.
-
-### D5. Bug: `StudyTaskCard` throws compile error `CS0117: 'SemanticTone' does not contain a definition for 'Medium'`.
-- **Root Cause:** Using task priority name `Medium` instead of design token `SemanticTone.Neutral` as the default `StyledProperty` value (actually caught and fixed during our Phase 08 build!).
-- **Fix:** Align `AvaloniaProperty.Register<StudyTaskCard, SemanticTone>(..., SemanticTone.Neutral)`.
-
-### D6. Bug: Completed study task due yesterday appears in Overdue badge count.
-- **Root Cause:** Checking `dueDate < todayLocal` before checking `isCompleted`.
-- **Fix:** Always evaluate `if (isCompleted) return Completed;` **first** inside `ClassifyStudyTaskStatus`.
-
-### D7. Bug: Editing or creating a Note then immediately clicking Dashboard shows old KPI counts.
-- **Root Cause:** Registering `DashboardViewModel` as `Singleton` caches snapshot state in memory, OR mutating an in-memory collection without reloading from SQLite.
-- **Fix:** Register all page ViewModels as `Transient` in `ServiceRegistration` so `NavigateTo(AppSection.Dashboard)` runs `LoadDashboardAsync()` against SQLite every visit.
-
-### D8. Bug: Deleting a Course crashes or wipes Notes with foreign-key error.
-- **Root Cause:** Configuring `OnDelete(DeleteBehavior.Cascade)` (wipes notes) or `DeleteBehavior.Restrict` without nullifying optional `CourseId`.
-- **Fix:** Set nullable `int? CourseId` in `Note`, configure `DeleteBehavior.SetNull`, and check `CourseService.GetRestrictedRelatedRecordCountAsync` only for required academic tables (`Routine`, `Attendance`, `Assignments`, `Exams`).
+| # | Bug / Symptom | Root Cause & Verified Fix (English + বাংলা) |
+|---|---|---|
+| **D1** | Edited note stays below older notes in `RecentlyUpdated` | Must stamp `UpdatedAt = DateTime.UtcNow` on Update/Pin + tie-breaker `ThenByDescending(n => n.Id)`. *(পিন বা এডিটে সময় আপডেট করা জরুরি।)* |
+| **D2** | `CalculateCompletionPercentage(2, 8)` returns `0` | Integer division `2 / 8 == 0` -> cast `(double)completedCount / totalCount`. *(দশমিক ভাগে রূপান্তর করে ঠিক হয়।)* |
+| **D3** | Empty planner crashes with `DivideByZeroException` | Guard `if (totalCount <= 0) return null;` -> `"N/A"`. *(শূন্য হলে `"N/A"` দেখিয়ে ক্র্যাশ থামানো।)* |
+| **D4** | `GetMondayOfWeek` on Dec 30 jumps ahead on Sunday | Anchored to Sunday `(0)` -> fixed with `((int)dayOfWeek + 6) % 7`. *(রবিবার থেকেও সঠিকভাবে সোমবার ধরা হয়।)* |
+| **D5** | `SemanticTone.Medium` compile error in `StudyTaskCard` | Replaced nonexistent enum value with `SemanticTone.Neutral`. *(বৈধ ইনাম মান দিয়ে ফিক্স করা হয়।)* |
+| **D6** | Yesterday's completed StudyTask marks Overdue | Checked `DueDate < Today` before `IsCompleted` -> always test `isCompleted` **first**! *(আগে Completed যাচাই করতে হয়।)* |
+| **D7** | Returning to Dashboard shows stale KPIs | Registered all page ViewModels `Transient` in DI rather than Singleton. *(প্রতিবার নতুন ViewModel তৈরি নিশ্চিত করা।)* |
+| **D8** | Deleting empty Course fails due to Notes FK | Made `CourseId` nullable (`int?`) + `DeleteBehavior.SetNull` cleanly. *(নালযোগ্য FK ও `SetNull` সেট করা হয়।)* |

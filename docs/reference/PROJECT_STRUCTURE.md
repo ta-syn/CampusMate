@@ -11,128 +11,140 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 ├── .gitignore
 ├── CampusMate.sln
 ├── README.md
-├── docs/                                   # English + বাংলা ডকুমেন্টেশন ও বাস্তব screenshots
-│   ├── 01_ENVIRONMENT_SETUP.md
-│   ├── 01_PROJECT_SETUP_EXPLAINED.md
-│   ├── 02_PROJECT_ARCHITECTURE.md
-│   ├── 02_MVVM_EXPLAINED.md
-│   ├── 03_UI_UX_DESIGN_SYSTEM.md
-│   ├── 03_XAML_GUIDE.md
-│   ├── 04_CODE_EXPLANATION.md
-│   ├── 04_DATABASE_ARCHITECTURE.md
-│   ├── 04_EF_CORE_EXPLAINED.md
-│   ├── 04_LEARNING_NOTES.md
-│   ├── 04_SQLITE_SETUP.md
-│   ├── 04_VIVA_QUESTIONS.md
-│   ├── 05_CODE_EXPLANATION.md
-│   ├── 05_COURSE_MANAGEMENT.md
-│   ├── 05_CRUD_OPERATIONS_EXPLAINED.md
-│   ├── 05_DATABASE_INTEGRATION.md
-│   ├── 05_FORM_VALIDATION_GUIDE.md
-│   ├── 05_LEARNING_NOTES.md
-│   ├── 05_MVVM_DATA_FLOW.md
-│   ├── 05_SEARCH_FILTER_SORT.md
-│   ├── 05_STUDENT_MANAGEMENT.md
-│   ├── 05_TESTING_REPORT.md
-│   ├── 05_UI_COMPONENTS_EXPLAINED.md
-│   ├── 05_VIVA_QUESTIONS.md
-│   ├── 06_ATTENDANCE_CALCULATION.md
-│   ├── 06_ATTENDANCE_MANAGEMENT.md
-│   ├── 06_CLASS_ROUTINE_MANAGEMENT.md
-│   ├── 06_CODE_EXPLANATION.md
-│   ├── 06_DASHBOARD_INTEGRATION.md
-│   ├── 06_DATABASE_INTEGRATION.md
-│   ├── 06_LEARNING_NOTES.md
-│   ├── 06_MVVM_DATA_FLOW.md
-│   ├── 06_SCHEDULE_CONFLICT_DETECTION.md
-│   ├── 06_TESTING_REPORT.md
-│   ├── 06_UI_COMPONENTS_EXPLAINED.md
-│   ├── 06_VIVA_QUESTIONS.md
-│   ├── 07_ASSIGNMENT_MANAGEMENT.md
-│   ├── 07_ASSIGNMENT_STATUS_SYSTEM.md
-│   ├── 07_CODE_EXPLANATION.md
-│   ├── 07_DASHBOARD_INTEGRATION.md
-│   ├── 07_DATABASE_INTEGRATION.md
-│   ├── 07_DEADLINE_TRACKING.md
-│   ├── 07_EXAM_MANAGEMENT.md
-│   ├── 07_EXAM_SCHEDULING.md
-│   ├── 07_LEARNING_NOTES.md
-│   ├── 07_MVVM_DATA_FLOW.md
-│   ├── 07_TESTING_REPORT.md
-│   ├── 07_UI_COMPONENTS_EXPLAINED.md
-│   ├── 07_VIVA_QUESTIONS.md
-│   ├── 08_CODE_EXPLANATION.md
-│   ├── 08_DAILY_PLANNING.md
-│   ├── 08_DASHBOARD_INTEGRATION.md
-│   ├── 08_DATABASE_INTEGRATION.md
-│   ├── 08_LEARNING_NOTES.md
-│   ├── 08_MVVM_DATA_FLOW.md
-│   ├── 08_NOTES_MANAGEMENT.md
-│   ├── 08_NOTES_ORGANIZATION.md
-│   ├── 08_NOTE_EDITOR_EXPLAINED.md
-│   ├── 08_STUDY_PLANNER.md
-│   ├── 08_STUDY_PROGRESS_CALCULATION.md
-│   ├── 08_TESTING_REPORT.md
-│   ├── 08_UI_COMPONENTS_EXPLAINED.md
-│   ├── 08_VIVA_QUESTIONS.md
-│   ├── 08_WEEKLY_PLANNING.md
-│   ├── 09_ACCESSIBILITY_REVIEW.md
-│   ├── 09_BUG_FIX_LOG.md
-│   ├── 09_CODE_EXPLANATION.md
-│   ├── 09_CODE_QUALITY_REPORT.md
-│   ├── 09_DATABASE_TESTING.md
-│   ├── 09_DATA_INTEGRITY_REPORT.md
-│   ├── 09_EDGE_CASE_TESTING.md
-│   ├── 09_ERROR_HANDLING_AUDIT.md
-│   ├── 09_INTEGRATION_TESTING_GUIDE.md
-│   ├── 09_LEARNING_NOTES.md
-│   ├── 09_MANUAL_TEST_CHECKLIST.md
-│   ├── 09_PERFORMANCE_REVIEW.md
-│   ├── 09_QA_MASTER_REPORT.md
-│   ├── 09_REGRESSION_TEST_REPORT.md
-│   ├── 09_SECURITY_REVIEW.md
-│   ├── 09_TESTING_STRATEGY.md
-│   ├── 09_UI_TESTING_GUIDE.md
-│   ├── 09_UNIT_TESTING_GUIDE.md
-│   ├── 09_VIVA_QUESTIONS.md
-│   ├── 10_BACKUP_AND_DATA_SAFETY.md
-│   ├── 10_BUILD_AND_RUN_GUIDE.md
-│   ├── 10_CODE_EXPLANATION.md
-│   ├── 10_COMPLETE_FEATURE_GUIDE.md
-│   ├── 10_DATABASE_GUIDE.md
-│   ├── 10_FINAL_PROJECT_OVERVIEW.md
-│   ├── 10_FINAL_PROJECT_REPORT.md
-│   ├── 10_FINAL_QA_REPORT.md
-│   ├── 10_FINAL_TEST_REPORT.md
-│   ├── 10_INSTALLATION_GUIDE.md
-│   ├── 10_KNOWN_LIMITATIONS.md
-│   ├── 10_PROJECT_LEARNING_SUMMARY.md
-│   ├── 10_RELEASE_AND_PACKAGING.md
-│   ├── 10_SYSTEM_ARCHITECTURE.md
-│   ├── 10_TECHNOLOGY_STACK.md
-│   ├── 10_TROUBLESHOOTING.md
-│   ├── 10_UNIVERSITY_SUBMISSION_CHECKLIST.md
-│   ├── 10_USER_MANUAL.md
-│   ├── 10_VIVA_PREPARATION.md
-│   ├── ACCESSIBILITY_GUIDE.md
-│   ├── ARCHITECTURE_DECISIONS.md
-│   ├── CODE_EXPLANATION.md
-│   ├── COMMAND_REFERENCE.md
-│   ├── DASHBOARD_EXPLAINED.md
-│   ├── DATA_PERSISTENCE_GUIDE.md
-│   ├── DATABASE_ERROR_HANDLING.md
-│   ├── DATABASE_RELATIONSHIPS.md
-│   ├── DATABASE_SCHEMA.md
-│   ├── DATABASE_TESTING_GUIDE.md
-│   ├── DEPENDENCY_INJECTION_GUIDE.md
-│   ├── LEARNING_NOTES.md
-│   ├── MIGRATIONS_GUIDE.md
-│   ├── NAVIGATION_SYSTEM.md
-│   ├── PROJECT_STRUCTURE.md
-│   ├── REUSABLE_COMPONENTS.md
-│   ├── TECHNOLOGY_STACK.md
-│   ├── THEME_SYSTEM.md
-│   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা PNG স্ক্রিনশট
+├── docs/                                   # সুসজ্জিত English + বাংলা ডকুমেন্টেশন ও screenshots
+│   ├── README.md                           # Master Documentation Navigation Hub
+│   ├── phase-01/                           # ২টি ফাইল (Environment & Initial Project Setup)
+│   │   ├── 01_ENVIRONMENT_SETUP.md
+│   │   └── 01_PROJECT_SETUP_EXPLAINED.md
+│   ├── phase-02/                           # ২টি ফাইল (Architecture & MVVM Basics)
+│   │   ├── 02_MVVM_EXPLAINED.md
+│   │   └── 02_PROJECT_ARCHITECTURE.md
+│   ├── phase-03/                           # ২টি ফাইল (Design Tokens, XAML & UI/UX)
+│   │   ├── 03_UI_UX_DESIGN_SYSTEM.md
+│   │   └── 03_XAML_GUIDE.md
+│   ├── phase-04/                           # ৬টি ফাইল (SQLite, EF Core Schema & Viva)
+│   │   ├── 04_CODE_EXPLANATION.md
+│   │   ├── 04_DATABASE_ARCHITECTURE.md
+│   │   ├── 04_EF_CORE_EXPLAINED.md
+│   │   ├── 04_LEARNING_NOTES.md
+│   │   ├── 04_SQLITE_SETUP.md
+│   │   └── 04_VIVA_QUESTIONS.md
+│   ├── phase-05/                           # ১২টি ফাইল (Student Profile & Courses)
+│   │   ├── 05_CODE_EXPLANATION.md
+│   │   ├── 05_COURSE_MANAGEMENT.md
+│   │   ├── 05_CRUD_OPERATIONS_EXPLAINED.md
+│   │   ├── 05_DATABASE_INTEGRATION.md
+│   │   ├── 05_FORM_VALIDATION_GUIDE.md
+│   │   ├── 05_LEARNING_NOTES.md
+│   │   ├── 05_MVVM_DATA_FLOW.md
+│   │   ├── 05_SEARCH_FILTER_SORT.md
+│   │   ├── 05_STUDENT_MANAGEMENT.md
+│   │   ├── 05_TESTING_REPORT.md
+│   │   ├── 05_UI_COMPONENTS_EXPLAINED.md
+│   │   └── 05_VIVA_QUESTIONS.md
+│   ├── phase-06/                           # ১২টি ফাইল (Class Routine, Attendance & Live Dashboard)
+│   │   ├── 06_ATTENDANCE_CALCULATION.md
+│   │   ├── 06_ATTENDANCE_MANAGEMENT.md
+│   │   ├── 06_CLASS_ROUTINE_MANAGEMENT.md
+│   │   ├── 06_CODE_EXPLANATION.md
+│   │   ├── 06_DASHBOARD_INTEGRATION.md
+│   │   ├── 06_DATABASE_INTEGRATION.md
+│   │   ├── 06_LEARNING_NOTES.md
+│   │   ├── 06_MVVM_DATA_FLOW.md
+│   │   ├── 06_SCHEDULE_CONFLICT_DETECTION.md
+│   │   ├── 06_TESTING_REPORT.md
+│   │   ├── 06_UI_COMPONENTS_EXPLAINED.md
+│   │   └── 06_VIVA_QUESTIONS.md
+│   ├── phase-07/                           # ১৩টি ফাইল (Assignments, Exams & Deadlines)
+│   │   ├── 07_ASSIGNMENT_MANAGEMENT.md
+│   │   ├── 07_ASSIGNMENT_STATUS_SYSTEM.md
+│   │   ├── 07_CODE_EXPLANATION.md
+│   │   ├── 07_DASHBOARD_INTEGRATION.md
+│   │   ├── 07_DATABASE_INTEGRATION.md
+│   │   ├── 07_DEADLINE_TRACKING.md
+│   │   ├── 07_EXAM_MANAGEMENT.md
+│   │   ├── 07_EXAM_SCHEDULING.md
+│   │   ├── 07_LEARNING_NOTES.md
+│   │   ├── 07_MVVM_DATA_FLOW.md
+│   │   ├── 07_TESTING_REPORT.md
+│   │   ├── 07_UI_COMPONENTS_EXPLAINED.md
+│   │   └── 07_VIVA_QUESTIONS.md
+│   ├── phase-08/                           # ১৫টি ফাইল (Notes, Pinning & Daily/Weekly Planner)
+│   │   ├── 08_CODE_EXPLANATION.md
+│   │   ├── 08_DAILY_PLANNING.md
+│   │   ├── 08_DASHBOARD_INTEGRATION.md
+│   │   ├── 08_DATABASE_INTEGRATION.md
+│   │   ├── 08_LEARNING_NOTES.md
+│   │   ├── 08_MVVM_DATA_FLOW.md
+│   │   ├── 08_NOTES_MANAGEMENT.md
+│   │   ├── 08_NOTES_ORGANIZATION.md
+│   │   ├── 08_NOTE_EDITOR_EXPLAINED.md
+│   │   ├── 08_STUDY_PLANNER.md
+│   │   ├── 08_STUDY_PROGRESS_CALCULATION.md
+│   │   ├── 08_TESTING_REPORT.md
+│   │   ├── 08_UI_COMPONENTS_EXPLAINED.md
+│   │   ├── 08_VIVA_QUESTIONS.md
+│   │   └── 08_WEEKLY_PLANNING.md
+│   ├── phase-09/                           # ১৯টি ফাইল (QA, BUG-01..09, 97 Viva QAs & Audits)
+│   │   ├── 09_ACCESSIBILITY_REVIEW.md
+│   │   ├── 09_BUG_FIX_LOG.md
+│   │   ├── 09_CODE_EXPLANATION.md
+│   │   ├── 09_CODE_QUALITY_REPORT.md
+│   │   ├── 09_DATABASE_TESTING.md
+│   │   ├── 09_DATA_INTEGRITY_REPORT.md
+│   │   ├── 09_EDGE_CASE_TESTING.md
+│   │   ├── 09_ERROR_HANDLING_AUDIT.md
+│   │   ├── 09_INTEGRATION_TESTING_GUIDE.md
+│   │   ├── 09_LEARNING_NOTES.md
+│   │   ├── 09_MANUAL_TEST_CHECKLIST.md
+│   │   ├── 09_PERFORMANCE_REVIEW.md
+│   │   ├── 09_QA_MASTER_REPORT.md
+│   │   ├── 09_REGRESSION_TEST_REPORT.md
+│   │   ├── 09_SECURITY_REVIEW.md
+│   │   ├── 09_TESTING_STRATEGY.md
+│   │   ├── 09_UI_TESTING_GUIDE.md
+│   │   ├── 09_UNIT_TESTING_GUIDE.md
+│   │   └── 09_VIVA_QUESTIONS.md
+│   ├── phase-10/                           # ১৯টি ফাইল (v1.0.0 Release, 220 Viva QAs & Report)
+│   │   ├── 10_BACKUP_AND_DATA_SAFETY.md
+│   │   ├── 10_BUILD_AND_RUN_GUIDE.md
+│   │   ├── 10_CODE_EXPLANATION.md
+│   │   ├── 10_COMPLETE_FEATURE_GUIDE.md
+│   │   ├── 10_DATABASE_GUIDE.md
+│   │   ├── 10_FINAL_PROJECT_OVERVIEW.md
+│   │   ├── 10_FINAL_PROJECT_REPORT.md
+│   │   ├── 10_FINAL_QA_REPORT.md
+│   │   ├── 10_FINAL_TEST_REPORT.md
+│   │   ├── 10_INSTALLATION_GUIDE.md
+│   │   ├── 10_KNOWN_LIMITATIONS.md
+│   │   ├── 10_PROJECT_LEARNING_SUMMARY.md
+│   │   ├── 10_RELEASE_AND_PACKAGING.md
+│   │   ├── 10_SYSTEM_ARCHITECTURE.md
+│   │   ├── 10_TECHNOLOGY_STACK.md
+│   │   ├── 10_TROUBLESHOOTING.md
+│   │   ├── 10_UNIVERSITY_SUBMISSION_CHECKLIST.md
+│   │   ├── 10_USER_MANUAL.md
+│   │   └── 10_VIVA_PREPARATION.md
+│   ├── reference/                          # ১৮টি ফাইল (Cross-Phase Reference Manuals)
+│   │   ├── ACCESSIBILITY_GUIDE.md
+│   │   ├── ARCHITECTURE_DECISIONS.md
+│   │   ├── CODE_EXPLANATION.md
+│   │   ├── COMMAND_REFERENCE.md
+│   │   ├── DASHBOARD_EXPLAINED.md
+│   │   ├── DATA_PERSISTENCE_GUIDE.md
+│   │   ├── DATABASE_ERROR_HANDLING.md
+│   │   ├── DATABASE_RELATIONSHIPS.md
+│   │   ├── DATABASE_SCHEMA.md
+│   │   ├── DATABASE_TESTING_GUIDE.md
+│   │   ├── DEPENDENCY_INJECTION_GUIDE.md
+│   │   ├── LEARNING_NOTES.md
+│   │   ├── MIGRATIONS_GUIDE.md
+│   │   ├── NAVIGATION_SYSTEM.md
+│   │   ├── PROJECT_STRUCTURE.md
+│   │   ├── REUSABLE_COMPONENTS.md
+│   │   ├── TECHNOLOGY_STACK.md
+│   │   └── THEME_SYSTEM.md
+│   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা ২৫টি PNG স্ক্রিনশট
 │       ├── assignment-form-light.png
 │       ├── assignments-dark.png
 │       ├── assignments-light.png
@@ -166,7 +178,6 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── app.manifest
 │   ├── Assets/
 │   │   ├── CampusMate.icns                 # Custom macOS Finder/Dock bundle icon (v1.0.0)
-│   │   ├── campusmate-icon.png             # Branded 512px icon preview asset
 │   │   └── campusmate.ico                  # Branded multi-size desktop Window icon
 │   ├── Data/                               # EF Core + SQLite Infrastructure (Phase 04)
 │   │   ├── CampusMateDbContext.cs
@@ -207,7 +218,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── ClassSchedule.cs                # Weekly routine slot entity
 │   │   ├── Course.cs                       # Course root entity
 │   │   ├── CourseListItem.cs               # UI course projection & combo options (Phase 05)
-│   │   ├── DashboardPreviewModels.cs       # Sample preview records (Phase 03)
+│   │   ├── DashboardPreviewModels.cs       # Live DashboardMetric KPI record (v1.0.0)
 │   │   ├── DatabaseEnums.cs                # AttendanceStatus, AssignmentStatus, TaskPriority, ExamType
 │   │   ├── DatabaseHealthStatus.cs         # DB health & migration summary record
 │   │   ├── Exam.cs                         # Course exam entity
@@ -285,7 +296,6 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   ├── StudyTaskCard.axaml(.cs)
 │       │   ├── StudyTaskForm.axaml(.cs)
 │       │   └── SummaryCard.axaml(.cs)
-│       ├── Shared/PageShellControl.axaml(.cs)
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
 └── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৬৮টি test)
     ├── CampusMate.Tests.csproj
@@ -316,3 +326,21 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 
 ## Runtime Database Location (Outside Git Repository)
 - **macOS Local SQLite File:** `~/Library/Application Support/CampusMate/campusmate.db` (created and migrated safely at runtime / via `dotnet ef database update`, never committed to source control).
+
+---
+
+## Folder Role Summary (প্রতিটি প্রধান ফোল্ডারের সহজ বাংলা ও ইংরেজি কাজ)
+
+| Folder / File | Role in CampusMate (`English + বাংলা`) |
+|---|---|
+| **`CampusMate/`** | Core desktop application project (.NET 10 + Avalonia UI 12.2 + MVVM). *(মূল ডেস্কটপ অ্যাপের সমস্ত সোর্স কোড ও XAML ভিউ এখানে থাকে।)* |
+| **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns` for macOS Finder & `campusmate.ico` for app windows). *(নিজস্ব ব্র্যান্ডেড আইকন অ্যাসেট।)* |
+| **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, SQLite path provider, error translator, 8 Fluent entity configurations, and additive migrations (`InitialCreate`, `AddNotePinning`). *(ডাটাবেস সংযোগ, সুরক্ষা নিয়ম ও মাইগ্রেশন স্তর।)* |
+| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, and SVG icon converters. *(কোন ক্লাস কখন তৈরি হবে এবং কোন ভিউ কোন মডেলের সাথে বসবে তা ঠিক করে।)* |
+| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), immutable input DTOs (`record`), enums, and display projections. *(টেবিলের মডেল ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
+| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), shared `AcademicValidators`, and 11 async domain/infra services. *(ব্যবসার আসল হিসাব, ভ্যালিডেশন ও SQLite সেবা।)* |
+| **`CampusMate/ViewModels/`** | `BaseViewModel`, `PageViewModelBase`, `MainViewModel`, and all 10 page ViewModels holding state, commands, and `OnNavigatedFrom()` cleanup. *(UI-এর বাটন অ্যাকশন ও প্রোপার্টি নিয়ন্ত্রণ।)* |
+| **`CampusMate/Views/`** | Declarative `.axaml` UI screens plus reusable components (`Views/Components/`) consuming `Tokens.axaml` & `AppStyles.axaml`. *(লাইট ও ডার্ক থিমে সাজানো পর্দার ডিজাইন।)* |
+| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`68` passing tests using temp GUID SQLite DBs & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ৬৮টি স্বয়ংক্রিয় পরীক্ষা।)* |
+| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `121` docs + `25` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড ও স্ক্রিনশট।)* |
+| **`scripts/` & `releases/`** | Deterministic macOS packaging pipeline (`package-macos.sh`) producing self-contained single-file `CampusMate.app`, `.zip`, & `.dmg` inside git-ignored `releases/`. *(পোর্টেবল macOS রিলিজ বান্ডল স্ক্রিপ্ট।)* |

@@ -6,7 +6,7 @@
 
 ## 1. Entity Reused & Supported Statuses
 
-Phase 04-এর [Attendance.cs](../CampusMate/Models/Attendance.cs) এবং [DatabaseEnums.cs](../CampusMate/Models/DatabaseEnums.cs) পুনর্ব্যবহার করা হয়েছে (কোনো স্কিমা পরিবর্তন বা মাইগ্রেশনের প্রয়োজন হয়নি):
+Phase 04-এর [Attendance.cs](../../CampusMate/Models/Attendance.cs) এবং [DatabaseEnums.cs](../../CampusMate/Models/DatabaseEnums.cs) পুনর্ব্যবহার করা হয়েছে (কোনো স্কিমা পরিবর্তন বা মাইগ্রেশনের প্রয়োজন হয়নি):
 - **`CourseId` (`int` FK):** `Courses.Id`-এর সাথে `DeleteBehavior.Restrict`-এ যুক্ত।
 - **`ClassDate` (`DateOnly`):** SQLite-এ `YYYY-MM-DD` `TEXT` হিসেবে থাকে।
 - **`Status` (`AttendanceStatus`):** UI ও Phase 06 ভ্যালিডেশনে **`Present`**, **`Absent`** এবং **`Late`** সাপোর্ট করে (এবং Phase 04 `Excused = 4` backward compatibility-র জন্য enum-এ অক্ষত আছে)।
@@ -24,7 +24,7 @@ Phase 04-এর [Attendance.cs](../CampusMate/Models/Attendance.cs) এবং [D
 
 ## 3. Attendance History Filtering, Search & Actions
 
-[AttendanceView.axaml](../CampusMate/Views/Attendance/AttendanceView.axaml)-এ ইতিহাস দেখার জন্য রয়েছে:
+[AttendanceView.axaml](../../CampusMate/Views/Attendance/AttendanceView.axaml)-এ ইতিহাস দেখার জন্য রয়েছে:
 - **Search (`HistorySearchText`):** CourseCode, CourseName, বা Remarks-এ `EF.Functions.Like` সার্চ।
 - **Course Filter:** `"All Courses"` বা নির্দিষ্ট একটি কোর্স।
 - **Status Filter (`AttendanceStatusFilter`):** `All`, `Present Only`, `Absent Only`, `Late Only`।
@@ -36,5 +36,5 @@ Phase 04-এর [Attendance.cs](../CampusMate/Models/Attendance.cs) এবং [D
 
 ## 4. Visual Previews
 
-![Attendance Tracker Light Theme](./screenshots/attendance-light.png)
-![Attendance Tracker Dark Theme](./screenshots/attendance-dark.png)
+![Attendance Tracker Light Theme](../screenshots/attendance-light.png)
+![Attendance Tracker Dark Theme](../screenshots/attendance-dark.png)

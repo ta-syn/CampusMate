@@ -1,30 +1,34 @@
-# 09 — Performance & Resource Review
+# 09 — Performance & Resource Review (English + বাংলা)
 
-Measures CampusMate responsiveness and memory lifecycle hygiene on realistic large student datasets and across repeated route navigation.
+> **পারফরম্যান্স, ডাটাবেস স্কেল ও মেমোরি হাইজিন রিপোর্ট**  
+> Measures CampusMate query execution across a realistic `1,095+`-row SQLite workload and verifies zero memory leaks across repeated navigation transitions using `WeakReference` + .NET Garbage Collection tests.  
+> *(বাংলা সারসংক্ষেপ: ১০-২০টি ডেটায় যেকোনো অ্যাপ দ্রুত চলে—কিন্তু হাজারের বেশি রেকর্ড জমলে স্লো হয়ে যায় কি না এবং বারবার পেজ বদলালে RAM বাড়তেই থাকে কি না তা এই প্রজেক্টে সরাসরি কোড দিয়ে মেপে ও `BUG-01`/`BUG-02`/`BUG-08` সমাধান করে প্রমাণ করা হয়েছে।)*
 
 ---
 
-## 1. Real Large-Dataset Measurement (`1,095+` Seeded Rows)
+## 1. Large-Dataset Latency Benchmark (`1,095` Rows Across `6` SQLite Tables)
 
-In [QualityAssuranceTests.LargeDatasetPerformance_HandlesOverOneThousandRecordsPromptly](../CampusMate.Tests/QualityAssuranceTests.cs):
-- **Dataset Seeded into Isolated SQLite:** `15` courses, `250` attendance logs, `150` assignments, `80` exams, `300` notes (`10` pinned), and `300` study tasks (`1,095` total rows across 6 active tables).
+In [QualityAssuranceTests.LargeDatasetPerformance_HandlesOverOneThousandRecordsPromptly](../../CampusMate.Tests/QualityAssuranceTests.cs):
+- **Dataset Seeded into Isolated SQLite:** `15` courses, `250` attendance logs, `150` assignments, `80` exams, `300` notes (`10` pinned), and `300` study tasks (`1,095` total relational records).
 - **Measured Execution:**
-  - Filtering `300` notes with SQL `LIKE "Indexing"` (`NoteService.GetNotesAsync`) AND computing the full 8-table `DashboardService.GetDashboardSnapshotAsync` snapshot both completed well below the `2,000 ms` guardrail — **total end-to-end test execution (migrations + seeding 1,095 rows + search query + full 8-table Dashboard snapshot + verification) completed in `~1 s` (`1,000 ms` rounded VSTest duration)** in Release mode.
+  - Filtering `300` notes via SQL `LIKE "Indexing"` (`NoteService.GetNotesAsync`) **AND** loading the 8-table Dashboard snapshot (`DashboardService.GetDashboardSnapshotAsync`) completed well inside the `2,000 ms` threshold (**the complete setup + seeding + search + aggregation + assertion run executed inside `~1 s` VSTest test duration**).
+- **বাংলা ব্যাখ্যা:** `১,০৯৫`টি রো ডাটাবেসে ঢুকিয়ে সার্চ এবং ড্যাশবোর্ডের ৮-টেবিল সামারি একসাথে চালালেও পুরো কাজ `২ সেকেন্ড`-এর অনেক নিচে (`~১ সেকেন্ড` টেস্ট টাইম) সম্পন্ন হয়েছে।
 
 ---
 
-## 2. Resource & Memory Improvements Implemented in Phase 09
+## 2. Memory & Connection Improvements Verified in Code (মেমোরি ও কানেকশন সুরক্ষা)
 
-1. **`BUG-02` & `BUG-08` Fixed Memory Retention:**
-   - Added `BaseViewModel.OnNavigatedFrom()` called cleanly by [NavigationService.cs](../CampusMate/Services/NavigationService.cs).
-   - Unsubscribes `SettingsViewModel` from singleton `IThemeService.ThemeChanged` on leave AND cancels/disposes `CancellationTokenSource` across 6 filter/search ViewModels (`Courses`, `Attendance`, `Assignments`, `Exams`, `Notes`, `StudyPlanner`).
-   - Avoided `IDisposable` on root-DI transient ViewModels so Microsoft DI's root `_disposables` list never keeps old visited pages pinned in memory (`WeakReference.TryGetTarget` verified `false` after GC!).
-2. **`BUG-01` Fixed `DbConnection` Disposal Ownership:**
-   - Removed incorrect `await using` around `context.Database.GetDbConnection()`.
-3. **EF Core Read Optimization Already Verified:**
-   - Read paths consistently use `.AsNoTracking()`, eager `.Include(...)`, and in-memory `GroupBy` dictionary lookups (`AttendanceCalculator`, `ProductivityCalculator`) avoiding N+1 queries.
+1. **`BUG-02` & `BUG-08` Eliminated Transient Page Memory Leaks:**
+   - Added `public virtual void OnNavigatedFrom()` on [BaseViewModel.cs](../../CampusMate/ViewModels/BaseViewModel.cs), invoked automatically by [NavigationService.cs](../../CampusMate/Services/NavigationService.cs) on route switches.
+   - `SettingsViewModel` unsubscribes from singleton `IThemeService.ThemeChanged` immediately upon leaving, and all 6 search/filter ViewModels cancel and dispose `_queryCts` tokens.
+   - Removed `IDisposable` from root-DI transient ViewModels so Microsoft DI's `_disposables` list never holds old visited pages alive until app quit (`Assert.False(settingsWeakRef.TryGetTarget(out _))` passes!).
+   - *(বাংলা: পেজ ছেড়ে যাওয়ার পরও যেন `ThemeChanged` ইভেন্ট বা `IDisposable` রুট DI পুরোনো ভিউমডেল মেমোরিতে আটকে না রাখে, সেজন্য `OnNavigatedFrom()` হুক যোগ করে `WeakReference` দিয়ে GC প্রমাণ করা হয়েছে।)*
+2. **`BUG-01` Fixed EF Core Connection Ownership:**
+   - Removed premature `await using` around borrowed `context.Database.GetDbConnection()`, keeping `await using` strictly on `DbCommand`. *(কানেকশন আগেভাগে বন্ধ হওয়া থামানো হয়েছে।)*
+3. **EF Core Query Hygiene Already Active:**
+   - Read-only UI queries apply `.AsNoTracking()`, eager `.Include(...)`, and $O(N)$ `.GroupBy(...)` dictionary grouping rather than issuing per-row N+1 SQL loops. *(হালকা ট্র্যাকিং-মুক্ত কুয়েরি ও N+1 লুপমুক্ত এগ্রিগেশন।)*
 
 ---
 
-## 3. Remaining Scalability Note
-Current dataset sizes for an individual student (hundreds to low thousands of rows) render without pagination in single-screen lists. Should CampusMate later support multi-year archives of `10,000+` notes/tasks per user, adding UI virtualization / keyset pagination cleanly extends `NoteService` and `StudyPlannerService` without schema changes.
+## 3. Honest Future Scalability Note (ভবিষ্যৎ বড় স্কেলের জন্য পরামর্শ)
+Single-screen lists render hundreds to low thousands of academic rows cleanly without pagination overhead. If multi-year student archives exceed `10,000+` rows later, adding keyset pagination or Avalonia `ItemsRepeater` virtualization extends `NoteService` cleanly without changing the SQLite schema. *(বাংলা: দশ হাজারের বেশি নোটস জমলে স্কিমা না বদলেই ভবিষ্যতে পেজিনেশন যোগ করা যাবে।)*

@@ -1,50 +1,64 @@
-# 09 — QA Master Report (CampusMate Phase 09)
+# 09 — QA Master Report (CampusMate Phase 09 — English + বাংলা)
 
-Complete Quality Assurance audit of **CampusMate — Student Life Manager** spanning **Phases 01–09** on macOS Apple Silicon (`osx-arm64`), `.NET 10.0 LTS`, Avalonia `12.2.0`, EF Core `10.0.15`, and SQLite (`WAL` mode).
+> **সম্পূর্ণ কোয়ালিটি অ্যাসিওরেন্স মাস্টার রিপোর্ট (Phases 01–09)**  
+> Complete Quality Assurance audit of **CampusMate — Student Life Manager** spanning **Phases 01–09** on macOS Apple Silicon (`osx-arm64`), `.NET 10.0 LTS`, Avalonia `12.2.0`, EF Core `10.0.15`, and SQLite (`WAL` mode).
 
-> **Workflow:** `INSPECT → PLAN → TEST → IDENTIFY → FIX → RETEST → DOCUMENT → REPORT`
+> **Workflow Followed:** `INSPECT → PLAN → TEST → IDENTIFY → FIX → RETEST → DOCUMENT → REPORT`
+
+**বাংলা ভূমিকা (শিক্ষার্থীদের জন্য):**  
+সফটওয়্যার কেবল "বিল্ড পাস করেছে" মানেই বাগমুক্ত নয়। Phase 09-এ আমরা প্রজেক্টের শুরু (Phase 01) থেকে Phase 08 পর্যন্ত লেখা প্রতিটি C# সার্ভিস, ViewModel, XAML ভিউ, SQLite মাইগ্রেশন এবং টেস্ট ফাইল খুঁটিয়ে পরীক্ষা করেছি — যাতে প্রকৃত বাগ (যেমন মেমোরি লিক, ডিলিট মেসেজ ভুল, SQL `LIKE` ওয়াইল্ডকার্ড লিক ও ডাটাবেস কানেকশন সমস্যা) ধরা ও সমাধান করা যায়।
 
 ---
 
-## A. Project Overview
+## A. Project Overview (অডিটকৃত প্রজেক্ট সংক্ষিপ্তসার)
 
-| Attribute | Verified Value |
+| Attribute | Verified Value (English & বাংলা বিবরণ) |
 |---|---|
 | **Application** | CampusMate — Student Life Manager |
-| **Platform / SDK** | macOS `27.2` (`osx-arm64`), `.NET SDK 10.0.404` / Runtime `10.0.15` |
+| **Platform / SDK** | macOS `27.2.1` (`osx-arm64`), `.NET SDK 10.0.404` / Runtime `10.0.15` |
 | **UI & MVVM** | Avalonia UI `12.2.0` (`Fluent2`), `CommunityToolkit.Mvvm 8.4.2` |
 | **Persistence** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite 10.0.15` (`8` user tables, `2` applied migrations) |
-| **Inspected Modules** | Shell/Navigation/Theme, Dashboard (`8` KPIs), Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, Settings (10 destinations) |
+| **Inspected Modules** | Shell/Navigation/Theme, Dashboard (`8` KPIs), Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, Settings (`10` routes) |
 
 ---
 
-## B. Initial QA Findings & Summary of Defects Caught
+## B. Initial QA Findings & Summary of Defects (`BUG-01`–`BUG-09`)
 
-Direct codebase, analyzer, `dotnet format`, DI-lifetime, and Skia visual inspection uncovered **9 concrete defects (`BUG-01` – `BUG-09`)**:
-- **0 Critical:** Zero unrecoverable crashers or silent database corruption bugs remained open.
-- **3 High:** Premature EF Core `DbConnection` disposal (`BUG-01`), transient `SettingsViewModel` event/CTS leak (`BUG-02`), and root-DI `IDisposable` captive-object retention (`BUG-08`).
-- **4 Medium:** Concurrent delete false success notifications across 8 ViewModels (`BUG-03`), unescaped `%`/`_`/`\` SQL `LIKE` wildcards across 6 searchable services (`BUG-04`), dead Phase 03 `DashboardPreviewService` DI code & stale `AppHeader` copy (`BUG-05`), and formatting drift caught by `dotnet format` (`BUG-06`).
-- **2 Low:** Stale `SettingsView` pattern showcase subtitle caught by inspecting `settings-patterns-dark.png` (`BUG-09`), plus missing systematic regression coverage for concurrent edits on already-deleted records, Bengali/Unicode text, and large-dataset benchmarks (`BUG-07`).
+Direct codebase, analyzer, `dotnet format`, DI-lifetime (`WeakReference` GC testing), and Skia pixel inspection uncovered **9 concrete defects (`BUG-01` – `BUG-09`)**:
+- **0 Critical:** Zero unrecoverable crashers or silent database corruption bugs remained open. *(কোনো ক্রিটিক্যাল ক্র্যাশ বা ডাটা মুছে যাওয়ার বাগ ছিল না।)*
+- **3 High:**
+  - `BUG-01`: Premature EF Core `DbConnection` disposal inside `DatabaseInitializer` & `DatabaseService`. *(EF Core-এর নিজস্ব কানেকশন ভুল করে `await using` দিয়ে বন্ধ হয়ে যাচ্ছিল।)*
+  - `BUG-02`: Transient `SettingsViewModel` stayed subscribed to Singleton `IThemeService.ThemeChanged` and `_queryCts` tokens lingered on route change.
+  - `BUG-08`: Caught directly during `BUG-02` GC testing — implementing `IDisposable` on Transient ViewModels resolved from root DI pinned instances in `_disposables` until app shutdown! *(রুট DI কন্টেইনার পুরোনো পেজ মেমোরিতে আটকে রাখছিল।)*
+- **4 Medium:**
+  - `BUG-03`: Concurrent delete false success notifications across all 8 CRUD ViewModels.
+  - `BUG-04`: Unescaped `%`/`_`/`\` SQL `LIKE` wildcards across all 6 searchable services (`"100%"` matching unrelated records).
+  - `BUG-05`: Legacy Phase 03 `IDashboardPreviewService`/`DashboardPreviewService` still registered in DI + stale header/status strings.
+  - `BUG-06`: Formatting & indentation drift across 5 files flagged by `dotnet format`.
+- **2 Low:**
+  - `BUG-09`: Stale `SettingsView` pattern card subtitle (*"future CRUD modules (no persistence yet)"*) spotted visually in `settings-patterns-dark.png`.
+  - `BUG-07`: Missing automated QA regression tests for missing-ID edits across all 8 services, Bengali/Unicode text, E2E restart persistence, and `1,095`-row performance benchmarks.
 
-See full bug breakdown and fixes in [09_BUG_FIX_LOG.md](./09_BUG_FIX_LOG.md).
+See complete step-by-step defect breakdowns and fixes in [09_BUG_FIX_LOG.md](./09_BUG_FIX_LOG.md).
 
 ---
 
 ## C. Build, Test, Database & Security Verification Summary
 
-| Verification Pillar | Result | Notes |
+| Verification Pillar | Result | Notes (ব্যাখ্যাসহ ফলাফল) |
 |---|---|---|
-| **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified with `--no-restore --no-incremental` |
-| **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All whitespace & formatting diffs resolved |
-| **Automated Test Suite (`xunit.v3` + `Avalonia.Headless.XUnit`)** | **`68 Passed, 0 Failed, 0 Skipped`** | Covers unit, SQLite integration, E2E restart, Unicode, GC/WeakReference, 1,095+ row performance, and Skia rendering |
-| **NuGet Vulnerability Scan** | **`0 Vulnerable Packages`** | `dotnet list package --vulnerable --include-transitive` clean for both projects |
-| **Accessibility Scan (`AutomationProperties`)** | **`110 / 110` accessible buttons** | Zero unnamed icon-only buttons across all `38` `.axaml` files |
-| **Live App Binary Launch** | **`LOG_BYTES=0`** | Desktop binary starts cleanly without uncaught errors |
-| **User AppData SQLite DB** | **`Migrations:2`, `0` test rows** | Zero test pollution inside `~/Library/Application Support/CampusMate/campusmate.db` |
-| **Manual Interactive Desktop Click-Through** | **Documented Checklist (Pending Hands-On User Run)** | Automated Skia pixel verification ran cleanly; manual interactive mouse walkthrough checklist provided in [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) |
+| **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified cleanly with `--no-restore --no-incremental` |
+| **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All 5 whitespace/indentation issues resolved |
+| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed, 0 Failed, 0 Skipped`** | Covers unit calculators, real SQLite CRUD/FKs, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` PNGs |
+| **NuGet Vulnerability Audit** | **`0 Vulnerable Packages`** | Verified across both `CampusMate` & `CampusMate.Tests` |
+| **Accessibility (`AutomationProperties`)** | **`110 / 110` accessible buttons** | Zero unnamed icon-only `<Button>` controls across all `.axaml` files |
+| **Live App Binary Smoke Launch** | **`LOG_BYTES=0`** | Desktop binary boots cleanly without unhandled errors |
+| **Production AppData SQLite** | **`Migrations:2`, `0` test rows** | Zero test contamination inside `~/Library/Application Support/CampusMate/campusmate.db` |
+| **Interactive Manual Desktop Click-Through** | **Pending Hands-On User Run** | Honest 16-step walkthrough guide ready in [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) |
 
 ---
 
-## D. Phase 10 Submission Readiness
+## D. Phase 10 Readiness Conclusion
 
-CampusMate has zero open Critical or High defects, clean formatting, `0` build warnings/errors, `68 / 68` passing tests, verified SQLite schema integrity, and comprehensive Phase 01–09 documentation. Ready for **Phase 10 — Final Production & University Submission** once you inspect the live app interactively (`dotnet run --project CampusMate/CampusMate.csproj`) and instruct to proceed.
+**English:** Zero open Critical or High bugs remain. All automated test tiers pass cleanly on isolated SQLite files.  
+**বাংলা:** সব হাই-সেভিয়ারিটি ও মিডিয়াম বাগ সমাধান হওয়ায় এবং ৬৮/৬৮ টেস্ট পাস করায় অ্যাপটি Phase 10 রিলিজ প্যাকেজিংয়ের জন্য সম্পূর্ণ উপযুক্ত হয়েছে।
