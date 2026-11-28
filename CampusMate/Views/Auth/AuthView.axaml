@@ -19,10 +19,9 @@
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,24">
                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                     <Border Classes="brand-mark">
-                        <PathIcon Width="18"
-                                  Height="18"
-                                  Foreground="{DynamicResource PrimaryBrush}"
-                                  Data="{StaticResource IconBrandCap}" />
+                        <Image Source="avares://CampusMate/Assets/brand-mark.png"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
                     </Border>
                     <StackPanel Spacing="1" VerticalAlignment="Center">
                         <TextBlock Classes="card-title"
@@ -34,18 +33,11 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Button Grid.Column="1"
-                        Classes="secondary-btn"
-                        Command="{Binding ToggleThemeCommand}"
-                        AutomationProperties.Name="Switch Login Theme"
-                        ToolTip.Tip="Switch immediately between Light and Dark themes">
-                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                        <PathIcon Width="15"
-                                  Height="15"
-                                  Data="{Binding ThemeIconKey, Converter={StaticResource IconConverter}}" />
-                        <TextBlock Text="{Binding ThemeButtonLabel}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
+                <components:ThemeSwitcher Grid.Column="1"
+                                          SelectedMode="{Binding CurrentThemeMode}"
+                                          LightCommand="{Binding SetLightThemeCommand}"
+                                          DarkCommand="{Binding SetDarkThemeCommand}"
+                                          SystemCommand="{Binding SetSystemThemeCommand}" />
             </Grid>
 
             <!-- Centered Auth Card -->

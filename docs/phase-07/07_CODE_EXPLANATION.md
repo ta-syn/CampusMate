@@ -23,7 +23,7 @@ var daysDelta = dueDate.DayNumber - todayLocal.DayNumber;
 - **Responsibility:** Pure math for local calendar normalization, `Overdue` vs `Submitted` derivation, `Due Today` / `Due Tomorrow` / `Due Soon`, exam countdown labels, and non-mutating reminders.
 - **বাংলা ব্যাখ্যা:** `DateOnly.DayNumber` ব্যবহার করায় রাত ১২টার আগে-পরে বা টাইমজোনের কারণে পরীক্ষার বা অ্যাসাইনমেন্টের দিন ১ দিন এদিক-সেদিক হয় না।
 
-## 4. Validation Constants ([AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs))
+## 4. Validation Constants ([AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs))
 - **Constants:** `AssignmentTitleMaxLength = 160`, `AssignmentDescriptionMaxLength = 2000`, `ExamTitleMaxLength = 160`, `ExamLocationMaxLength = 120`, `ExamNotesMaxLength = 1500`.
 - **Policy:** Allows logging historical past deadlines (`Year >= 2000`) while blocking blank titles, missing courses, or manually choosing `AssignmentStatus.Overdue`.
 

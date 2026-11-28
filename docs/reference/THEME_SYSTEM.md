@@ -1,51 +1,34 @@
-# Theme System Guide — CampusMate
+# Obsidian Theme System Guide — CampusMate (`Light` / `Dark` / `System`)
 
-এই গাইডে **CampusMate**-এর live **Dark & Light Theme** সিস্টেম কীভাবে কাজ করে, ResourceDictionary কীভাবে সাজানো, `ThemeService` কীভাবে রিস্টার্ট ছাড়াই থিম বদলায়, এবং নতুন color token কীভাবে যোগ করতে হয় তা **English + বাংলা**-তে বোঝানো হয়েছে।
-
----
-
-## 1. Theme Architecture Overview
-
-CampusMate-এর থিম সিস্টেম ৩টি অংশে বিভক্ত:
-1. **`Styles/Tokens.axaml`:** `ResourceDictionary.ThemeDictionaries`-এর ভেতর `Dark` এবং `Light` নামে দুটি ডিকশনারি রাখে। দুটোতেই **একই key নাম** (`AppBackgroundBrush`, `SurfaceBrush`, `PrimaryTextBrush` ইত্যাদি) দেওয়া আছে, শুধু hex রঙ আলাদা।
-2. **`App.axaml`:** `<Application.Resources>`-এ `Tokens.axaml` সবার আগে merge করে এবং ডিফল্ট `RequestedThemeVariant="Light"` দেয়, যা রানটাইমে `ThemeService` সংরক্ষিত প্রেফারেন্স অনুযায়ী তাৎক্ষণিকভাবে আপডেট করে।
-3. **`Services/ThemeService.cs` & `AppPreferencesService.cs` (`IThemeService`):** স্টার্টআপে `campusmate.db.prefs.json` থেকে শেষ ব্যবহৃত থিম লোড করে এবং `SetTheme(AppThemeMode)` / `ToggleTheme()` কল করলেই `Application.Current.RequestedThemeVariant` বদলে JSON ফাইলে স্থায়ীভাবে সেভ রাখে (`ThemeVariant.Dark` ↔ `ThemeVariant.Light`)।
+এই গাইডে **CampusMate**-এর নতুন **Obsidian Minimalist Black, Graphite & Silver** ডিজাইন সিস্টেম কীভাবে কাজ করে, `ObsidianLight.axaml` ও `ObsidianDark.axaml` কীভাবে সাজানো, `ThemeService` কীভাবে স্টার্টআপে flash ছাড়াই `Light` / `Dark` / `System` সিঙ্ক করে, এবং `Fluent2` ডিফল্ট কন্ট্রোলগুলোকে কীভাবে ডার্ক-মোড-সেফ করা হয়েছে তা **English + বাংলা**-তে বোঝানো হয়েছে।
 
 ---
 
-## 2. How Theme Switching Works Without Restarting (রিস্টার্ট ছাড়াই কীভাবে রঙ বদলায়?)
+## 1. Obsidian Theme Architecture (`4` Core Layers)
 
-1. ইউজার Header-এর **Dark / Light** বাটন অথবা Settings-এর থিম বাটনে ক্লিক করে।
-2. `MainViewModel.ToggleThemeCommand` (বা `SettingsViewModel.SetDarkThemeCommand`) `_themeService.ToggleTheme()` কল করে।
-3. `ThemeService` `Application.Current.RequestedThemeVariant = ThemeVariant.Dark` সেট করে এবং `ThemeChanged` ইভেন্ট ছোড়ে।
-4. যেহেতু XAML-এ সব রঙ **`{DynamicResource ...}`** দিয়ে বাঁধা আছে, Avalonia সাথে সাথে `Dark` dictionary থেকে `#10131C`, `#191E2B`, `#8B7CFF` রঙগুলো টেনে এনে পুরো window লাইভ রিফ্রেশ করে!
-5. `StatusBadge` ও `SummaryCard`-এর রঙও `Classes.Set("tone-...", ...)` + `{DynamicResource ...}` ব্যবহার করায় সেগুলোও সাথে সাথে Dark palette-এ রূপান্তরিত হয়।
-
----
-
-## 3. How to Add a New Design Token (নতুন রঙ বা টোকেন যোগ করার নিয়ম)
-
-ধরো ভবিষ্যতে তুমি `InfoBrush` নামে নতুন একটা টোকেন যোগ করতে চাও:
-1. `CampusMate/Styles/Tokens.axaml`-এর `<ResourceDictionary x:Key="Dark">` এবং `<ResourceDictionary x:Key="Light">` — **উভয় জায়গায়** একই key নামে add করো:
-   ```xml
-   <!-- Dark-এ -->
-   <SolidColorBrush x:Key="InfoBrush" Color="#60A5FA" />
-   <!-- Light-এ -->
-   <SolidColorBrush x:Key="InfoBrush" Color="#2563EB" />
-   ```
-2. যেকোনো XAML বা `AppStyles.axaml`-এ ব্যবহার করো:
-   `Foreground="{DynamicResource InfoBrush}"`।
+1. **`Styles/Themes/ObsidianLight.axaml` & `Styles/Themes/ObsidianDark.axaml`:**  
+   - **Light Mode:** `AppBackground #F7F7F8`, `Foreground #18181B`, `Surface #FFFFFF`, `SurfaceElevated #F4F4F5`, `Muted #EDEDEF`, `Border #E4E4E7`, `InputBorder #71717A`, `FocusRing #3F3F46`, `Primary #18181B` (`PrimaryForeground #FFFFFF`), `HeroTint #F4F4F5`, `Info #0369A1`, `Success #0F9D68`, `Warning #B45309`, `Destructive #DC2626`, soft subtle shadows (`#1209090B`).
+   - **Dark Mode:** `AppBackground #09090B`, `Foreground #F4F4F5`, `Surface #111113`, `SurfaceElevated #1A1A1D`, `Muted #222225`, `Border #303035`, `InputBorder #6B6B76`, `FocusRing #D4D4D8`, inverted `Primary #E4E4E7` (`PrimaryForeground #09090B`), `HeroTint #161619`, `Info #60A5FA`, `Success #34D399`, `Warning #FBBF24`, `Destructive #F87171`, deep shadows (`#73000000` / `#99000000`).
+2. **`Styles/Tokens.axaml`:** Defines CornerRadius scale (`Small=6`, `Medium=8`, `Large=12`, `ExtraLarge=16`), typography stacks (`SansFontFamily` using `Inter, SF Pro Text, Segoe UI Variable` & `MonoFontFamily`), and includes `<ResourceInclude x:Key="Light" ... />` + `<ResourceInclude x:Key="Dark" ... />` inside `ThemeDictionaries`.
+3. **`Styles/AppStyles.axaml`:** Applies `1px` crisp borders, card hover lift (`BorderHoverBrush` ~36% blend toward `Primary`), `Border.cm-hero` (`ExtraLargeCornerRadius=16`), `Border.cm-modal`, `Button.primary-btn` / `secondary-btn` / `cm-seg-btn` (`150ms` transitions + `2px FocusRing`), and built-in `TextBox`, `ComboBox`, `CalendarDatePicker`, `TimePicker`, `CheckBox`, `ScrollBar`, and `ToolTip` overrides blocking OS blue/white leaks.
+4. **`Services/ThemeService.cs`, `AppPreferencesService.cs` & `Views/Components/ThemeSwitcher.axaml`:**  
+   - Resolves `IThemeService` synchronously inside [App.axaml.cs](../../CampusMate/App.axaml.cs) **before** creating `MainWindow` (`RequestedThemeVariant="Default"` in `App.axaml`), preventing any white/dark flash on launch!
+   - When `AppThemeMode.System` is selected (default on first launch), subscribes live to `Application.Current.ActualThemeVariantChanged` and `PlatformSettings.ColorValuesChanged`, updating `EffectiveTheme`, `IsDarkTheme`, macOS window frame, and UI views instantly when OS appearance changes.
+   - Persists `Light` / `Dark` / `System` cleanly inside `campusmate.db.prefs.json`.
 
 ---
 
-## 4. Common Theme Problems & Solutions (সাধারণ সমস্যা ও সমাধান)
+## 2. How Theme Switching Works Live (`Light` / `Dark` / `Auto`)
 
-1. **থিম বদলানোর পরও কোনো টেক্সট বা ব্যাকগ্রাউন্ডের রঙ বদলায় না:**  
-   *কারণ:* `{DynamicResource ...}`-এর বদলে `{StaticResource ...}` বা hardcoded hex (`#FFFFFF`) লেখা হয়েছে।  
-   *সমাধান:* রঙের জন্য সবসময় `{DynamicResource ...}` ব্যবহার করো।
-2. **এক থিমে রঙ পায়, অন্য থিমে crash বা অদৃশ্য টেক্সট হয়:**  
-   *কারণ:* `Dark` dictionary-তে key যোগ করা হয়েছে কিন্তু `Light`-এ যোগ করা হয়নি।  
-   *সমাধান:* `Dark` ও `Light` উভয় dictionary-তে হুবহু একই key নাম রাখো।
-3. **বাটনের টেক্সট Dark Mode-এ অস্পষ্ট দেখায়:**  
-   *কারণ:* উজ্জ্বল `#8B7CFF` primary রঙের ওপর সাদা `#FFFFFF` লেখা দিলে contrast কমে যায়।  
-   *সমাধান:* এজন্যই আমাদের টোকেনে `PrimaryButtonTextBrush` আলাদা রাখা হয়েছে (`#0F131E` Dark-এ, `#FFFFFF` Light-এ)।
+1. ইউজার `AppHeader`, `AuthView`, বা `SettingsView`-তে থাকা reusable `<components:ThemeSwitcher />` সেগমেন্টেড পিল (`Light` | `Dark` | `Auto`) থেকে যেকোনো মোড বেছে নেন।
+2. `ThemeService.SetTheme(AppThemeMode)` পছন্দের মান JSON ফাইলে সেভ করে, UI থ্রেডে (`Dispatcher.UIThread`) `Application.Current.RequestedThemeVariant`-এ (`ThemeVariant.Light`, `ThemeVariant.Dark`, বা `ThemeVariant.Default`) বসিয়ে দেয় এবং `ThemeChanged` ইভেন্ট ছোড়ে।
+3. সব রঙ `{DynamicResource ...}` দিয়ে বাঁধা থাকায় রিস্টার্ট ছাড়াই পর্দার প্রতিটি অংশ, macOS টাইটেল বার, কার্ড ও গ্লোবাল সার্চ ওভারলে তাৎক্ষণিকভাবে নতুন প্যালেটে রূপান্তরিত হয়।
+
+---
+
+## 3. Common Theme Problems Avoided (যে ভুলগুলো প্রতিরোধ করা হয়েছে)
+
+1. **Inverted Primary CTA Contrast:** Light-এ `#18181B`-এর ওপর `#FFFFFF` আর Dark-এ `#E4E4E7`-এর ওপর `#09090B` লেখা নিশ্চিত করা হয়েছে (`PrimaryButtonTextBrush`)।
+2. **Dark Mode `ComboBox` / `TextBox` / `Focus` Leaks:** `ObsidianLight.axaml` ও `ObsidianDark.axaml`-এ `SystemAccentColor`, `TextControl*`, `ComboBox*`, `CalendarView*`, `CheckBox*`, `ToolTip*`, ও `ScrollBarThumb*` কী ওভাররাইড করায় Dark Mode-এ ডিফল্ট নীল গ্লো বা সাদা ফ্লাইআউট দেখা যায় না।
+3. **Zero Startup Flash:** `App.axaml.cs`-এ `MainWindow` বানানোর আগেই `_serviceProvider.GetRequiredService<IThemeService>()` কল করা হয়।
+4. **Hover/Pressed ContentPresenter Contrast (`:pointerover`):** `Fluent2`-র ডিফল্ট `Button:pointerover /template/ ContentPresenter` সাদা `ButtonForegroundPointerOver` রঙ বসিয়ে দিত, ফলে Obsidian Dark মোডে সক্রিয় `Dark` বা `.primary-btn` বাটন হোভার করলে লেখা ও আইকন সাদার ওপর সাদা হয়ে অদৃশ্য হচ্ছিল। `AppStyles.axaml`-এ প্রতিটি বাটন ক্লাসের `/template/ ContentPresenter`-এ `:pointerover` ও `:pressed` `Foreground` (যেমন `PrimaryButtonTextBrush` `#09090B`/`#FFFFFF`) এবং `ObsidianDark`/`ObsidianLight`-এ `ButtonForegroundPointerOver`/`ButtonForegroundPressed` ওভাররাইড যুক্ত করে এটি স্থায়ীভাবে সমাধান করা হয়েছে।

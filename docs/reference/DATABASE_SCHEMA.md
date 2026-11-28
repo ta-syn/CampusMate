@@ -127,6 +127,7 @@ erDiagram
 | `Semester` | `string` | `TEXT` | `NOT NULL`, MaxLength `60` | e.g., Fall 2026 |
 | `PasswordHash` | `string?` | `TEXT` | Nullable, MaxLength `256` | Base64 PBKDF2-SHA256 hash (`AddStudentAuthentication`) |
 | `PasswordSalt` | `string?` | `TEXT` | Nullable, MaxLength `128` | Base64 128-bit random salt (`AddStudentAuthentication`) |
+| `AvatarData` | `byte[]?` | `BLOB` | Nullable (`<= 2 MB` normalized PNG) | Offline student profile picture (`AddStudentAvatar`) |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC creation time |
 | `UpdatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC last update time |
 

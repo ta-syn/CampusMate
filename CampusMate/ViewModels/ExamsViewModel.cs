@@ -63,15 +63,8 @@ public sealed class ExamsViewModel : PageViewModelBase
             section: AppSection.Exams,
             title: "Exams",
             subtitle: "Quizzes, class tests, midterms, finals, practicals, rooms & countdowns",
-            sectionTag: "EXAMS · SQLITE SCHEDULE & COUNTDOWN",
             description:
-                "Schedule exams per course with calendar countdowns, upcoming lists, and completed history.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Manage Quiz, Class Test, Midterm, Final, Practical, Presentation & Other exams",
-                "Separate upcoming exams from historical dates without inventing results"
-            ])
+                "Schedule exams per course with calendar countdowns, upcoming lists, and completed history.")
     {
         ArgumentNullException.ThrowIfNull(examService);
         ArgumentNullException.ThrowIfNull(courseService);

@@ -12,6 +12,49 @@
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />
 
+            <!-- Profile Picture Picker Row -->
+            <Border Classes="cm-elevated-card" Padding="14,12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <components:StudentAvatar Grid.Column="0"
+                                              AvatarSize="56"
+                                              AvatarCornerRadius="28"
+                                              InitialsFontSize="18"
+                                              VerticalAlignment="Center"
+                                              AvatarData="{Binding FormAvatarData}"
+                                              Initials="{Binding FormAvatarInitials}" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="field-label" Text="Profile Picture (Optional)" />
+                        <TextBlock Classes="meta-text"
+                                   Text="Pick a PNG, JPG, WEBP, or BMP photo from your device — stored locally offline in SQLite." />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Choose profile photo from device"
+                                Command="{Binding UploadAvatarCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Width="13" Height="13" Data="{StaticResource IconCamera}" />
+                                <TextBlock Text="{Binding FormAvatarActionLabel}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="ghost-btn"
+                                IsVisible="{Binding HasFormAvatar}"
+                                AutomationProperties.Name="Clear selected profile photo"
+                                Command="{Binding RemoveAvatarCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                <PathIcon Width="13" Height="13" Data="{StaticResource IconClose}" />
+                                <TextBlock Text="Remove" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                 <components:FormField Grid.Column="0"
                                       Label="Full Name"

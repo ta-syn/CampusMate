@@ -47,16 +47,34 @@ public sealed class ThemeAndDashboardTests : IDisposable
     }
 
     [Fact]
-    public void ThemeService_TogglesBetweenLightAndDark_AndNotifiesSubscribers()
+    public void ThemeService_SupportsLightDarkAndLiveSystemSync_AndNotifiesSubscribers()
     {
         AppThemeMode? appliedTheme = null;
-        var themeService = new ThemeService(mode => appliedTheme = mode);
+        var osIsDark = false;
+        var themeService = new ThemeService(
+            mode => appliedTheme = mode,
+            () => osIsDark);
 
         var notifications = new List<AppThemeMode>();
         themeService.ThemeChanged += mode => notifications.Add(mode);
 
+        // Fresh default resolves OS System mode cleanly
+        Assert.Equal(AppThemeMode.System, themeService.CurrentTheme);
+        Assert.True(themeService.IsSystemMode);
+        Assert.False(themeService.IsDarkTheme);
+
+        // Simulate live OS System switch Light -> Dark while synced to System
+        osIsDark = true;
+        themeService.NotifySystemThemeChanged();
+        Assert.True(themeService.IsDarkTheme);
+        Assert.Equal(AppThemeMode.Dark, themeService.EffectiveTheme);
+        Assert.Single(notifications, AppThemeMode.System);
+
+        // Cycle System -> Light -> Dark -> System cleanly
+        themeService.ToggleTheme();
         Assert.Equal(AppThemeMode.Light, themeService.CurrentTheme);
         Assert.False(themeService.IsDarkTheme);
+        Assert.Equal(AppThemeMode.Light, appliedTheme);
 
         themeService.ToggleTheme();
         Assert.Equal(AppThemeMode.Dark, themeService.CurrentTheme);
@@ -64,9 +82,10 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.Equal(AppThemeMode.Dark, appliedTheme);
 
         themeService.ToggleTheme();
-        Assert.Equal(AppThemeMode.Light, themeService.CurrentTheme);
-        Assert.False(themeService.IsDarkTheme);
-        Assert.Equal([AppThemeMode.Dark, AppThemeMode.Light], notifications);
+        Assert.Equal(AppThemeMode.System, themeService.CurrentTheme);
+        Assert.True(themeService.IsDarkTheme); // OS is still Dark!
+
+        Assert.Equal([AppThemeMode.System, AppThemeMode.Light, AppThemeMode.Dark, AppThemeMode.System], notifications);
     }
 
     [Fact]
@@ -94,19 +113,30 @@ public sealed class ThemeAndDashboardTests : IDisposable
             Assert.Contains(section, groupedSections);
         }
 
-        // Verify Theme Toggle Command & UI properties
+        // Verify Theme Commands & UI properties across Light, Dark & System
         var changed = new HashSet<string?>();
         mainVm.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
 
+        Assert.Equal(AppThemeMode.System, mainVm.CurrentThemeMode);
+        Assert.Equal("System", mainVm.ThemeButtonLabel);
+        Assert.Equal("IconSystem", mainVm.ThemeIconKey);
+
+        mainVm.SetLightThemeCommand.Execute(null);
+        Assert.Equal(AppThemeMode.Light, mainVm.CurrentThemeMode);
         Assert.False(mainVm.IsDarkTheme);
         Assert.Equal("Dark", mainVm.ThemeButtonLabel);
         Assert.Equal("IconMoon", mainVm.ThemeIconKey);
 
         mainVm.ToggleThemeCommand.Execute(null);
-
+        Assert.Equal(AppThemeMode.Dark, mainVm.CurrentThemeMode);
         Assert.True(mainVm.IsDarkTheme);
         Assert.Equal("Light", mainVm.ThemeButtonLabel);
         Assert.Equal("IconSun", mainVm.ThemeIconKey);
+
+        mainVm.SetSystemThemeCommand.Execute(null);
+        Assert.Equal(AppThemeMode.System, mainVm.CurrentThemeMode);
+
+        Assert.Contains(nameof(MainViewModel.CurrentThemeMode), changed);
         Assert.Contains(nameof(MainViewModel.IsDarkTheme), changed);
         Assert.Contains(nameof(MainViewModel.ThemeButtonLabel), changed);
 
@@ -125,14 +155,14 @@ public sealed class ThemeAndDashboardTests : IDisposable
             $"theme_persist_{Guid.NewGuid():N}.db");
         _tempDbPaths.Add(tempDbPath);
 
-        // Session 1 switches to Dark theme
+        // Session 1 starts cleanly in System default and switches to Dark theme
         var s1 = new ServiceCollection();
         ServiceRegistration.ConfigureServices(s1, tempDbPath);
         await using (var p1 = s1.BuildServiceProvider())
         {
             await p1.GetRequiredService<IDatabaseInitializer>().InitializeAsync(TestContext.Current.CancellationToken);
             var theme1 = p1.GetRequiredService<IThemeService>();
-            Assert.Equal(AppThemeMode.Light, theme1.CurrentTheme);
+            Assert.Equal(AppThemeMode.System, theme1.CurrentTheme);
             theme1.SetTheme(AppThemeMode.Dark);
             Assert.True(theme1.IsDarkTheme);
         }
@@ -146,7 +176,7 @@ public sealed class ThemeAndDashboardTests : IDisposable
             Assert.Equal(AppThemeMode.Dark, theme2.CurrentTheme);
             Assert.True(theme2.IsDarkTheme);
 
-            // Switch back to Light and verify persistence updates
+            // Switch to Light and verify persistence updates
             theme2.SetTheme(AppThemeMode.Light);
         }
 
@@ -156,6 +186,15 @@ public sealed class ThemeAndDashboardTests : IDisposable
         {
             var theme3 = p3.GetRequiredService<IThemeService>();
             Assert.Equal(AppThemeMode.Light, theme3.CurrentTheme);
+            theme3.SetTheme(AppThemeMode.System);
+        }
+
+        var s4 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(s4, tempDbPath);
+        await using (var p4 = s4.BuildServiceProvider())
+        {
+            var theme4 = p4.GetRequiredService<IThemeService>();
+            Assert.Equal(AppThemeMode.System, theme4.CurrentTheme);
         }
     }
 
@@ -283,11 +322,17 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.Equal("1.0.0", settingsVm.AppVersion);
         Assert.EndsWith(".prefs.json", settingsVm.PreferencesPath, StringComparison.OrdinalIgnoreCase);
         settingsVm.SetDarkThemeCommand.Execute(null);
+        Assert.Equal(AppThemeMode.Dark, settingsVm.CurrentThemeMode);
         Assert.True(settingsVm.IsDarkTheme);
-        Assert.Contains("Dark Theme", settingsVm.ActiveThemeLabel);
+        Assert.Equal("Obsidian Dark (#09090B)", settingsVm.ActiveThemeLabel);
 
         settingsVm.SetLightThemeCommand.Execute(null);
+        Assert.Equal(AppThemeMode.Light, settingsVm.CurrentThemeMode);
         Assert.True(settingsVm.IsLightTheme);
-        Assert.Contains("Light Theme", settingsVm.ActiveThemeLabel);
+        Assert.Equal("Obsidian Light (#F7F7F8)", settingsVm.ActiveThemeLabel);
+
+        settingsVm.SetSystemThemeCommand.Execute(null);
+        Assert.Equal(AppThemeMode.System, settingsVm.CurrentThemeMode);
+        Assert.StartsWith("System ·", settingsVm.ActiveThemeLabel);
     }
 }

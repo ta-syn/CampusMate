@@ -40,7 +40,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
         {
             if (!File.Exists(_preferencesFilePath))
             {
-                return AppThemeMode.Light;
+                return AppThemeMode.System;
             }
 
             var json = File.ReadAllText(_preferencesFilePath);
@@ -57,7 +57,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
             Trace.TraceWarning($"Could not read preferences file '{_preferencesFilePath}': {ex.Message}");
         }
 
-        return AppThemeMode.Light;
+        return AppThemeMode.System;
     }
 
     public void SaveThemeMode(AppThemeMode mode)

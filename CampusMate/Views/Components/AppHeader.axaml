@@ -22,37 +22,30 @@
                            Text="{Binding CurrentPageSubtitle}" />
             </StackPanel>
 
-            <!-- Right: Real-Time Cross-Module Search, Live Theme Switcher, and Profile Shortcut -->
+            <!-- Right: Real-Time Cross-Module Search, Live Light/Dark/System Theme Control, and Profile Shortcut -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         Spacing="10"
                         VerticalAlignment="Center">
-                <components:SearchField Width="235"
-                                        Placeholder="Global search..."
+                <components:SearchField x:Name="HeaderSearchField"
+                                        Width="220"
+                                        Placeholder="Global search... (⌘K)"
                                         Text="{Binding GlobalSearchText, Mode=TwoWay}"
                                         GotFocus="OnGlobalSearchGotFocus"
-                                        ToolTip.Tip="Search across Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner (Esc to close)" />
+                                        ToolTip.Tip="Search across Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner (Cmd+K / Ctrl+K to focus, Esc to close)" />
 
-                <Button Classes="secondary-btn"
-                        Command="{Binding ToggleThemeCommand}"
-                        AutomationProperties.Name="Toggle Dark or Light Theme"
-                        ToolTip.Tip="Switch immediately between Light and Dark themes">
-                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                        <PathIcon Width="15"
-                                  Height="15"
-                                  Data="{Binding ThemeIconKey, Converter={StaticResource IconConverter}}" />
-                        <TextBlock Text="{Binding ThemeButtonLabel}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
+                <components:ThemeSwitcher SelectedMode="{Binding CurrentThemeMode}"
+                                          LightCommand="{Binding SetLightThemeCommand}"
+                                          DarkCommand="{Binding SetDarkThemeCommand}"
+                                          SystemCommand="{Binding SetSystemThemeCommand}" />
 
-                <Button Classes="secondary-btn"
+                <Button Classes="secondary-btn compact-btn"
                         Command="{Binding OpenProfileCommand}"
                         AutomationProperties.Name="Open Student Profile"
                         ToolTip.Tip="Jump to Student Profile">
-                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                        <PathIcon Width="15"
-                                  Height="15"
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Width="14"
+                                  Height="14"
                                   Data="{StaticResource IconProfile}" />
                         <TextBlock Text="Profile"
                                    VerticalAlignment="Center" />

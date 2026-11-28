@@ -4,8 +4,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -16,6 +19,7 @@ using CampusMate.Services;
 using CampusMate.ViewModels;
 using CampusMate.Views;
 using CampusMate.Views.Components;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
@@ -346,11 +350,19 @@ public class HeadlessUiRenderTests
                 Dispatcher.UIThread.RunJobs();
             }
 
-            // 1d. Navigate to Light Theme Student Profile with active DB record
+            // 1d. Upload a sample device portrait photo and verify Light Theme Student Profile + Sidebar Avatar
+            var studentService = provider.GetRequiredService<IStudentService>();
+            var activeStudent = studentService.GetActiveProfileAsync().GetAwaiter().GetResult();
+            Assert.NotNull(activeStudent);
+            var sampleAvatarPng = CreateSampleAvatarPng();
+            studentService.UpdateAvatarAsync(activeStudent.Id, sampleAvatarPng).GetAwaiter().GetResult();
+
             mainVm.NavigateCommand.Execute(AppSection.Profile);
             if (mainVm.CurrentPage is ProfileViewModel profileLightVm)
             {
                 profileLightVm.InitializationTask.GetAwaiter().GetResult();
+                Assert.True(profileLightVm.HasAvatar);
+                Assert.Equal("Change Photo...", profileLightVm.FormAvatarActionLabel);
             }
 
             Dispatcher.UIThread.RunJobs();
@@ -364,9 +376,27 @@ public class HeadlessUiRenderTests
 
             // 2. Toggle live to Dark Theme without restart & capture Dark Theme Dashboard
             mainVm.ToggleThemeCommand.Execute(null);
+            await Task.Delay(200);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.Equal(ThemeVariant.Dark, Application.Current?.ActualThemeVariant);
+
+            // Verify hovering active Dark ThemeSwitcher button keeps dark foreground (#09090B) on bright silver background (never white-on-white!)
+            var headerSwitcher = window.GetVisualDescendants().OfType<ThemeSwitcher>().FirstOrDefault();
+            Assert.NotNull(headerSwitcher);
+            var darkSegBtn = headerSwitcher.FindControl<Button>("DarkButton");
+            Assert.NotNull(darkSegBtn);
+            Assert.Contains("active", darkSegBtn.Classes);
+            ((IPseudoClasses)darkSegBtn.Classes).Add(":pointerover");
+            Dispatcher.UIThread.RunJobs();
+            var segPresenter = darkSegBtn.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
+            Assert.NotNull(segPresenter);
+            var segHoverFg = Assert.IsAssignableFrom<ISolidColorBrush>(segPresenter.Foreground);
+            Assert.Equal(Color.Parse("#09090B"), segHoverFg.Color);
+            ((IPseudoClasses)darkSegBtn.Classes).Remove(":pointerover");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
             SaveFrame(window, Path.Combine(ScreenshotsDir, "dashboard-dark.png"));
 
             // 3. Navigate across all 10 sections in live UI window and capture Dark Courses & Settings
@@ -441,6 +471,20 @@ public class HeadlessUiRenderTests
                 }
                 else if (section == AppSection.Courses)
                 {
+                    var addCoursePrimaryBtn = window.GetVisualDescendants()
+                        .OfType<Button>()
+                        .FirstOrDefault(b => b.IsEffectivelyVisible && b.Classes.Contains("primary-btn"));
+                    Assert.NotNull(addCoursePrimaryBtn);
+                    ((IPseudoClasses)addCoursePrimaryBtn.Classes).Add(":pointerover");
+                    Dispatcher.UIThread.RunJobs();
+                    var primaryPresenter = addCoursePrimaryBtn.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
+                    Assert.NotNull(primaryPresenter);
+                    var primaryHoverFg = Assert.IsAssignableFrom<ISolidColorBrush>(primaryPresenter.Foreground);
+                    Assert.Equal(Color.Parse("#09090B"), primaryHoverFg.Color);
+                    ((IPseudoClasses)addCoursePrimaryBtn.Classes).Remove(":pointerover");
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "courses-dark.png"));
 
                     // Also exercise Add Course Form + validation layout rendering cleanly in Dark theme
@@ -487,6 +531,7 @@ public class HeadlessUiRenderTests
 
             // Verify Student Profile Edit Form rendering cleanly in Light theme as well
             themeService.SetTheme(AppThemeMode.Light);
+            await Task.Delay(200);
             mainVm.NavigateCommand.Execute(AppSection.Profile);
             if (mainVm.CurrentPage is ProfileViewModel profileFormVm)
             {
@@ -497,7 +542,7 @@ public class HeadlessUiRenderTests
                 SaveFrame(window, Path.Combine(ScreenshotsDir, "profile-form-light.png"));
             }
 
-            // 4. Verify minimum MacBook resize handling
+            // 4. Verify minimum MacBook resize handling + OS System sync live switch
             window.Width = 920;
             window.Height = 600;
             Dispatcher.UIThread.RunJobs();
@@ -509,11 +554,259 @@ public class HeadlessUiRenderTests
             themeService.SetTheme(AppThemeMode.Dark);
             mainVm.LogoutCommand.Execute(null);
             mainVm.AuthInitializationTask.GetAwaiter().GetResult();
+            await Task.Delay(200);
             Assert.False(mainVm.IsAuthenticated);
             Assert.Equal(AuthMode.Login, mainVm.AuthViewModel.Mode);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             SaveFrame(window, Path.Combine(ScreenshotsDir, "auth-login-dark.png"));
+
+            window.Close();
+        }
+        finally
+        {
+            var dir = Path.GetDirectoryName(tempDbPath);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(tempDbPath)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore cleanup races */ }
+                }
+            }
+        }
+    }
+
+    private static byte[] CreateSampleAvatarPng()
+    {
+        using var rtb = new RenderTargetBitmap(new PixelSize(128, 128), new Vector(96, 96));
+        using (var ctx = rtb.CreateDrawingContext())
+        {
+            ctx.FillRectangle(new SolidColorBrush(Color.Parse("#18181B")), new Rect(0, 0, 128, 128));
+            ctx.DrawEllipse(new SolidColorBrush(Color.Parse("#E4E4E7")), null, new Point(64, 48), 22, 22);
+            ctx.DrawEllipse(new SolidColorBrush(Color.Parse("#D4D4D8")), null, new Point(64, 114), 40, 32);
+        }
+
+        using var ms = new MemoryStream();
+        rtb.Save(ms, PngBitmapEncoderOptions.Default);
+        return ms.ToArray();
+    }
+
+    [AvaloniaFact]
+    public async Task FeedbackBanner_AutoDismissesSuccessAfterDelay_AndKeepsErrorVisible()
+    {
+        string? activeMessage = null;
+        var banner = new FeedbackBanner
+        {
+            AutoDismissDelay = TimeSpan.FromMilliseconds(50),
+            DismissCommand = new RelayCommand(() => activeMessage = null)
+        };
+
+        var hostWindow = new Window
+        {
+            Width = 480,
+            Height = 160,
+            Content = banner
+        };
+
+        hostWindow.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        // 1. Default auto-dismiss delay starts at 2 seconds cleanly
+        Assert.Equal(TimeSpan.FromSeconds(2), new FeedbackBanner().AutoDismissDelay);
+
+        // 2. Success notification triggers DismissCommand automatically after delay
+        activeMessage = "Student profile for NISHAN updated.";
+        banner.Tone = SemanticTone.Success;
+        banner.Message = activeMessage;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(banner.FindControl<Border>("BannerRoot")?.IsVisible);
+
+        await Task.Delay(140);
+        Dispatcher.UIThread.RunJobs();
+        banner.Message = activeMessage;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Null(activeMessage);
+        Assert.False(banner.FindControl<Border>("BannerRoot")?.IsVisible);
+
+        // 3. Error / Danger banners must remain visible until manually fixed or dismissed
+        activeMessage = "Invalid email format.";
+        banner.Tone = SemanticTone.Danger;
+        banner.Message = activeMessage;
+        Dispatcher.UIThread.RunJobs();
+
+        await Task.Delay(140);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Invalid email format.", activeMessage);
+        Assert.True(banner.FindControl<Border>("BannerRoot")?.IsVisible);
+
+        hostWindow.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task ObsidianTheme_ChoiceSelectionHoverAndBrandIcon_MaintainHighContrastInBothThemes()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        var lightDoc = System.Xml.Linq.XDocument.Load(Path.Combine(repoRoot, "CampusMate", "Styles", "Themes", "ObsidianLight.axaml"));
+        var darkDoc = System.Xml.Linq.XDocument.Load(Path.Combine(repoRoot, "CampusMate", "Styles", "Themes", "ObsidianDark.axaml"));
+        var keyAttr = System.Xml.Linq.XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml");
+        var lightKeys = lightDoc.Descendants().Select(e => e.Attribute(keyAttr)?.Value).Where(v => v is not null).ToHashSet();
+        var darkKeys = darkDoc.Descendants().Select(e => e.Attribute(keyAttr)?.Value).Where(v => v is not null).ToHashSet();
+        Assert.Equal(lightKeys, darkKeys);
+
+        var tempDbPath = Path.Combine(Path.GetTempPath(), "CampusMateTests", $"theme_hover_{Guid.NewGuid():N}.db");
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        using var provider = services.BuildServiceProvider();
+
+        try
+        {
+            await provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+            var themeService = provider.GetRequiredService<IThemeService>();
+            themeService.SetTheme(AppThemeMode.Light);
+
+            var mainVm = provider.GetRequiredService<MainViewModel>();
+            await mainVm.AuthInitializationTask;
+
+            var window = new MainWindow { DataContext = mainVm };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            // 1. AuthView brand-mark renders Titanium Obsidian bitmap artwork
+            var authBrandImg = window.GetVisualDescendants()
+                .OfType<Border>()
+                .Where(b => b.Classes.Contains("brand-mark"))
+                .SelectMany(b => b.GetVisualDescendants().OfType<Image>())
+                .FirstOrDefault();
+            Assert.NotNull(authBrandImg);
+            var authBitmap = Assert.IsAssignableFrom<Bitmap>(authBrandImg.Source);
+            Assert.True(authBitmap.PixelSize.Width >= 128);
+
+            // Register and enter main shell
+            mainVm.AuthViewModel.FullNameInput = "Nishan Theme Test";
+            mainVm.AuthViewModel.StudentIdInput = "23-53919-9";
+            mainVm.AuthViewModel.EmailInput = "23-53919-9@student.aiub.edu";
+            mainVm.AuthViewModel.DepartmentInput = "CSE";
+            mainVm.AuthViewModel.UniversityInput = "AIUB";
+            mainVm.AuthViewModel.SemesterInput = "Fall 2026";
+            mainVm.AuthViewModel.PasswordInput = "Campus2026";
+            mainVm.AuthViewModel.ConfirmPasswordInput = "Campus2026";
+            await ((IAsyncRelayCommand)mainVm.AuthViewModel.SubmitRegistrationCommand).ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            // 2. MainWindow sidebar brand-mark renders Titanium Obsidian bitmap artwork
+            var shellBrandImg = window.GetVisualDescendants()
+                .OfType<Border>()
+                .Where(b => b.Classes.Contains("brand-mark") && b.IsEffectivelyVisible)
+                .SelectMany(b => b.GetVisualDescendants().OfType<Image>())
+                .FirstOrDefault();
+            Assert.NotNull(shellBrandImg);
+            var shellBitmap = Assert.IsAssignableFrom<Bitmap>(shellBrandImg.Source);
+            Assert.True(shellBitmap.PixelSize.Width >= 128);
+
+            // 3. Navigate to Notes & verify cm-choice-btn active, semantic, and hover colors in Light + Dark
+            mainVm.NavigateCommand.Execute(AppSection.Notes);
+            if (mainVm.CurrentPage is NotesViewModel notesVm)
+            {
+                await notesVm.InitializationTask;
+            }
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            async Task AssertNotesAndCardContrastAsync(bool isDark)
+            {
+                var allNotesBtn = window.GetVisualDescendants().OfType<Button>()
+                    .First(b => b.IsEffectivelyVisible && b.Classes.Contains("cm-choice-btn") && Equals(b.Content, "All Notes"));
+                var pinnedBtn = window.GetVisualDescendants().OfType<Button>()
+                    .First(b => b.IsEffectivelyVisible && b.Classes.Contains("cm-choice-btn") && Equals(b.Content, "Pinned Only"));
+                Assert.Contains("active-primary", allNotesBtn.Classes);
+
+                var activePresenter = allNotesBtn.GetVisualDescendants().OfType<ContentPresenter>().First();
+                var inactivePresenter = pinnedBtn.GetVisualDescendants().OfType<ContentPresenter>().First();
+                var activeBg = Assert.IsAssignableFrom<ISolidColorBrush>(activePresenter.Background).Color;
+                var activeFg = Assert.IsAssignableFrom<ISolidColorBrush>(activePresenter.Foreground).Color;
+                var inactiveBg = Assert.IsAssignableFrom<ISolidColorBrush>(inactivePresenter.Background).Color;
+
+                Assert.Equal(Color.Parse(isDark ? "#E4E4E7" : "#18181B"), activeBg);
+                Assert.Equal(Color.Parse(isDark ? "#09090B" : "#FFFFFF"), activeFg);
+                Assert.NotEqual(activeBg, inactiveBg);
+
+                ((IPseudoClasses)pinnedBtn.Classes).Add(":pointerover");
+                await Task.Delay(200);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(15);
+                Dispatcher.UIThread.RunJobs();
+                var hoverBg = Assert.IsAssignableFrom<ISolidColorBrush>(inactivePresenter.Background).Color;
+                var hoverBorder = Assert.IsAssignableFrom<ISolidColorBrush>(inactivePresenter.BorderBrush).Color;
+                Assert.Equal(Color.Parse(isDark ? "#26262F" : "#EAEAEF"), hoverBg);
+                Assert.Equal(Color.Parse(isDark ? "#A1A1AA" : "#52525B"), hoverBorder);
+                ((IPseudoClasses)pinnedBtn.Classes).Remove(":pointerover");
+                await Task.Delay(200);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(15);
+                Dispatcher.UIThread.RunJobs();
+
+                pinnedBtn.Command?.Execute(pinnedBtn.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains("active-warning", pinnedBtn.Classes);
+                var pinnedActiveBg = Assert.IsAssignableFrom<ISolidColorBrush>(inactivePresenter.Background).Color;
+                var pinnedActiveFg = Assert.IsAssignableFrom<ISolidColorBrush>(inactivePresenter.Foreground).Color;
+                Assert.Equal(Color.Parse(isDark ? "#FBBF24" : "#B45309"), pinnedActiveBg);
+                Assert.Equal(Color.Parse(isDark ? "#09090B" : "#FFFFFF"), pinnedActiveFg);
+                allNotesBtn.Command?.Execute(allNotesBtn.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+
+                var sampleCard = window.GetVisualDescendants().OfType<Border>()
+                    .First(b => b.IsEffectivelyVisible && b.Classes.Contains("cm-card"));
+                var restCardBg = Assert.IsAssignableFrom<ISolidColorBrush>(sampleCard.Background).Color;
+                ((IPseudoClasses)sampleCard.Classes).Add(":pointerover");
+                await Task.Delay(200);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(15);
+                Dispatcher.UIThread.RunJobs();
+                var hoverCardBg = Assert.IsAssignableFrom<ISolidColorBrush>(sampleCard.Background).Color;
+                var hoverCardBorder = Assert.IsAssignableFrom<ISolidColorBrush>(sampleCard.BorderBrush).Color;
+                Assert.NotEqual(restCardBg, hoverCardBg);
+                Assert.Equal(Color.Parse(isDark ? "#18181D" : "#F9F9FB"), hoverCardBg);
+                Assert.Equal(Color.Parse(isDark ? "#90909C" : "#62626D"), hoverCardBorder);
+                ((IPseudoClasses)sampleCard.Classes).Remove(":pointerover");
+                await Task.Delay(200);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(15);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            await AssertNotesAndCardContrastAsync(isDark: false);
+            themeService.SetTheme(AppThemeMode.Dark);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            await AssertNotesAndCardContrastAsync(isDark: true);
+
+            // 4. Verify Study Planner selected TODAY card keeps all child TextBlocks readable in Dark & Light
+            mainVm.NavigateCommand.Execute(AppSection.StudyPlanner);
+            if (mainVm.CurrentPage is StudyPlannerViewModel plannerVm)
+            {
+                await plannerVm.InitializationTask;
+            }
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            void AssertPlannerDayCardContrast(bool isDark)
+            {
+                var selectedDayBtn = window.GetVisualDescendants().OfType<Button>()
+                    .First(b => b.IsEffectivelyVisible && b.Classes.Contains("cm-choice-btn") && b.Classes.Contains("active-primary"));
+                var expectedFg = Color.Parse(isDark ? "#09090B" : "#FFFFFF");
+                var dayTexts = selectedDayBtn.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.Classes.Contains("field-label") || t.Classes.Contains("body-text") || t.Classes.Contains("meta-text"))
+                    .ToList();
+                Assert.NotEmpty(dayTexts);
+                Assert.All(dayTexts, tb =>
+                    Assert.Equal(expectedFg, Assert.IsAssignableFrom<ISolidColorBrush>(tb.Foreground).Color));
+            }
+
+            AssertPlannerDayCardContrast(isDark: true);
+            themeService.SetTheme(AppThemeMode.Light);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            AssertPlannerDayCardContrast(isDark: false);
 
             window.Close();
         }
@@ -537,5 +830,118 @@ public class HeadlessUiRenderTests
         bitmap.Save(outputPath, PngBitmapEncoderOptions.Default);
         Assert.True(File.Exists(outputPath));
         Assert.True(new FileInfo(outputPath).Length > 10_000);
+    }
+
+    [AvaloniaFact]
+    public async Task AppInitializeDesktopShellAsync_And_StudyPlannerKeyboardNavigation_WorkCleanly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"shell_async_ui_{Guid.NewGuid():N}.db");
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        await using var provider = services.BuildServiceProvider();
+
+        try
+        {
+            var window = new MainWindow();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            // While DataContext is null, Obsidian startup splash is visible
+            var splashPanel = window.FindControl<Control>("StartupLoadingPanel");
+            Assert.NotNull(splashPanel);
+            Assert.True(splashPanel.IsVisible);
+
+            // Async initialization attaches MainViewModel off-thread & hides splash
+            await App.InitializeDesktopShellAsync(window, provider, ct);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var mainVm = Assert.IsType<MainViewModel>(window.DataContext);
+            Assert.False(splashPanel.IsVisible);
+            await mainVm.AuthInitializationTask;
+            Assert.Equal(AuthMode.Register, mainVm.AuthViewModel.Mode);
+
+            // Register and inspect Study Planner strip keyboard navigation
+            mainVm.AuthViewModel.FullNameInput = "Nishan Keyboard Tester";
+            mainVm.AuthViewModel.StudentIdInput = "23-53919-9";
+            mainVm.AuthViewModel.EmailInput = "23-53919-9@student.aiub.edu";
+            mainVm.AuthViewModel.DepartmentInput = "CSE";
+            mainVm.AuthViewModel.UniversityInput = "AIUB";
+            mainVm.AuthViewModel.SemesterInput = "Fall 2026";
+            mainVm.AuthViewModel.PasswordInput = "Campus@123";
+            mainVm.AuthViewModel.ConfirmPasswordInput = "Campus@123";
+            Assert.True(await mainVm.AuthViewModel.SubmitRegistrationAsync(ct));
+            Assert.True(mainVm.IsAuthenticated);
+
+            mainVm.NavigateCommand.Execute(AppSection.StudyPlanner);
+            var plannerVm = Assert.IsType<StudyPlannerViewModel>(mainVm.CurrentPage);
+            await plannerVm.InitializationTask;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var strip = window.GetVisualDescendants()
+                .OfType<Control>()
+                .FirstOrDefault(c => c.Name == "WeeklyDaysStrip");
+            Assert.NotNull(strip);
+
+            var weekMonday = plannerVm.CurrentWeekStartMonday;
+            strip.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.End,
+                KeyModifiers = KeyModifiers.None,
+                Source = strip
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(weekMonday.AddDays(6), plannerVm.SelectedDayDate);
+
+            strip.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Home,
+                KeyModifiers = KeyModifiers.None,
+                Source = strip
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(weekMonday, plannerVm.SelectedDayDate);
+
+            strip.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Right,
+                KeyModifiers = KeyModifiers.None,
+                Source = strip
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(weekMonday.AddDays(1), plannerVm.SelectedDayDate);
+
+            strip.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Left,
+                KeyModifiers = KeyModifiers.None,
+                Source = strip
+            });
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(weekMonday, plannerVm.SelectedDayDate);
+
+            window.Close();
+        }
+        finally
+        {
+            var dir = Path.GetDirectoryName(tempDbPath);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(tempDbPath)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore temp cleanup races */ }
+                }
+            }
+        }
     }
 }

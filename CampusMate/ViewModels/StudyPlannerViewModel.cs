@@ -59,15 +59,8 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
             section: AppSection.StudyPlanner,
             title: "Study Planner",
             subtitle: "Daily study goals, Monday–Sunday weekly board, completion progress & priorities",
-            sectionTag: "STUDY PLANNER · DAILY & WEEKLY GOALS",
             description:
-                "Organize daily study targets, navigate across weeks cleanly, and track honest completion rates.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Date-based Daily & Monday-start Weekly planner synced with SQLite",
-                "Calculate zero-safe completion rates without inventing unrecorded study hours"
-            ])
+                "Organize daily study targets, navigate across weeks cleanly, and track honest completion rates.")
     {
         ArgumentNullException.ThrowIfNull(plannerService);
         _plannerService = plannerService;
@@ -683,6 +676,27 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         }
 
         _selectedDayDate = dayColumn.Date;
+        RebuildWeeklyBoardAndSummary();
+    }
+
+    /// <summary>
+    /// Steps the selected calendar day by <paramref name="offsetDays"/> (e.g., Left/Right arrows),
+    /// automatically advancing or rewinding the displayed Monday–Sunday week when crossing boundaries.
+    /// </summary>
+    public void StepSelectedDay(int offsetDays)
+    {
+        var target = _selectedDayDate.AddDays(offsetDays);
+        _selectedDayDate = target;
+        _currentWeekStartMonday = ProductivityCalculator.GetMondayOfWeek(target);
+        RebuildWeeklyBoardAndSummary();
+    }
+
+    /// <summary>
+    /// Jumps the selected day cleanly to Monday (Home) or Sunday (End) of the active displayed week.
+    /// </summary>
+    public void SelectWeekBoundaryDay(bool endOfWeek)
+    {
+        _selectedDayDate = endOfWeek ? _currentWeekStartMonday.AddDays(6) : _currentWeekStartMonday;
         RebuildWeeklyBoardAndSummary();
     }
 

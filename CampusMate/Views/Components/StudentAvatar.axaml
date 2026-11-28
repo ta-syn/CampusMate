@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StudentAvatar">
+
+    <Border x:Name="AvatarFrame"
+            Classes="metric-icon-box tone-primary"
+            BorderBrush="{DynamicResource BorderSubtleBrush}"
+            BorderThickness="1"
+            Width="{Binding AvatarSize, RelativeSource={RelativeSource AncestorType=local:StudentAvatar}}"
+            Height="{Binding AvatarSize, RelativeSource={RelativeSource AncestorType=local:StudentAvatar}}"
+            CornerRadius="{Binding AvatarCornerRadius, RelativeSource={RelativeSource AncestorType=local:StudentAvatar}}"
+            ClipToBounds="True">
+        <Panel>
+            <TextBlock x:Name="InitialsText"
+                       Classes="card-title"
+                       FontSize="{Binding InitialsFontSize, RelativeSource={RelativeSource AncestorType=local:StudentAvatar}}"
+                       Foreground="{DynamicResource PrimaryBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=local:StudentAvatar}}" />
+
+            <Image x:Name="AvatarImage"
+                   Stretch="UniformToFill"
+                   HorizontalAlignment="Stretch"
+                   VerticalAlignment="Stretch"
+                   IsVisible="False" />
+        </Panel>
+    </Border>
+
+</UserControl>

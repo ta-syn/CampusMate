@@ -1,0 +1,196 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Obsidian Light Mode Palette (Colors & Brushes) -->
+    <Color x:Key="AppBackgroundColor">#F7F7F8</Color>
+    <Color x:Key="ForegroundColor">#18181B</Color>
+    <Color x:Key="SurfaceColor">#FFFFFF</Color>
+    <Color x:Key="SurfaceElevatedColor">#F4F4F5</Color>
+    <Color x:Key="MutedColor">#EDEDEF</Color>
+    <Color x:Key="MutedForegroundColor">#52525B</Color>
+    <Color x:Key="BorderColor">#E4E4E7</Color>
+    <Color x:Key="BorderHoverColor">#62626D</Color>
+    <Color x:Key="InputBorderColor">#71717A</Color>
+    <Color x:Key="FocusRingColor">#3F3F46</Color>
+
+    <Color x:Key="PrimaryColor">#18181B</Color>
+    <Color x:Key="PrimaryHoverColor">#27272A</Color>
+    <Color x:Key="PrimaryPressedColor">#09090B</Color>
+    <Color x:Key="PrimarySubtleColor">#EDEDEF</Color>
+    <Color x:Key="PrimaryForegroundColor">#FFFFFF</Color>
+
+    <Color x:Key="SecondaryColor">#F1F1F4</Color>
+    <Color x:Key="SecondaryHoverColor">#E0E0E6</Color>
+    <Color x:Key="SecondaryPressedColor">#D4D4DC</Color>
+    <Color x:Key="SecondaryForegroundColor">#18181B</Color>
+
+    <Color x:Key="AccentColor">#E4E4E7</Color>
+    <Color x:Key="AccentForegroundColor">#18181B</Color>
+    <Color x:Key="HeroTintColor">#F4F4F5</Color>
+    <Color x:Key="HeroHoverColor">#ECECF0</Color>
+
+    <Color x:Key="CardHoverColor">#F9F9FB</Color>
+    <Color x:Key="ElevatedHoverColor">#E9E9EE</Color>
+    <Color x:Key="TableRowHoverColor">#F3F3F6</Color>
+
+    <Color x:Key="SuccessColor">#0F9D68</Color>
+    <Color x:Key="SuccessSubtleColor">#ECFDF5</Color>
+    <Color x:Key="SuccessForegroundColor">#065F46</Color>
+
+    <Color x:Key="WarningColor">#B45309</Color>
+    <Color x:Key="WarningSubtleColor">#FFFBEB</Color>
+    <Color x:Key="WarningForegroundColor">#92400E</Color>
+
+    <Color x:Key="DestructiveColor">#DC2626</Color>
+    <Color x:Key="DestructiveHoverColor">#B91C1C</Color>
+    <Color x:Key="DestructiveSubtleColor">#FEF2F2</Color>
+    <Color x:Key="DestructiveForegroundColor">#FFFFFF</Color>
+    <Color x:Key="DestructiveBadgeForegroundColor">#B91C1C</Color>
+
+    <Color x:Key="InfoColor">#0369A1</Color>
+    <Color x:Key="InfoSubtleColor">#F0F9FF</Color>
+    <Color x:Key="InfoForegroundColor">#0C4A6E</Color>
+
+    <Color x:Key="ModalBackdropColor">#5509090B</Color>
+    <Color x:Key="SystemAccentColor">#18181B</Color>
+
+    <!-- Obsidian Semantic Brushes + CampusMate Binding Aliases -->
+    <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
+    <SolidColorBrush x:Key="ForegroundBrush" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="MutedForegroundBrush" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedForegroundColor}" />
+
+    <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="BorderHoverBrush" Color="{StaticResource BorderHoverColor}" />
+    <SolidColorBrush x:Key="InputBorderBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="{StaticResource FocusRingColor}" />
+
+    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}" />
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="{StaticResource PrimaryPressedColor}" />
+    <SolidColorBrush x:Key="PrimarySubtleBrush" Color="{StaticResource PrimarySubtleColor}" />
+    <SolidColorBrush x:Key="PrimarySoftBrush" Color="{StaticResource PrimarySubtleColor}" />
+    <SolidColorBrush x:Key="PrimaryForegroundBrush" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="{StaticResource PrimaryForegroundColor}" />
+
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource SecondaryColor}" />
+    <SolidColorBrush x:Key="SecondaryHoverBrush" Color="{StaticResource SecondaryHoverColor}" />
+    <SolidColorBrush x:Key="SecondaryPressedBrush" Color="{StaticResource SecondaryPressedColor}" />
+    <SolidColorBrush x:Key="SecondaryForegroundBrush" Color="{StaticResource SecondaryForegroundColor}" />
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentForegroundBrush" Color="{StaticResource AccentForegroundColor}" />
+    <SolidColorBrush x:Key="HeroTintBrush" Color="{StaticResource HeroTintColor}" />
+    <SolidColorBrush x:Key="HeroHoverBrush" Color="{StaticResource HeroHoverColor}" />
+
+    <SolidColorBrush x:Key="CardHoverBrush" Color="{StaticResource CardHoverColor}" />
+    <SolidColorBrush x:Key="ElevatedHoverBrush" Color="{StaticResource ElevatedHoverColor}" />
+    <SolidColorBrush x:Key="TableRowHoverBrush" Color="{StaticResource TableRowHoverColor}" />
+
+    <SolidColorBrush x:Key="NavHoverBrush" Color="#ECECF0" />
+    <SolidColorBrush x:Key="NavHoverBorderBrush" Color="#D4D4DC" />
+    <SolidColorBrush x:Key="NavActiveBgBrush" Color="#E2E2E8" />
+    <SolidColorBrush x:Key="NavActiveBorderBrush" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="InputBgBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="ModalBackdropBrush" Color="{StaticResource ModalBackdropColor}" />
+
+    <!-- High-Contrast Choice / Filter / Day Selector Tokens -->
+    <SolidColorBrush x:Key="ChoiceBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ChoiceBorderBrush" Color="#D1D1D8" />
+    <SolidColorBrush x:Key="ChoiceHoverBgBrush" Color="#EAEAEF" />
+    <SolidColorBrush x:Key="ChoiceHoverBorderBrush" Color="#52525B" />
+    <SolidColorBrush x:Key="ChoicePressedBgBrush" Color="#DEDEE6" />
+    <SolidColorBrush x:Key="ChoiceTodayBgBrush" Color="#ECFDF5" />
+    <SolidColorBrush x:Key="ChoiceTodayFgBrush" Color="#065F46" />
+    <SolidColorBrush x:Key="ChoiceTodayActiveBgBrush" Color="#0B7A51" />
+    <SolidColorBrush x:Key="ChoiceTodayActiveFgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ChoiceSuccessActiveBgBrush" Color="#0B7A51" />
+    <SolidColorBrush x:Key="ChoiceSuccessActiveHoverBrush" Color="#096442" />
+    <SolidColorBrush x:Key="ChoiceSuccessActiveFgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ChoiceWarningActiveBgBrush" Color="#B45309" />
+    <SolidColorBrush x:Key="ChoiceWarningActiveHoverBrush" Color="#92400E" />
+    <SolidColorBrush x:Key="ChoiceWarningActiveFgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ChoiceDangerActiveBgBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="ChoiceDangerActiveHoverBrush" Color="#B91C1C" />
+    <SolidColorBrush x:Key="ChoiceDangerActiveFgBrush" Color="#FFFFFF" />
+
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="{StaticResource SuccessSubtleColor}" />
+    <SolidColorBrush x:Key="SuccessForegroundBrush" Color="{StaticResource SuccessForegroundColor}" />
+
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="{StaticResource WarningSubtleColor}" />
+    <SolidColorBrush x:Key="WarningForegroundBrush" Color="{StaticResource WarningForegroundColor}" />
+
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DestructiveColor}" />
+    <SolidColorBrush x:Key="DestructiveHoverBrush" Color="{StaticResource DestructiveHoverColor}" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource DestructiveSubtleColor}" />
+    <SolidColorBrush x:Key="DangerBadgeForegroundBrush" Color="{StaticResource DestructiveBadgeForegroundColor}" />
+    <SolidColorBrush x:Key="DestructiveForegroundBrush" Color="{StaticResource DestructiveForegroundColor}" />
+
+    <SolidColorBrush x:Key="InfoBrush" Color="{StaticResource InfoColor}" />
+    <SolidColorBrush x:Key="InfoSoftBrush" Color="{StaticResource InfoSubtleColor}" />
+    <SolidColorBrush x:Key="InfoForegroundBrush" Color="{StaticResource InfoForegroundColor}" />
+
+    <!-- Subtle Soft Depth Shadows (Light: #09090B @ ~7%-14% alpha) -->
+    <BoxShadows x:Key="CardBoxShadow">0 4 14 0 #1209090B</BoxShadows>
+    <BoxShadows x:Key="CardHoverBoxShadow">0 6 18 0 #2209090B</BoxShadows>
+    <BoxShadows x:Key="ElevatedBoxShadow">0 16 36 0 #1A09090B</BoxShadows>
+
+    <!-- Fluent2 Control Overrides (Keep built-in inputs, combos, datepickers & popups pure Obsidian) -->
+    <SolidColorBrush x:Key="SystemAccentColorBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="{StaticResource PrimarySubtleColor}" />
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#EAEAEF" />
+    <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#D4D4DC" />
+    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ToolTipBackground" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="ToolTipForeground" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#3852525B" />
+    <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#7052525B" />
+    <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#993F3F46" />
+    <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="CalendarViewBackground" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource PrimaryHoverColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource SecondaryColor}" />
+    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource SecondaryHoverColor}" />
+    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource SecondaryPressedColor}" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource BorderHoverColor}" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource SecondaryForegroundColor}" />
+    <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource ForegroundColor}" />
+
+</ResourceDictionary>

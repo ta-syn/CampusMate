@@ -14,7 +14,7 @@ namespace CampusMate.ViewModels;
 /// Root shell ViewModel coordinating offline authentication gating, grouped sidebar navigation,
 /// cross-module global search, active page state, theme switching, and sign-out/lock cleanup.
 /// </summary>
-public sealed class MainViewModel : BaseViewModel
+public sealed class MainViewModel : BaseViewModel, IDisposable
 {
     private readonly INavigationService _navigationService;
     private readonly IAppInfoService _appInfoService;
@@ -32,6 +32,7 @@ public sealed class MainViewModel : BaseViewModel
     private string _globalSearchSummary = string.Empty;
     private bool _isGlobalSearchOpen;
     private bool _isGlobalSearchBusy;
+    private bool _disposed;
 
     public MainViewModel(
         INavigationService navigationService,
@@ -87,6 +88,9 @@ public sealed class MainViewModel : BaseViewModel
 
         NavigateCommand = new RelayCommand<AppSection>(Navigate);
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
+        SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
+        SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
+        SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
         LogoutCommand = new RelayCommand(Logout);
         OpenGlobalSearchResultCommand = new RelayCommand<GlobalSearchResultItem>(OpenGlobalSearchResult);
@@ -119,6 +123,8 @@ public sealed class MainViewModel : BaseViewModel
     public string SignedInStudentMeta => _authService.CurrentStudent is { } student
         ? $"{student.StudentId} · {student.Department}"
         : "Signed Out";
+    public byte[]? SignedInStudentAvatar => _authService.CurrentStudent?.AvatarData;
+    public string SignedInStudentInitials => ProfileViewModel.BuildInitials(_authService.CurrentStudent?.FullName);
 
     public string WindowTitle => _appInfoService.ApplicationName;
     public string AppSubtitle => _appInfoService.Subtitle;
@@ -131,6 +137,9 @@ public sealed class MainViewModel : BaseViewModel
 
     public IRelayCommand<AppSection> NavigateCommand { get; }
     public IRelayCommand ToggleThemeCommand { get; }
+    public IRelayCommand SetLightThemeCommand { get; }
+    public IRelayCommand SetDarkThemeCommand { get; }
+    public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand OpenProfileCommand { get; }
     public IRelayCommand LogoutCommand { get; }
     public IRelayCommand<GlobalSearchResultItem> OpenGlobalSearchResultCommand { get; }
@@ -197,9 +206,17 @@ public sealed class MainViewModel : BaseViewModel
         private set => SetProperty(ref _globalSearchSummary, value);
     }
 
+    public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
-    public string ThemeButtonLabel => IsDarkTheme ? "Light" : "Dark";
-    public string ThemeIconKey => IsDarkTheme ? "IconSun" : "IconMoon";
+    public string ThemeButtonLabel => _themeService.CurrentTheme switch
+    {
+        AppThemeMode.System => "System",
+        AppThemeMode.Dark => "Light",
+        _ => "Dark"
+    };
+    public string ThemeIconKey => _themeService.CurrentTheme == AppThemeMode.System
+        ? "IconSystem"
+        : IsDarkTheme ? "IconSun" : "IconMoon";
 
     public BaseViewModel? CurrentPage
     {
@@ -385,10 +402,16 @@ public sealed class MainViewModel : BaseViewModel
         OnPropertyChanged(nameof(ShowAuthGate));
         OnPropertyChanged(nameof(SignedInStudentName));
         OnPropertyChanged(nameof(SignedInStudentMeta));
+        OnPropertyChanged(nameof(SignedInStudentAvatar));
+        OnPropertyChanged(nameof(SignedInStudentInitials));
 
         if (student is not null)
         {
-            _navigationService.NavigateTo(AppSection.Dashboard);
+            if (CurrentPage is null)
+            {
+                _navigationService.NavigateTo(AppSection.Dashboard);
+            }
+
             return;
         }
 
@@ -409,6 +432,7 @@ public sealed class MainViewModel : BaseViewModel
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
@@ -428,5 +452,23 @@ public sealed class MainViewModel : BaseViewModel
         {
             item.IsSelected = item.Section == section;
         }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _globalSearchCts?.Cancel();
+        _globalSearchCts?.Dispose();
+        _globalSearchCts = null;
+
+        _navigationService.CurrentPageChanged -= OnNavigationPageChanged;
+        _themeService.ThemeChanged -= OnThemeChanged;
+        _authService.AuthStateChanged -= OnAuthStateChanged;
+        _navigationService.Reset();
     }
 }

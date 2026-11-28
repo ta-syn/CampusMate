@@ -1,7 +1,7 @@
 # 09 — UI & Visual Testing Guide (Avalonia Headless + Skia — English + বাংলা)
 
 > **UI, রেন্ডারিং ও Skia পিক্সেল স্ক্রিনশট টেস্টিং গাইড**  
-> Explains how CampusMate automatically compiles XAML bindings, tests `ViewLocator` routes, toggles Light/Dark themes dynamically, verifies `920 × 600` desktop bounds, and captures `25` genuine Skia PNG screenshots without human clicks.  
+> Explains how CampusMate automatically compiles XAML bindings, tests `ViewLocator` routes, toggles Light/Dark themes dynamically, verifies `920 × 600` desktop bounds, and captures `25` Phase-09 (`28` final `v1.0.0`) genuine Skia PNG screenshots without human clicks.  
 > *(বাংলা সারসংক্ষেপ: কোড কম্পাইল হলেও স্ক্রিনে লেখা কেটে যাওয়া বা ডার্ক থিমে বাটনের লেখা অস্পষ্ট হয়ে যাওয়া কম্পাইলার ধরতে পারে না। তাই `Avalonia.Headless.XUnit` এবং আসল Skia ইঞ্জিন দিয়ে ২৫টি বাস্তব PNG ছবি তুলে পিক্সেল-বাই-পিক্সেল UI যাচাই করা হয়েছে।)*
 
 ---
@@ -17,7 +17,7 @@
 3. **[HeadlessUiRenderTests.cs](../../CampusMate.Tests/HeadlessUiRenderTests.cs):**
    - Seeds realistic data across modules inside isolated GUID temp SQLite.
    - Opens real `MainWindow` inside Avalonia's genuine Skia renderer (`UseHeadlessDrawing = false`).
-   - Saves **`25` real PNG screenshots** into [docs/screenshots/](../screenshots) covering both **Light** and **Dark** themes live without restarting, exercises inline edit/detail forms (`ProfileForm`, `CourseForm`, `ScheduleForm`, `AssignmentForm`, `ExamForm`, `NoteEditor`, `StudyTaskForm`), and renders a compact `920 × 600` window to check responsive clipping.
+   - Saves **`25` Phase-09 (`28` final `v1.0.0`) real PNG screenshots** into [docs/screenshots/](../screenshots) covering both **Light** and **Dark** themes live without restarting, exercises inline edit/detail forms (`ProfileForm`, `CourseForm`, `ScheduleForm`, `AssignmentForm`, `ExamForm`, `NoteEditor`, `StudyTaskForm`), and renders a compact `920 × 600` window to check responsive clipping.
    - *(বাংলা: আসল Skia গ্রাফিক্স ইঞ্জিন ব্যবহার করে লাইট/ডার্ক থিম, সব ইনলাইন ফর্ম এবং ছোট উইন্ডোতে ২৫টি আসল PNG স্ক্রিনশট তৈরি করে।)*
 
 ---

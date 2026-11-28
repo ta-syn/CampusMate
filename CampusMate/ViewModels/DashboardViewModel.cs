@@ -59,14 +59,8 @@ public sealed class DashboardViewModel : PageViewModelBase
             section: AppSection.Dashboard,
             title: $"Welcome to {appInfoService.ApplicationName}",
             subtitle: appInfoService.Subtitle,
-            sectionTag: "LIVE SQLITE OVERVIEW",
             description:
-                "Live academic hub connected to SQLite: Courses, Routine, Attendance, Assignments, Exams, Notes & Study Planner.",
-            plannedPhase: "v1.0.0 · Release",
-            plannedCapabilities:
-            [
-                "Live 8-module SQLite summary verified across Unit, Integration, UI & Regression tests"
-            ])
+                "Live academic hub connected to SQLite: Courses, Routine, Attendance, Assignments, Exams, Notes & Study Planner.")
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(dashboardService);

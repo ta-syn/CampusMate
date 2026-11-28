@@ -12,7 +12,7 @@
 
 | Security / Privacy Control | Verified Status & Evidence (যাচাইকৃত প্রমাণ) |
 |---|---|
-| **Parameterized SQL & Wildcard Safety** | **Passed:** Zero raw SQL string concatenation (`FromSqlRaw` / `FromSqlInterpolated` = `0` hits; only static `"PRAGMA journal_mode=WAL;"` executes cleanly). All LINQ searches parameterize values AND escape `\`, `%`, `_` (`BUG-04` via [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)). |
+| **Parameterized SQL & Wildcard Safety** | **Passed:** Zero raw SQL string concatenation (`FromSqlRaw` / `FromSqlInterpolated` = `0` hits; only static `"PRAGMA journal_mode=WAL;"` executes cleanly). All LINQ searches parameterize values AND escape `\`, `%`, `_` (`BUG-04` via [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs)). |
 | **NuGet Package Vulnerability Scan** | **Passed:** Running `dotnet list CampusMate.sln package --vulnerable --include-transitive` reported **`0` vulnerable packages** in both `CampusMate` and `CampusMate.Tests`. |
 | **Offline-First & Zero Telemetry** | **Passed:** Static code scan confirmed `0` `HttpClient` / `WebClient` network requests, `0` hardcoded secrets/API keys, and `0` analytics endpoints. *(ছাত্রছাত্রীর ডাটা কখনোই ডিভাইসের বাইরে যায় না।)* |
 | **Process / Shell Execution** | **Passed:** Zero `Process.Start` or dynamic shell executions exist in runtime application assemblies. |

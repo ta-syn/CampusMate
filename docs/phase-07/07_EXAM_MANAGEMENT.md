@@ -27,7 +27,7 @@ CampusMate reuses the existing SQLite `Exams` table cleanly without extra schema
 |---|---|---|
 | Models | [AssignmentExamModels.cs](../../CampusMate/Models/AssignmentExamModels.cs) | `ExamInput`, `ExamListItem`, `ExamSummaryMetrics`, `ExamStatusFilter`, `ExamSortOption` *(পরীক্ষার ইনপুট ও তালিকা মডেল)* |
 | Countdown Math | [AcademicDeadlinesCalculator.cs](../../CampusMate/Services/AcademicDeadlinesCalculator.cs) | `ToExamListItem`, `SummarizeExams`, `FormatExamType`, `BuildInAppReminders` *(দিন ও লেবেল হিসাব)* |
-| Shared Validators | [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) | Shared `ValidateExam`, `NormalizeExam` & `LIKE` escaping *(ইনপুট যাচাই)* |
+| Shared Validators | [AcademicValidators.TasksAndNotes.cs](../../CampusMate/Services/AcademicValidators.TasksAndNotes.cs) | Shared `ValidateExam`, `NormalizeExam` & `LIKE` escaping *(ইনপুট যাচাই)* |
 | Service | [IExamService.cs](../../CampusMate/Services/IExamService.cs) · [ExamService.cs](../../CampusMate/Services/ExamService.cs) | Async CRUD, multi-field SQLite search, status/type filters & sorting *(SQLite সেবা)* |
 | ViewModel | [ExamsViewModel.cs](../../CampusMate/ViewModels/ExamsViewModel.cs) | KPI cards, exam reminders, Upcoming vs Completed lists, inline details & delete modal *(স্টেট ও কমান্ড)* |
 | View & Components | [ExamsView.axaml](../../CampusMate/Views/Exams/ExamsView.axaml) · [ExamForm.axaml](../../CampusMate/Views/Components/ExamForm.axaml) · [ExamCard.axaml](../../CampusMate/Views/Components/ExamCard.axaml) | Accessible Light/Dark cards & 2-row filter bar *(ইউজার ইন্টারফেস)* |

@@ -4,7 +4,7 @@ using Avalonia.Controls;
 namespace CampusMate.Views.Components;
 
 /// <summary>
-/// Reusable loading indicator component for future asynchronous SQLite operations.
+/// Reusable loading indicator component shown during asynchronous SQLite operations.
 /// </summary>
 public partial class LoadingState : UserControl
 {

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
 using CampusMate.ViewModels;
 
 namespace CampusMate.Views;
@@ -9,6 +10,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TextOptions.SetTextRenderingMode(this, TextRenderingMode.SubpixelAntialias);
+        TextOptions.SetBaselinePixelAlignment(this, BaselinePixelAlignment.Aligned);
         KeyDown += OnWindowKeyDown;
     }
 
@@ -22,10 +25,42 @@ public partial class MainWindow : Window
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && DataContext is MainViewModel vm && vm.ShowGlobalSearchOverlay)
+        if (HandleShortcut(e.Key, e.KeyModifiers))
         {
-            vm.CloseGlobalSearchCommand.Execute(null);
             e.Handled = true;
         }
+    }
+
+    /// <summary>
+    /// Handles window-level keyboard shortcuts (Cmd+K / Ctrl+K for Global Search, Esc to dismiss overlay).
+    /// </summary>
+    public bool HandleShortcut(Key key, KeyModifiers modifiers)
+    {
+        if (DataContext is not MainViewModel vm)
+        {
+            return false;
+        }
+
+        if (key == Key.Escape && vm.ShowGlobalSearchOverlay)
+        {
+            vm.CloseGlobalSearchCommand.Execute(null);
+            return true;
+        }
+
+        var isSearchShortcut = key == Key.K &&
+            (modifiers.HasFlag(KeyModifiers.Meta) || modifiers.HasFlag(KeyModifiers.Control));
+
+        if (isSearchShortcut && vm.IsAuthenticated)
+        {
+            ShellHeader.FocusGlobalSearch();
+            if (vm.HasGlobalSearchText && !vm.IsGlobalSearchOpen)
+            {
+                vm.ReopenGlobalSearchCommand.Execute(null);
+            }
+
+            return true;
+        }
+
+        return false;
     }
 }

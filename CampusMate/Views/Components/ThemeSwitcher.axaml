@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.ThemeSwitcher">
+
+    <Border Classes="cm-segmented">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="LightButton"
+                    Classes="cm-seg-btn"
+                    Command="{Binding LightCommand, RelativeSource={RelativeSource AncestorType=local:ThemeSwitcher}}"
+                    AutomationProperties.Name="Switch to Obsidian Light Theme"
+                    ToolTip.Tip="Obsidian Light Mode (#F7F7F8)">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <PathIcon Width="12"
+                              Height="12"
+                              Data="{StaticResource IconSun}" />
+                    <TextBlock Text="Light" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="DarkButton"
+                    Classes="cm-seg-btn"
+                    Command="{Binding DarkCommand, RelativeSource={RelativeSource AncestorType=local:ThemeSwitcher}}"
+                    AutomationProperties.Name="Switch to Obsidian Dark Theme"
+                    ToolTip.Tip="Obsidian Dark Mode (#09090B)">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <PathIcon Width="12"
+                              Height="12"
+                              Data="{StaticResource IconMoon}" />
+                    <TextBlock Text="Dark" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="SystemButton"
+                    Classes="cm-seg-btn"
+                    Command="{Binding SystemCommand, RelativeSource={RelativeSource AncestorType=local:ThemeSwitcher}}"
+                    AutomationProperties.Name="Sync Theme with OS System Appearance"
+                    ToolTip.Tip="Follow macOS / OS System Appearance Live">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <PathIcon Width="12"
+                              Height="12"
+                              Data="{StaticResource IconSystem}" />
+                    <TextBlock Text="Auto" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+
+</UserControl>

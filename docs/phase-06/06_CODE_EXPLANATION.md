@@ -24,7 +24,7 @@
 
 ---
 
-## 3. Shared Routine & Attendance Validators ([AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs))
+## 3. Shared Routine & Attendance Validators ([AcademicValidators.CoursesAndSchedule.cs](../../CampusMate/Services/AcademicValidators.CoursesAndSchedule.cs))
 - **Purpose:** ViewModel ও Service—উভয় স্তরে `EndTime > StartTime`, অ-খালি `Room` (`ScheduleRoomMaxLength = 80`), বৈধ `CourseId`, `ClassDate`, ও `Status` (`Present`, `Absent`, `Late`; optional `Remarks` `<= 300`) যাচাই নিশ্চিত করে। *(বাংলা: ভুল সময় বা খালি রুম ডাটাবেসে ঢোকার আগেই লাল বার্তায় আটকে দেয়।)*
 
 ---

@@ -10,14 +10,24 @@
     <x:Double x:Key="Spacing24">24</x:Double>
     <x:Double x:Key="Spacing32">32</x:Double>
 
-    <!-- Shape & Elevation Tokens -->
+    <!-- Obsidian CornerRadius Scale (Small=6, Medium=8, Large=12, ExtraLarge=16) -->
+    <CornerRadius x:Key="SmallCornerRadius">6</CornerRadius>
+    <CornerRadius x:Key="MediumCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="LargeCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="ExtraLargeCornerRadius">16</CornerRadius>
+
     <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="HeroCornerRadius">16</CornerRadius>
+    <CornerRadius x:Key="ModalCornerRadius">16</CornerRadius>
     <CornerRadius x:Key="ButtonCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="InputCornerRadius">8</CornerRadius>
     <CornerRadius x:Key="BadgeCornerRadius">999</CornerRadius>
-    <CornerRadius x:Key="NavItemCornerRadius">9</CornerRadius>
+    <CornerRadius x:Key="NavItemCornerRadius">8</CornerRadius>
 
-    <!-- Typography Scale -->
+    <!-- Typography Families & Scale -->
+    <FontFamily x:Key="SansFontFamily">Inter, SF Pro Text, Segoe UI Variable, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="MonoFontFamily">SF Mono, Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+
     <x:Double x:Key="FontSizePageTitle">24</x:Double>
     <x:Double x:Key="FontSizeSectionTitle">16</x:Double>
     <x:Double x:Key="FontSizeCardTitle">15</x:Double>
@@ -26,63 +36,10 @@
     <x:Double x:Key="FontSizeLabel">12.5</x:Double>
     <x:Double x:Key="FontSizeMeta">11.5</x:Double>
 
-    <!-- Light & Dark Color Tokens -->
+    <!-- Modular Obsidian Light & Dark Theme Dictionaries -->
     <ResourceDictionary.ThemeDictionaries>
-        <ResourceDictionary x:Key="Dark">
-            <!-- Core Design Tokens -->
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#10131C" />
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#191E2B" />
-            <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="#22293A" />
-            <SolidColorBrush x:Key="PrimaryBrush" Color="#8B7CFF" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#55C8E8" />
-            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F4F5FA" />
-            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#A1A8B8" />
-            <SolidColorBrush x:Key="SuccessBrush" Color="#34D399" />
-            <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24" />
-            <SolidColorBrush x:Key="DangerBrush" Color="#FB7185" />
-
-            <!-- Derived Accessible Surface & Border Tokens -->
-            <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#9E91FF" />
-            <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="#0F131E" />
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#272F42" />
-            <SolidColorBrush x:Key="BorderStrongBrush" Color="#36415B" />
-            <SolidColorBrush x:Key="NavHoverBrush" Color="#1F2637" />
-            <SolidColorBrush x:Key="NavActiveBgBrush" Color="#242344" />
-            <SolidColorBrush x:Key="PrimarySoftBrush" Color="#262447" />
-            <SolidColorBrush x:Key="AccentSoftBrush" Color="#172F3E" />
-            <SolidColorBrush x:Key="SuccessSoftBrush" Color="#15322C" />
-            <SolidColorBrush x:Key="WarningSoftBrush" Color="#342A17" />
-            <SolidColorBrush x:Key="DangerSoftBrush" Color="#381D28" />
-            <SolidColorBrush x:Key="InputBgBrush" Color="#131722" />
-        </ResourceDictionary>
-
-        <ResourceDictionary x:Key="Light">
-            <!-- Core Design Tokens -->
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F6F7FB" />
-            <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="#EEF0F7" />
-            <SolidColorBrush x:Key="PrimaryBrush" Color="#6557E8" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#249CC5" />
-            <SolidColorBrush x:Key="PrimaryTextBrush" Color="#202438" />
-            <SolidColorBrush x:Key="SecondaryTextBrush" Color="#747B90" />
-            <SolidColorBrush x:Key="SuccessBrush" Color="#159B70" />
-            <SolidColorBrush x:Key="WarningBrush" Color="#C58A16" />
-            <SolidColorBrush x:Key="DangerBrush" Color="#DC4960" />
-
-            <!-- Derived Accessible Surface & Border Tokens -->
-            <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#5446D7" />
-            <SolidColorBrush x:Key="PrimaryButtonTextBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E3E6F0" />
-            <SolidColorBrush x:Key="BorderStrongBrush" Color="#CBD1E1" />
-            <SolidColorBrush x:Key="NavHoverBrush" Color="#EFF1F8" />
-            <SolidColorBrush x:Key="NavActiveBgBrush" Color="#ECEAFC" />
-            <SolidColorBrush x:Key="PrimarySoftBrush" Color="#ECEAFC" />
-            <SolidColorBrush x:Key="AccentSoftBrush" Color="#E4F4FA" />
-            <SolidColorBrush x:Key="SuccessSoftBrush" Color="#E6F7F1" />
-            <SolidColorBrush x:Key="WarningSoftBrush" Color="#FDF4E1" />
-            <SolidColorBrush x:Key="DangerSoftBrush" Color="#FCECEF" />
-            <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF" />
-        </ResourceDictionary>
+        <ResourceInclude x:Key="Light" Source="avares://CampusMate/Styles/Themes/ObsidianLight.axaml" />
+        <ResourceInclude x:Key="Dark" Source="avares://CampusMate/Styles/Themes/ObsidianDark.axaml" />
     </ResourceDictionary.ThemeDictionaries>
 
 </ResourceDictionary>

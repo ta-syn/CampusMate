@@ -62,6 +62,10 @@ public sealed class CourseService : ICourseService
 
             return await query.ToListAsync(cancellationToken);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "CourseService.GetCoursesAsync");
@@ -77,6 +81,10 @@ public sealed class CourseService : ICourseService
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "CourseService.GetCourseByIdAsync");
@@ -89,6 +97,10 @@ public sealed class CourseService : ICourseService
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
             return await context.Courses.CountAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -108,6 +120,10 @@ public sealed class CourseService : ICourseService
             var examCount = await context.Exams.CountAsync(x => x.CourseId == courseId, cancellationToken);
 
             return scheduleCount + attendanceCount + assignmentCount + examCount;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -147,6 +163,10 @@ public sealed class CourseService : ICourseService
             context.Courses.Add(course);
             await context.SaveChangesAsync(cancellationToken);
             return course;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -192,6 +212,10 @@ public sealed class CourseService : ICourseService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -233,6 +257,10 @@ public sealed class CourseService : ICourseService
             context.Courses.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

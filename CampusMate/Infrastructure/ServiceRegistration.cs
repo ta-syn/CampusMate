@@ -33,6 +33,8 @@ public static class ServiceRegistration
 
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddSingleton<IDatabaseService, DatabaseService>();
+        services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
+        services.AddSingleton<IDatabaseFilePicker, DatabaseFilePickerService>();
         services.AddSingleton<IStudentService, StudentService>();
         services.AddSingleton<ICourseService, CourseService>();
         services.AddSingleton<IClassRoutineService, ClassRoutineService>();
@@ -50,6 +52,7 @@ public static class ServiceRegistration
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<INavigationService, NavigationService>();
+        services.AddSingleton<IProfileImagePicker, ProfileImagePickerService>();
 
         // Root shell & authentication ViewModels
         services.AddSingleton<MainViewModel>();

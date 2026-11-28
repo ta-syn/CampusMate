@@ -3,7 +3,7 @@
              x:Class="CampusMate.App"
              Name="CampusMate"
              xmlns:infra="using:CampusMate.Infrastructure"
-             RequestedThemeVariant="Light">
+             RequestedThemeVariant="Default">
 
     <Application.Resources>
         <ResourceDictionary>

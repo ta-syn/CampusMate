@@ -1,14 +1,16 @@
+using System;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using CampusMate.Models;
 
 namespace CampusMate.Views.Components;
 
 /// <summary>
 /// Reusable status feedback banner displaying success, warning, or error notifications
-/// across CRUD pages while adapting to Light and Dark themes.
+/// across CRUD pages while adapting to Light and Dark themes and auto-dismissing success banners cleanly.
 /// </summary>
 public partial class FeedbackBanner : UserControl
 {
@@ -20,6 +22,14 @@ public partial class FeedbackBanner : UserControl
 
     public static readonly StyledProperty<ICommand?> DismissCommandProperty =
         AvaloniaProperty.Register<FeedbackBanner, ICommand?>(nameof(DismissCommand));
+
+    public static readonly StyledProperty<bool> AutoDismissSuccessProperty =
+        AvaloniaProperty.Register<FeedbackBanner, bool>(nameof(AutoDismissSuccess), true);
+
+    public static readonly StyledProperty<TimeSpan> AutoDismissDelayProperty =
+        AvaloniaProperty.Register<FeedbackBanner, TimeSpan>(nameof(AutoDismissDelay), TimeSpan.FromSeconds(2));
+
+    private DispatcherTimer? _autoDismissTimer;
 
     public FeedbackBanner()
     {
@@ -45,26 +55,72 @@ public partial class FeedbackBanner : UserControl
         set => SetValue(DismissCommandProperty, value);
     }
 
+    public bool AutoDismissSuccess
+    {
+        get => GetValue(AutoDismissSuccessProperty);
+        set => SetValue(AutoDismissSuccessProperty, value);
+    }
+
+    public TimeSpan AutoDismissDelay
+    {
+        get => GetValue(AutoDismissDelayProperty);
+        set => SetValue(AutoDismissDelayProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == MessageProperty || change.Property == ToneProperty)
+        if (change.Property == MessageProperty ||
+            change.Property == ToneProperty ||
+            change.Property == AutoDismissSuccessProperty ||
+            change.Property == AutoDismissDelayProperty)
         {
             UpdateVisualState();
         }
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        ApplyThemeToneIcon();
+        ScheduleAutoDismissIfNeeded();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        StopAutoDismissTimer();
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        ApplyThemeToneIcon();
+    }
+
     private void UpdateVisualState()
     {
+        StopAutoDismissTimer();
+
         BannerRoot.IsVisible = !string.IsNullOrWhiteSpace(Message);
 
         var isDanger = Tone == SemanticTone.Danger;
         var isWarning = Tone == SemanticTone.Warning;
-        var isSuccess = !isDanger && !isWarning;
 
-        BannerRoot.Classes.Set("cm-banner-success", isSuccess);
+        BannerRoot.Classes.Set("cm-banner-success", !isDanger && !isWarning);
         BannerRoot.Classes.Set("cm-banner-error", isDanger);
         BannerRoot.Classes.Set("cm-banner-warning", isWarning);
+
+        ApplyThemeToneIcon();
+
+        ScheduleAutoDismissIfNeeded();
+    }
+
+    private void ApplyThemeToneIcon()
+    {
+        var isDanger = Tone == SemanticTone.Danger;
+        var isWarning = Tone == SemanticTone.Warning;
 
         var brushKey = isDanger ? "DangerBrush" : isWarning ? "WarningBrush" : "SuccessBrush";
         var iconKey = isDanger ? "IconAlertCircle" : isWarning ? "IconWarning" : "IconCheckCircle";
@@ -82,6 +138,52 @@ public partial class FeedbackBanner : UserControl
             {
                 ToneIcon.Data = geometry;
             }
+        }
+    }
+
+    private void ScheduleAutoDismissIfNeeded()
+    {
+        if (string.IsNullOrWhiteSpace(Message) ||
+            Tone == SemanticTone.Danger ||
+            Tone == SemanticTone.Warning ||
+            !AutoDismissSuccess ||
+            AutoDismissDelay <= TimeSpan.Zero ||
+            _autoDismissTimer is not null)
+        {
+            return;
+        }
+
+        var timer = new DispatcherTimer
+        {
+            Interval = AutoDismissDelay
+        };
+        timer.Tick += OnAutoDismissTick;
+        _autoDismissTimer = timer;
+        timer.Start();
+    }
+
+    private void StopAutoDismissTimer()
+    {
+        if (_autoDismissTimer is null)
+        {
+            return;
+        }
+
+        _autoDismissTimer.Stop();
+        _autoDismissTimer.Tick -= OnAutoDismissTick;
+        _autoDismissTimer = null;
+    }
+
+    private void OnAutoDismissTick(object? sender, EventArgs e)
+    {
+        StopAutoDismissTimer();
+        if (DismissCommand?.CanExecute(null) == true)
+        {
+            DismissCommand.Execute(null);
+        }
+        else
+        {
+            BannerRoot.IsVisible = false;
         }
     }
 }

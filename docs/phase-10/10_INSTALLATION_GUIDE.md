@@ -12,7 +12,7 @@
 |---|---|---|
 | **Processor** | Mac with Apple Silicon (`arm64` — `M1`, `M2`, `M3`, `M4`) | অ্যাপল সিলিকন (`M1–M4`) চিপযুক্ত Mac |
 | **Operating System** | macOS `12.0` Monterey or newer *(verified on macOS `27.2.1`)* | macOS ১২.০ বা তার পরের যেকোনো সংস্করণ |
-| **Disk Space** | ~`150 MB` free space (`CampusMate.app` is `115 MB`) | প্রায় ১৫০ মেগাবাইট খালি জায়গা |
+| **Disk Space** | ~`150 MB` free space (`CampusMate.app` is `117 MB`) | প্রায় ১৫০ মেগাবাইট খালি জায়গা |
 | **.NET Runtime Needed?** | **No (`Self-Contained`)** — `.NET 10` runtime is bundled inside! | আলাদা করে `.NET SDK` ইনস্টল করতে হবে না |
 | **Internet Needed?** | **No (`100% Offline`)** once you have the `.dmg` or `.zip` | অ্যাপ চালাতে ইন্টারনেট সংযোগের প্রয়োজন নেই |
 
@@ -22,7 +22,7 @@
 
 ### Option A: Using the macOS Disk Image (`CampusMate-1.0.0-osx-arm64.dmg` — Recommended)
 1. Double-click **`CampusMate-1.0.0-osx-arm64.dmg`** in Finder to mount the installer window.
-2. Drag the **CampusMate** purple cap icon directly onto the **`Applications`** shortcut inside that window.
+2. Drag the **CampusMate** Obsidian titanium cap icon directly onto the **`Applications`** shortcut inside that window.
 3. Click the Eject button next to `CampusMate 1.0.0` in the Finder sidebar.
    *(বাংলা: `.dmg` ফাইলে ডাবল-ক্লিক করে ভেতরের `CampusMate.app` আইকনটি টেনে `Applications` ফোল্ডারে ছেড়ে দিন এবং ডিস্ক ইজেক্ট করুন।)*
 
@@ -55,8 +55,8 @@ Because **CampusMate v1.0.0** is an academic university deliverable signed local
 - **Student SQLite Database Path (শিক্ষার্থীর সব ডাটার ঠিকানা):**  
   `~/Library/Application Support/CampusMate/campusmate.db`  
   Your profile, courses, timetable, attendance, assignments, exams, notes, and study goals stay safely outside `CampusMate.app` so updating the app never erases your data! *(অ্যাপ আপডেট বা মুছে ফেললেও আপনার ডাটা নিরাপদ থাকে।)*
-- **Safe Backup Before Exams or Updates (ব্যাকআপ নেওয়া):**  
-  Always quit CampusMate completely (`Cmd + Q`) before copying `campusmate.db` or running `sqlite3 ... ".backup ..."`, so pending WAL frames flush cleanly (full instructions in [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)).
+- **Safe Backup Before Exams or Updates (ইন-অ্যাপ বা টার্মিনাল ব্যাকআপ):**  
+  Click **Settings -> Export Backup...** right inside CampusMate for a live WAL-safe `.db` snapshot anytime (or quit CampusMate via `Cmd + Q` and run `sqlite3 ... ".backup ..."`; see [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)). *(সেটিংসের `Export Backup...` বোতাম দিয়েই এখন সরাসরি নিরাপদ ব্যাকআপ ও `Restore Backup...` দিয়ে পুনরুদ্ধার করা যায়।)*
 - **Clean Uninstallation (সম্পূর্ণ আনইনস্টল করার নিয়ম):**
   1. Drag `/Applications/CampusMate.app` to Trash (removes the executable only; keeps your saved SQLite records safe).
   2. Only move `~/Library/Application Support/CampusMate/` to Trash if you intentionally want to wipe all student records permanently.

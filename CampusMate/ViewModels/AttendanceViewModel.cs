@@ -21,6 +21,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
     private readonly ICourseService _courseService;
 
     private CancellationTokenSource? _historyQueryCts;
+    private CancellationTokenSource? _lookupCts;
     private bool _suppressAutoLookup;
     private int? _editingAttendanceId;
     private AttendanceHistoryItem? _pendingDeleteItem;
@@ -58,15 +59,8 @@ public sealed class AttendanceViewModel : PageViewModelBase
             section: AppSection.Attendance,
             title: "Attendance",
             subtitle: "Mark class attendance, view history, and track weighted percentages",
-            sectionTag: "ATTENDANCE · SQLITE TRACKER",
             description:
-                "Record Present, Absent, or Late attendance per course and date while preventing duplicates.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Mark Present, Absent, or Late with duplicate protection per course and date",
-                "Calculate accurate course-wise and weighted overall attendance percentages"
-            ])
+                "Record Present, Absent, or Late attendance per course and date while preventing duplicates.")
     {
         ArgumentNullException.ThrowIfNull(attendanceService);
         ArgumentNullException.ThrowIfNull(courseService);
@@ -230,7 +224,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 CourseError = null;
                 if (!_suppressAutoLookup)
                 {
-                    _ = CheckExistingRecordForFormAsync();
+                    TriggerExistingRecordLookup();
                 }
             }
         }
@@ -246,7 +240,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 ClassDateError = null;
                 if (!_suppressAutoLookup)
                 {
-                    _ = CheckExistingRecordForFormAsync();
+                    TriggerExistingRecordLookup();
                 }
             }
         }
@@ -479,6 +473,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
             return;
         }
 
+        CancelPendingRecordLookup();
         ClearValidationErrors();
         FeedbackMessage = null;
 
@@ -508,7 +503,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
         IsExistingRecordLoaded = false;
         SelectedStatusInput = AttendanceStatus.Present;
         RemarksInput = string.Empty;
-        _ = CheckExistingRecordForFormAsync();
+        TriggerExistingRecordLookup();
     }
 
     public override void OnNavigatedFrom()
@@ -516,6 +511,8 @@ public sealed class AttendanceViewModel : PageViewModelBase
         _historyQueryCts?.Cancel();
         _historyQueryCts?.Dispose();
         _historyQueryCts = null;
+
+        CancelPendingRecordLookup();
     }
 
     public void RequestDeleteHistory(AttendanceHistoryItem? item)
@@ -609,13 +606,17 @@ public sealed class AttendanceViewModel : PageViewModelBase
             return;
         }
 
+        var courseId = SelectedFormCourse.Value;
+        var dateOnly = DateOnly.FromDateTime(ClassDateInput.Value);
+
         try
         {
-            var dateOnly = DateOnly.FromDateTime(ClassDateInput.Value);
             var existing = await _attendanceService.GetAttendanceForCourseAndDateAsync(
-                SelectedFormCourse.Value,
+                courseId,
                 dateOnly,
                 cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (existing is not null)
             {
@@ -632,10 +633,28 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 IsExistingRecordLoaded = false;
             }
         }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer course/date selection or navigation away.
+        }
         catch
         {
             // Keep current editable state cleanly without interrupting typing.
         }
+    }
+
+    private void TriggerExistingRecordLookup()
+    {
+        CancelPendingRecordLookup();
+        _lookupCts = new CancellationTokenSource();
+        _ = CheckExistingRecordForFormAsync(_lookupCts.Token);
+    }
+
+    private void CancelPendingRecordLookup()
+    {
+        _lookupCts?.Cancel();
+        _lookupCts?.Dispose();
+        _lookupCts = null;
     }
 
     private void TriggerHistoryReload()

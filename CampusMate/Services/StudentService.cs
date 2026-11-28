@@ -37,6 +37,10 @@ public sealed class StudentService : IStudentService
                 .OrderBy(s => s.Id)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "StudentService.GetActiveProfileAsync");
@@ -86,6 +90,10 @@ public sealed class StudentService : IStudentService
             await context.SaveChangesAsync(cancellationToken);
             return student;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -133,6 +141,10 @@ public sealed class StudentService : IStudentService
             _authService?.SyncAuthenticatedStudent(existing);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -140,6 +152,44 @@ public sealed class StudentService : IStudentService
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "StudentService.UpdateProfileAsync");
+        }
+    }
+
+    public async Task<Student> UpdateAvatarAsync(int id, byte[]? avatarData, CancellationToken cancellationToken = default)
+    {
+        var normalizedBytes = avatarData is null
+            ? null
+            : AvatarImageCodec.NormalizeForStorage(avatarData);
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var existing = await context.Students.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                throw new InputValidationException(
+                    "The student profile could not be found. It may have been deleted.");
+            }
+
+            existing.AvatarData = normalizedBytes;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            await context.SaveChangesAsync(cancellationToken);
+            _authService?.SyncAuthenticatedStudent(existing);
+            return existing;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "StudentService.UpdateAvatarAsync");
         }
     }
 
@@ -161,6 +211,10 @@ public sealed class StudentService : IStudentService
                 _authService.Logout();
             }
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

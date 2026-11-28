@@ -17,8 +17,11 @@ namespace CampusMate.ViewModels;
 public sealed class ProfileViewModel : PageViewModelBase
 {
     private readonly IStudentService _studentService;
+    private readonly IProfileImagePicker? _imagePicker;
 
     private Student? _activeStudent;
+    private byte[]? _pendingAvatarData;
+    private bool _hasPendingAvatarChange;
     private bool _isLoading;
     private bool _isSaving;
     private bool _isFormOpen;
@@ -42,30 +45,26 @@ public sealed class ProfileViewModel : PageViewModelBase
     private string? _feedbackMessage;
     private SemanticTone _feedbackTone = SemanticTone.Success;
 
-    public ProfileViewModel(IStudentService studentService)
+    public ProfileViewModel(IStudentService studentService, IProfileImagePicker? imagePicker = null)
         : base(
             section: AppSection.Profile,
             title: "Student Profile",
             subtitle: "Personal university details stored locally in SQLite",
-            sectionTag: "STUDENT PROFILE · ACTIVE RECORD",
             description:
                 "Maintain your single active university student profile with local SQLite persistence, " +
-                "validation, and confirmation before deletion.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Create, view, update, and safely delete the active student profile",
-                "Enforce field and unique Student ID / Email rules locally"
-            ])
+                "validation, and confirmation before deletion.")
     {
         ArgumentNullException.ThrowIfNull(studentService);
         _studentService = studentService;
+        _imagePicker = imagePicker;
 
         RefreshCommand = new AsyncRelayCommand(() => LoadProfileAsync());
         BeginCreateCommand = new RelayCommand(BeginCreate, () => !IsLoading && !IsSaving);
         BeginEditCommand = new RelayCommand(BeginEdit, () => HasProfile && !IsLoading && !IsSaving);
         CancelFormCommand = new RelayCommand(CancelForm, () => !IsSaving);
         SaveProfileCommand = new AsyncRelayCommand(SaveProfileAsync, () => !IsSaving);
+        UploadAvatarCommand = new AsyncRelayCommand(() => PickAndApplyAvatarAsync(), () => IsFormOpen && !IsLoading && !IsSaving);
+        RemoveAvatarCommand = new AsyncRelayCommand(() => ClearAvatarAsync(), () => IsFormOpen && HasFormAvatar && !IsLoading && !IsSaving);
         RequestDeleteCommand = new RelayCommand(RequestDelete, () => HasProfile && !IsSaving);
         CancelDeleteCommand = new RelayCommand(() => IsDeleteConfirmVisible = false, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(DeleteProfileAsync, () => HasProfile && !IsSaving);
@@ -90,8 +89,15 @@ public sealed class ProfileViewModel : PageViewModelBase
                 OnPropertyChanged(nameof(ProfileStatusText));
                 OnPropertyChanged(nameof(ProfileStatusTone));
                 OnPropertyChanged(nameof(StudentInitials));
+                OnPropertyChanged(nameof(ActiveAvatarData));
+                OnPropertyChanged(nameof(HasAvatar));
+                OnPropertyChanged(nameof(FormAvatarData));
+                OnPropertyChanged(nameof(HasFormAvatar));
+                OnPropertyChanged(nameof(FormAvatarActionLabel));
                 OnPropertyChanged(nameof(StudentTimestampsSummary));
                 BeginEditCommand.NotifyCanExecuteChanged();
+                UploadAvatarCommand.NotifyCanExecuteChanged();
+                RemoveAvatarCommand.NotifyCanExecuteChanged();
                 RequestDeleteCommand.NotifyCanExecuteChanged();
                 ConfirmDeleteCommand.NotifyCanExecuteChanged();
             }
@@ -109,6 +115,8 @@ public sealed class ProfileViewModel : PageViewModelBase
                 OnPropertyChanged(nameof(ShowProfileCard));
                 BeginCreateCommand.NotifyCanExecuteChanged();
                 BeginEditCommand.NotifyCanExecuteChanged();
+                UploadAvatarCommand.NotifyCanExecuteChanged();
+                RemoveAvatarCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -125,6 +133,8 @@ public sealed class ProfileViewModel : PageViewModelBase
                 BeginEditCommand.NotifyCanExecuteChanged();
                 CancelFormCommand.NotifyCanExecuteChanged();
                 SaveProfileCommand.NotifyCanExecuteChanged();
+                UploadAvatarCommand.NotifyCanExecuteChanged();
+                RemoveAvatarCommand.NotifyCanExecuteChanged();
                 RequestDeleteCommand.NotifyCanExecuteChanged();
                 CancelDeleteCommand.NotifyCanExecuteChanged();
                 ConfirmDeleteCommand.NotifyCanExecuteChanged();
@@ -141,6 +151,11 @@ public sealed class ProfileViewModel : PageViewModelBase
             {
                 OnPropertyChanged(nameof(ShowEmptyState));
                 OnPropertyChanged(nameof(ShowProfileCard));
+                OnPropertyChanged(nameof(FormAvatarData));
+                OnPropertyChanged(nameof(HasFormAvatar));
+                OnPropertyChanged(nameof(FormAvatarActionLabel));
+                UploadAvatarCommand.NotifyCanExecuteChanged();
+                RemoveAvatarCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -180,6 +195,13 @@ public sealed class ProfileViewModel : PageViewModelBase
         : IsEditMode ? "Save Changes" : "Create Profile";
 
     public string StudentInitials => BuildInitials(ActiveStudent?.FullName);
+    public byte[]? ActiveAvatarData => ActiveStudent?.AvatarData;
+    public bool HasAvatar => ActiveStudent?.AvatarData is { Length: > 0 };
+    public byte[]? FormAvatarData => _hasPendingAvatarChange ? _pendingAvatarData : ActiveStudent?.AvatarData;
+    public bool HasFormAvatar => FormAvatarData is { Length: > 0 };
+    public string FormAvatarActionLabel => HasFormAvatar ? "Change Photo..." : "Choose Photo...";
+    public string FormAvatarInitials => BuildInitials(
+        !string.IsNullOrWhiteSpace(FullNameInput) ? FullNameInput : ActiveStudent?.FullName);
 
     public string StudentTimestampsSummary => ActiveStudent is null
         ? string.Empty
@@ -198,6 +220,7 @@ public sealed class ProfileViewModel : PageViewModelBase
             if (SetProperty(ref _fullNameInput, value))
             {
                 FullNameError = null;
+                OnPropertyChanged(nameof(FormAvatarInitials));
             }
         }
     }
@@ -277,6 +300,8 @@ public sealed class ProfileViewModel : PageViewModelBase
     public IRelayCommand BeginEditCommand { get; }
     public IRelayCommand CancelFormCommand { get; }
     public IAsyncRelayCommand SaveProfileCommand { get; }
+    public IAsyncRelayCommand UploadAvatarCommand { get; }
+    public IAsyncRelayCommand RemoveAvatarCommand { get; }
     public IRelayCommand RequestDeleteCommand { get; }
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
@@ -309,6 +334,8 @@ public sealed class ProfileViewModel : PageViewModelBase
 
         ClearValidationErrors();
         FeedbackMessage = null;
+        _pendingAvatarData = null;
+        _hasPendingAvatarChange = false;
         FullNameInput = string.Empty;
         StudentIdInput = string.Empty;
         EmailInput = string.Empty;
@@ -317,6 +344,7 @@ public sealed class ProfileViewModel : PageViewModelBase
         SemesterInput = string.Empty;
         IsEditMode = false;
         IsFormOpen = true;
+        NotifyFormAvatarProperties();
     }
 
     public void BeginEdit()
@@ -328,6 +356,8 @@ public sealed class ProfileViewModel : PageViewModelBase
 
         ClearValidationErrors();
         FeedbackMessage = null;
+        _pendingAvatarData = ActiveStudent.AvatarData;
+        _hasPendingAvatarChange = false;
         FullNameInput = ActiveStudent.FullName;
         StudentIdInput = ActiveStudent.StudentId;
         EmailInput = ActiveStudent.Email;
@@ -336,12 +366,16 @@ public sealed class ProfileViewModel : PageViewModelBase
         SemesterInput = ActiveStudent.Semester;
         IsEditMode = true;
         IsFormOpen = true;
+        NotifyFormAvatarProperties();
     }
 
     public void CancelForm()
     {
         ClearValidationErrors();
+        _pendingAvatarData = null;
+        _hasPendingAvatarChange = false;
         IsFormOpen = false;
+        NotifyFormAvatarProperties();
     }
 
     public void RequestDelete()
@@ -386,16 +420,29 @@ public sealed class ProfileViewModel : PageViewModelBase
             if (IsEditMode && ActiveStudent is not null)
             {
                 saved = await _studentService.UpdateProfileAsync(ActiveStudent.Id, input, cancellationToken);
+                if (_hasPendingAvatarChange)
+                {
+                    saved = await _studentService.UpdateAvatarAsync(saved.Id, _pendingAvatarData, cancellationToken);
+                }
+
                 ShowSuccess($"Student profile for {saved.FullName} updated.");
             }
             else
             {
                 saved = await _studentService.CreateProfileAsync(input, cancellationToken);
+                if (_hasPendingAvatarChange && _pendingAvatarData is { Length: > 0 })
+                {
+                    saved = await _studentService.UpdateAvatarAsync(saved.Id, _pendingAvatarData, cancellationToken);
+                }
+
                 ShowSuccess($"Student profile for {saved.FullName} created and saved.");
             }
 
+            _pendingAvatarData = null;
+            _hasPendingAvatarChange = false;
             ActiveStudent = saved;
             IsFormOpen = false;
+            NotifyFormAvatarProperties();
             return true;
         }
         catch (InputValidationException ex)
@@ -452,6 +499,74 @@ public sealed class ProfileViewModel : PageViewModelBase
         }
     }
 
+    public async Task<bool> PickAndApplyAvatarAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsFormOpen || IsLoading || IsSaving)
+        {
+            return false;
+        }
+
+        if (_imagePicker is null)
+        {
+            ShowError("Profile image picker is unavailable.");
+            return false;
+        }
+
+        ProfileAvatarPickResult? picked;
+        try
+        {
+            picked = await _imagePicker.PickProfileImageAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Could not open file picker: {ex.Message}");
+            return false;
+        }
+
+        if (picked is null)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(picked.ErrorMessage) || picked.ImageBytes is null)
+        {
+            ShowError(picked.ErrorMessage ?? "The selected image could not be loaded.");
+            return false;
+        }
+
+        _pendingAvatarData = picked.ImageBytes;
+        _hasPendingAvatarChange = true;
+        NotifyFormAvatarProperties();
+        ShowSuccess("Photo ready — click Save Changes to apply it to your profile.");
+        return true;
+    }
+
+    public Task<bool> ClearAvatarAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsFormOpen || !HasFormAvatar || IsLoading || IsSaving)
+        {
+            return Task.FromResult(false);
+        }
+
+        _pendingAvatarData = null;
+        _hasPendingAvatarChange = true;
+        NotifyFormAvatarProperties();
+        return Task.FromResult(true);
+    }
+
+    private void NotifyFormAvatarProperties()
+    {
+        OnPropertyChanged(nameof(FormAvatarData));
+        OnPropertyChanged(nameof(HasFormAvatar));
+        OnPropertyChanged(nameof(FormAvatarActionLabel));
+        OnPropertyChanged(nameof(FormAvatarInitials));
+        RemoveAvatarCommand.NotifyCanExecuteChanged();
+    }
+
     private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
     {
         FullNameError = errors.GetValueOrDefault(nameof(Student.FullName));
@@ -484,7 +599,7 @@ public sealed class ProfileViewModel : PageViewModelBase
         FeedbackMessage = message;
     }
 
-    private static string BuildInitials(string? fullName)
+    internal static string BuildInitials(string? fullName)
     {
         if (string.IsNullOrWhiteSpace(fullName))
         {

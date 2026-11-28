@@ -8,7 +8,7 @@
 
 1. ডাটাবেস ও থিম প্রেফারেন্স ফাইল তৈরি এবং সংরক্ষিত হয় প্রোজেক্ট ও বিল্ড ফোল্ডারের বাইরে:
    `~/Library/Application Support/CampusMate/campusmate.db` এবং `campusmate.db.prefs.json`
-2. অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs) `IDatabaseInitializer.InitializeAsync()` কল করে, যা কেবল `MigrateAsync()` চালায় (`3` migrations) — তাই পুরোনো রেকর্ড মুছে যায় না। পাশাপাশি `ThemeService` `AppPreferencesService`-এর মাধ্যমে শেষ ব্যবহৃত Light/Dark থিম লোড ও সেভ করে।
+2. অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs) অ্যাসিঙ্কভাবে (`InitializeDesktopShellAsync`) ব্যাকগ্রাউন্ড থ্রেডে `IDatabaseInitializer.InitializeAsync()` কল করে, যা কেবল `MigrateAsync()` চালায় (`4` migrations: `InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`) — তাই পুরোনো রেকর্ড মুছে যায় না। পাশাপাশি `ThemeService` `AppPreferencesService`-এর মাধ্যমে শেষ ব্যবহৃত Light/Dark/System থিম লোড ও সেভ করে।
 3. যখন কোনো সার্ভিস `SaveChangesAsync()` বা `ExecuteInTransactionAsync(...)` চালায়, EF Core পরিবর্তনগুলো SQLite ফাইল + WAL জার্নালে ডিস্কে স্থায়ীভাবে লিখে দেয়।
 4. নতুন `DbContext` খুলে কোয়েরি করলে (এমনকি অ্যাপ রিস্টার্ট করেও) আগের সব রেকর্ড পাওয়া যায় — এটি `DatabaseTests.AllEightEntities_PersistAcrossReopenedDbContext` ও `InitializeAsync_CreatesDatabaseAndAllEightTables_AndIsIdempotent` টেস্টে স্বয়ংক্রিয়ভাবে প্রমাণিত হয়েছে।
 
@@ -52,9 +52,12 @@ await dbService.ExecuteInTransactionAsync(async ctx =>
 
 ---
 
-## 5. Manual Backup & Safe Reset on macOS
+## 5. In-App WAL Backup, Restore & Manual Terminal Backup on macOS
 
-### ব্যাকআপ নিতে চাইলে:
+### ইন-অ্যাপ ব্যাকআপ ও পুনরুদ্ধার (সবচেয়ে সহজ ও নিরাপদ):
+**Settings -> Data Storage, Backup & Restore**-এ থাকা **`Export Backup...`** বোতামে চাপলে চলমান অ্যাপ থেকেই `SqliteConnection.BackupDatabase` দিয়ে WAL-নিরাপদ `.db` ফাইল সেভ হয়; আর **`Restore Backup...`** আগে SQLite হেডার, `PRAGMA quick_check` ও স্কিমা যাচাই করে নিরাপদে রিস্টোর করে অ্যাপ লক (`Logout()`) করে।
+
+### ঐচ্ছিক ম্যানুয়াল টার্মিনাল ব্যাকআপ নিতে চাইলে:
 ১. CampusMate অ্যাপটি বন্ধ করুন (যাতে WAL ডাটা প্রধান ফাইলে ফ্লাশ হয়ে যায়)।
 ২. ফাইন্ডার বা টার্মিনালে কপি করুন:
 ```bash

@@ -22,7 +22,7 @@
 - **English:** Zero-DB static helper exposing zero-safe `CalculateCompletionPercentage` (`null` -> `"N/A"` on `0`), `ClassifyStudyTaskStatus` (`isCompleted` checked before `Overdue`), `GetMondayOfWeek` (`((int)date.DayOfWeek + 6) % 7`), and $O(N)$ `BuildWeeklyPlannerDays`.
 - **বাংলা:** ডাটাবেস ছাড়াই গণনার কাজ করে—যেমন `0/0` হলে ক্র্যাশ এড়াতে `"N/A"` দেখানো, সম্পন্ন টাস্ককে কখনো Overdue না বলা এবং রবিবার থেকেও সঠিকভাবে সোমবার খুঁজে ৭ দিনের বোর্ড তৈরি করা।
 
-## 5. [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)
+## 5. [AcademicValidators.TasksAndNotes.cs](../../CampusMate/Services/AcademicValidators.TasksAndNotes.cs)
 - **English:** Enforces `NoteTitleMaxLength = 160`, `NoteContentMaxLength = 10000`, `StudyTaskTitleMaxLength = 160`, `StudyTaskDescriptionMaxLength = 1000`, rejects punctuation-only `"---"` dividers (`!content.Any(char.IsLetterOrDigit)`), and keeps indented bullet lines intact via `.TrimEnd()`.
 - **বাংলা:** টাইটেল/কনটেন্টের দৈর্ঘ্য যাচাই, শুধু চিহ্ন (`"---"`) সেভ হওয়া ঠেকানো এবং লিস্ট বুলেটের ইনডেন্টেশন ঠিক রাখতে `.TrimEnd()` ব্যবহার করে।
 

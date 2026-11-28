@@ -257,4 +257,161 @@ public sealed class StudentProfileManagementTests : IDisposable
         Assert.False(vm.IsDeleteConfirmVisible);
         Assert.True(vm.ShowEmptyState);
     }
+
+    [Fact]
+    public async Task AvatarImageCodec_AndStudentService_ValidatePersistAndClearAvatarSafely()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var studentService = _provider.GetRequiredService<IStudentService>();
+        var created = await studentService.CreateProfileAsync(new StudentInput(
+            FullName: "Nishan Rahman",
+            StudentId: "2023-1-60-001",
+            Email: "nishan@university.edu",
+            Department: "CSE",
+            University: "CampusMate University",
+            Semester: "Fall 2026"), ct);
+
+        // 1. Reject corrupt/non-image and oversized payloads
+        await Assert.ThrowsAsync<InputValidationException>(() =>
+            studentService.UpdateAvatarAsync(created.Id, [0x48, 0x65, 0x6C, 0x6C, 0x6F], ct));
+
+        var oversized = new byte[AvatarImageCodec.MaxRawUploadBytes + 128];
+        oversized[0] = 0x89;
+        oversized[1] = 0x50;
+        oversized[2] = 0x4E;
+        oversized[3] = 0x47;
+        oversized[4] = 0x0D;
+        oversized[5] = 0x0A;
+        oversized[6] = 0x1A;
+        oversized[7] = 0x0A;
+        await Assert.ThrowsAsync<InputValidationException>(() =>
+            studentService.UpdateAvatarAsync(created.Id, oversized, ct));
+
+        // 2. Accept valid minimal PNG header bytes & persist cleanly in SQLite
+        var samplePng = new byte[]
+        {
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89
+        };
+        var updated = await studentService.UpdateAvatarAsync(created.Id, samplePng, ct);
+        Assert.Equal(samplePng, updated.AvatarData);
+
+        var reloaded = await studentService.GetActiveProfileAsync(ct);
+        Assert.NotNull(reloaded);
+        Assert.Equal(samplePng, reloaded.AvatarData);
+
+        // 3. Clearing avatar sets null cleanly
+        var cleared = await studentService.UpdateAvatarAsync(created.Id, null, ct);
+        Assert.Null(cleared.AvatarData);
+        Assert.Null((await studentService.GetActiveProfileAsync(ct))!.AvatarData);
+    }
+
+    [Fact]
+    public async Task ProfileViewModel_DeviceAvatarUploadCancelAndSave_SyncsSidebarWithoutNavigatingAway()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var authService = _provider.GetRequiredService<IAuthService>();
+        await authService.RegisterAsync(new RegisterStudentInput(
+            "Nishan Rahman",
+            "2023-1-60-001",
+            "nishan@university.edu",
+            "CSE",
+            "CampusMate Uni",
+            "Fall 2026",
+            "Pass123",
+            "Pass123"), ct);
+
+        var mainVm = _provider.GetRequiredService<MainViewModel>();
+        await mainVm.AuthInitializationTask;
+        mainVm.NavigateCommand.Execute(AppSection.Profile);
+        Assert.Equal(AppSection.Profile, mainVm.CurrentSection);
+
+        var fakePicker = new StubProfileImagePicker();
+        var studentService = _provider.GetRequiredService<IStudentService>();
+        var vm = new ProfileViewModel(studentService, fakePicker);
+        await vm.InitializationTask;
+
+        Assert.False(vm.HasAvatar);
+        Assert.Equal("Choose Photo...", vm.FormAvatarActionLabel);
+
+        // Card-level upload/remove stay disabled until Edit Profile form is open
+        Assert.False(vm.UploadAvatarCommand.CanExecute(null));
+        Assert.False(vm.RemoveAvatarCommand.CanExecute(null));
+        Assert.False(await vm.PickAndApplyAvatarAsync(ct));
+        Assert.False(await vm.ClearAvatarAsync(ct));
+
+        // Open Edit Profile form -> photo management lives cleanly inside Edit Form
+        vm.BeginEdit();
+        Assert.True(vm.IsFormOpen);
+        Assert.True(vm.UploadAvatarCommand.CanExecute(null));
+
+        // 1. Cancel dialog returns cleanly without modifying state
+        fakePicker.NextResult = null;
+        Assert.False(await vm.PickAndApplyAvatarAsync(ct));
+        Assert.False(vm.HasFormAvatar);
+
+        // 2. Picker error surfaces clean feedback banner
+        fakePicker.NextResult = new ProfileAvatarPickResult(null, "bad.txt", "Unsupported image format.");
+        Assert.False(await vm.PickAndApplyAvatarAsync(ct));
+        Assert.Equal(SemanticTone.Danger, vm.FeedbackTone);
+        Assert.Contains("Unsupported", vm.FeedbackMessage);
+
+        // 3. Stage photo in Edit Form -> Save Changes persists to SQLite, syncs sidebar footer, and stays on Profile route
+        var firstPhoto = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46 };
+        fakePicker.NextResult = new ProfileAvatarPickResult(firstPhoto, "me.jpg", null);
+        Assert.True(await vm.PickAndApplyAvatarAsync(ct));
+        Assert.True(vm.HasFormAvatar);
+        Assert.Equal("Change Photo...", vm.FormAvatarActionLabel);
+        Assert.Null(vm.ActiveAvatarData); // not committed until Save Changes!
+        Assert.True(await vm.SaveProfileAsync(ct));
+        Assert.True(vm.HasAvatar);
+        Assert.Equal(firstPhoto, vm.ActiveAvatarData);
+        Assert.Equal(firstPhoto, mainVm.SignedInStudentAvatar);
+        Assert.Equal(AppSection.Profile, mainVm.CurrentSection);
+
+        // 4. Form edit staging: Cancel discards pending avatar change cleanly
+        vm.BeginEdit();
+        Assert.Equal("Change Photo...", vm.FormAvatarActionLabel);
+        var secondPhoto = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00 };
+        fakePicker.NextResult = new ProfileAvatarPickResult(secondPhoto, "me2.png", null);
+        Assert.True(await vm.PickAndApplyAvatarAsync(ct));
+        Assert.Equal(secondPhoto, vm.FormAvatarData);
+        Assert.Equal(firstPhoto, vm.ActiveAvatarData);
+
+        vm.CancelForm();
+        Assert.Equal(firstPhoto, vm.ActiveAvatarData);
+
+        // 5. Save Changes persists edited avatar cleanly
+        vm.BeginEdit();
+        fakePicker.NextResult = new ProfileAvatarPickResult(secondPhoto, "me2.png", null);
+        Assert.True(await vm.PickAndApplyAvatarAsync(ct));
+        vm.SemesterInput = "Spring 2027";
+        Assert.True(await vm.SaveProfileAsync(ct));
+        Assert.Equal(secondPhoto, vm.ActiveAvatarData);
+        Assert.Equal(secondPhoto, mainVm.SignedInStudentAvatar);
+        Assert.Equal("Spring 2027", vm.ActiveStudent!.Semester);
+
+        // 6. Remove photo inside Edit Form + Save Changes clears SQLite & sidebar avatar cleanly
+        vm.BeginEdit();
+        Assert.True(await vm.ClearAvatarAsync(ct));
+        Assert.False(vm.HasFormAvatar);
+        Assert.Equal("Choose Photo...", vm.FormAvatarActionLabel);
+        Assert.Equal(secondPhoto, vm.ActiveAvatarData); // preserved until saved
+        Assert.True(await vm.SaveProfileAsync(ct));
+        Assert.False(vm.HasAvatar);
+        Assert.Null(vm.ActiveAvatarData);
+        Assert.Null(mainVm.SignedInStudentAvatar);
+        Assert.Equal(AppSection.Profile, mainVm.CurrentSection);
+    }
+
+    private sealed class StubProfileImagePicker : IProfileImagePicker
+    {
+        public ProfileAvatarPickResult? NextResult { get; set; }
+
+        public Task<ProfileAvatarPickResult?> PickProfileImageAsync(
+            System.Threading.CancellationToken cancellationToken = default) =>
+            Task.FromResult(NextResult);
+    }
 }

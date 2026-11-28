@@ -53,6 +53,10 @@ public sealed class AuthService : IAuthService
 
             return new AuthStartupState(AuthMode.Login, existing);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "AuthService.GetStartupStateAsync");
@@ -112,6 +116,10 @@ public sealed class AuthService : IAuthService
             SetAuthenticatedStudent(student);
             return student;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -152,6 +160,10 @@ public sealed class AuthService : IAuthService
 
             SetAuthenticatedStudent(existing);
             return existing;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -195,6 +207,10 @@ public sealed class AuthService : IAuthService
 
             SetAuthenticatedStudent(matched);
             return new LoginResult(Succeeded: true, Student: matched, ErrorMessage: null);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -251,6 +267,10 @@ public sealed class AuthService : IAuthService
             {
                 _currentStudent = existing;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {

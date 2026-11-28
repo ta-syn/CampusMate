@@ -32,7 +32,7 @@
 - বিজনেস নিয়ম ও SQLite অ্যাক্সেসের আলাদা স্তর (`StudentService`, `CourseService`)। ViewModel যেন ডাটাবেস বা `CampusMateDbContext` সম্পর্কে সরাসরি না জানে, সেজন্য সার্ভিস লেয়ার রাখা হয়।
 
 ### 10. What Is Form Validation?
-- ভুল ডাটা ডাটাবেসে ঢোকার আগেই তা ধরা (যেমন খালি `CourseCode`, ভুল `Email`, বা `CreditHours = 0`) এবং ইউজারের লেখা ডাটা না মুছে প্রতিটি ফিল্ডের নিচে পরিষ্কার লাল এরর দেখানো ([AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs))।
+- ভুল ডাটা ডাটাবেসে ঢোকার আগেই তা ধরা (যেমন খালি `CourseCode`, ভুল `Email`, বা `CreditHours = 0`) এবং ইউজারের লেখা ডাটা না মুছে প্রতিটি ফিল্ডের নিচে পরিষ্কার লাল এরর দেখানো ([AcademicValidators.CoursesAndSchedule.cs](../../CampusMate/Services/AcademicValidators.CoursesAndSchedule.cs) ও `AcademicValidators.*.cs`)।
 
 ### 11. What Is Asynchronous Programming (`async / await`)?
 - SQLite পড়া বা লেখার সময় (`await _courseService.CreateCourseAsync(...)`) UI থ্রেডকে আটকে না রাখা — যাতে অ্যাপ সবসময় মসৃণভাবে ক্লিক ও স্ক্রল গ্রহণ করে।

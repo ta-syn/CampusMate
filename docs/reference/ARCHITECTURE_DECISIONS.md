@@ -45,7 +45,7 @@
 - **Reason:** ১০ জায়গায় একই ৪৫ লাইনের XAML copy-paste না করেও সব ১০টি destination আসল `ViewLocator` mapping এবং DI ব্যবহার করছে।
 - **Alternatives Considered:** সব ১০টি View-তে একই XAML copy-paste করা, অথবা সব ১০ পেজের জন্য মাত্র ১টি generic ViewModel বানানো।
 - **Benefits:** XAML কোডের কোনো পুনরাবৃত্তি (duplication) নেই, এবং Phase 03+ থেকে প্রতিটি পেজ স্বাধীনভাবে নিজস্ব UI গড়ে নিতে পারবে।
-- **Trade-offs:** Phase 02–03-এ `Views/Shared/PageShellControl.axaml` রাখা হয়েছিল; সব ১০টি আসল মডিউল সম্পন্ন হওয়ায় Phase 10 ফাইনাল ক্লিনআপে অব্যবহৃত `PageShellControl` ফাইলটি নিরাপদে সরিয়ে ফেলা হয়েছে।
+- **Trade-offs:** Phase 02–03-এ `Views/Shared/PageShellControl.axaml` রাখা হয়েছিল; সব ১০টি আসল মডিউল সম্পন্ন হওয়ায় Phase 10 ফাইনাল ক্লিনআপে `PageShellControl` এবং অপ্রয়োজনীয় `SectionTag`, `PlannedPhase`, `PlannedCapabilities` প্রোপার্টিগুলো নিরাপদে সরিয়ে ফেলা হয়েছে।
 
 ---
 
@@ -107,7 +107,7 @@
 - **Decision:** Delete কনফার্মেশনের জন্য OS child modal window না খুলে page-overlay `ConfirmationDialog` ব্যবহার করা হয়েছে, এবং `CourseService` query-তে `EF.Functions.Like` ও query cancellation (`_queryCts`) ব্যবহার করেছে।
 - **Reason:** In-page overlay Avalonia macOS ও `Avalonia.Headless` UI টেস্ট উভয় জায়গায় সমানভাবে চলে এবং স্ক্রল অফসেট নির্বিশেষে কেন্দ্রে থাকে।
 - **Alternatives Considered:** আলাদা `Window.ShowDialog(owner)` তৈরি করা বা পুরো কোর্স লিস্ট মেমোরিতে ফিল্টার করা।
-- **Benefits:** নির্ভুল headless testing, Light/Dark theme সমন্বয়, এবং SQLite স্তরেই দ্রুত সার্চ ও সর্টিং।
+- **Benefits:** নির্ভুল headless testing, Obsidian Light/Dark/System theme সমন্বয়, এবং SQLite স্তরেই দ্রুত সার্চ ও সর্টিং।
 - **Trade-offs:** আলাদা OS উইন্ডো হিসেবে ড্র্যাগ করা যায় না (যা এই ধরনের quick confirmation-এর জন্য প্রয়োজনীয়ও নয়)।
 
 ---
@@ -176,7 +176,7 @@
 ---
 
 ## ADR-20 (Phase 09): Escaped SQL `LIKE` Wildcards & Dead Phase 03 Preview Service Retirement
-- **Decision:** [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)-এ `BuildContainsLikePattern` যোগ করে ৬টি search সার্ভিসে `%`, `_`, ও `\` escape করা হয়েছে, পাশাপাশি অব্যবহৃত `IDashboardPreviewService` / `DashboardPreviewService` DI থেকে সরানো হয়েছে।
+- **Decision:** [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs) (partial `AcademicValidators.*.cs`)-এ `BuildContainsLikePattern` যোগ করে ৬টি search সার্ভিসে `%`, `_`, ও `\` escape করা হয়েছে, পাশাপাশি অব্যবহৃত `IDashboardPreviewService` / `DashboardPreviewService` DI থেকে সরানো হয়েছে।
 - **Reason:** Escape ছাড়া `"100%"` বা `"CSE_3101"` সার্চে `_` ও `%` wildcard হিসেবে কাজ করতো (`BUG-04`), এবং Phase 06 থেকে live SQLite `DashboardService` চালু হওয়ায় Phase 03-এর sample preview service dead code হিসেবে পড়ে ছিল (`BUG-05`)।
 - **Alternatives Considered:** SQL `LIKE` ছাড়া সব রো মেমোরিতে এনে `.Contains(...)` চালানো।
 - **Benefits:** নিখুঁত SQL-স্তরের আক্ষরিক অনুসন্ধান এবং পরিষ্কার DI container (`DashboardMetric` DTO অক্ষুণ্ণ রেখে)।
@@ -188,12 +188,19 @@
 - **Decision:** [package-macos.sh](../../scripts/package-macos.sh) স্ক্রিপ্টে `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` ব্যবহার করে `CampusMate.app` তৈরি ও ad-hoc `codesign --force --deep --sign -` করা হয়েছে, এবং `.gitignore`-এ `releases/` আলাদা রাখা হয়েছে।
 - **Reason:** Multi-file প্রকাশে `.dll` ফাইলগুলো `Contents/MacOS/`-এ থাকায় strict `codesign --verify --deep --strict` ব্যর্থ হচ্ছিল (`BUG-12`)। Single-file বাইনারি ব্যবহার করায় কোনো pre-installed `.NET 10 SDK` ছাড়াই `CampusMate.app` সরাসরি চলে ও signature verify `Exit 0` দেয়।
 - **Alternatives Considered:** Framework-dependent publish বা multi-file `Contents/MacOS/`.
-- **Benefits:** শূন্য runtime dependency, পরিষ্কার `115 MB` `.app` বান্ডল, `44 MB` `.zip`, ও `44 MB` verified `.dmg` (created via `diskutil image create from` with HFS+ fallback)।
+- **Benefits:** শূন্য runtime dependency, পরিষ্কার `117 MB` `.app` বান্ডল, `46 MB` `.zip`, ও `46 MB` verified `.dmg` (created via `diskutil image create from` with HFS+ fallback)।
 - **Trade-offs:** Apple Developer Program সার্টিফিকেট না থাকায় কেবল local ad-hoc signing হয়েছে (`Right-click -> Open` প্রয়োজন); এবং শুধু `osx-arm64` পরীক্ষা করা হয়েছে।
 
 ---
 
-## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Branded Icons, Offline `PBKDF2-SHA256` Auth, Strict Validation, Live Global Search & Persistent Theme
-- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে; এবং ফাইনাল রিলিজে অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন/লগআউট (`AuthService`, `PasswordHasher`, `AuthView`, `20261128185430_AddStudentAuthentication` মাইগ্রেশন), `AppPreferencesService` (`campusmate.db.prefs.json` দিয়ে স্থায়ী Light/Dark থিম), কঠোর `AcademicValidators` অ্যান্টি-ডামি ও বাংলা-নিরাপদ নিয়ম, এবং `GlobalSearchService` + `MainWindow` ড্রপডাউন ওভারলে (`7` SQLite মডিউলে রিয়েল-টাইম সার্চ) যুক্ত করা হয়েছে।
-- **Reason:** Production `1.0.0` অ্যাপে ভুয়া ডেভ-টেক্সট (`BUG-10`), ডিফল্ট আইকন (`BUG-11`), আনলকড সরাসরি ড্যাশবোর্ড, ডামি ইনপুট (`"111111"`), নিষ্ক্রিয় হেডার গ্লোবাল সার্চ এবং রিস্টার্টে থিম রিসেট হওয়া UX/সিকিউরিটি দুর্বলতা দূর করা জরুরি ছিল।
-- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` লেবেল, ইন্টারনেট ছাড়াই কঠোর ভ্যালিডেশনসহ সুরক্ষিত অফলাইন লগইন/লক, সব মডিউলে দ্রুত গ্লোবাল সার্চ এবং রিস্টার্টের পরও স্থায়ী Light/Dark থিম পাওয়া যায়।
+## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Branded Icons, Offline `PBKDF2-SHA256` Auth, Strict Validation, Live Global Search, Device Profile Avatar & Obsidian Design System (`Light` / `Dark` / `System`)
+- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে; এবং ফাইনাল রিলিজে অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন/লগআউট (`AuthService`, `PasswordHasher`, `AuthView`, `20261128185430_AddStudentAuthentication` মাইগ্রেশন), অফলাইন ডিভাইস প্রোফাইল ছবি আপলোড (`20261128205739_AddStudentAvatar` `AvatarData BLOB`, `AvatarImageCodec` `<=256px` PNG রিসাইজ, `IProfileImagePicker` / `ProfileImagePickerService`, reusable `StudentAvatar`), **Obsidian** মিনিমালিস্ট ব্ল্যাক/গ্রাফাইট/সিলভার ডিজাইন সিস্টেম (`ObsidianLight.axaml` `#F7F7F8`/`#18181B`, `ObsidianDark.axaml` `#09090B`/`#E4E4E7`, `ThemeSwitcher`, explicit `/template/ ContentPresenter` `:pointerover`/`:pressed` contrast rules, `ThemeService` OS `System` লাইভ সিঙ্ক + `App.axaml.cs` zero-flash প্রি-উইন্ডো ইনিশিয়ালাইজেশন, `AppPreferencesService` `campusmate.db.prefs.json`), কঠোর `AcademicValidators` অ্যান্টি-ডামি ও বাংলা-নিরাপদ নিয়ম, এবং `GlobalSearchService` + `MainWindow` ড্রপডাউন ওভারলে (`7` SQLite মডিউলে রিয়েল-টাইম সার্চ) যুক্ত করা হয়েছে।
+- **Reason:** Production `1.0.0` অ্যাপে ভুয়া ডেভ-টেক্সট (`BUG-10`), ডিফল্ট আইকন (`BUG-11`), আনলকড সরাসরি ড্যাশবোর্ড, ডামি ইনপুট (`"111111"`), নিষ্ক্রিয় হেডার গ্লোবাল সার্চ, স্টার্টআপ থিম ফ্ল্যাশ, Fluent2 `:pointerover` সাদা-ওপর-সাদা বাটন কনট্রাস্ট বাগ, OS ডার্ক মোড সিঙ্ক না থাকা এবং প্রোফাইল পিকচার যোগ করার অভাব দূর করা জরুরি ছিল।
+- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` লেবেল, ইন্টারনেট ছাড়াই কঠোর ভ্যালিডেশনসহ সুরক্ষিত অফলাইন লগইন/লক, পোর্টেবল ডিভাইস প্রোফাইল অবতার (প্রোফাইল ও সাইডবার ফুটারে লাইভ সিঙ্ক), সব বাটনে পরিষ্কার hover কনট্রাস্ট, সব মডিউলে দ্রুত গ্লোবাল সার্চ, এবং শূন্য-ফ্ল্যাশ Obsidian Light / Dark / Auto (OS-সিঙ্কড) থিম পাওয়া যায়।
+
+---
+
+## ADR-23 (Post-Audit `v1.0.0` Hardening): In-Settings Change Password, Online WAL Backup & Verified Restore, `Cmd+K`/Arrow Navigation, Modularization & Async Splash Startup
+- **Decision:** Settings মডিউলে ইনলাইন **Change Password** ফর্ম (`PBKDF2-SHA256`, `OnNavigatedFrom()`-এ নীরব সিক্রেট ক্লিনআপ) ও `DatabaseBackupService` (`SqliteConnection.BackupDatabase` + `"SQLite format 3\0"` হেডার/`PRAGMA quick_check`/স্কিমা যাচাই/রোলব্যাক স্ন্যাপশট/পুনরুদ্ধার-পরবর্তী লগআউট), `MainWindow.HandleShortcut` (`Cmd+K`/`Ctrl+K`), `StudyPlannerView` সাপ্তাহিক স্ট্রিপে `Left`/`Right`/`Home`/`End` কীবোর্ড নেভিগেশন, `AcademicValidators.*.cs` (৪টি partial ফাইল) + `Styles/Sections/*.axaml` (৪টি ফোকাসড স্টাইল ফাইল) বিভাজন, `TopLevelResolver` এক্সট্র্যাকশন এবং `App.InitializeDesktopShellAsync` নন-ব্লকিং অ্যাসিঙ্ক স্টার্টআপ স্প্ল্যাশ যুক্ত করা হয়েছে।
+- **Reason:** ব্যাকএন্ড `ChangePasswordAsync` থাকলেও UI-তে তা আনলক করা, WAL মোডে চলমান অবস্থাতেই নিরাপদ `.db` ব্যাকআপ/রিস্টোর দেওয়া, কীবোর্ড-নির্ভর পাওয়ার ইউজারদের জন্য `Cmd+K` ও স্টাডি প্ল্যানার অ্যারো-কি দেওয়া, বড় ৯০০–১১০০ লাইনের ফাইল মডুলার রাখা এবং UI থ্রেড `.GetAwaiter().GetResult()` ব্লক দূর করা ছিল মূল অডিটের শীর্ষ সুপারিশ (#1–#4)।
+- **Benefits:** প্রজেক্টের কোনো পুরোনো ফিচার না ভেঙে পুরো স্যুইট (`88/88`) পাস করেছে এবং `.app` ঠান্ডা স্টার্টআপ (`Launch 1/2`, `LOG_BYTES=0`) আরও মসৃণ হয়েছে।

@@ -59,7 +59,8 @@ public sealed class CourseManagementTests : IDisposable
 
         Assert.True(created.Id > 0);
 
-        // 2. Read by ID & Read All
+        // 2. Read by ID & Count
+        Assert.Equal(1, await courseService.GetCourseCountAsync(ct));
         var loadedById = await courseService.GetCourseByIdAsync(created.Id, ct);
         Assert.NotNull(loadedById);
         Assert.Equal("CSE 3101", loadedById.CourseCode);
@@ -74,7 +75,7 @@ public sealed class CourseManagementTests : IDisposable
                 Description: null), ct));
         Assert.NotNull(dupEx.GetFieldError(nameof(Course.CourseCode)));
 
-        // 4. Invalid credit hours prevented
+        // 4. Invalid credit hours (0 and below MinCreditHours=0.5) prevented
         var badCreditEx = await Assert.ThrowsAsync<InputValidationException>(() =>
             courseService.CreateCourseAsync(new CourseInput(
                 CourseCode: "CSE 3102",
@@ -83,6 +84,15 @@ public sealed class CourseManagementTests : IDisposable
                 InstructorName: null,
                 Description: null), ct));
         Assert.NotNull(badCreditEx.GetFieldError(nameof(Course.CreditHours)));
+
+        var belowMinCreditEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            courseService.CreateCourseAsync(new CourseInput(
+                CourseCode: "CSE 3103",
+                CourseName: "Below Min Credit Course",
+                CreditHours: 0.25,
+                InstructorName: null,
+                Description: null), ct));
+        Assert.NotNull(belowMinCreditEx.GetFieldError(nameof(Course.CreditHours)));
 
         // 5. Update course
         var updated = await courseService.UpdateCourseAsync(created.Id, new CourseInput(

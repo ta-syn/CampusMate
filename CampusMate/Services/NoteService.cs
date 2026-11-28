@@ -88,6 +88,10 @@ public sealed class NoteService : INoteService
                 _ => projected.ToList()
             };
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "NoteService.GetNotesAsync");
@@ -105,6 +109,10 @@ public sealed class NoteService : INoteService
                 .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
 
             return entity is null ? null : new NoteListItem(entity);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -128,6 +136,10 @@ public sealed class NoteService : INoteService
             var items = rows.Select(n => new NoteListItem(n)).ToList();
             var summary = ProductivityCalculator.SummarizeNotes(items);
             return (summary, items);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -166,6 +178,10 @@ public sealed class NoteService : INoteService
             context.Notes.Add(entity);
             await context.SaveChangesAsync(cancellationToken);
             return entity;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -209,6 +225,10 @@ public sealed class NoteService : INoteService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -235,6 +255,10 @@ public sealed class NoteService : INoteService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -259,6 +283,10 @@ public sealed class NoteService : INoteService
             context.Notes.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -25,6 +25,11 @@ public interface IStudentService
     Task<Student> UpdateProfileAsync(int id, StudentInput input, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Updates or clears the stored profile picture bytes for an existing student record.
+    /// </summary>
+    Task<Student> UpdateAvatarAsync(int id, byte[]? avatarData, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deletes the student profile matching <paramref name="id"/>.
     /// </summary>
     Task<bool> DeleteProfileAsync(int id, CancellationToken cancellationToken = default);

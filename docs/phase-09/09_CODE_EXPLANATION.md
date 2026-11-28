@@ -30,7 +30,7 @@ public void NavigateTo(AppSection section)
 
 ---
 
-## 2. [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) (`BUG-04` SQL `LIKE` Escaping)
+## 2. [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs) (`BUG-04` SQL `LIKE` Escaping)
 
 ```csharp
 public static string BuildContainsLikePattern(string searchText)

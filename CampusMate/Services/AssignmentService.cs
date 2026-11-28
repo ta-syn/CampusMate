@@ -78,6 +78,10 @@ public sealed class AssignmentService : IAssignmentService
 
             return SortAssignments(projected, sortBy).ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "AssignmentService.GetAssignmentsAsync");
@@ -102,6 +106,10 @@ public sealed class AssignmentService : IAssignmentService
             return entity is null
                 ? null
                 : AcademicDeadlinesCalculator.ToAssignmentListItem(entity, todayLocal);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -132,6 +140,10 @@ public sealed class AssignmentService : IAssignmentService
 
             var summary = AcademicDeadlinesCalculator.SummarizeAssignments(allItems);
             return (summary, allItems);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -174,6 +186,10 @@ public sealed class AssignmentService : IAssignmentService
             context.Assignments.Add(entity);
             await context.SaveChangesAsync(cancellationToken);
             return entity;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -223,6 +239,10 @@ public sealed class AssignmentService : IAssignmentService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -257,6 +277,10 @@ public sealed class AssignmentService : IAssignmentService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -283,6 +307,10 @@ public sealed class AssignmentService : IAssignmentService
             context.Assignments.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

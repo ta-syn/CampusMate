@@ -20,7 +20,7 @@
 ## 2. Custom Theme Styles Added ([AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml))
 
 - **`Button.cm-choice-btn` (`active-success`, `active-warning`, `active-danger`):**
-  Attendance status বাটনগুলো থিম-নিরপেক্ষভাবে সক্রিয় অবস্থায় নরম ব্যাকগ্রাউন্ড ও উজ্জ্বল বর্ডার দেখায় (`Present` সবুজ, `Absent` লাল, `Late` হলুদ)।
+  Attendance status ও ফর্ম সিলেক্টর বাটনগুলো উভয় থিমেই সক্রিয় অবস্থায় উচ্চ-কনট্রাস্ট সলিড অ্যাকসেন্ট (`ChoiceSuccessActiveBgBrush`, `ChoiceWarningActiveBgBrush`, `ChoiceDangerActiveBgBrush`) ও hover হাইলাইট দেখায় (`Present` সবুজ, `Absent` লাল, `Late` হলুদ)।
 - **`TimePicker.cm-time` ও `CalendarDatePicker.cm-date`:** পূর্ণ প্রস্থ (`HorizontalAlignment="Stretch"`) রেখে ডেক্সটপ ফর্ম গ্রিডে সারিবদ্ধ থাকে।
 
 ---

@@ -116,6 +116,12 @@ public sealed class AttendanceManagementTests : IDisposable
         var r3 = await attendanceService.CreateAttendanceAsync(
             new AttendanceInput(course2.Id, d3, AttendanceStatus.Late, "Arrived 10m late"), ct);
 
+        // Single record lookup by ID
+        var singleById = await attendanceService.GetAttendanceByIdAsync(r1.Id, ct);
+        Assert.NotNull(singleById);
+        Assert.Equal(AttendanceStatus.Present, singleById.Status);
+        Assert.Null(await attendanceService.GetAttendanceByIdAsync(99999, ct));
+
         // Duplicate Course + ClassDate prevented cleanly
         var dupEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
             attendanceService.CreateAttendanceAsync(
@@ -182,5 +188,13 @@ public sealed class AttendanceManagementTests : IDisposable
         Assert.Single(vm.AttendanceHistory);
         Assert.Equal(AttendanceStatus.Late, vm.AttendanceHistory[0].Status);
         Assert.Equal("0%", vm.OverallPercentageDisplay);
+
+        // Live history search updates PendingHistoryQueryTask cleanly
+        vm.HistorySearchText = "NoSuchAttendanceTerm";
+        await vm.PendingHistoryQueryTask;
+        Assert.Empty(vm.AttendanceHistory);
+        vm.ClearHistoryFilters();
+        await vm.PendingHistoryQueryTask;
+        Assert.Single(vm.AttendanceHistory);
     }
 }

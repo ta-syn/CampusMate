@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -251,7 +253,7 @@ public sealed class GlobalSearchTests : IDisposable
             Assert.NotNull(lightMinFrame);
         }
 
-        // Test SearchField Clear button visibility and clearing behavior directly
+        // Test SearchField Clear button visibility and clearing behavior directly, and confirm zero Fluent2 inner borders leak
         var searchField = new SearchField
         {
             Placeholder = "Search notes..."
@@ -265,6 +267,72 @@ public sealed class GlobalSearchTests : IDisposable
 
         searchField.Text = string.Empty;
         Assert.False(clearBtn.IsVisible);
+
+        window.Content = searchField;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var innerBox = searchField.FindControl<TextBox>("SearchTextBox");
+        Assert.NotNull(innerBox);
+        var borderElement = innerBox.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Name == "PART_BorderElement");
+        Assert.NotNull(borderElement);
+        Assert.Equal(Avalonia.Media.Brushes.Transparent, borderElement.Background);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindow_HandleShortcut_CmdOrCtrlKFocusesGlobalSearchAndReopensOverlayOnlyWhenAuthenticated()
+    {
+        using var provider = CreateSeededProvider(out _, out _);
+        var mainVm = provider.GetRequiredService<MainViewModel>();
+        await mainVm.AuthInitializationTask;
+        Assert.True(mainVm.IsAuthenticated);
+
+        var window = new MainWindow
+        {
+            DataContext = mainVm
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        // Populate search query, dismiss overlay, then verify Cmd+K and Ctrl+K reopen overlay & focus search bar
+        mainVm.GlobalSearchText = "Database";
+        await mainVm.PendingGlobalSearchTask;
+        Assert.True(mainVm.ShowGlobalSearchOverlay);
+
+        Assert.True(window.HandleShortcut(Key.Escape, KeyModifiers.None));
+        Assert.False(mainVm.ShowGlobalSearchOverlay);
+
+        Assert.True(window.HandleShortcut(Key.K, KeyModifiers.Meta));
+        await mainVm.PendingGlobalSearchTask;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mainVm.ShowGlobalSearchOverlay);
+
+        var searchTextBox = window.GetVisualDescendants()
+            .OfType<AppHeader>()
+            .First()
+            .GetVisualDescendants()
+            .OfType<SearchField>()
+            .First()
+            .FindControl<TextBox>("SearchTextBox");
+        Assert.NotNull(searchTextBox);
+        Assert.True(searchTextBox.IsFocused);
+
+        Assert.True(window.HandleShortcut(Key.Escape, KeyModifiers.None));
+        Assert.False(mainVm.ShowGlobalSearchOverlay);
+
+        Assert.True(window.HandleShortcut(Key.K, KeyModifiers.Control));
+        await mainVm.PendingGlobalSearchTask;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mainVm.ShowGlobalSearchOverlay);
+
+        // When locked/unauthenticated, Cmd+K must do nothing
+        mainVm.LogoutCommand.Execute(null);
+        await mainVm.AuthInitializationTask;
+        Assert.False(mainVm.IsAuthenticated);
+        Assert.False(window.HandleShortcut(Key.K, KeyModifiers.Meta));
+        Assert.False(mainVm.ShowGlobalSearchOverlay);
 
         window.Close();
     }

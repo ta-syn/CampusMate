@@ -65,6 +65,10 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
             LastErrorMessage = null;
             return status;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             var translated = DatabaseErrorTranslator.Translate(ex, "DatabaseInitializer.InitializeAsync");

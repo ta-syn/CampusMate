@@ -8,8 +8,8 @@
 
     <components:PageContainer>
         <StackPanel Spacing="20">
-            <!-- A. Welcome & Live SQLite Context Banner -->
-            <Border Classes="cm-card">
+            <!-- A. Welcome & Live SQLite Context Hero Banner -->
+            <Border Classes="cm-hero">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                     <StackPanel Grid.Column="0" Spacing="6">
                         <StackPanel Orientation="Horizontal" Spacing="10">

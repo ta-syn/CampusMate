@@ -76,4 +76,13 @@ public partial class SearchField : UserControl
         SetCurrentValue(TextProperty, string.Empty);
         SearchTextBox.Focus();
     }
+
+    /// <summary>
+    /// Moves keyboard focus into the underlying text box and selects any existing query.
+    /// </summary>
+    public void FocusInput()
+    {
+        SearchTextBox.Focus();
+        SearchTextBox.SelectAll();
+    }
 }

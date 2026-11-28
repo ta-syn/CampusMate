@@ -7,13 +7,13 @@
 |---|---|---|
 | **Language** | C# (`net10.0`, `<Nullable>enable</Nullable>`) | Compile-time type & null safety catch null bugs before runtime; clean async syntax (কম্পাইলের সময়ই নাল বাগ ধরে ফেলে) |
 | **Runtime / SDK** | `.NET 10.0` LTS (SDK `10.0.404`, Runtime `10.0.15`) | Long-Term Support through Nov 2028 (unlike `.NET 8` reaching EOL Nov 2026); native Apple Silicon `arm64` speed |
-| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Cross-platform desktop UI running natively on macOS where WPF/WinForms only work on Windows; built-in Fluent Light/Dark themes |
+| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Cross-platform desktop UI running natively on macOS where WPF/WinForms only work on Windows; styled via Obsidian `ThemeDictionaries` (`ObsidianLight` / `ObsidianDark`) & `Fluent2` overrides |
 | **UI Markup** | Avalonia XAML (`.axaml`, `x:DataType` bindings) | Declarative layout + compiled bindings catch broken ViewModel property names at build time |
 | **MVVM Toolkit** | `CommunityToolkit.Mvvm` `8.4.2` | Official lightweight Microsoft toolkit (`ObservableObject`, `RelayCommand`, `AsyncRelayCommand`) without ReactiveUI learning curve |
 | **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Clean constructor injection matching ASP.NET/.NET industry norms and allowing instant DB path swapping in tests |
-| **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`) |
-| **Local Database & Prefs** | SQLite (`WAL` + `ForeignKeys=True`) + JSON prefs | Serverless single `.db` + salted `PBKDF2-SHA256` local auth + `.prefs.json` theme persistence |
-| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/prefs, Global Search, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, and `28` Skia PNG captures (`78` passing tests) |
+| **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`) |
+| **Local Database & Prefs** | SQLite (`WAL` + `ForeignKeys=True`) + JSON prefs | Serverless single `.db` + salted `PBKDF2-SHA256` local auth + offline `AvatarData BLOB` + `.prefs.json` theme persistence |
+| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/Change-Password/Backup-Restore/prefs, device avatar upload, `Cmd+K` Global Search, Study Planner keyboard strip, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, hover contrast, `FeedbackBanner` auto-dismiss & `28` Skia PNG captures (`88` passing tests) |
 | **macOS Packaging** | `dotnet publish -r osx-arm64 --self-contained true`, `sips`, `iconutil`, `codesign`, `ditto`, `diskutil`/`hdiutil` | Compiles standalone single-file `.app`, portable `.zip`, and verified `.dmg` requiring zero `.NET` setup on evaluator Macs |
 
 ---

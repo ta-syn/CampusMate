@@ -8,12 +8,12 @@
 
 ## A. Core Repository, Packaging & Documentation Deliverables (জমা দেওয়ার ফাইলসমূহ)
 
-- [x] **Application Source Code (Phases 01–10):** Clean C#, Offline Auth (`AuthView`), Live Header Global Search (`GlobalSearchService`), Hardened Validators, XAML Views, ViewModels, Calculators, Services & `3` Migrations ([CampusMate.csproj](../../CampusMate/CampusMate.csproj)) — *(সম্পূর্ণ সোর্স কোড, হেডার গ্লোবাল সার্চ ও অফলাইন অথেনটিকেশন প্রস্তুত)*
+- [x] **Application Source Code (Phases 01–10):** Clean C#, Offline Auth (`AuthView`), Live Header Global Search (`GlobalSearchService`), Hardened Validators, XAML Views, ViewModels, Calculators, Services & `4` Migrations ([CampusMate.csproj](../../CampusMate/CampusMate.csproj)) — *(সম্পূর্ণ সোর্স কোড, হেডার গ্লোবাল সার্চ ও অফলাইন অথেনটিকেশন প্রস্তুত)*
 - [x] **Solution & Automated Test Suite:** [CampusMate.sln](../../CampusMate.sln) and `18` test classes in [CampusMate.Tests.csproj](../../CampusMate.Tests/CampusMate.Tests.csproj) — *(সল্যুশন ও ১৮টি টেস্ট সুইট প্রস্তুত)*
 - [x] **Root Bilingual README:** Complete setup, commands, screenshots & quick architecture links ([README.md](../../README.md)) — *(প্রজেক্টের প্রথম পাতা বাংলা ও ইংরেজিতে প্রস্তুত)*
 - [x] **Academic Project Report & 16-Step Live Demo Script:** All `20` sections + demo flow ([10_FINAL_PROJECT_REPORT.md](./10_FINAL_PROJECT_REPORT.md)) — *(২০-অধ্যায়ের রিপোর্ট টেমপ্লেট ও ডেমো স্ক্রিপ্ট)*
 - [x] **System Architecture & 22 Design Decisions:** Diagrams, DI lifetimes & `ADR-01`–`22` ([10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), [ARCHITECTURE_DECISIONS.md](../reference/ARCHITECTURE_DECISIONS.md)) — *(সিস্টেম আর্কিটেকচার ও সিদ্ধান্তসমূহ)*
-- [x] **Database & Data Safety Guides:** `8` tables, ER relationships, WAL mode, `.backup` restore guide ([10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md), [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)) — *(ডাটাবেস ও ব্যাকআপ গাইড)*
+- [x] **Database & Data Safety Guides:** `8` tables, ER relationships, WAL mode, in-app `Export Backup...`/`Restore Backup...` + optional `.backup` restore guide ([10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md), [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)) — *(ডাটাবেস ও ব্যাকআপ গাইড)*
 - [x] **Final QA & Build/Test Reports:** `BUG-01`–`BUG-12` log & observed outputs ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md), [10_FINAL_QA_REPORT.md](./10_FINAL_QA_REPORT.md)) — *(টেস্ট ও বাগ-ফিক্স প্রমাণ)*
 - [x] **Student User Manual, Installation & Troubleshooting Guides:** Bilingual everyday guides ([10_USER_MANUAL.md](./10_USER_MANUAL.md), [10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md), [10_TROUBLESHOOTING.md](./10_TROUBLESHOOTING.md)) — *(ব্যবহারকারী ও ইনস্টলেশন গাইড)*
 - [x] **Learning Summary & `220`-Item Bilingual Viva Bank:** Beginner-to-Viva mastery guides ([10_PROJECT_LEARNING_SUMMARY.md](./10_PROJECT_LEARNING_SUMMARY.md), [10_VIVA_PREPARATION.md](./10_VIVA_PREPARATION.md)) — *(২০টি টপিক ও ২২০টি ভাইভা প্রশ্নোত্তর)*
@@ -27,7 +27,7 @@
 
 - [x] **`dotnet format --verify-no-changes`:** Exits `0` (`CLEAN`)
 - [x] **Debug & Release Builds (`0 Warning(s), 0 Error(s)`):** Verified cleanly with incremental disabled
-- [x] **`78 / 78` Automated Tests Passing:** Auth/PBKDF2, hardened anti-dummy rules, cross-module Global Search, persistent theme prefs, math, real temp SQLite CRUD/FKs, Skia UI, GC `WeakReference`, Bengali UTF-8, `1,095`-row perf (`0` skipped)
+- [x] **`88 / 88` Automated Tests Passing:** Auth/PBKDF2/Change-Password, WAL-safe Backup & Validated Restore, `Cmd+K` Global Search, Study Planner keyboard navigation, async startup splash, device profile photo (`AvatarData`), Obsidian hover contrast, `FeedbackBanner` `2s` auto-dismiss & theme listener, hardened anti-dummy rules, persistent theme prefs, math, real temp SQLite CRUD/FKs, Skia UI, GC `WeakReference`, Bengali UTF-8, `1,095`-row perf & cancellation propagation (`0` skipped)
 - [x] **Standalone Package Verification (`v1.0.0`):** Tested outside repo with `LOG_BYTES=0`, `codesign --verify --deep --strict` Exit `0`, and `hdiutil verify` VALID
 - [x] **Clean Production Database:** `~/Library/Application Support/CampusMate/campusmate.db` confirmed untouched (`0` test rows)
 - [ ] **Manual Interactive Desktop Click-Through & Live VoiceOver Check:** Walk through the `16` steps inside [09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md) using your own mouse/keyboard inside the open Mac window before Viva! *(এখনো আপনার নিজের হাতে একবার ক্লিক করে ও VoiceOver চালিয়ে দেখা বাকি আছে।)*

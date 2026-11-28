@@ -22,7 +22,7 @@
 ## 2. CRUD & Integrity Rules Implemented
 
 1. **Create (`Add Course`):**
-   - `CourseCode` (`<= 24`), `CourseName` (`<= 140`), `CreditHours` (`> 0` এবং `<= 10.0`), optional `InstructorName` & `Description` ভ্যালিডেট করে।
+   - `CourseCode` (`3–24`, ন্যূনতম ২টি অক্ষর ও ৩টি অক্ষর/সংখ্যা), `CourseName` (`3–140`), `CreditHours` (`0.5` থেকে `10.0` — `MinCreditHours = 0.5`), optional `InstructorName` & `Description` ভ্যালিডেট করে।
    - `"cse 3101"` এবং `"CSE 3101"` — দুই ক্ষেত্রেই **case-insensitive** ডুপ্লিকেট কোড আটকায়।
 2. **Read (`LoadCoursesAsync` / `GetCoursesAsync`):**
    - SQLite থেকে `AsNoTracking()`-এ সব কোর্স আনে, মোট কোর্সের সংখ্যা (`CourseCountBadgeText`) এবং মোট ক্রেডিট (`TotalCreditsSummary`) হিসাব করে।

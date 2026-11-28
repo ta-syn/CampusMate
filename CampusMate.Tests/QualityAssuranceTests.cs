@@ -462,4 +462,81 @@ public sealed class QualityAssuranceTests : IDisposable
         Assert.Contains(nameof(StudyTask.Title), AcademicValidators.ValidateStudyTask(new StudyTaskInput("11", null, null, TaskPriority.High, false)).Keys);
         Assert.Contains(nameof(StudyTask.Title), AcademicValidators.ValidateStudyTask(new StudyTaskInput("   ", null, null, TaskPriority.High, false)).Keys);
     }
+
+    [Fact]
+    public async Task AuditRegressionChecks_CancellationDisposalValidationBoundaryAndDeleteWhileEditing_BehaveSafely()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dbPath = CreateTempDbPath();
+        await using var provider = await BuildInitializedProviderAsync(dbPath, ct);
+
+        // 1. Cancelled queries & transactions propagate OperationCanceledException rather than DatabaseOperationException
+        var courseSvc = provider.GetRequiredService<ICourseService>();
+        var dbSvc = provider.GetRequiredService<IDatabaseService>();
+        using var canceledCts = new System.Threading.CancellationTokenSource();
+        canceledCts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            courseSvc.GetCoursesAsync(cancellationToken: canceledCts.Token));
+
+        await Assert.ThrowsAsync<InputValidationException>(() =>
+            dbSvc.ExecuteInTransactionAsync(
+                _ => throw new InputValidationException("Validation inside transaction."),
+                ct));
+
+        // 2. ValidateNote checks length using TrimEnd (matching NormalizeNote) so leading spaces can't overflow 10,000 chars
+        var overflowWithLeadingSpaces = "    " + new string('a', AcademicValidators.NoteContentMaxLength - 1);
+        var noteErrors = AcademicValidators.ValidateNote(new NoteInput(null, "Valid Title", overflowWithLeadingSpaces, false));
+        Assert.Contains(nameof(Note.Content), noteErrors.Keys);
+
+        // 3. CoursesViewModel & RoutineViewModel close edit mode cleanly when the item being edited is deleted
+        var coursesVm = provider.GetRequiredService<CoursesViewModel>();
+        await coursesVm.InitializationTask;
+        coursesVm.BeginAddCourse();
+        coursesVm.CourseCodeInput = "CSE 490";
+        coursesVm.CourseNameInput = "Capstone Seminar";
+        coursesVm.CreditHoursInput = "2.0";
+        Assert.True(await coursesVm.SaveCourseAsync(ct));
+
+        var savedCourse = coursesVm.FilteredCourses.Single();
+        coursesVm.BeginEditCourse(savedCourse);
+        Assert.True(coursesVm.IsFormOpen);
+        Assert.True(coursesVm.IsEditMode);
+
+        await coursesVm.RequestDeleteCourseAsync(savedCourse, ct);
+        Assert.True(await coursesVm.ConfirmDeleteAsync(ct));
+        Assert.False(coursesVm.IsFormOpen);
+        Assert.False(coursesVm.IsEditMode);
+
+        // 4. Recreate course & verify RoutineViewModel closes edit mode on delete of actively edited slot
+        coursesVm.BeginAddCourse();
+        coursesVm.CourseCodeInput = "CSE 491";
+        coursesVm.CourseNameInput = "Directed Study";
+        coursesVm.CreditHoursInput = "3.0";
+        Assert.True(await coursesVm.SaveCourseAsync(ct));
+
+        var routineVm = provider.GetRequiredService<RoutineViewModel>();
+        await routineVm.InitializationTask;
+        routineVm.BeginAddSchedule();
+        routineVm.StartTimeInput = new TimeSpan(10, 0, 0);
+        routineVm.EndTimeInput = new TimeSpan(11, 30, 0);
+        routineVm.RoomInput = "Room 505";
+        Assert.True(await routineVm.SaveScheduleAsync(ct));
+
+        var slot = routineVm.WeeklyGroups.SelectMany(g => g.Classes).Single();
+        routineVm.BeginEditSchedule(slot);
+        Assert.True(routineVm.IsFormOpen);
+        Assert.True(routineVm.IsEditMode);
+        routineVm.RequestDeleteSchedule(slot);
+        Assert.True(await routineVm.ConfirmDeleteAsync(ct));
+        Assert.False(routineVm.IsFormOpen);
+        Assert.False(routineVm.IsEditMode);
+        routineVm.OnNavigatedFrom();
+
+        // 5. Disposing container cleans up MainViewModel & ThemeService deterministically
+        var mainVm = provider.GetRequiredService<MainViewModel>();
+        var themeSvc = Assert.IsType<ThemeService>(provider.GetRequiredService<IThemeService>());
+        mainVm.Dispose();
+        themeSvc.Dispose();
+    }
 }

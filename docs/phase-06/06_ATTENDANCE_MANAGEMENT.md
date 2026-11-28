@@ -16,7 +16,7 @@ Phase 04-এর [Attendance.cs](../../CampusMate/Models/Attendance.cs) এবং
 
 ## 2. How Duplicate Course + Date Entries Are Prevented (ডাবল সুরক্ষা)
 
-1. **Smart Auto-Detection in `AttendanceViewModel`:** ব্যবহারকারী যখন `Course` বা `ClassDate` নির্বাচন করেন, `CheckExistingRecordForFormAsync()` সাথে সাথেই `_attendanceService.GetAttendanceForCourseAndDateAsync(courseId, date)` কল করে। রেকর্ড পাওয়া গেলে ফর্ম স্বয়ংক্রিয়ভাবে **Update Mode**-এ চলে যায়, আগের Status ও Remarks লোড করে, warning ব্যানার দেখায় এবং `"Save Attendance"` বাটনটি `"Update Attendance"` হয়ে যায়!
+1. **Smart Auto-Detection in `AttendanceViewModel`:** ব্যবহারকারী যখন `Course` বা `ClassDate` নির্বাচন করেন, `TriggerExistingRecordLookup()` পূর্বের অসমাপ্ত লুকআপ নিরাপদে বাতিল (`_lookupCts`) করে `_attendanceService.GetAttendanceForCourseAndDateAsync(courseId, date)` চালায়। রেকর্ড পাওয়া গেলে ফর্ম স্বয়ংক্রিয়ভাবে **Update Mode**-এ (`FormModeBadge = "Update Mode"`) চলে যায়, আগের Status ও Remarks লোড করে এবং `"Save Attendance"` বাটনটি `"Update Attendance"` হয়ে যায়!
 2. **Repeated Save Click Safety:** প্রথমবার `CreateAttendanceAsync` সফল হওয়ার পর ViewModel `_editingAttendanceId` সেট করে `IsExistingRecordLoaded = true` করে দেয় — ফলে ব্যবহারকারী পরপর দুবার Save চাপলেও দ্বিতীয় ক্লিকে Update হয়, ডুপ্লিকেট INSERT ঘটে না।
 3. **Database & Service Guard:** সরাসরি সার্ভিস API দিয়ে ডুপ্লিকেট পাঠালেও `AttendanceService.CreateAttendanceAsync` আগে `AnyAsync` চেক ও `IX_Attendances_CourseId_ClassDate` দিয়ে `DatabaseOperationException(DatabaseErrorKind.DuplicateRecord)` ছোঁড়ে।
 

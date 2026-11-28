@@ -97,9 +97,9 @@
 - **Viva Q&A:** *Why `SetNull` for Notes and `Restrict` for Exams?* -> **EN:** Notes support `CourseId?` (`null`) independently, whereas an Exam requires a valid Course. *(বাংলা: নোট কোর্স ছাড়াও রাখা যায়, কিন্তু পরীক্ষা কোর্স ছাড়া অর্থহীন।)*
 
 ## 14. Additive Code-First Migrations
-- **English:** Incremental C# migration scripts evolve the live SQLite schema (`InitialCreate` -> `AddNotePinning` -> `AddStudentAuthentication`) safely without deleting student data.
-- **বাংলা ব্যাখ্যা:** নতুন ফিচার (`IsPinned` কলাম কিংবা `PasswordHash`/`PasswordSalt`) যোগ করতে গিয়ে পুরোনো শিক্ষার্থীর ডাটাবেস মুছে না ফেলে নিরাপদ মাইগ্রেশন স্ক্রিপ্ট চালানো হয়।
-- **Where Used & Exact File:** `InitialCreate`, [20261128164359_AddNotePinning.cs](../../CampusMate/Data/Migrations/20261128164359_AddNotePinning.cs), and [20261128185430_AddStudentAuthentication.cs](../../CampusMate/Data/Migrations/20261128185430_AddStudentAuthentication.cs).
+- **English:** Incremental C# migration scripts evolve the live SQLite schema (`InitialCreate` -> `AddNotePinning` -> `AddStudentAuthentication` -> `AddStudentAvatar`) safely without deleting student data.
+- **বাংলা ব্যাখ্যা:** নতুন ফিচার (`IsPinned`, `PasswordHash`/`PasswordSalt`, কিংবা প্রোফাইল ছবি `AvatarData`) যোগ করতে গিয়ে পুরোনো শিক্ষার্থীর ডাটাবেস মুছে না ফেলে নিরাপদ মাইগ্রেশন স্ক্রিপ্ট চালানো হয়।
+- **Where Used & Exact File:** `InitialCreate`, [20261128164359_AddNotePinning.cs](../../CampusMate/Data/Migrations/20261128164359_AddNotePinning.cs), [20261128185430_AddStudentAuthentication.cs](../../CampusMate/Data/Migrations/20261128185430_AddStudentAuthentication.cs), and [20261128205739_AddStudentAvatar.cs](../../CampusMate/Data/Migrations/20261128205739_AddStudentAvatar.cs).
 - **Code Example:** `migrationBuilder.AddColumn<string>(name: "PasswordHash", table: "Students", nullable: true, ...);`
 - **Viva Q&A:** *Why is `EnsureDeleted()` forbidden on production launch?* -> **EN:** It wipes the user's entire local SQLite database! *(বাংলা: এটি চালালে ছাত্রের সেভ করা সব ডাটা চিরতরে মুছে যাবে।)*
 
@@ -118,7 +118,7 @@
 - **Viva Q&A:** *Why ignore `OperationCanceledException` during typing?* -> **EN:** Canceling a superseded search keystroke is normal flow, not an error. *(বাংলা: দ্রুত টাইপ করলে আগের সার্চ বাতিল হওয়াই স্বাভাবিক, এটি কোনো ত্রুটি নয়।)*
 
 ## 17. Shared Input Validation & Pure Calculators
-- **English:** Pure static classes ([AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs), [AttendanceCalculator.cs](../../CampusMate/Services/AttendanceCalculator.cs)) verify inputs once and execute uniform schedule/attendance/deadline formulas across ViewModels, Services, and Tests.
+- **English:** Pure static classes (`AcademicValidators.*.cs` — see [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs), [AttendanceCalculator.cs](../../CampusMate/Services/AttendanceCalculator.cs)) verify inputs once and execute uniform schedule/attendance/deadline formulas across ViewModels, Services, and Tests.
 - **বাংলা ব্যাখ্যা:** ডাটাবেসে ঢোকার আগেই ভুল ইমেইল, খালি ঘর বা সময়ের সংঘর্ষ (`9:00–10:30` বনাম `10:00–11:00`) আটকে দেয় এবং সব জায়গায় একই সঠিক হিসাব নিশ্চিত করে।
 - **Where Used & Exact File:** `AcademicValidators`, `AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`.
 - **Code Example:** `newStart < existingEnd && newEnd > existingStart`
@@ -131,9 +131,9 @@
 - **Code Example:** `catch (InputValidationException ex) { ApplyFieldErrors(ex.Errors); }`
 - **Viva Q&A:** *What happens if `campusmate.db` folder is read-only at startup?* -> **EN:** Startup continues cleanly, logs safely, and Settings surfaces the friendly error banner. *(বাংলা: অ্যাপ ক্র্যাশ না করে নিরাপদ এরর স্ট্যাটাস Settings-এ দেখিয়ে দেয়।)*
 
-## 19. Automated QA, Memory Leak & Regression Testing (`78 / 78`)
-- **English:** Isolated GUID temp-SQLite integration tests, offline PBKDF2 authentication & preference persistence tests, cross-module `GlobalSearchService` tests, deterministic clock overrides, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel audits lock quality permanently.
-- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প ফাইলে ৭৮টি টেস্ট চালানো হয়েছে—যা অফলাইন অথেনটিকেশন, হেডার গ্লোবাল সার্চ, থিম পার্সিস্টেন্স, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ, ক্র্যাশ ছাড়া রিস্টার্ট এবং ২৮টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
+## 19. Automated QA, Memory Leak & Regression Testing (`88 / 88`)
+- **English:** Isolated GUID temp-SQLite integration tests, offline PBKDF2 authentication + in-UI Change Password, WAL-safe Backup & validated Restore, device profile picture codec & picker tests, preference persistence tests, cross-module `Cmd+K` `GlobalSearchService` tests, Study Planner arrow navigation & async startup splash tests, deterministic clock overrides, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel + hover-contrast + 2s toast auto-dismiss audits lock quality permanently.
+- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প ফাইলে ৮৮টি টেস্ট চালানো হয়েছে—যা অফলাইন অথেনটিকেশন ও পাসওয়ার্ড পরিবর্তন, WAL-নিরাপদ ব্যাকআপ/রিস্টোর, ডিভাইস প্রোফাইল ছবি আপলোড, বাটন হোভার কনট্রাস্ট, ২-সেকেন্ড অটো-হাইড ব্যানার, `Cmd+K` গ্লোবাল সার্চ, স্টাডি প্ল্যানার অ্যারো-কি, অ্যাসিঙ্ক স্টার্টআপ, থিম পার্সিস্টেন্স, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ, ক্র্যাশ ছাড়া রিস্টার্ট এবং ২৮টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
 - **Where Used & Exact File:** All `18` test suites under `CampusMate.Tests/`, e.g. [GlobalSearchTests.cs](../../CampusMate.Tests/GlobalSearchTests.cs), [AuthAndPreferencesTests.cs](../../CampusMate.Tests/AuthAndPreferencesTests.cs) & [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs).
 - **Code Example:** `Assert.False(settingsWeakRef.TryGetTarget(out _));`
 - **Viva Q&A:** *Why apply `[Collection("AvaloniaUiState")]` on UI test fixtures?* -> **EN:** Serializes suites mutating `Application.Current.RequestedThemeVariant`. *(বাংলা: যাতে প্যারালাল টেস্ট চলার সময় গ্লোবাল থিম বদলে একে অপরকে বিভ্রান্ত না করে।)*

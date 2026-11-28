@@ -1,0 +1,171 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Status Badge Semantic Tones -->
+    <Style Selector="Border.status-badge">
+        <Setter Property="CornerRadius" Value="{StaticResource BadgeCornerRadius}" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-neutral">
+        <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-neutral TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-neutral Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-primary">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-primary TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-primary Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-accent">
+        <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InfoSoftBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-accent TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource InfoForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-accent Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource InfoBrush}" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-success">
+        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessSoftBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-success TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-success Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningSoftBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-warning TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-warning Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+    </Style>
+
+    <Style Selector="Border.status-badge.tone-danger">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerSoftBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-danger TextBlock.badge-text">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBadgeForegroundBrush}" />
+    </Style>
+    <Style Selector="Border.status-badge.tone-danger Ellipse.badge-dot">
+        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- Summary Card Accent Icon Pills -->
+    <Style Selector="Border.metric-icon-box">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="CornerRadius" Value="{StaticResource MediumCornerRadius}" />
+    </Style>
+
+    <Style Selector="Border.metric-icon-box.tone-primary">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    </Style>
+    <Style Selector="Border.metric-icon-box.tone-primary PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Border.metric-icon-box.tone-accent">
+        <Setter Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+    </Style>
+    <Style Selector="Border.metric-icon-box.tone-accent PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+    </Style>
+
+    <Style Selector="Border.metric-icon-box.tone-success">
+        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+    </Style>
+    <Style Selector="Border.metric-icon-box.tone-success PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+
+    <Style Selector="Border.metric-icon-box.tone-warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+    </Style>
+    <Style Selector="Border.metric-icon-box.tone-warning PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+
+    <Style Selector="Border.metric-icon-box.tone-danger">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+    </Style>
+    <Style Selector="Border.metric-icon-box.tone-danger PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- Table & Feedback Patterns -->
+    <Style Selector="Border.cm-table-header">
+        <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <Style Selector="Border.cm-table-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="14,11" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.cm-table-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource TableRowHoverBrush}" />
+    </Style>
+
+    <Style Selector="Border.cm-banner-success">
+        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Border.cm-banner-error">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Border.cm-banner-warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource MediumCornerRadius}" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Border.cm-modal-backdrop">
+        <Setter Property="Background" Value="{DynamicResource ModalBackdropBrush}" />
+    </Style>
+
+</Styles>

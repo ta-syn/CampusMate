@@ -47,6 +47,11 @@ public partial class NoteCard : UserControl
     public static readonly StyledProperty<ICommand?> DeleteCommandProperty =
         AvaloniaProperty.Register<NoteCard, ICommand?>(nameof(DeleteCommand));
 
+    public static readonly DirectProperty<NoteCard, SemanticTone> CourseBadgeToneProperty =
+        AvaloniaProperty.RegisterDirect<NoteCard, SemanticTone>(
+            nameof(CourseBadgeTone),
+            owner => owner.CourseBadgeTone);
+
     public NoteCard()
     {
         InitializeComponent();
@@ -66,4 +71,15 @@ public partial class NoteCard : UserControl
     public ICommand? DeleteCommand { get => GetValue(DeleteCommandProperty); set => SetValue(DeleteCommandProperty, value); }
 
     public SemanticTone CourseBadgeTone => HasCourse ? SemanticTone.Primary : SemanticTone.Neutral;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == HasCourseProperty)
+        {
+            var oldTone = change.GetOldValue<bool>() ? SemanticTone.Primary : SemanticTone.Neutral;
+            var newTone = change.GetNewValue<bool>() ? SemanticTone.Primary : SemanticTone.Neutral;
+            RaisePropertyChanged(CourseBadgeToneProperty, oldTone, newTone);
+        }
+    }
 }

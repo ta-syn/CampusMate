@@ -12,7 +12,7 @@
         x:Class="CampusMate.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/campusmate.ico"
-        Title="{Binding WindowTitle}"
+        Title="{Binding WindowTitle, FallbackValue=CampusMate}"
         Width="1200"
         Height="760"
         MinWidth="920"
@@ -25,23 +25,55 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Offline Registration & Login Lock Gate -->
-        <Grid IsVisible="{Binding ShowAuthGate}">
-            <auth:AuthView DataContext="{Binding AuthViewModel}" />
-        </Grid>
+        <!-- Non-Blocking Async Startup Splash (Matches active Obsidian theme with zero flash) -->
+        <Border x:Name="StartupLoadingPanel"
+                Background="{DynamicResource AppBackgroundBrush}"
+                IsVisible="{Binding Converter={x:Static ObjectConverters.IsNull}}">
+            <Border Classes="cm-card"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="360"
+                    Padding="28">
+                <StackPanel Spacing="14" HorizontalAlignment="Center">
+                    <Border Classes="brand-mark"
+                            Width="48"
+                            Height="48"
+                            HorizontalAlignment="Center">
+                        <Image Source="avares://CampusMate/Assets/brand-mark.png"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                    <TextBlock Classes="section-title"
+                               HorizontalAlignment="Center"
+                               Text="CampusMate" />
+                    <TextBlock Classes="supporting-text"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               Text="Preparing local SQLite workspace..." />
+                    <ProgressBar Classes="cm-progress"
+                                 Width="220"
+                                 IsIndeterminate="True" />
+                </StackPanel>
+            </Border>
+        </Border>
 
-        <!-- Authenticated Main Workspace -->
-        <Grid ColumnDefinitions="252,*" IsVisible="{Binding IsAuthenticated}">
+        <Grid IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+            <!-- Offline Registration & Login Lock Gate -->
+            <Grid IsVisible="{Binding ShowAuthGate}">
+                <auth:AuthView DataContext="{Binding AuthViewModel}" />
+            </Grid>
+
+            <!-- Authenticated Main Workspace -->
+            <Grid ColumnDefinitions="252,*" IsVisible="{Binding IsAuthenticated}">
             <!-- Left Grouped Sidebar -->
             <Border Grid.Column="0" Classes="sidebar-panel">
                 <Grid RowDefinitions="Auto,*,Auto" Margin="14,16">
                     <!-- Sidebar Brand Header -->
                     <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="11" Margin="6,4,6,12">
                         <Border Grid.Column="0" Classes="brand-mark">
-                            <PathIcon Width="18"
-                                      Height="18"
-                                      Foreground="{DynamicResource PrimaryBrush}"
-                                      Data="{StaticResource IconBrandCap}" />
+                            <Image Source="avares://CampusMate/Assets/brand-mark.png"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                             <TextBlock Classes="card-title"
@@ -92,16 +124,25 @@
                     <!-- Sidebar Footer: Signed-In Student + Lock/Sign Out + Release Info -->
                     <Border Grid.Row="2" Classes="sidebar-footer" Margin="4,12,4,0">
                         <StackPanel Spacing="8">
-                            <StackPanel Spacing="2">
-                                <TextBlock Classes="field-label"
-                                           FontSize="12"
-                                           TextTrimming="CharacterEllipsis"
-                                           Text="{Binding SignedInStudentName}" />
-                                <TextBlock Classes="meta-text"
-                                           FontSize="11"
-                                           TextTrimming="CharacterEllipsis"
-                                           Text="{Binding SignedInStudentMeta}" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <components:StudentAvatar Grid.Column="0"
+                                                          AvatarSize="34"
+                                                          AvatarCornerRadius="17"
+                                                          InitialsFontSize="12.5"
+                                                          VerticalAlignment="Center"
+                                                          AvatarData="{Binding SignedInStudentAvatar}"
+                                                          Initials="{Binding SignedInStudentInitials}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Classes="field-label"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               Text="{Binding SignedInStudentName}" />
+                                    <TextBlock Classes="meta-text"
+                                               FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               Text="{Binding SignedInStudentMeta}" />
+                                </StackPanel>
+                            </Grid>
 
                             <Button Classes="secondary-btn"
                                     HorizontalAlignment="Stretch"
@@ -133,7 +174,7 @@
             <!-- Right Main Workspace -->
             <Grid Grid.Column="1" RowDefinitions="Auto,*">
                 <!-- Reusable Header Component -->
-                <components:AppHeader Grid.Row="0" />
+                <components:AppHeader x:Name="ShellHeader" Grid.Row="0" />
 
                 <!-- Active Page Content + Floating Global Search Overlay -->
                 <Grid Grid.Row="1">
@@ -143,15 +184,13 @@
                             IsVisible="{Binding ShowGlobalSearchOverlay}"
                             PointerPressed="OnSearchBackdropPressed" />
 
-                    <Border Classes="cm-elevated-card"
+                    <Border Classes="cm-modal"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Top"
                             Width="460"
                             MaxHeight="430"
                             Margin="0,6,20,0"
                             Padding="14"
-                            BorderBrush="{DynamicResource BorderStrongBrush}"
-                            BoxShadow="0 16 36 0 #45000000"
                             IsVisible="{Binding ShowGlobalSearchOverlay}">
                         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                             <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
@@ -272,6 +311,7 @@
                     </Border>
                 </Grid>
             </Grid>
+        </Grid>
         </Grid>
     </Grid>
 

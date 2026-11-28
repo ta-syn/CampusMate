@@ -38,4 +38,5 @@
 | [StudyPlannerTests.cs](../../CampusMate.Tests/StudyPlannerTests.cs) | Zero-safe completion `%` (Examples A–D), Mon–Sun week jumps, task CRUD *(স্টাডি প্ল্যানার)* | `3` | Passed |
 | [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs) | `BUG-01..08` fixes, Bengali UTF-8, Session 1->2 cold restart, `1,095`-row perf *(QA ও স্কেল)* | `6` | Passed |
 
-> **Total Test Cases Verified:** `1 + 11 + 2 + 13 + 3 + 1 + 6 + 4 + 4 + 3 + 3 + 3 + 3 + 2 + 3 + 6 = 68 Passed (0 Failed, 0 Skipped)`. *(সকল ১৬টি ফাইলের মোট ৬৮টি টেস্ট কেস কোনোরকম স্কিপ ছাড়াই পাস করেছে।)*
+> **Total Test Cases Verified (Phase 09 Baseline):** `1 + 11 + 2 + 13 + 3 + 1 + 6 + 4 + 4 + 3 + 3 + 3 + 3 + 2 + 3 + 6 = 68 Passed (0 Failed, 0 Skipped)`.  
+> **Final `v1.0.0` Post-Audit Expansion:** Adding `AuthAndPreferencesTests` (`4` + Settings Change Password `+1`), `GlobalSearchTests` (`4` + `Cmd+K` shortcut `+1`), WAL Backup/Restore (`+1`), Study Planner week-boundary stepping (`+1`), async startup splash & strip keyboard nav (`+1`), Device Avatar & Headless Obsidian Contrast checks (`+4`), and Final Audit regression checks (`+3`) brings the complete verified total to **`88 Passed, 0 Failed, 0 Skipped` across `18` suites** ([10_FINAL_TEST_REPORT.md](../phase-10/10_FINAL_TEST_REPORT.md)).

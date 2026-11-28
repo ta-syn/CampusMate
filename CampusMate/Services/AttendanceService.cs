@@ -36,6 +36,10 @@ public sealed class AttendanceService : IAttendanceService
                 .Include(a => a.Course)
                 .FirstOrDefaultAsync(a => a.CourseId == courseId && a.ClassDate == classDate, cancellationToken);
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "AttendanceService.GetAttendanceForCourseAndDateAsync");
@@ -55,6 +59,10 @@ public sealed class AttendanceService : IAttendanceService
                 .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
             return entity is null ? null : new AttendanceHistoryItem(entity);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -112,6 +120,10 @@ public sealed class AttendanceService : IAttendanceService
             var rows = await query.ToListAsync(cancellationToken);
             return rows.Select(a => new AttendanceHistoryItem(a)).ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "AttendanceService.GetAttendanceHistoryAsync");
@@ -149,6 +161,10 @@ public sealed class AttendanceService : IAttendanceService
 
             var overall = AttendanceCalculator.CalculateOverallSummary(courseSummaries);
             return (courseSummaries, overall);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -209,6 +225,10 @@ public sealed class AttendanceService : IAttendanceService
             context.Attendances.Add(entity);
             await context.SaveChangesAsync(cancellationToken);
             return entity;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -276,6 +296,10 @@ public sealed class AttendanceService : IAttendanceService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -300,6 +324,10 @@ public sealed class AttendanceService : IAttendanceService
             context.Attendances.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

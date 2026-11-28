@@ -64,6 +64,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
 
             return SortTasks(projected, sortBy).ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "StudyPlannerService.GetTasksAsync");
@@ -84,6 +88,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
                 .FirstOrDefaultAsync(st => st.Id == id, cancellationToken);
 
             return entity is null ? null : ProductivityCalculator.ToStudyTaskListItem(entity, todayLocal);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -112,6 +120,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
 
             var summary = ProductivityCalculator.SummarizeStudyTasks(allTasks, effectiveWeekStart, todayLocal);
             return (summary, allTasks);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -153,6 +165,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
             await context.SaveChangesAsync(cancellationToken);
             return entity;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "StudyPlannerService.CreateTaskAsync");
@@ -193,6 +209,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -222,6 +242,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -248,6 +272,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
             context.StudyTasks.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

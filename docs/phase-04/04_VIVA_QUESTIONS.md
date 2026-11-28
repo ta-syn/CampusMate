@@ -113,7 +113,7 @@ SELECT Id, CourseCode, CourseName, CreditHours FROM Courses ORDER BY CourseCode;
 SELECT a.Title, c.CourseCode, a.DueDate, a.Status, a.Priority
 FROM Assignments a
 INNER JOIN Courses c ON a.CourseId = c.Id
-WHERE a.Status <> 'Completed'
+WHERE a.Status <> 'Submitted' AND a.Status <> 'Completed'
 ORDER BY a.DueDate ASC;
 
 -- 3. প্রতিটি কোর্সের অ্যাটেনডেন্স সারসংক্ষেপ (Total ও Present সংখ্যা)
@@ -164,7 +164,7 @@ var attendanceStats = await context.Attendances
 var dueSoon = await context.Assignments
     .AsNoTracking()
     .Include(a => a.Course)
-    .Where(a => a.Status != AssignmentStatus.Completed && a.DueDate <= DateTime.UtcNow.AddDays(7))
+    .Where(a => a.Status != AssignmentStatus.Submitted && a.Status != AssignmentStatus.Completed && a.DueDate <= DateTime.UtcNow.AddDays(7))
     .OrderBy(a => a.DueDate)
     .ToListAsync(ct);
 

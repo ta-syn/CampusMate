@@ -7,18 +7,13 @@
         <StackPanel Spacing="20">
             <!-- Top Identity Header -->
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                <Border Grid.Column="0"
-                        Classes="metric-icon-box tone-primary"
-                        Width="56"
-                        Height="56"
-                        CornerRadius="14">
-                    <TextBlock Classes="card-title"
-                               FontSize="19"
-                               Foreground="{DynamicResource PrimaryBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
-                </Border>
+                <components:StudentAvatar Grid.Column="0"
+                                          AvatarSize="64"
+                                          AvatarCornerRadius="32"
+                                          InitialsFontSize="20"
+                                          VerticalAlignment="Center"
+                                          AvatarData="{Binding AvatarData, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}"
+                                          Initials="{Binding Initials, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="10">

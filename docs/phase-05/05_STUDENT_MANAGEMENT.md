@@ -7,7 +7,7 @@
 ## 1. Module Overview & Single Active Profile Rule
 
 CampusMate ব্যবহারকারীর নিজস্ব বিশ্ববিদ্যালয় প্রোফাইল সংরক্ষণ করে — এটি কোনো multi-user ডিরেক্টরি বা অ্যাডমিন লিস্ট নয়।
-- **Entity Reused:** Phase 04-এর [Student.cs](../../CampusMate/Models/Student.cs) (`Id`, `FullName`, `StudentId`, `Email`, `Department`, `University`, `Semester`, `CreatedAt`, `UpdatedAt`) — কোনো নতুন কলাম বা ডাটাবেস মাইগ্রেশন লাগেনি।
+- **Entity & Additive Avatar Migration:** মূল কলামগুলো Phase 04-এর [Student.cs](../../CampusMate/Models/Student.cs) থেকে পুনর্ব্যবহৃত, এবং `v1.0.0`-এ অফলাইন প্রোফাইল পিকচার (`AvatarData BLOB`) ও পাসওয়ার্ড হ্যাশের জন্য `AddStudentAuthentication` ও `AddStudentAvatar` মাইগ্রেশন যুক্ত হয়েছে।
 - **Single Profile Rule (`StudentService`):**
   - `GetActiveProfileAsync()` `Students` টেবিল থেকে `OrderBy(s => s.Id).FirstOrDefaultAsync()` করে একটিমাত্র active profile পড়ে।
   - কোনো প্রোফাইল না থাকলে UI-তে পরিষ্কার Empty State (`Create Student Profile`) দেখায়।
@@ -20,13 +20,14 @@ CampusMate ব্যবহারকারীর নিজস্ব বিশ্�
 | Component | Exact Path | Role (কাজ) |
 |---|---|---|
 | Input DTO | [AcademicInputs.cs](../../CampusMate/Models/AcademicInputs.cs) | `StudentInput` immutable record যা ফর্ম ডাটা সার্ভিসে পৌঁছে দেয় |
-| Validation Helper | [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) | `ValidateStudent` ও `NormalizeStudent` (whitespace trim, email, format) |
+| Validation Helper | [AcademicValidators.AuthAndProfile.cs](../../CampusMate/Services/AcademicValidators.AuthAndProfile.cs) | `ValidateStudent` ও `NormalizeStudent` (whitespace trim, email, format) |
 | Service Contract | [IStudentService.cs](../../CampusMate/Services/IStudentService.cs) | `GetActiveProfileAsync`, `CreateProfileAsync`, `UpdateProfileAsync`, `DeleteProfileAsync` |
-| SQLite Service | [StudentService.cs](../../CampusMate/Services/StudentService.cs) | `IDbContextFactory<CampusMateDbContext>` দিয়ে CRUD + unique conflict চেক |
-| ViewModel | [ProfileViewModel.cs](../../CampusMate/ViewModels/ProfileViewModel.cs) | স্টেট, ফর্ম প্রপার্টি, কমান্ড, ইনলাইন ভ্যালিডেশন ও delete confirmation |
+| SQLite Service | [StudentService.cs](../../CampusMate/Services/StudentService.cs) | `IDbContextFactory<CampusMateDbContext>` দিয়ে CRUD, unique conflict চেক ও `UpdateAvatarAsync` (`AvatarData BLOB`) |
+| Avatar Picker & Codec | [ProfileImagePickerService.cs](../../CampusMate/Services/ProfileImagePickerService.cs), [AvatarImageCodec.cs](../../CampusMate/Services/AvatarImageCodec.cs) | ডিভাইস থেকে `PNG`/`JPG`/`WEBP`/`BMP` ছবি বেছে নিরাপদ `<= 256px` PNG বাইটে রূপান্তর |
+| ViewModel | [ProfileViewModel.cs](../../CampusMate/ViewModels/ProfileViewModel.cs) | স্টেট, ফর্ম প্রপার্টি, কমান্ড, ছবি আপলোড/রিমুভ (শুধুমাত্র Edit Mode-এ), ইনলাইন ভ্যালিডেশন ও delete confirmation |
 | Page View | [ProfileView.axaml](../../CampusMate/Views/Profile/ProfileView.axaml) | হেডার, ফিডব্যাক ব্যানার, লোডিং, এম্পটি স্টেট, কার্ড, ফর্ম ও কনফার্মেশন মডাল |
-| Card Component | [StudentProfileCard.axaml](../../CampusMate/Views/Components/StudentProfileCard.axaml) | Active প্রোফাইলের তথ্য, Initials ব্যাজ, Timestamps ও Edit/Delete বাটন |
-| Form Component | [StudentProfileForm.axaml](../../CampusMate/Views/Components/StudentProfileForm.axaml) | Create/Edit মোড অনুসারে ৬টি `FormField` ও ডাবল-সাবমিট সুরক্ষা |
+| Card Component | [StudentProfileCard.axaml](../../CampusMate/Views/Components/StudentProfileCard.axaml), [StudentAvatar.axaml](../../CampusMate/Views/Components/StudentAvatar.axaml) | Active প্রোফাইলের তথ্য, ছবি বা Initials ব্যাজ, Timestamps ও Edit/Delete বাটন |
+| Form Component | [StudentProfileForm.axaml](../../CampusMate/Views/Components/StudentProfileForm.axaml) | Create/Edit মোড অনুসারে `Choose Photo...` / `Remove` অবতার কন্ট্রোল ও ৬টি `FormField` (সাবমিট সুরক্ষাসহ) |
 
 ---
 

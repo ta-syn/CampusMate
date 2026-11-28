@@ -32,7 +32,7 @@ flowchart LR
 | **DTOs & Projections** | [ProductivityModels.cs](../../CampusMate/Models/ProductivityModels.cs) | `NoteInput`, `NotePinFilter`, `NoteSortOption`, `NoteListItem`, `NoteSummaryMetrics`. |
 | **EF Configuration** | [NoteConfiguration.cs](../../CampusMate/Data/Configurations/NoteConfiguration.cs) | Nullable FK `CourseId` with `DeleteBehavior.SetNull`; composite index `(IsPinned, UpdatedAt)`. |
 | **Schema Migration** | [AddNotePinning](../../CampusMate/Data/Migrations/20261128164359_AddNotePinning.cs) | Additive SQLite migration adding `IsPinned INTEGER NOT NULL DEFAULT 0` and `IX_Notes_IsPinned_UpdatedAt`. |
-| **Validator** | [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) | `ValidateNote` & `NormalizeNote` (160 title / 10,000 content; meaningful text guard; SQL `LIKE` escaping). |
+| **Validator** | [AcademicValidators.TasksAndNotes.cs](../../CampusMate/Services/AcademicValidators.TasksAndNotes.cs) | `ValidateNote` & `NormalizeNote` (160 title / 10,000 content; meaningful text guard; SQL `LIKE` escaping in `Common.cs`). |
 | **Service** | [NoteService.cs](../../CampusMate/Services/NoteService.cs) | Async CRUD, course guard, SQLite pinning (`SetNotePinnedAsync`), SQL `LIKE` search, 5 sorts. |
 | **ViewModel** | [NotesViewModel.cs](../../CampusMate/ViewModels/NotesViewModel.cs) | Manages KPIs, Pinned Notes showcase, Reader drawer, Editor, dirty-edit guard, and delete modal. |
 | **Reusable UI** | [NoteCard.axaml](../../CampusMate/Views/Components/NoteCard.axaml), [NoteEditor.axaml](../../CampusMate/Views/Components/NoteEditor.axaml), [NotesView.axaml](../../CampusMate/Views/Notes/NotesView.axaml) | Light/Dark cards, filter toolbar, reader panel, and editor form. |

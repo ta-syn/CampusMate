@@ -16,7 +16,7 @@
 
 1. **Boundary Translation (`Data` & `Services` Layers):**
    - SQLite & EF Core errors pass cleanly through [DatabaseErrorTranslator.cs](../../CampusMate/Data/DatabaseErrorTranslator.cs) into semantic `DatabaseOperationException` categories (`InvalidPath`, `FileUnavailable`, `DatabaseLocked`, `DuplicateRecord`, `ForeignKeyConstraint`, `ConstraintViolation`, `MigrationFailed`).
-   - Shared rules inside [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) throw dictionary-keyed `InputValidationException` so UI ViewModels map every message onto the matching `FormField.ErrorMessage`.
+   - Shared rules inside [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs) & partial `AcademicValidators.*.cs` files throw dictionary-keyed `InputValidationException` so UI ViewModels map every message onto the matching `FormField.ErrorMessage`.
    - *(বাংলা: নিচের স্তরের SQLite কোড `19` বা `5`-কে মানুষের বোধগম্য বার্তায় রূপান্তর করে এবং প্রতিটি ইনপুট ভ্যালিডেশন সংশ্লিষ্ট ফিল্ডের নিচে লাল অক্ষরে দেখায়।)*
 2. **Draft-Preserving UI & Silent Search Cancellation (`ViewModels` Layer):**
    - Catching `InputValidationException` leaves modal/inline editors open with **all typed user text intact**, letting students adjust just the mistaken field.

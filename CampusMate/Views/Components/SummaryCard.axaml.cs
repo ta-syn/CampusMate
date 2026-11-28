@@ -5,7 +5,7 @@ using CampusMate.Models;
 namespace CampusMate.Views.Components;
 
 /// <summary>
-/// Reusable metric KPI card used on the Dashboard and future module summaries.
+/// Reusable metric KPI card used on the Dashboard and module summary headers.
 /// </summary>
 public partial class SummaryCard : UserControl
 {

@@ -25,32 +25,41 @@ public void NavigateTo(AppSection section)
 
 ### 3. `CampusMate/Infrastructure/ViewLocator.cs` & `ServiceRegistration.cs`
 - **`ViewLocator`:** `ViewMappings` ডিকশনারি থেকে `BaseViewModel` -> `UserControl` ম্যাপ করে; mapping না থাকলে লাল error `Border` দেখায়।
-- **`ServiceRegistration`:** `IAppInfoService`, `IThemeService`, `IDashboardPreviewService`, `INavigationService`, এবং `MainViewModel`-কে **Singleton**, আর ১০টি Page ViewModel-কে **Transient** হিসেবে রেজিস্টার করে।
+- **`ServiceRegistration`:** (Phase 02–03 ইতিহাস) `IAppInfoService`, `IThemeService`, `IDashboardPreviewService` *(Phase 09 `BUG-05`-এ অবসৃত -> `IDashboardService`)*, `INavigationService`, ও `MainViewModel`-কে **Singleton**, আর ১০টি Page ViewModel-কে **Transient** হিসেবে রেজিস্টার করে (ফাইনাল `v1.0.0`-এ `IAuthService`, `IAppPreferencesService`, `IGlobalSearchService`, ও `IProfileImagePicker` সহ)।
 
 ---
 
 ## Part B: Phase 03 Design System, Theme & Major UI Implementations
 
-### 4. `CampusMate/Styles/Tokens.axaml` & `Icons.axaml`
-- **What & Why:** সব Dark (`#10131C`, `#191E2B`, `#8B7CFF`) ও Light (`#F6F7FB`, `#FFFFFF`, `#6557E8`) রঙ, spacing (`4..32`), corner radius ও vector `StreamGeometry` আইকন কেন্দ্রীয় ডিকশনারিতে রাখে।
-- **How to modify:** নতুন রঙ যোগ করতে `Dark` ও `Light` উভয় `<ResourceDictionary>`-তে একই `x:Key` দিয়ে `<SolidColorBrush>` বসাও; নতুন আইকন যোগ করতে `Icons.axaml`-এ `<StreamGeometry x:Key="IconName">...</StreamGeometry>` যোগ করো।
+### 4. `CampusMate/Styles/Tokens.axaml`, `Themes/ObsidianLight.axaml`, `Themes/ObsidianDark.axaml` & `Icons.axaml`
+- **What & Why:** অবসিডিয়ান Dark (`#09090B` ক্যানভাস, `#111113` সারফেস, `#E4E4E7` সিলভার প্রাইমারি) ও Light (`#F7F7F8` ক্যানভাস, `#FFFFFF` সারফেস, `#18181B` কালো প্রাইমারি) রঙ, spacing (`4..32`), corner radius (`6/8/12/16`) ও vector `StreamGeometry` আইকন (`IconSystem`-সহ) কেন্দ্রীয় ডিকশনারিতে রাখে।
+- **How to modify:** নতুন রঙ যোগ করতে `ObsidianDark.axaml` ও `ObsidianLight.axaml` উভয় ডিকশনারিতে একই `x:Key` দিয়ে `<SolidColorBrush>` বসাও; নতুন আইকন যোগ করতে `Icons.axaml`-এ `<StreamGeometry x:Key="IconName">...</StreamGeometry>` যোগ করো।
 
 ---
 
 ### 5. `CampusMate/Services/ThemeService.cs` & `Infrastructure/IconResourceConverter.cs`
-- **What & Why:** `ThemeService` রিস্টার্ট ছাড়াই Light ↔ Dark theme সুইচ করে, আর `IconResourceConverter` `"IconDashboard"`-এর মতো string key থেকে `StreamGeometry` খুঁজে দেয় যাতে ViewModel UI-মুক্ত থাকে।
-- **C# Code (`ThemeService.SetTheme`):**
+- **What & Why:** `ThemeService` রিস্টার্ট ছাড়াই Obsidian `Light`, `Dark` ও `System` (`ThemeVariant.Default`) সুইচ করে, live OS appearance listener (`ActualThemeVariantChanged` / `PlatformSettings.ColorValuesChanged`) দিয়ে `System` মোডে অটো-আপডেট দেয়, এবং `IconResourceConverter` `"IconDashboard"`-এর মতো string key থেকে `StreamGeometry` খুঁজে দেয় যাতে ViewModel UI-মুক্ত থাকে।
+- **C# Code (`ThemeService.SetTheme` -> `ApplyTheme`):**
 ```csharp
-public void SetTheme(AppThemeMode mode)
+public void SetTheme(AppThemeMode mode) => ApplyTheme(mode, persistPreference: true);
+
+private void ApplyTheme(AppThemeMode mode, bool persistPreference)
 {
     CurrentTheme = mode;
-    if (_applyThemeOverride is not null) _applyThemeOverride(mode);
-    else if (Application.Current is not null)
-        Application.Current.RequestedThemeVariant = mode == AppThemeMode.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
-    ThemeChanged?.Invoke(mode);
+    if (persistPreference)
+    {
+        _preferencesService?.SaveThemeMode(mode);
+    }
+    var variant = mode switch
+    {
+        AppThemeMode.Dark => ThemeVariant.Dark,
+        AppThemeMode.Light => ThemeVariant.Light,
+        _ => ThemeVariant.Default
+    };
+    // Updates Application.Current.RequestedThemeVariant cleanly on UIThread & raises ThemeChanged
 }
 ```
-- **How to modify:** স্টার্টআপ ডিফল্ট থিম বদলাতে চাইলে `ThemeService` constructor-এ `SetTheme(AppThemeMode.Dark)` করে দাও এবং `App.axaml`-এ `RequestedThemeVariant="Dark"` দাও।
+- **How to modify:** স্টার্টআপ ফলব্যাক থিম বদলাতে চাইলে `AppPreferencesService.LoadThemeMode()` বা `ThemeService` constructor-এর default `AppThemeMode.System` পরিবর্তন করো।
 
 ---
 
@@ -71,9 +80,9 @@ public void SetTheme(AppThemeMode mode)
 
 ---
 
-### 7. `CampusMate/Views/Components/AppHeader.axaml`
-- **What & Why:** সব পেজের ওপরে uniform title, subtitle, live cross-module `SearchField` (`GlobalSearchText`), live Theme toggle (`ToggleThemeCommand`), এবং `Profile` shortcut (`OpenProfileCommand`) দেখায়।
-- **Data Binding:** সরাসরি `MainViewModel` (`x:DataType="vm:MainViewModel"`) থেকে `CurrentPageTitle`, `GlobalSearchText`, `ThemeIconKey`, এবং `ThemeButtonLabel` পড়ে।
+### 7. `CampusMate/Views/Components/AppHeader.axaml` & `ThemeSwitcher.axaml`
+- **What & Why:** সব পেজের ওপরে uniform title, subtitle, live cross-module `SearchField` (`GlobalSearchText`), shared segmented `ThemeSwitcher` (`Light | Dark | Auto`), এবং `Profile` shortcut (`OpenProfileCommand`) দেখায়।
+- **Data Binding:** `MainViewModel` (`x:DataType="vm:MainViewModel"`) থেকে `CurrentPageTitle`, `GlobalSearchText`, `CurrentThemeMode`, `SetLightThemeCommand`, `SetDarkThemeCommand`, `SetSystemThemeCommand` পড়ে।
 - **Current Implementation (`v1.0.0`):** `IsSearchEnabled="True"` (default) ও `Text="{Binding GlobalSearchText, Mode=TwoWay}"` ব্যবহার করে সব `7`টি ডাটা মডিউলে রিয়েল-টাইম `GlobalSearchService` সার্চ চালায়।
 
 ---
@@ -111,8 +120,8 @@ private void ApplyToneClass(SemanticTone tone)
 ---
 
 ### 11. `CampusMate/Views/Settings/SettingsView.axaml` & `ViewModels/SettingsViewModel.cs`
-- **What & Why:** Live Light/Dark theme switcher (`Classes.primary-btn="{Binding IsDarkTheme}"`), `IAppInfoService` System Table, এবং ভবিষ্যতের CRUD মডিউলের জন্য `FormField`, `ComboBox`, validation error, `cm-banner-success`/`cm-banner-error`, `EmptyState` ও `LoadingState` pattern preview দেখায়।
-- **How to modify:** Phase 04+ থেকে theme preference সেভ করতে `SetLightThemeCommand`/`SetDarkThemeCommand`-এ SQLite settings repository কল যোগ করলেই চলবে।
+- **What & Why:** Live Obsidian `ThemeSwitcher` (`Light | Dark | Auto` bound cleanly to `CurrentThemeMode`, `SetLightThemeCommand`, `SetDarkThemeCommand`, `SetSystemThemeCommand`), `IAppInfoService` System Table (`cm-mono` SQLite path সহ), এবং ভবিষ্যতের CRUD মডিউলের জন্য `FormField`, `ComboBox`, validation error, `cm-banner-success`/`cm-banner-error`, `EmptyState` ও `LoadingState` pattern preview দেখায়।
+- **How to modify:** ভবিষ্যতে নতুন preference যোগ করতে হলে `AppPreferencesService`-এ প্রোপার্টি যুক্ত করে `campusmate.db.prefs.json`-এ সেভ করা যাবে।
 
 ---
 

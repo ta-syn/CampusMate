@@ -220,7 +220,7 @@ public sealed class AuthAndPreferencesTests : IDisposable
     }
 
     [Fact]
-    public void AppPreferencesService_FallsBackSafelyToLight_OnCorruptJson()
+    public void AppPreferencesService_FallsBackSafelyToSystem_OnCorruptJson_AndPersistsAllThreeModes()
     {
         var dbPath = CreateTempDbPath();
         var prefsPath = $"{dbPath}.prefs.json";
@@ -228,9 +228,89 @@ public sealed class AuthAndPreferencesTests : IDisposable
         File.WriteAllText(prefsPath, "{ corrupt-json ::: !!!");
 
         var prefs = new AppPreferencesService(new DatabasePathProvider(dbPath));
-        Assert.Equal(AppThemeMode.Light, prefs.LoadThemeMode());
+        Assert.Equal(AppThemeMode.System, prefs.LoadThemeMode());
 
         prefs.SaveThemeMode(AppThemeMode.Dark);
         Assert.Equal(AppThemeMode.Dark, prefs.LoadThemeMode());
+
+        prefs.SaveThemeMode(AppThemeMode.Light);
+        Assert.Equal(AppThemeMode.Light, prefs.LoadThemeMode());
+
+        prefs.SaveThemeMode(AppThemeMode.System);
+        Assert.Equal(AppThemeMode.System, prefs.LoadThemeMode());
+    }
+
+    [Fact]
+    public async Task SettingsViewModel_ChangePasswordFlow_ValidatesSubmitsClearsSecrets_AndRelocksCorrectly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dbPath = CreateTempDbPath();
+
+        await using var provider = await BuildProviderAsync(dbPath, ct);
+        var auth = provider.GetRequiredService<IAuthService>();
+        var reg = await auth.RegisterAsync(new RegisterStudentInput(
+            FullName: "Nishan Student",
+            StudentId: "23-53919-3",
+            Email: "23-53919-3@student.aiub.edu",
+            Department: "CSE",
+            University: "AIUB",
+            Semester: "Fall 2026",
+            Password: "Initial#Pass1",
+            ConfirmPassword: "Initial#Pass1"), ct);
+        Assert.Equal("23-53919-3", reg.StudentId);
+        Assert.True(auth.IsAuthenticated);
+
+        var settingsVm = provider.GetRequiredService<SettingsViewModel>();
+        Assert.True(settingsVm.CanOpenPasswordForm);
+        Assert.False(settingsVm.IsPasswordFormOpen);
+
+        settingsVm.OpenPasswordForm();
+        Assert.True(settingsVm.IsPasswordFormOpen);
+
+        // 1. Client-side validation catches empty current password and mismatched confirm password
+        settingsVm.CurrentPasswordInput = "";
+        settingsVm.NewPasswordInput = "NextSecret#9";
+        settingsVm.ConfirmNewPasswordInput = "Mismatch#9";
+        Assert.False(await settingsVm.SubmitChangePasswordAsync(ct));
+        Assert.False(string.IsNullOrWhiteSpace(settingsVm.CurrentPasswordError));
+        Assert.False(string.IsNullOrWhiteSpace(settingsVm.ConfirmNewPasswordError));
+        Assert.Equal(SemanticTone.Danger, settingsVm.FeedbackTone);
+
+        // 2. Wrong current password surfaces field error from AuthService without changing hash
+        settingsVm.CurrentPasswordInput = "WrongPass#1";
+        settingsVm.NewPasswordInput = "NextSecret#9";
+        settingsVm.ConfirmNewPasswordInput = "NextSecret#9";
+        Assert.False(await settingsVm.SubmitChangePasswordAsync(ct));
+        Assert.False(string.IsNullOrWhiteSpace(settingsVm.CurrentPasswordError));
+        Assert.Equal(SemanticTone.Danger, settingsVm.FeedbackTone);
+        Assert.True(settingsVm.IsPasswordFormOpen);
+
+        // 3. Valid change closes form, clears secrets, reports success, and enforces new password on re-login
+        settingsVm.CurrentPasswordInput = "Initial#Pass1";
+        Assert.True(await settingsVm.SubmitChangePasswordAsync(ct));
+        Assert.False(settingsVm.IsPasswordFormOpen);
+        Assert.Equal(string.Empty, settingsVm.CurrentPasswordInput);
+        Assert.Equal(string.Empty, settingsVm.NewPasswordInput);
+        Assert.Equal(string.Empty, settingsVm.ConfirmNewPasswordInput);
+        Assert.Equal(SemanticTone.Success, settingsVm.FeedbackTone);
+
+        auth.Logout();
+        Assert.False((await auth.LoginAsync("23-53919-3", "Initial#Pass1", ct)).Succeeded);
+        Assert.True((await auth.LoginAsync("23-53919-3", "NextSecret#9", ct)).Succeeded);
+
+        // 4. OnNavigatedFrom clears unsaved password inputs silently without emitting PropertyChanged notifications
+        settingsVm.OpenPasswordForm();
+        settingsVm.CurrentPasswordInput = "TempSecret#1";
+        settingsVm.NewPasswordInput = "TempSecret#2";
+        settingsVm.ConfirmNewPasswordInput = "TempSecret#2";
+
+        var notificationsAfterTeardown = 0;
+        settingsVm.PropertyChanged += (_, _) => notificationsAfterTeardown++;
+        settingsVm.OnNavigatedFrom();
+
+        Assert.Equal(0, notificationsAfterTeardown);
+        Assert.Equal(string.Empty, settingsVm.CurrentPasswordInput);
+        Assert.Equal(string.Empty, settingsVm.NewPasswordInput);
+        Assert.Equal(string.Empty, settingsVm.ConfirmNewPasswordInput);
     }
 }

@@ -73,10 +73,11 @@ x:DataType="vm:MainViewModel"
    ```
    - `Classes.active="{Binding IsSelected}"`: `IsSelected` `true` হলে `.active` স্টাইল যোগ হয়, `false` হলে সরে যায়!
    - `CommandParameter="{Binding Section}"`: কোন বাটনে ক্লিক হয়েছে (`AppSection.Courses`, `AppSection.Exams` ইত্যাদি) তা কমান্ডে পাঠায়।
-4. **List -> `ItemsControl` (`PageShellControl.axaml` — Phase 02–09; `v1.0.0`-এ প্রতিটি মডিউলের নিজস্ব View যেমন `CoursesView.axaml`-এ প্রতিস্থাপিত ও Phase 10-এ অপসারিত):**
+4. **List -> `ItemsControl` (`MainWindow.axaml` ও প্রতিটি মডিউল View-তে যেমন `CoursesView.axaml`):**
    ```xml
-   <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
+   <ItemsControl ItemsSource="{Binding NavigationItems}">
    ```
+   *(Phase 02–09-এর প্রোটোটাইপ `PageShellControl` ও `PageViewModelBase.PlannedCapabilities` সব ১০টি আসল মডিউল তৈরি ও চূড়ান্ত অডিটের পর নিরাপদে সরিয়ে নেওয়া হয়েছে।)*
 
 ---
 

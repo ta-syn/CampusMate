@@ -16,6 +16,7 @@ public sealed class Student
     public string Semester { get; set; } = string.Empty;
     public string? PasswordHash { get; set; }
     public string? PasswordSalt { get; set; }
+    public byte[]? AvatarData { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

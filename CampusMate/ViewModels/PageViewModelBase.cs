@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using CampusMate.Models;
 
 namespace CampusMate.ViewModels;
@@ -13,25 +12,16 @@ public abstract class PageViewModelBase : BaseViewModel
         AppSection section,
         string title,
         string subtitle,
-        string sectionTag,
-        string description,
-        string plannedPhase,
-        IReadOnlyList<string> plannedCapabilities)
+        string description)
     {
         Section = section;
         Title = title;
         Subtitle = subtitle;
-        SectionTag = sectionTag;
         Description = description;
-        PlannedPhase = plannedPhase;
-        PlannedCapabilities = plannedCapabilities;
     }
 
     public AppSection Section { get; }
     public string Title { get; }
     public string Subtitle { get; }
-    public string SectionTag { get; }
     public string Description { get; }
-    public string PlannedPhase { get; }
-    public IReadOnlyList<string> PlannedCapabilities { get; }
 }

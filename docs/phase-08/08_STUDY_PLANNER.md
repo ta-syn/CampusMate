@@ -23,7 +23,7 @@
 1. If `IsCompleted == true` -> **`Completed`** (Green `Success`). **Completed tasks are NEVER flagged Overdue!** *(কমপ্লিট করা টাস্কের তারিখ পেছনের হলেও তা আর Overdue হয় না।)*
 2. Else if `DueDate < todayLocal` -> **`Overdue · X days`** (Red `Danger`).
 3. Else if `DueDate == todayLocal` -> **`Due Today`** (Amber `Warning`).
-4. Else -> **`Pending`** (Indigo `Primary`).
+4. Else -> **`Pending`** (Obsidian `Primary`).
 
 ---
 

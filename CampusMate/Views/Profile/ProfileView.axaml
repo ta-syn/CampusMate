@@ -85,6 +85,7 @@
                 <components:StudentProfileCard IsVisible="{Binding ShowProfileCard}"
                                                FullName="{Binding ActiveStudent.FullName}"
                                                Initials="{Binding StudentInitials}"
+                                               AvatarData="{Binding ActiveAvatarData}"
                                                StudentId="{Binding ActiveStudent.StudentId}"
                                                Email="{Binding ActiveStudent.Email}"
                                                Department="{Binding ActiveStudent.Department}"

@@ -39,10 +39,10 @@
 - **Properties:** `Text`, `Tone` (`Neutral`, `Primary`, `Accent`, `Success`, `Warning`, `Danger`), `ShowDot`।
 - **Reuse Example:** `<components:StatusBadge Text="Due Soon" Tone="Warning" />`
 
-### 4. `AppHeader`
-- **File Location:** `CampusMate/Views/Components/AppHeader.axaml` (+ `.cs`)
-- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, live Cross-Module **Global search** (`GlobalSearchText` -> floating `MainWindow` overlay), live Theme Toggle, এবং Profile shortcut রাখে।
-- **DataContext:** `MainViewModel` (`CurrentPageTitle`, `GlobalSearchText`, `ReopenGlobalSearchCommand`, `ToggleThemeCommand`, `OpenProfileCommand`)।
+### 4. `AppHeader` & `ThemeSwitcher`
+- **File Location:** `CampusMate/Views/Components/AppHeader.axaml` (+ `.cs`) এবং `ThemeSwitcher.axaml` (+ `.cs`)
+- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, live Cross-Module **Global search** (`GlobalSearchText` -> floating `MainWindow` overlay), shared 3-way segmented **`ThemeSwitcher` (`Light` | `Dark` | `Auto`)**, এবং Profile shortcut রাখে।
+- **DataContext / Properties:** `AppHeader` ব্যবহার করে `MainViewModel` (`CurrentPageTitle`, `GlobalSearchText`, `ReopenGlobalSearchCommand`, `CurrentThemeMode`, `SetLightThemeCommand`, `SetDarkThemeCommand`, `SetSystemThemeCommand`, `OpenProfileCommand`); আর `ThemeSwitcher` ব্যবহার হয় `AuthView`, `AppHeader`, ও `SettingsView`-তে (`SelectedMode`, `LightCommand`, `DarkCommand`, `SystemCommand`)।
 
 ### 5. `SearchField`
 - **File Location:** `CampusMate/Views/Components/SearchField.axaml` (+ `.cs`)
@@ -81,5 +81,5 @@
 
 ---
 
-## Phase 05 Module Components (Student & Courses)
-Phase 05-এ `FeedbackBanner`, `ConfirmationDialog`, `StudentProfileCard`, `StudentProfileForm`, `CourseCard` ও `CourseForm` যুক্ত হয়েছে — বিস্তারিত গাইড দেখুন [`05_UI_COMPONENTS_EXPLAINED.md`](../phase-05/05_UI_COMPONENTS_EXPLAINED.md)।
+## Phase 05–10 Profile & Module Components (`FeedbackBanner`, `StudentAvatar`, `Student` & `Courses`)
+Phase 05–10-এ `FeedbackBanner` (`2s` পর সাকসেস নোটিফিকেশন স্বয়ংক্রিয়ভাবে মিলিয়ে যায়, কিন্তু এরর/সতর্কবার্তা পড়া ও সমাধানের জন্য থেকে যায়), `ConfirmationDialog`, `StudentAvatar` (ডিভাইস থেকে প্রোফাইল ছবি প্রদর্শন ও bitmap ডিস্পোজাল), `StudentProfileCard`, `StudentProfileForm`, `CourseCard` ও `CourseForm` যুক্ত হয়েছে — বিস্তারিত গাইড দেখুন [`05_UI_COMPONENTS_EXPLAINED.md`](../phase-05/05_UI_COMPONENTS_EXPLAINED.md)।

@@ -223,4 +223,33 @@ public sealed class StudyPlannerTests : IDisposable
         Assert.True(await vm.ConfirmDeleteAsync(ct));
         Assert.Equal(2, vm.Summary.TotalCount);
     }
+
+    [Fact]
+    public async Task StudyPlannerViewModel_StepSelectedDayAndBoundary_CrossWeekBoundariesCleanly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dec30 = new DateTime(2026, 12, 30, 10, 0, 0); // Week Mon Dec 28, 2026 .. Sun Jan 3, 2027
+        var vm = _provider.GetRequiredService<StudyPlannerViewModel>();
+        await vm.LoadPlannerAsync(dec30, ct);
+
+        Assert.Equal(new DateOnly(2026, 12, 28), vm.CurrentWeekStartMonday);
+
+        // Jump to Sunday boundary at end of 2026->2027 transition week
+        vm.SelectWeekBoundaryDay(endOfWeek: true);
+        Assert.Equal(new DateOnly(2027, 1, 3), vm.SelectedDayDate);
+
+        // Stepping +1 day crosses into next week starting Mon Jan 4, 2027
+        vm.StepSelectedDay(1);
+        Assert.Equal(new DateOnly(2027, 1, 4), vm.CurrentWeekStartMonday);
+        Assert.Equal(new DateOnly(2027, 1, 4), vm.SelectedDayDate);
+
+        // Stepping -1 day crosses cleanly back to Sun Jan 3, 2027
+        vm.StepSelectedDay(-1);
+        Assert.Equal(new DateOnly(2026, 12, 28), vm.CurrentWeekStartMonday);
+        Assert.Equal(new DateOnly(2027, 1, 3), vm.SelectedDayDate);
+
+        // Home boundary selects Monday of current week
+        vm.SelectWeekBoundaryDay(endOfWeek: false);
+        Assert.Equal(new DateOnly(2026, 12, 28), vm.SelectedDayDate);
+    }
 }

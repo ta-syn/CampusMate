@@ -15,6 +15,9 @@ public partial class StudentProfileCard : UserControl
     public static readonly StyledProperty<string?> InitialsProperty =
         AvaloniaProperty.Register<StudentProfileCard, string?>(nameof(Initials), "ST");
 
+    public static readonly StyledProperty<byte[]?> AvatarDataProperty =
+        AvaloniaProperty.Register<StudentProfileCard, byte[]?>(nameof(AvatarData));
+
     public static readonly StyledProperty<string?> StudentIdProperty =
         AvaloniaProperty.Register<StudentProfileCard, string?>(nameof(StudentId));
 
@@ -46,6 +49,7 @@ public partial class StudentProfileCard : UserControl
 
     public string? FullName { get => GetValue(FullNameProperty); set => SetValue(FullNameProperty, value); }
     public string? Initials { get => GetValue(InitialsProperty); set => SetValue(InitialsProperty, value); }
+    public byte[]? AvatarData { get => GetValue(AvatarDataProperty); set => SetValue(AvatarDataProperty, value); }
     public string? StudentId { get => GetValue(StudentIdProperty); set => SetValue(StudentIdProperty, value); }
     public string? Email { get => GetValue(EmailProperty); set => SetValue(EmailProperty, value); }
     public string? Department { get => GetValue(DepartmentProperty); set => SetValue(DepartmentProperty, value); }

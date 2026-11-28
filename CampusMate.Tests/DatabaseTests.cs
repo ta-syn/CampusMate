@@ -6,6 +6,8 @@ using CampusMate.Data;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
+using CampusMate.ViewModels;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -426,6 +428,107 @@ public sealed class DatabaseTests : IDisposable
         finally
         {
             File.Delete(blockingFile);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseBackupService_And_SettingsViewModel_ExportWalSafeBackup_RejectInvalidFiles_AndRestoreCleanly()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+
+        var auth = _provider.GetRequiredService<IAuthService>();
+        var reg = await auth.RegisterAsync(new RegisterStudentInput(
+            FullName: "Nishan Backup Test",
+            StudentId: "23-53919-3",
+            Email: "23-53919-3@student.aiub.edu",
+            Department: "CSE",
+            University: "AIUB",
+            Semester: "Fall 2026",
+            Password: "Backup@Pass1",
+            ConfirmPassword: "Backup@Pass1"), ct);
+        Assert.Equal("23-53919-3", reg.StudentId);
+        Assert.True(auth.IsAuthenticated);
+
+        var courseService = _provider.GetRequiredService<ICourseService>();
+        var coreCourse = await courseService.CreateCourseAsync(
+            new CourseInput("CSE 4100", "Software Verification", 3.0, "Dr. Karim", "Core backup snapshot course."), ct);
+        var secondaryCourse = await courseService.CreateCourseAsync(
+            new CourseInput("MAT 3101", "Numerical Methods", 3.0, "Dr. Salma", "Added right before WAL backup."), ct);
+
+        var settingsVm = _provider.GetRequiredService<SettingsViewModel>();
+        Assert.True(settingsVm.CanOpenPasswordForm);
+
+        var tempWorkDir = Path.Combine(Path.GetTempPath(), "CampusMateTests", $"backup_suite_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempWorkDir);
+        var backupFilePath = Path.Combine(tempWorkDir, "campusmate-snapshot.db");
+        var corruptFilePath = Path.Combine(tempWorkDir, "not-a-sqlite-db.txt");
+        var foreignSqlitePath = Path.Combine(tempWorkDir, "foreign-empty.db");
+
+        try
+        {
+            // 1. Export WAL-safe backup while database is live & open
+            Assert.True(await settingsVm.ExportBackupToPathAsync(backupFilePath, ct));
+            Assert.True(File.Exists(backupFilePath));
+            Assert.True(new FileInfo(backupFilePath).Length > 4096);
+            Assert.Equal(SemanticTone.Success, settingsVm.FeedbackTone);
+
+            // 2. Reject non-SQLite text file cleanly without losing active workspace data or session
+            await File.WriteAllTextAsync(corruptFilePath, "Plain text masquerading as backup", ct);
+            Assert.False(await settingsVm.RestoreBackupFromPathAsync(corruptFilePath, ct));
+            Assert.Equal(SemanticTone.Danger, settingsVm.FeedbackTone);
+            Assert.True(auth.IsAuthenticated);
+            Assert.Equal(2, (await courseService.GetCoursesAsync(cancellationToken: ct)).Count);
+
+            // 3. Reject valid SQLite database missing CampusMate schema
+            var foreignConnStr = new SqliteConnectionStringBuilder
+            {
+                DataSource = foreignSqlitePath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Pooling = false
+            }.ConnectionString;
+            using (var foreignConn = new SqliteConnection(foreignConnStr))
+            {
+                await foreignConn.OpenAsync(ct);
+                using var cmd = foreignConn.CreateCommand();
+                cmd.CommandText = "CREATE TABLE unrelated (id INTEGER PRIMARY KEY, label TEXT); INSERT INTO unrelated (label) VALUES ('x');";
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+
+            Assert.False(await settingsVm.RestoreBackupFromPathAsync(foreignSqlitePath, ct));
+            Assert.Equal(SemanticTone.Danger, settingsVm.FeedbackTone);
+            Assert.True(auth.IsAuthenticated);
+            Assert.Equal(2, (await courseService.GetCoursesAsync(cancellationToken: ct)).Count);
+
+            // 4. Mutate active database after backup, then restore via confirmation flow
+            Assert.True(await courseService.DeleteCourseAsync(secondaryCourse.Id, ct));
+            Assert.Single(await courseService.GetCoursesAsync(cancellationToken: ct));
+
+            settingsVm.RequestRestoreConfirmation(backupFilePath);
+            Assert.True(settingsVm.IsRestoreConfirmVisible);
+            Assert.Contains("campusmate-snapshot.db", settingsVm.RestoreConfirmMessage);
+
+            Assert.True(await settingsVm.ConfirmRestoreAsync(ct));
+            Assert.False(settingsVm.IsRestoreConfirmVisible);
+            Assert.False(auth.IsAuthenticated); // Restoring backup locks active session cleanly
+            Assert.False(settingsVm.CanOpenPasswordForm);
+            Assert.Equal(SemanticTone.Success, settingsVm.FeedbackTone);
+
+            // Sign back in and confirm both backed-up courses were fully restored
+            var login = await auth.LoginAsync("23-53919-3", "Backup@Pass1", ct);
+            Assert.True(login.Succeeded);
+            var restoredCourses = await courseService.GetCoursesAsync(cancellationToken: ct);
+            Assert.Equal(2, restoredCourses.Count);
+            Assert.Contains(restoredCourses, c => c.Id == coreCourse.Id && c.CourseCode == "CSE 4100");
+            Assert.Contains(restoredCourses, c => c.CourseCode == "MAT 3101");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(tempWorkDir))
+            {
+                Directory.Delete(tempWorkDir, recursive: true);
+            }
         }
     }
 }

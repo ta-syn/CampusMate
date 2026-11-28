@@ -20,6 +20,7 @@ public sealed class RoutineViewModel : PageViewModelBase
     private readonly IClassRoutineService _routineService;
     private readonly ICourseService _courseService;
 
+    private CancellationTokenSource? _overlapCts;
     private int? _editingScheduleId;
     private ClassScheduleItem? _pendingDeleteItem;
 
@@ -57,15 +58,8 @@ public sealed class RoutineViewModel : PageViewModelBase
             section: AppSection.Routine,
             title: "Class Routine",
             subtitle: "Weekly class timetable, rooms, today's classes, and overlap protection",
-            sectionTag: "CLASS ROUTINE · SQLITE TIMETABLE",
             description:
-                "Organize weekly lectures and labs per course with conflict detection and live Today status.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Create, edit, and safely delete weekly class schedules per course",
-                "Prevent overlapping time ranges and highlight today's upcoming classes"
-            ])
+                "Organize weekly lectures and labs per course with conflict detection and live Today status.")
     {
         ArgumentNullException.ThrowIfNull(routineService);
         ArgumentNullException.ThrowIfNull(courseService);
@@ -213,7 +207,7 @@ public sealed class RoutineViewModel : PageViewModelBase
             if (value is not null && SetProperty(ref _selectedWeekdayOption, value))
             {
                 DayError = null;
-                _ = CheckOverlapPreviewSafeAsync();
+                TriggerOverlapPreviewCheck();
             }
         }
     }
@@ -227,7 +221,7 @@ public sealed class RoutineViewModel : PageViewModelBase
             {
                 StartTimeError = null;
                 EndTimeError = null;
-                _ = CheckOverlapPreviewSafeAsync();
+                TriggerOverlapPreviewCheck();
             }
         }
     }
@@ -240,7 +234,7 @@ public sealed class RoutineViewModel : PageViewModelBase
             if (SetProperty(ref _endTimeInput, value))
             {
                 EndTimeError = null;
-                _ = CheckOverlapPreviewSafeAsync();
+                TriggerOverlapPreviewCheck();
             }
         }
     }
@@ -312,7 +306,7 @@ public sealed class RoutineViewModel : PageViewModelBase
         RoomInput = string.Empty;
         NotifyFormModeProperties();
         IsFormOpen = true;
-        _ = CheckOverlapPreviewSafeAsync();
+        TriggerOverlapPreviewCheck();
     }
 
     public void BeginEditSchedule(ClassScheduleItem? item)
@@ -332,11 +326,12 @@ public sealed class RoutineViewModel : PageViewModelBase
         RoomInput = item.Room;
         NotifyFormModeProperties();
         IsFormOpen = true;
-        _ = CheckOverlapPreviewSafeAsync();
+        TriggerOverlapPreviewCheck();
     }
 
     public void CancelForm()
     {
+        CancelPendingOverlapCheck();
         ClearValidationErrors();
         OverlapPreviewWarning = null;
         _editingScheduleId = null;
@@ -438,6 +433,16 @@ public sealed class RoutineViewModel : PageViewModelBase
         {
             var target = _pendingDeleteItem;
             var deleted = await _routineService.DeleteScheduleAsync(target.Id, cancellationToken);
+
+            if (_editingScheduleId == target.Id)
+            {
+                CancelPendingOverlapCheck();
+                _editingScheduleId = null;
+                OverlapPreviewWarning = null;
+                NotifyFormModeProperties();
+                IsFormOpen = false;
+            }
+
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshDataInternalAsync(null, cancellationToken);
@@ -539,7 +544,26 @@ public sealed class RoutineViewModel : PageViewModelBase
         TodayBadgeTone = SemanticTone.Success;
     }
 
-    private async Task CheckOverlapPreviewSafeAsync()
+    public override void OnNavigatedFrom()
+    {
+        CancelPendingOverlapCheck();
+    }
+
+    private void CancelPendingOverlapCheck()
+    {
+        _overlapCts?.Cancel();
+        _overlapCts?.Dispose();
+        _overlapCts = null;
+    }
+
+    private void TriggerOverlapPreviewCheck()
+    {
+        CancelPendingOverlapCheck();
+        _overlapCts = new CancellationTokenSource();
+        _ = CheckOverlapPreviewSafeAsync(_overlapCts.Token);
+    }
+
+    private async Task CheckOverlapPreviewSafeAsync(CancellationToken cancellationToken)
     {
         if (!IsFormOpen || !StartTimeInput.HasValue || !EndTimeInput.HasValue)
         {
@@ -557,22 +581,30 @@ public sealed class RoutineViewModel : PageViewModelBase
 
         try
         {
+            var day = SelectedWeekdayOption.Value;
             var conflicts = await _routineService.FindConflictsAsync(
-                SelectedWeekdayOption.Value,
+                day,
                 start,
                 end,
-                _editingScheduleId);
+                _editingScheduleId,
+                cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (conflicts.Count > 0)
             {
                 var first = conflicts[0];
                 OverlapPreviewWarning =
-                    $"Conflict detected on {SelectedWeekdayOption.Value}: overlaps with {first.CourseCode} ({first.TimeRangeDisplay}).";
+                    $"Conflict detected on {day}: overlaps with {first.CourseCode} ({first.TimeRangeDisplay}).";
             }
             else
             {
                 OverlapPreviewWarning = null;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer schedule field selection.
         }
         catch
         {

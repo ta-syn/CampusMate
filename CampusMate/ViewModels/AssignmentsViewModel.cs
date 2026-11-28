@@ -63,15 +63,8 @@ public sealed class AssignmentsViewModel : PageViewModelBase
             section: AppSection.Assignments,
             title: "Assignments",
             subtitle: "Coursework deadlines, priority levels, overdue tracking & submission workflow",
-            sectionTag: "ASSIGNMENTS · SQLITE DEADLINE TRACKER",
             description:
-                "Create, organize, search, filter, and track course assignments backed by SQLite.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Track Pending, In Progress, Submitted, and calculated Overdue deadlines",
-                "Search, filter by status/priority/course, and sort predictably"
-            ])
+                "Create, organize, search, filter, and track course assignments backed by SQLite.")
     {
         ArgumentNullException.ThrowIfNull(assignmentService);
         ArgumentNullException.ThrowIfNull(courseService);

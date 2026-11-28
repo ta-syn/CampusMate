@@ -1,5 +1,3 @@
-using CampusMate.Models;
-
 namespace CampusMate.Models;
 
 /// <summary>

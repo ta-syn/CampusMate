@@ -34,7 +34,7 @@ Testing collaborating layers (`ViewModel -> Service -> EF Core -> Real Temp SQLi
 Testing a full multi-module user workflow (`Profile -> Courses -> Routine -> Attendance -> Assignments -> Exams -> Notes -> StudyPlanner -> Dashboard -> Cold Restart`). *(বাংলা: অ্যাপ শুরু থেকে ডাটা সেভ, বন্ধ করে আবার চালু করা পর্যন্ত সম্পূর্ণ যাত্রা পরীক্ষা।)*
 
 ### 7. What is Regression Testing?
-Re-running all `68` automated tests after every fix so updates never break older features. *(বাংলা: নতুন কিছু ঠিক করার পর আগের সব ফিচার অক্ষত আছে কি না তা পুনরায় যাচাই করা।)*
+Re-running all `68` Phase-09 automated tests (expanded to **`88`** in final `v1.0.0`) after every fix so updates never break older features. *(বাংলা: নতুন কিছু ঠিক করার পর আগের সব ফিচার অক্ষত আছে কি না তা পুনরায় যাচাই করা।)*
 
 ### 8. What is a Test Scenario vs Test Case?
 A **Scenario** states *what* to verify (*"Check schedule overlaps"*); a **Test Case** defines exact inputs and expected assertions (`9:00–10:30` vs `10:00–11:00` -> throws `InputValidationException`). *(বাংলা: সিনারিও হলো কী পরীক্ষা হবে, আর টেস্ট কেস হলো নির্দিষ্ট ইনপুট ও প্রত্যাশিত ফলাফল।)*
@@ -121,13 +121,13 @@ Seeding `1,095+` rows across 6 SQLite tables in isolated storage and checking se
 Eager `.Include(...)` joins plus $O(N)$ in-memory `.GroupBy(...)` lookups rather than querying inside `foreach`. *(বাংলা: লুপে বারবার SQL না চালিয়ে একবারেই ডাটা এনে মেমোরিতে ভাগ করা হয়েছে।)*
 
 ### 36. How is UI & rendering tested headless on macOS?
-`Avalonia.Headless.XUnit` (`UseHeadlessDrawing = false`) opens real `MainWindow` via Skia, switches themes live, tests `920×600`, and captures `25` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে পর্দায় উইন্ডো না খুলেও ২৫টি আসল PNG স্ক্রিনশট তুলে যাচাই করা হয়।)*
+`Avalonia.Headless.XUnit` (`UseHeadlessDrawing = false`) opens real `MainWindow` via Skia, switches themes live, tests `920×600`, and captures `25` Phase-09 (`28` final `v1.0.0`) PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে পর্দায় উইন্ডো না খুলেও ২৮টি আসল PNG স্ক্রিনশট তুলে যাচাই করা হয়।)*
 
 ### 37. How did Skia PNG inspection catch issues compilation missed?
 Phase 07 PNGs revealed horizontal truncation of `"Sort: Due Date"`; Phase 09 PNGs caught stale caption copy (`BUG-09`) despite `0`-warning builds. *(বাংলা: বিল্ড পাস করলেও স্ক্রিনশট চোখে দেখেই কাটা লেখা ও ভুল কপি ধরা গিয়েছিল।)*
 
 ### 38. How was accessibility verified across AXAML files?
-Python AXAML scanning confirmed `110 / 110` interactive `<Button>` elements expose visible text or `AutomationProperties.Name`, alongside dot+text pills & `TabIndex`. *(বাংলা: ১১০টি বাটনের প্রতিটিতে নাম ও লেবেল থাকার বিষয়টি স্ক্যান করে দেখা হয়েছে।)*
+Python AXAML scanning confirmed `110 / 110` interactive `<Button>` elements (`125 / 125` across `50` `.axaml` files in `v1.0.0`) expose visible text or `AutomationProperties.Name`, alongside dot+text pills, `Cmd+K`/arrow shortcuts & `TabIndex`. *(বাংলা: ১২৫টি বাটনের প্রতিটিতে নাম ও লেবেল থাকার বিষয়টি স্ক্যান করে দেখা হয়েছে।)*
 
 ### 39. Why separate Automated GUI verification from `"Not Manually Tested"`?
 Automated Skia proves frames & bindings cleanly without testing live mouse drag feel, trackpad scrolling, or VoiceOver audio narration ([09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md)). *(বাংলা: অটোমেটেড স্ক্রিনশট ক্লিকের অনুভূতি বা VoiceOver শোনা প্রমাণ করে না—তা সৎভাবে আলাদা রাখা হয়েছে।)*
@@ -269,12 +269,12 @@ Pass dummy `BaseViewModel` to `ViewLocator.Build` and verify `Border` displays `
 ## Part F: 10 Questions on Test Automation
 
 1. **Which build command skips incremental caches?** `dotnet build CampusMate.sln --no-restore --no-incremental`. *(বাংলা: শূন্য থেকে প্রতিটি ফাইল নতুন করে কম্পাইল করে পরীক্ষা।)*
-2. **Which command prints detailed per-test output?** `dotnet test CampusMate.sln --no-build --verbosity normal`. *(বাংলা: প্রতিটি ৬৮টি টেস্টের নামসহ ফলাফল দেখায়।)*
+2. **Which command prints detailed per-test output?** `dotnet test CampusMate.sln --no-build --verbosity normal`. *(বাংলা: প্রতিটি টেস্টের নামসহ ফলাফল দেখায় (`৬৮` -> `৮৮`টি চূড়ান্ত টেস্ট)।)*
 3. **How do developers re-run one test class quickly?** `dotnet test --filter "FullyQualifiedName~QualityAssuranceTests"`. *(বাংলা: শুধু একটি টেস্ট স্যুট দ্রুত ২ সেকেন্ডে চালিয়ে দেখা যায়।)*
 4. **What does analyzer `xUnit1051` check?** Threading `TestContext.Current.CancellationToken` into async calls cleanly. *(বাংলা: অ্যাসিঙ্ক টেস্টগুলোতে ক্যান্সেলেশন টোকেন ঠিকমতো পাঠানো হচ্ছে কি না দেখে।)*
 5. **How do parameterized tests cut boilerplate?** `[Theory]` + `[InlineData(...)]` (`NavigationServiceTests`, `ViewLocatorAndDiTests`). *(বাংলা: একই লজিক অনেকগুলো ইনপুটে একটি মেথড দিয়েই টেস্ট করা।)*
 6. **Which command audits NuGet advisories?** `dotnet list CampusMate.sln package --vulnerable --include-transitive`. *(বাংলা: কোনো লাইব্রেরিতে নিরাপত্তা ত্রুটি আছে কি না স্ক্যান করে।)*
-7. **How are all `121` Markdown files verified automatically?** Python audit checking balanced fences, clean tables, line anchors, and zero broken links. *(বাংলা: সব ১২১টি `.md` ফাইলের লিংক, টেবিল ও কোড-ব্লক স্ক্রিপ্ট দিয়ে যাচাই।)*
-8. **How is button naming audited statically?** Scanning all `.axaml` views verifying `110 / 110` `<Button>` elements provide text or `AutomationProperties.Name`. *(বাংলা: কোনো আইকন-বাটনের অ্যাক্সেসিবল নাম বাদ পড়েছে কি না দেখা।)*
+7. **How are all Markdown files verified automatically?** Python audit checking balanced fences, clean tables, line anchors, and zero broken links across all `123` guides (plus `docs/audit/`). *(বাংলা: সব ডকুমেন্টেশন ফাইলের লিংক, টেবিল ও কোড-ব্লক স্ক্রিপ্ট দিয়ে যাচাই।)*
+8. **How is button naming audited statically?** Scanning all `50` `.axaml` views verifying `125 / 125` (`110 / 110` at Phase 09) `<Button>` elements provide text or `AutomationProperties.Name`. *(বাংলা: কোনো আইকন-বাটনের অ্যাক্সেসিবল নাম বাদ পড়েছে কি না দেখা।)*
 9. **How can standalone `.app` release regressions be caught automatically?** Launching `CampusMate.app` in sandboxed `HOME`, checking `LOG_BYTES=0`, SQLite init, & Launch 2 relaunch. *(বাংলা: কোডের বাইরে `.app` চালু করে লগ এরর ও ডাটাবেস সেভ পরীক্ষা।)*
 10. **What belongs in Automation vs Manual Checklist?** Math, FKs, DI lifetimes, search escaping, Skia PNGs -> Automation; live mouse drag, VoiceOver & physical OS restarts -> [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md). *(বাংলা: লজিক ও ছবি অটোমেশনে, আর মানুষের স্পর্শ ও VoiceOver ম্যানুয়াল চেকলিস্টে।)*

@@ -41,6 +41,10 @@ public sealed class ClassRoutineService : IClassRoutineService
                 .Select(cs => new ClassScheduleItem(cs))
                 .ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "ClassRoutineService.GetAllSchedulesAsync");
@@ -87,6 +91,10 @@ public sealed class ClassRoutineService : IClassRoutineService
 
             return groups;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "ClassRoutineService.GetWeeklyRoutineAsync");
@@ -118,6 +126,10 @@ public sealed class ClassRoutineService : IClassRoutineService
                     AttendanceCalculator.ClassifyTodayStatus(cs.StartTime, cs.EndTime, nowTime)))
                 .ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "ClassRoutineService.GetTodaysSchedulesAsync");
@@ -135,6 +147,10 @@ public sealed class ClassRoutineService : IClassRoutineService
                 .FirstOrDefaultAsync(cs => cs.Id == id, cancellationToken);
 
             return entity is null ? null : new ClassScheduleItem(entity);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -163,6 +179,10 @@ public sealed class ClassRoutineService : IClassRoutineService
                 .OrderBy(existing => existing.StartTime)
                 .Select(existing => new ClassScheduleItem(existing))
                 .ToList();
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -212,6 +232,10 @@ public sealed class ClassRoutineService : IClassRoutineService
             context.ClassSchedules.Add(entity);
             await context.SaveChangesAsync(cancellationToken);
             return entity;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -267,6 +291,10 @@ public sealed class ClassRoutineService : IClassRoutineService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -291,6 +319,10 @@ public sealed class ClassRoutineService : IClassRoutineService
             context.ClassSchedules.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

@@ -13,24 +13,24 @@
 
 ---
 
-## 2. Centralized Color Tokens (`CampusMate/Styles/Tokens.axaml`)
+## 2. Centralized Color Tokens (`Tokens.axaml`, `ObsidianLight.axaml` & `ObsidianDark.axaml`)
 
-কোনো View-এর XAML-এ সরাসরি hex রঙ (`#191E2B`) হার্ডকোড করা হয়নি। সব রঙ `Tokens.axaml`-এ `ThemeDictionaries`-এর ভেতর রাখা হয়েছে:
+কোনো View-এর XAML-এ সরাসরি hex রঙ হার্ডকোড করা হয়নি। `v1.0.0`-এ প্রোটোটাইপ ভায়োলেট প্যালেট থেকে সম্পূর্ণ **Obsidian Minimalist (Black, Graphite & Silver)** সিস্টেমে আপগ্রেড করা হয়েছে — সব রঙ [ObsidianDark.axaml](../../CampusMate/Styles/Themes/ObsidianDark.axaml) ও [ObsidianLight.axaml](../../CampusMate/Styles/Themes/ObsidianLight.axaml)-এ `ThemeDictionaries`-এর মাধ্যমে নির্ধারিত:
 
-| Token Name | Dark Theme | Light Theme | Role (কাজ) |
+| Token Name | Obsidian Dark | Obsidian Light | Role (কাজ) |
 |---|---|---|---|
-| `AppBackgroundBrush` | `#10131C` | `#F6F7FB` | মূল অ্যাপ উইন্ডো ব্যাকগ্রাউন্ড |
-| `SurfaceBrush` | `#191E2B` | `#FFFFFF` | Sidebar, Header ও মূল কার্ড সারফেস |
-| `ElevatedSurfaceBrush` | `#22293A` | `#EEF0F7` | ভেতরের সাব-কার্ড, Schedule আইটেম, Search shell |
-| `PrimaryBrush` | `#8B7CFF` | `#6557E8` | Active state, primary buttons ও মূল হাইলাইট |
-| `AccentBrush` | `#55C8E8` | `#249CC5` | Secondary highlight (Exams, MVVM badges) |
-| `PrimaryTextBrush` | `#F4F5FA` | `#202438` | মূল শিরোনাম ও বডি টেক্সট |
-| `SecondaryTextBrush` | `#A1A8B8` | `#747B90` | Supporting text, captions, meta labels |
-| `SuccessBrush` | `#34D399` | `#159B70` | Safe attendance, completed & active status |
-| `WarningBrush` | `#FBBF24` | `#C58A16` | Due soon deadlines & watch attendance |
-| `DangerBrush` | `#FB7185` | `#DC4960` | Required `*`, validation errors, error banners |
+| `AppBackgroundBrush` | `#09090B` | `#F7F7F8` | মূল অ্যাপ উইন্ডো ব্যাকগ্রাউন্ড |
+| `SurfaceBrush` | `#111113` | `#FFFFFF` | Sidebar, Header ও মূল কার্ড সারফেস |
+| `ElevatedSurfaceBrush` | `#1A1A1D` | `#F4F4F5` | ডায়ালগ, মেনু, সার্চ ওভারলে ও ভেতরের সাব-কার্ড |
+| `PrimaryBrush` | `#E4E4E7` | `#18181B` | Active state, primary CTA buttons ও মূল হাইলাইট |
+| `FocusRingBrush` | `#D4D4D8` | `#3F3F46` | ২px কীবোর্ড ফোকাস আউটলাইন |
+| `PrimaryTextBrush` | `#F4F4F5` | `#18181B` | মূল শিরোনাম ও বডি টেক্সট |
+| `SecondaryTextBrush` | `#A1A1AA` | `#52525B` | Supporting text, captions, meta labels |
+| `SuccessBrush` | `#34D399` | `#0F9D68` | Safe attendance, completed & active status |
+| `WarningBrush` | `#FBBF24` | `#B45309` | Due soon deadlines & watch attendance |
+| `DangerBrush` | `#F87171` | `#DC2626` | Required `*`, validation errors, error banners |
 
-*(Accessibility নোট: `PrimaryButtonTextBrush` Dark-এ `#0F131E` এবং Light-এ `#FFFFFF` রাখা হয়েছে, যাতে `#8B7CFF` ও `#6557E8` বাটনের ওপর টেক্সটের contrast ratio উঁচু থাকে।)*
+*(Accessibility নোট: `PrimaryButtonTextBrush` Dark-এ `#09090B` ও Light-এ `#FFFFFF` রাখা হয়েছে, যাতে Dark-এ `#E4E4E7` সিলভার ও Light-এ `#18181B` কালো বাটনের ওপর টেক্সটের contrast ratio সর্বোচ্চ থাকে।)*
 
 ---
 
@@ -67,7 +67,7 @@ MacOS-এ crisp readability নিশ্চিত করতে bundled **Inter**
 ## 5. Shape & Surface Hierarchy
 
 - **Surface Hierarchy (৩ স্তর):**
-  1. **Canvas (`AppBackgroundBrush`):** মূল ব্যাকগ্রাউন্ড (`#F6F7FB` / `#10131C`)।
+  1. **Canvas (`AppBackgroundBrush`):** মূল ব্যাকগ্রাউন্ড (`#F7F7F8` Light / `#09090B` Dark)।
   2. **Primary Surface (`SurfaceBrush`):** Sidebar, Top Header এবং প্রধান `cm-card` (`CornerRadius: 12`, `BorderThickness: 1`)।
   3. **Elevated Surface (`ElevatedSurfaceBrush`):** কার্ডের ভেতরের schedule items, database notice box, search field ও footer (`CornerRadius: 8–12`)।
 - **Corner Radius Tokens:** Cards `12`, Nav items `9`, Buttons & Inputs `8`, Status badges `999` (pill)।

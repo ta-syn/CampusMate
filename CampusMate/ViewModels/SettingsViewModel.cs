@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -7,41 +11,64 @@ using CommunityToolkit.Mvvm.Input;
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Settings ViewModel supporting live persistent Light/Dark theme switching,
-/// verified environment, SQLite storage, backup guidance, and local security status.
+/// Settings ViewModel supporting live persistent Light/Dark/System theme switching,
+/// verified environment health, in-UI Change Password flow, and WAL-safe SQLite Backup &amp; Restore.
 /// </summary>
 public sealed class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _themeService;
+    private readonly IDatabaseInitializer _databaseInitializer;
+    private readonly IAuthService _authService;
+    private readonly IDatabaseBackupService _backupService;
+    private readonly IDatabaseFilePicker? _databaseFilePicker;
+
     private bool _cleanedUp;
+    private bool _isBusy;
+    private bool _isPasswordFormOpen;
+    private bool _isRestoreConfirmVisible;
+    private string? _pendingRestoreSourcePath;
+
+    private string _currentPasswordInput = string.Empty;
+    private string _newPasswordInput = string.Empty;
+    private string _confirmNewPasswordInput = string.Empty;
+
+    private string? _currentPasswordError;
+    private string? _newPasswordError;
+    private string? _confirmNewPasswordError;
+
+    private string _databaseStatus = "Configured (SQLite)";
+    private SemanticTone _databaseStatusTone = SemanticTone.Primary;
+    private string? _feedbackMessage;
+    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public SettingsViewModel(
         IAppInfoService appInfoService,
         IThemeService themeService,
         IDatabasePathProvider databasePathProvider,
-        IDatabaseInitializer databaseInitializer)
+        IDatabaseInitializer databaseInitializer,
+        IAuthService authService,
+        IDatabaseBackupService backupService,
+        IDatabaseFilePicker? databaseFilePicker = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Appearance, environment health, local storage & offline security",
-            sectionTag: "SETTINGS · RELEASE v1.0.0",
+            subtitle: "Appearance, account password, SQLite backup/restore & environment health",
             description:
-                "Switch between Light and Dark themes immediately without restarting and inspect verified " +
-                "environment, storage path, and offline security status.",
-            plannedPhase: "v1.0.0 · Release",
-            plannedCapabilities:
-            [
-                "Selected Light or Dark theme applies immediately and persists cleanly across app restarts",
-                "Local SQLite backups are supported by copying campusmate.db safely outside the workspace",
-                "Offline registration and PBKDF2-SHA256 login protect local student data across sessions"
-            ])
+                "Switch between Obsidian Light, Dark, and System themes live, update your local account password, " +
+                "and export or restore verified SQLite backups cleanly.")
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(databasePathProvider);
         ArgumentNullException.ThrowIfNull(databaseInitializer);
+        ArgumentNullException.ThrowIfNull(authService);
+        ArgumentNullException.ThrowIfNull(backupService);
 
         _themeService = themeService;
+        _databaseInitializer = databaseInitializer;
+        _authService = authService;
+        _backupService = backupService;
+        _databaseFilePicker = databaseFilePicker;
 
         ApplicationName = appInfoService.ApplicationName;
         AppVersion = appInfoService.Version;
@@ -52,26 +79,25 @@ public sealed class SettingsViewModel : PageViewModelBase
         DatabasePath = databasePathProvider.DatabaseFilePath;
         PreferencesPath = AppPreferencesService.GetPreferencesFilePath(databasePathProvider.DatabaseFilePath);
 
-        if (databaseInitializer.LastStatus is { } status)
-        {
-            DatabaseStatus = status.StatusMessage;
-            DatabaseStatusTone = status.IsConnected ? SemanticTone.Success : SemanticTone.Warning;
-        }
-        else if (!string.IsNullOrWhiteSpace(databaseInitializer.LastErrorMessage))
-        {
-            DatabaseStatus = databaseInitializer.LastErrorMessage;
-            DatabaseStatusTone = SemanticTone.Danger;
-        }
-        else
-        {
-            DatabaseStatus = "Configured (SQLite)";
-            DatabaseStatusTone = SemanticTone.Primary;
-        }
+        RefreshDatabaseStatus();
 
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
+        SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
+
+        OpenPasswordFormCommand = new RelayCommand(OpenPasswordForm, () => CanOpenPasswordForm && !IsBusy);
+        CancelPasswordFormCommand = new RelayCommand(CancelPasswordForm, () => !IsBusy);
+        SubmitChangePasswordCommand = new AsyncRelayCommand(() => SubmitChangePasswordAsync(), () => !IsBusy);
+
+        ExportBackupCommand = new AsyncRelayCommand(() => ExportBackupInteractiveAsync(), () => !IsBusy);
+        BrowseRestoreBackupCommand = new AsyncRelayCommand(() => BrowseRestoreBackupAsync(), () => !IsBusy);
+        ConfirmRestoreCommand = new AsyncRelayCommand(() => ConfirmRestoreAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(_pendingRestoreSourcePath));
+        CancelRestoreCommand = new RelayCommand(CancelRestore, () => !IsBusy);
+
+        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         _themeService.ThemeChanged += OnThemeChanged;
+        _authService.AuthStateChanged += OnAuthStateChanged;
     }
 
     public string ApplicationName { get; }
@@ -82,22 +108,416 @@ public sealed class SettingsViewModel : PageViewModelBase
     public string RuntimePlatform { get; }
     public string DatabasePath { get; }
     public string PreferencesPath { get; }
-    public string DatabaseStatus { get; }
-    public SemanticTone DatabaseStatusTone { get; }
+
     public string AccountSecuritySummary => "Offline Registration & Login (PBKDF2-SHA256)";
     public string StorageEngineSummary => "SQLite Write-Ahead Logging (WAL) · ForeignKeys=True · Restrict / SetNull";
     public string IsolationPrivacyNote =>
         "Every user who installs CampusMate.app gets their own private database inside their local macOS " +
         "Application Support user folder — no personal student accounts or academic data are bundled inside the installer.";
     public string ManualBackupCommandHint =>
-        "Quit CampusMate (Cmd + Q) cleanly, then copy campusmate.db or run sqlite3 \".backup\" before updates.";
+        "Use Export Backup (.db) above while running (WAL online backup), or quit CampusMate (Cmd + Q) and copy campusmate.db manually.";
+
+    public string AccountOwnerSummary => _authService.CurrentStudent is { } student
+        ? $"Signed in as {student.FullName} ({student.StudentId}) · Protected by 100,000-iter PBKDF2-SHA256"
+        : "Sign in with an active profile to update your local account password.";
+
+    public bool CanOpenPasswordForm => _authService.CurrentStudent is not null;
+
+    public string DatabaseStatus
+    {
+        get => _databaseStatus;
+        private set => SetProperty(ref _databaseStatus, value);
+    }
+
+    public SemanticTone DatabaseStatusTone
+    {
+        get => _databaseStatusTone;
+        private set => SetProperty(ref _databaseStatusTone, value);
+    }
+
+    public string? FeedbackMessage
+    {
+        get => _feedbackMessage;
+        private set => SetProperty(ref _feedbackMessage, value);
+    }
+
+    public SemanticTone FeedbackTone
+    {
+        get => _feedbackTone;
+        private set => SetProperty(ref _feedbackTone, value);
+    }
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                OpenPasswordFormCommand.NotifyCanExecuteChanged();
+                CancelPasswordFormCommand.NotifyCanExecuteChanged();
+                SubmitChangePasswordCommand.NotifyCanExecuteChanged();
+                ExportBackupCommand.NotifyCanExecuteChanged();
+                BrowseRestoreBackupCommand.NotifyCanExecuteChanged();
+                ConfirmRestoreCommand.NotifyCanExecuteChanged();
+                CancelRestoreCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsPasswordFormOpen
+    {
+        get => _isPasswordFormOpen;
+        private set => SetProperty(ref _isPasswordFormOpen, value);
+    }
+
+    public string CurrentPasswordInput
+    {
+        get => _currentPasswordInput;
+        set
+        {
+            if (SetProperty(ref _currentPasswordInput, value ?? string.Empty))
+            {
+                CurrentPasswordError = null;
+            }
+        }
+    }
+
+    public string NewPasswordInput
+    {
+        get => _newPasswordInput;
+        set
+        {
+            if (SetProperty(ref _newPasswordInput, value ?? string.Empty))
+            {
+                NewPasswordError = null;
+            }
+        }
+    }
+
+    public string ConfirmNewPasswordInput
+    {
+        get => _confirmNewPasswordInput;
+        set
+        {
+            if (SetProperty(ref _confirmNewPasswordInput, value ?? string.Empty))
+            {
+                ConfirmNewPasswordError = null;
+            }
+        }
+    }
+
+    public string? CurrentPasswordError
+    {
+        get => _currentPasswordError;
+        private set => SetProperty(ref _currentPasswordError, value);
+    }
+
+    public string? NewPasswordError
+    {
+        get => _newPasswordError;
+        private set => SetProperty(ref _newPasswordError, value);
+    }
+
+    public string? ConfirmNewPasswordError
+    {
+        get => _confirmNewPasswordError;
+        private set => SetProperty(ref _confirmNewPasswordError, value);
+    }
+
+    public bool IsRestoreConfirmVisible
+    {
+        get => _isRestoreConfirmVisible;
+        private set => SetProperty(ref _isRestoreConfirmVisible, value);
+    }
+
+    public string RestoreConfirmMessage => string.IsNullOrWhiteSpace(_pendingRestoreSourcePath)
+        ? "Restore the selected SQLite database backup?"
+        : $"Restore local database from \"{Path.GetFileName(_pendingRestoreSourcePath)}\"?";
 
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }
+    public IRelayCommand SetSystemThemeCommand { get; }
+    public IRelayCommand OpenPasswordFormCommand { get; }
+    public IRelayCommand CancelPasswordFormCommand { get; }
+    public IRelayCommand SubmitChangePasswordCommand { get; }
+    public IRelayCommand ExportBackupCommand { get; }
+    public IRelayCommand BrowseRestoreBackupCommand { get; }
+    public IRelayCommand ConfirmRestoreCommand { get; }
+    public IRelayCommand CancelRestoreCommand { get; }
+    public IRelayCommand DismissFeedbackCommand { get; }
 
+    public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
     public bool IsLightTheme => !_themeService.IsDarkTheme;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
-    public string ActiveThemeLabel => IsDarkTheme ? "Dark Theme (#10131C)" : "Light Theme (#F6F7FB)";
+    public string ActiveThemeLabel => _themeService.CurrentTheme switch
+    {
+        AppThemeMode.System => _themeService.IsDarkTheme
+            ? "System · Obsidian Dark (#09090B)"
+            : "System · Obsidian Light (#F7F7F8)",
+        AppThemeMode.Dark => "Obsidian Dark (#09090B)",
+        _ => "Obsidian Light (#F7F7F8)"
+    };
+
+    public void OpenPasswordForm()
+    {
+        if (!CanOpenPasswordForm || IsBusy)
+        {
+            return;
+        }
+
+        ClearPasswordInputsAndErrors();
+        FeedbackMessage = null;
+        IsPasswordFormOpen = true;
+    }
+
+    public void CancelPasswordForm()
+    {
+        ClearPasswordInputsAndErrors();
+        IsPasswordFormOpen = false;
+    }
+
+    public async Task<bool> SubmitChangePasswordAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        ClearPasswordErrors();
+
+        if (_authService.CurrentStudent is not { } currentStudent)
+        {
+            ShowError("Sign in with an active student profile before changing your password.");
+            return false;
+        }
+
+        var clientErrors = new Dictionary<string, string>(
+            AcademicValidators.ValidatePasswordPair(
+                NewPasswordInput,
+                ConfirmNewPasswordInput,
+                "NewPassword",
+                "ConfirmNewPassword"),
+            StringComparer.Ordinal);
+
+        if (string.IsNullOrEmpty(CurrentPasswordInput))
+        {
+            clientErrors["CurrentPassword"] = "Current password is required.";
+        }
+
+        if (clientErrors.Count > 0)
+        {
+            ApplyPasswordFieldErrors(clientErrors);
+            ShowError("Please review the highlighted password fields.");
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _authService.ChangePasswordAsync(
+                currentStudent.Id,
+                CurrentPasswordInput,
+                NewPasswordInput,
+                ConfirmNewPasswordInput,
+                cancellationToken);
+
+            ClearPasswordInputsAndErrors();
+            IsPasswordFormOpen = false;
+            ShowSuccess("Account password updated safely using salted PBKDF2-SHA256.");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyPasswordFieldErrors(ex.FieldErrors);
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> ExportBackupInteractiveAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        if (_databaseFilePicker is null)
+        {
+            ShowError("File save dialog is unavailable right now.");
+            return false;
+        }
+
+        var suggestedName = $"campusmate-backup-{DateTime.Now:yyyyMMdd}.db";
+        var pickedPath = await _databaseFilePicker.PickExportBackupPathAsync(suggestedName, cancellationToken);
+        if (string.IsNullOrWhiteSpace(pickedPath))
+        {
+            return false;
+        }
+
+        return await ExportBackupToPathAsync(pickedPath, cancellationToken);
+    }
+
+    public async Task<bool> ExportBackupToPathAsync(string destinationPath, CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var summary = await _backupService.ExportBackupAsync(destinationPath, cancellationToken);
+            var sizeKb = Math.Max(1L, summary.FileSizeBytes / 1024L);
+            ShowSuccess($"Exported WAL-safe SQLite backup \"{Path.GetFileName(summary.FilePath)}\" ({sizeKb:N0} KB).");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task BrowseRestoreBackupAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        if (_databaseFilePicker is null)
+        {
+            ShowError("File open dialog is unavailable right now.");
+            return;
+        }
+
+        var pickedPath = await _databaseFilePicker.PickRestoreBackupPathAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(pickedPath))
+        {
+            return;
+        }
+
+        RequestRestoreConfirmation(pickedPath);
+    }
+
+    public void RequestRestoreConfirmation(string sourceFilePath)
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(sourceFilePath))
+        {
+            return;
+        }
+
+        _pendingRestoreSourcePath = sourceFilePath;
+        ConfirmRestoreCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(RestoreConfirmMessage));
+        IsRestoreConfirmVisible = true;
+    }
+
+    public void CancelRestore()
+    {
+        _pendingRestoreSourcePath = null;
+        ConfirmRestoreCommand.NotifyCanExecuteChanged();
+        IsRestoreConfirmVisible = false;
+    }
+
+    public async Task<bool> ConfirmRestoreAsync(CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_pendingRestoreSourcePath))
+        {
+            return false;
+        }
+
+        return await RestoreBackupFromPathAsync(_pendingRestoreSourcePath, cancellationToken);
+    }
+
+    public async Task<bool> RestoreBackupFromPathAsync(string sourceFilePath, CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _backupService.RestoreBackupAsync(sourceFilePath, cancellationToken);
+            _pendingRestoreSourcePath = null;
+            IsRestoreConfirmVisible = false;
+            RefreshDatabaseStatus();
+            ShowSuccess("Backup restored and migrated safely. Sign in to unlock your restored workspace.");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InputValidationException ex)
+        {
+            _pendingRestoreSourcePath = null;
+            IsRestoreConfirmVisible = false;
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            _pendingRestoreSourcePath = null;
+            IsRestoreConfirmVisible = false;
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            ConfirmRestoreCommand.NotifyCanExecuteChanged();
+            IsBusy = false;
+        }
+    }
+
+    public void RefreshDatabaseStatus()
+    {
+        if (_databaseInitializer.LastStatus is { } status)
+        {
+            DatabaseStatus = status.StatusMessage;
+            DatabaseStatusTone = status.IsConnected ? SemanticTone.Success : SemanticTone.Warning;
+        }
+        else if (!string.IsNullOrWhiteSpace(_databaseInitializer.LastErrorMessage))
+        {
+            DatabaseStatus = _databaseInitializer.LastErrorMessage;
+            DatabaseStatusTone = SemanticTone.Danger;
+        }
+        else
+        {
+            DatabaseStatus = "Configured (SQLite)";
+            DatabaseStatusTone = SemanticTone.Primary;
+        }
+    }
 
     public override void OnNavigatedFrom()
     {
@@ -106,14 +526,73 @@ public sealed class SettingsViewModel : PageViewModelBase
             return;
         }
 
+        // Clear sensitive backing fields silently during navigation teardown so disposed listeners
+        // or post-navigation observers do not receive extra PropertyChanged notifications.
+        ClearPasswordSecretsSilently();
         _themeService.ThemeChanged -= OnThemeChanged;
+        _authService.AuthStateChanged -= OnAuthStateChanged;
         _cleanedUp = true;
+    }
+
+    private void ClearPasswordSecretsSilently()
+    {
+        _currentPasswordInput = string.Empty;
+        _newPasswordInput = string.Empty;
+        _confirmNewPasswordInput = string.Empty;
+        _currentPasswordError = null;
+        _newPasswordError = null;
+        _confirmNewPasswordError = null;
+    }
+
+    private void ClearPasswordInputsAndErrors()
+    {
+        _currentPasswordInput = string.Empty;
+        _newPasswordInput = string.Empty;
+        _confirmNewPasswordInput = string.Empty;
+        OnPropertyChanged(nameof(CurrentPasswordInput));
+        OnPropertyChanged(nameof(NewPasswordInput));
+        OnPropertyChanged(nameof(ConfirmNewPasswordInput));
+        ClearPasswordErrors();
+    }
+
+    private void ClearPasswordErrors()
+    {
+        CurrentPasswordError = null;
+        NewPasswordError = null;
+        ConfirmNewPasswordError = null;
+    }
+
+    private void ApplyPasswordFieldErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        CurrentPasswordError = errors.GetValueOrDefault("CurrentPassword");
+        NewPasswordError = errors.GetValueOrDefault("NewPassword");
+        ConfirmNewPasswordError = errors.GetValueOrDefault("ConfirmNewPassword");
+    }
+
+    private void ShowSuccess(string message)
+    {
+        FeedbackTone = SemanticTone.Success;
+        FeedbackMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        FeedbackTone = SemanticTone.Danger;
+        FeedbackMessage = message;
     }
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsLightTheme));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ActiveThemeLabel));
+    }
+
+    private void OnAuthStateChanged(Student? _)
+    {
+        OnPropertyChanged(nameof(AccountOwnerSummary));
+        OnPropertyChanged(nameof(CanOpenPasswordForm));
+        OpenPasswordFormCommand.NotifyCanExecuteChanged();
     }
 }

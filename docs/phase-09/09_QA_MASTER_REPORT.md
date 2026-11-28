@@ -49,11 +49,11 @@ See complete step-by-step defect breakdowns and fixes in [09_BUG_FIX_LOG.md](./0
 |---|---|---|
 | **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified cleanly with `--no-restore --no-incremental` |
 | **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All 5 whitespace/indentation issues resolved |
-| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed, 0 Failed, 0 Skipped`** | Covers unit calculators, real SQLite CRUD/FKs, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` PNGs |
+| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09 -> `88 Passed` Final `v1.0.0`)** | Covers unit calculators, real SQLite CRUD/FKs/Backup/Restore, Change Password, `Cmd+K` & strip arrows, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` (`v1.0.0`: `28`) PNGs |
 | **NuGet Vulnerability Audit** | **`0 Vulnerable Packages`** | Verified across both `CampusMate` & `CampusMate.Tests` |
-| **Accessibility (`AutomationProperties`)** | **`110 / 110` accessible buttons** | Zero unnamed icon-only `<Button>` controls across all `.axaml` files |
+| **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09 -> `125 / 125` Final)** | Zero unnamed icon-only `<Button>` controls across all `50` `.axaml` files |
 | **Live App Binary Smoke Launch** | **`LOG_BYTES=0`** | Desktop binary boots cleanly without unhandled errors |
-| **Production AppData SQLite** | **`Migrations:2`, `0` test rows** | Zero test contamination inside `~/Library/Application Support/CampusMate/campusmate.db` |
+| **Production AppData SQLite** | **`Migrations:2` (`v1.0.0`: `4`), `0` test rows** | Zero test contamination inside `~/Library/Application Support/CampusMate/campusmate.db` |
 | **Interactive Manual Desktop Click-Through** | **Pending Hands-On User Run** | Honest 16-step walkthrough guide ready in [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) |
 
 ---

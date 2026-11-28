@@ -7,11 +7,10 @@
             Classes="cm-modal-backdrop"
             Padding="24"
             IsVisible="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}">
-        <Border Classes="cm-card"
+        <Border Classes="cm-modal"
                 MaxWidth="460"
                 HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Padding="24">
+                VerticalAlignment="Center">
             <StackPanel Spacing="16">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                     <Border Grid.Column="0"

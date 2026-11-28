@@ -75,6 +75,10 @@ public sealed class ExamService : IExamService
 
             return SortExams(projected, sortBy).ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "ExamService.GetExamsAsync");
@@ -99,6 +103,10 @@ public sealed class ExamService : IExamService
             return entity is null
                 ? null
                 : AcademicDeadlinesCalculator.ToExamListItem(entity, todayLocal);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -126,6 +134,10 @@ public sealed class ExamService : IExamService
 
             var summary = AcademicDeadlinesCalculator.SummarizeExams(allItems);
             return (summary, allItems);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -166,6 +178,10 @@ public sealed class ExamService : IExamService
             context.Exams.Add(entity);
             await context.SaveChangesAsync(cancellationToken);
             return entity;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (InputValidationException)
         {
@@ -214,6 +230,10 @@ public sealed class ExamService : IExamService
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (InputValidationException)
         {
             throw;
@@ -240,6 +260,10 @@ public sealed class ExamService : IExamService
             context.Exams.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

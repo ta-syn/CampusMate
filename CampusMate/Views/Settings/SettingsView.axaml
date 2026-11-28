@@ -5,184 +5,326 @@
              x:Class="CampusMate.Views.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
 
-    <components:PageContainer>
-        <StackPanel Spacing="20">
-            <!-- 1. Real Theme Switching Card -->
-            <Border Classes="cm-card">
-                <StackPanel Spacing="16">
-                    <components:SectionHeader Title="Appearance &amp; Theme"
-                                              Subtitle="Instant runtime switching saved automatically across restarts"
-                                              BadgeText="{Binding ActiveThemeLabel}"
-                                              BadgeTone="Primary" />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Feedback Notification Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
 
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button Classes.primary-btn="{Binding IsLightTheme}"
-                                Classes.secondary-btn="{Binding IsDarkTheme}"
-                                Command="{Binding SetLightThemeCommand}"
-                                AutomationProperties.Name="Switch to Light Theme">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Width="15" Height="15" Data="{StaticResource IconSun}" />
-                                <TextBlock Text="Light Theme" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                <!-- 1. Real Theme Switching Card -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <components:SectionHeader Title="Appearance &amp; Theme (Obsidian)"
+                                                  Subtitle="Switch instantly between Light, Dark, or live OS System sync — saved cleanly across restarts"
+                                                  BadgeText="{Binding ActiveThemeLabel}"
+                                                  BadgeTone="Primary" />
 
-                        <Button Classes.primary-btn="{Binding IsDarkTheme}"
-                                Classes.secondary-btn="{Binding IsLightTheme}"
-                                Command="{Binding SetDarkThemeCommand}"
-                                AutomationProperties.Name="Switch to Dark Theme">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Width="15" Height="15" Data="{StaticResource IconMoon}" />
-                                <TextBlock Text="Dark Theme" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                        <components:ThemeSwitcher HorizontalAlignment="Left"
+                                                  SelectedMode="{Binding CurrentThemeMode}"
+                                                  LightCommand="{Binding SetLightThemeCommand}"
+                                                  DarkCommand="{Binding SetDarkThemeCommand}"
+                                                  SystemCommand="{Binding SetSystemThemeCommand}" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <!-- 2. Structured Table Pattern: Verified Environment Info -->
-            <Border Classes="cm-card">
-                <StackPanel Spacing="14">
-                    <components:SectionHeader Title="System &amp; Architecture Summary"
-                                              Subtitle="Verified release metadata, platform environment &amp; SQLite status"
-                                              BadgeText="Verified Live Data"
-                                              BadgeTone="Success" />
-
-                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            ClipToBounds="True">
-                        <StackPanel>
-                            <!-- Table Header -->
-                            <Border Classes="cm-table-header">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="field-label" Text="PROPERTY" />
-                                    <TextBlock Grid.Column="1" Classes="field-label" Text="VALUE" />
-                                    <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
-                                </Grid>
-                            </Border>
-
-                            <!-- Table Rows -->
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Application" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding ApplicationName}" />
-                                    <components:StatusBadge Grid.Column="2" Text="Active" Tone="Success" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Version" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AppVersion}" />
-                                    <components:StatusBadge Grid.Column="2" Text="Release" Tone="Primary" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Target Framework" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding TargetFramework}" />
-                                    <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="UI Stack" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding UiFramework}" />
-                                    <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Runtime Platform" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding RuntimePlatform}" />
-                                    <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="SQLite Database" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding DatabasePath}" />
-                                    <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" />
-                                </Grid>
-                            </Border>
-                            <Border Classes="cm-table-row" BorderThickness="0">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Account Security" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AccountSecuritySummary}" />
-                                    <components:StatusBadge Grid.Column="2" Text="Protected" Tone="Success" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- 3. Local Data Storage, Preferences & Backup Safety -->
-            <Border Classes="cm-card">
-                <StackPanel Spacing="16">
-                    <components:SectionHeader Title="Data Storage, Preferences &amp; Backup"
-                                              Subtitle="Per-user local files saved privately outside the application bundle"
-                                              BadgeText="Offline Local Storage"
-                                              BadgeTone="Primary" />
-
-                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            ClipToBounds="True">
-                        <StackPanel>
-                            <Border Classes="cm-table-header">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="field-label" Text="ITEM" />
-                                    <TextBlock Grid.Column="1" Classes="field-label" Text="LOCATION / ENGINE" />
-                                    <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
-                                </Grid>
-                            </Border>
-
-                            <Border Classes="cm-table-row">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Theme Preferences" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding PreferencesPath}" />
-                                    <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" />
-                                </Grid>
-                            </Border>
-
-                            <Border Classes="cm-table-row" BorderThickness="0">
-                                <Grid ColumnDefinitions="200,*,Auto">
-                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Integrity Engine" />
-                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding StorageEngineSummary}" />
-                                    <components:StatusBadge Grid.Column="2" Text="WAL + FK" Tone="Primary" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <Border Grid.Column="0" Classes="cm-elevated-card">
-                            <StackPanel Spacing="6">
-                                <TextBlock Classes="card-title"
-                                           FontSize="13.5"
-                                           Text="Private Per-Mac User Isolation" />
+                <!-- 2. Account Security & Offline Password Management -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="Account Security &amp; Password" />
+                                    <components:StatusBadge Text="PBKDF2-SHA256"
+                                                            Tone="Success"
+                                                            ShowDot="True" />
+                                </StackPanel>
                                 <TextBlock Classes="supporting-text"
-                                           FontSize="12.5"
-                                           TextWrapping="Wrap"
-                                           Text="{Binding IsolationPrivacyNote}" />
+                                           Text="{Binding AccountOwnerSummary}" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="secondary-btn"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding !IsPasswordFormOpen}"
+                                    IsEnabled="{Binding CanOpenPasswordForm}"
+                                    AutomationProperties.Name="Change Account Password"
+                                    Command="{Binding OpenPasswordFormCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconKey}" />
+                                    <TextBlock Text="Change Password" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!-- Inline Collapsible Change Password Form -->
+                        <Border Classes="cm-elevated-card"
+                                Padding="18"
+                                IsVisible="{Binding IsPasswordFormOpen}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Classes="card-title"
+                                           FontSize="14.5"
+                                           Text="Update Offline Account Password" />
+
+                                <components:FormField Label="Current Password"
+                                                      IsRequired="True"
+                                                      ErrorMessage="{Binding CurrentPasswordError}">
+                                    <TextBox Classes="cm-input"
+                                             TabIndex="1"
+                                             MaxLength="100"
+                                             PasswordChar="•"
+                                             RevealPassword="False"
+                                             AutomationProperties.Name="Current Account Password"
+                                             PlaceholderText="Enter your current password..."
+                                             Text="{Binding CurrentPasswordInput, Mode=TwoWay}" />
+                                </components:FormField>
+
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                                    <components:FormField Grid.Column="0"
+                                                          Label="New Password"
+                                                          IsRequired="True"
+                                                          HelperText="At least 6 characters combining letters and numbers"
+                                                          ErrorMessage="{Binding NewPasswordError}">
+                                        <TextBox Classes="cm-input"
+                                                 TabIndex="2"
+                                                 MaxLength="100"
+                                                 PasswordChar="•"
+                                                 RevealPassword="False"
+                                                 AutomationProperties.Name="New Account Password"
+                                                 PlaceholderText="Enter new password..."
+                                                 Text="{Binding NewPasswordInput, Mode=TwoWay}" />
+                                    </components:FormField>
+
+                                    <components:FormField Grid.Column="1"
+                                                          Label="Confirm New Password"
+                                                          IsRequired="True"
+                                                          HelperText="Re-enter your new password cleanly"
+                                                          ErrorMessage="{Binding ConfirmNewPasswordError}">
+                                        <TextBox Classes="cm-input"
+                                                 TabIndex="3"
+                                                 MaxLength="100"
+                                                 PasswordChar="•"
+                                                 RevealPassword="False"
+                                                 AutomationProperties.Name="Confirm New Account Password"
+                                                 PlaceholderText="Confirm new password..."
+                                                 Text="{Binding ConfirmNewPasswordInput, Mode=TwoWay}" />
+                                    </components:FormField>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Spacing="10">
+                                    <Button Classes="secondary-btn"
+                                            TabIndex="4"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            AutomationProperties.Name="Cancel password change"
+                                            Command="{Binding CancelPasswordFormCommand}"
+                                            Content="Cancel" />
+                                    <Button Classes="primary-btn"
+                                            TabIndex="5"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            AutomationProperties.Name="Update Account Password"
+                                            Command="{Binding SubmitChangePasswordCommand}"
+                                            Content="Update Password" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Local Data Storage, Preferences & Backup / Restore -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="Data Storage, Backup &amp; Restore" />
+                                    <components:StatusBadge Text="Offline SQLite WAL"
+                                                            Tone="Primary" />
+                                </StackPanel>
+                                <TextBlock Classes="supporting-text"
+                                           Text="Export WAL-safe snapshots or restore a verified CampusMate .db backup anytime" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Button Classes="secondary-btn"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Export SQLite Database Backup"
+                                        ToolTip.Tip="Save a standalone WAL-safe copy of campusmate.db"
+                                        Command="{Binding ExportBackupCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                        <TextBlock Text="Export Backup..." VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="secondary-btn"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Restore SQLite Database Backup"
+                                        ToolTip.Tip="Verify and restore a saved CampusMate .db backup"
+                                        Command="{Binding BrowseRestoreBackupCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconUpload}" />
+                                        <TextBlock Text="Restore Backup..." VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                ClipToBounds="True">
+                            <StackPanel>
+                                <Border Classes="cm-table-header">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="field-label" Text="ITEM" />
+                                        <TextBlock Grid.Column="1" Classes="field-label" Text="LOCATION / ENGINE" />
+                                        <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Theme Preferences" />
+                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" Text="{Binding PreferencesPath}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Classes="cm-table-row" BorderThickness="0">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Integrity Engine" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding StorageEngineSummary}" />
+                                        <components:StatusBadge Grid.Column="2" Text="WAL + FK" Tone="Primary" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="1" Classes="cm-elevated-card">
-                            <StackPanel Spacing="6">
-                                <TextBlock Classes="card-title"
-                                           FontSize="13.5"
-                                           Text="Safe Manual Backup" />
-                                <TextBlock Classes="supporting-text"
-                                           FontSize="12.5"
-                                           TextWrapping="Wrap"
-                                           Text="{Binding ManualBackupCommandHint}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                            <Border Grid.Column="0" Classes="cm-elevated-card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="card-title"
+                                               FontSize="13.5"
+                                               Text="Private Per-Mac User Isolation" />
+                                    <TextBlock Classes="supporting-text"
+                                               FontSize="12.5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding IsolationPrivacyNote}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Classes="cm-elevated-card">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="card-title"
+                                               FontSize="13.5"
+                                               Text="Online Backup &amp; Manual CLI" />
+                                    <TextBlock Classes="supporting-text"
+                                               FontSize="12.5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding ManualBackupCommandHint}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Structured Table Pattern: Verified Environment Info -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="System &amp; Architecture Summary"
+                                                  Subtitle="Verified release metadata, platform environment &amp; SQLite status"
+                                                  BadgeText="Verified Live Data"
+                                                  BadgeTone="Success" />
+
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                ClipToBounds="True">
+                            <StackPanel>
+                                <!-- Table Header -->
+                                <Border Classes="cm-table-header">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="field-label" Text="PROPERTY" />
+                                        <TextBlock Grid.Column="1" Classes="field-label" Text="VALUE" />
+                                        <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Table Rows -->
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Application" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding ApplicationName}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Active" Tone="Success" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Version" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AppVersion}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Release" Tone="Primary" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Target Framework" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding TargetFramework}" />
+                                        <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="UI Stack" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding UiFramework}" />
+                                        <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Runtime Platform" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding RuntimePlatform}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="SQLite Database" />
+                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" Text="{Binding DatabasePath}" />
+                                        <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="cm-table-row" BorderThickness="0">
+                                    <Grid ColumnDefinitions="200,*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Account Security" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AccountSecuritySummary}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Protected" Tone="Success" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
-                    </Grid>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </components:PageContainer>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Database Restore Confirmation Overlay -->
+        <components:ConfirmationDialog IsOpen="{Binding IsRestoreConfirmVisible}"
+                                       IsBusy="{Binding IsBusy}"
+                                       Title="Restore Database Backup"
+                                       Message="{Binding RestoreConfirmMessage}"
+                                       WarningNote="Your current SQLite database will be replaced safely after integrity verification and CampusMate will lock to Sign In."
+                                       ConfirmText="Restore Backup"
+                                       CancelText="Keep Current Data"
+                                       ConfirmCommand="{Binding ConfirmRestoreCommand}"
+                                       CancelCommand="{Binding CancelRestoreCommand}" />
+    </Grid>
 
 </UserControl>

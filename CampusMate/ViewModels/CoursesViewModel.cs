@@ -56,15 +56,8 @@ public sealed class CoursesViewModel : PageViewModelBase
             section: AppSection.Courses,
             title: "Courses",
             subtitle: "Enrolled subjects, credit hours, instructors, search & sorting",
-            sectionTag: "COURSES · SQLITE CRUD",
             description:
-                "Create, search, filter, sort, update, and safely delete university courses stored in SQLite.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Full Course CRUD persisted locally in SQLite",
-                "Search by code/name/instructor, filter by credits, and safe FK delete protection"
-            ])
+                "Create, search, filter, sort, update, and safely delete university courses stored in SQLite.")
     {
         ArgumentNullException.ThrowIfNull(courseService);
         _courseService = courseService;
@@ -498,6 +491,13 @@ public sealed class CoursesViewModel : PageViewModelBase
             var target = _pendingDeleteCourse;
             var deleted = await _courseService.DeleteCourseAsync(target.Id, cancellationToken);
 
+            if (_editingCourseId == target.Id)
+            {
+                _editingCourseId = null;
+                NotifyFormModeProperties();
+                IsFormOpen = false;
+            }
+
             _pendingDeleteCourse = null;
             IsDeleteConfirmVisible = false;
             await RefreshCourseCollectionAsync(cancellationToken);
@@ -539,9 +539,6 @@ public sealed class CoursesViewModel : PageViewModelBase
         _queryCts = new CancellationTokenSource();
         PendingQueryTask = RunFilterReloadSafeAsync(_queryCts.Token);
     }
-
-    public Task ApplyFiltersAndSortAsync(CancellationToken cancellationToken = default) =>
-        RefreshCourseCollectionAsync(cancellationToken);
 
     private async Task RunFilterReloadSafeAsync(CancellationToken cancellationToken)
     {

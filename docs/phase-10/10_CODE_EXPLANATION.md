@@ -7,24 +7,33 @@
 
 ## 1. [CampusMate.csproj](../../CampusMate/CampusMate.csproj) & [App.axaml.cs](../../CampusMate/App.axaml.cs) (Startup & Packaging Config)
 
-- **English:** Configures `.NET 10.0` (`WinExe`), sets `Version 1.0.0`, custom `ApplicationIcon` (`Assets\campusmate.ico`), and `RuntimeIdentifiers` (`osx-arm64`). Excludes `*.icns` from `<AvaloniaResource>` so the `113 KB` macOS Finder icon isn't embedded twice inside `CampusMate.dll`, excludes DevTools in Release builds (`Configuration != Debug`), and keeps `EFCore.Design` private.
+- **English:** Configures `.NET 10.0` (`WinExe`), sets `Version 1.0.0`, custom `ApplicationIcon` (`Assets\campusmate.ico`), and `RuntimeIdentifiers` (`osx-arm64`). Excludes `*.icns` from `<AvaloniaResource>` so the `1.7 MB` multi-resolution macOS Finder icon isn't embedded twice inside `CampusMate.dll`, excludes DevTools in Release builds (`Configuration != Debug`), and keeps `EFCore.Design` private.
 - **বাংলা ব্যাখ্যা:** `.csproj` ফাইলই নির্ধারণ করে প্রজেক্ট কীভাবে কম্পাইল ও প্যাকেজ হবে। এখানে ভার্সন `1.0.0`, Mac কাস্টম আইকন, এবং Release মোডে DevTools বাদ দেওয়ার শর্তগুলো সেট করা হয়েছে।
 
 ```csharp
-private static void InitializeDatabaseSafely(IServiceProvider serviceProvider)
+public static async Task InitializeDesktopShellAsync(
+    Window mainWindow,
+    IServiceProvider serviceProvider,
+    CancellationToken cancellationToken = default)
 {
     try
     {
         var initializer = serviceProvider.GetRequiredService<IDatabaseInitializer>();
-        initializer.InitializeAsync().GetAwaiter().GetResult();
+        await Task.Run(() => initializer.InitializeAsync(cancellationToken), cancellationToken);
+    }
+    catch (OperationCanceledException)
+    {
+        return;
     }
     catch (DatabaseOperationException ex)
     {
         Trace.TraceError($"Database startup initialization failed: {ex.TechnicalDetails}");
     }
+
+    mainWindow.DataContext = serviceProvider.GetRequiredService<MainViewModel>();
 }
 ```
-- **Why this matters:** Even if SQLite folder permissions fail, `MainWindow` still opens safely and **Settings** displays the translated friendly error message cleanly instead of crashing silently at startup!
+- **Why this matters:** While SQLite initializes off the UI thread via `Task.Run`, `MainWindow` renders `StartupLoadingPanel` cleanly (no UI-thread `.GetAwaiter().GetResult()` stall), and even if folder permissions fail, `MainWindow` transitions safely to Settings with a friendly diagnostic banner!
 
 ---
 
@@ -39,19 +48,21 @@ private static void InitializeDatabaseSafely(IServiceProvider serviceProvider)
 
 - **Cryptographic Password Hashing ([PasswordHasher.cs](../../CampusMate/Services/PasswordHasher.cs)):**  
   Uses `RandomNumberGenerator.GetBytes(16)` (`128`-bit per-user salt) + `Rfc2898DeriveBytes.Pbkdf2(..., 100_000, HashAlgorithmName.SHA256, 32)` and compares hashes via `CryptographicOperations.FixedTimeEquals` to mitigate timing attacks.
-- **Auth State Machine, Hardened Validation & Service ([AuthModels.cs](../../CampusMate/Models/AuthModels.cs), [AuthService.cs](../../CampusMate/Services/AuthService.cs), [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)):**  
+- **Auth State Machine, Hardened Validation & Service ([AuthModels.cs](../../CampusMate/Models/AuthModels.cs), [AuthService.cs](../../CampusMate/Services/AuthService.cs), [AcademicValidators.AuthAndProfile.cs](../../CampusMate/Services/AcademicValidators.AuthAndProfile.cs)):**  
   - `GetStartupStateAsync()` inspects `Students`: empty DB -> `AuthMode.Register`, legacy passwordless student -> `AuthMode.SetPassword`, existing hashed student -> `AuthMode.Login`.
   - `RegisterAsync()` validates with `AcademicValidators.ValidateRegistration` (blocking repeated dummy inputs like `"11"`, `"111111"`, `"---"`, `"test@a.1"`, requiring `6+` char alphanumeric passwords combining letters & numbers, supporting IDs like `23-53919-3`, emails like `23-53919-3@student.aiub.edu`, and Bangla Unicode combining marks), enforces single-account creation, stores salted `PBKDF2` hashes, and signs in automatically.
   - `CompletePasswordSetupAsync()` upgrades legacy profiles in place cleanly without touching `Courses` or `Notes`.
   - `LoginAsync()` matches `StudentId` or `Email` case-insensitively and verifies via `PasswordHasher.Verify`.
-  - `ChangePasswordAsync()` verifies the current password and rotates hashes cleanly at the service layer (`AuthAndPreferencesTests`); UI form wiring inside Profile/Settings is planned.
-- **Cross-Module Global Search (`GlobalSearchService` + `MainViewModel` + `AppHeader` + `MainWindow`):**  
-  - Typing into header `SearchField` triggers debounced (`120 ms` cancellable `CancellationTokenSource`) SQLite `LIKE` queries across `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, and `StudyTasks` (`GlobalSearchService.SearchAsync`) via `MergeBalancedResults`, surfaces hits inside the floating `MainWindow` overlay with 1-click navigation (`OpenGlobalSearchResultCommand`), reopens cleanly on focus, closes via `Esc`/backdrop/`×`, and resets cleanly on `Logout`.
-- **Workspace Lock Gate & Profile Sync ([MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs), [AuthViewModel.cs](../../CampusMate/ViewModels/AuthViewModel.cs), [StudentService.cs](../../CampusMate/Services/StudentService.cs)):**  
-  - `MainViewModel` locks `NavigateCommand` / `OpenProfileCommand` whenever `!IsAuthenticated`, displays `AuthView` (`ShowAuthGate`), unlocks directly into `Dashboard`, and on `LogoutCommand` calls `_navigationService.Reset()` (triggering `CurrentPage?.OnNavigatedFrom()`) + clears active auth cleanly.
-  - `StudentService.UpdateProfileAsync()` updates identity fields while preserving `PasswordHash`/`PasswordSalt` and notifies `SyncAuthenticatedStudent(...)` so the sidebar footer refreshes live; `DeleteProfileAsync()` calls `Logout()` if the deleted row was signed in.
-- **Persistent Theme Preferences ([AppPreferencesService.cs](../../CampusMate/Services/AppPreferencesService.cs), [ThemeService.cs](../../CampusMate/Services/ThemeService.cs)):**  
-  Stores `ThemeMode` JSON at `$"{DatabaseFilePath}.prefs.json"` (`campusmate.db.prefs.json` beside the DB; test temp paths auto-isolate cleanly). `LoadThemeMode()` falls back safely to `AppThemeMode.Light` on missing or corrupt JSON, and `[ActivatorUtilitiesConstructor]` restores saved themes on startup without rewriting disk unnecessarily.
+  - `ChangePasswordAsync()` verifies the current password and rotates hashes cleanly via **Settings -> Account Security & Password -> Change Password** (`SettingsViewModel` clears secrets cleanly on submit, Cancel, or `OnNavigatedFrom()`).
+- **WAL-Safe SQLite Backup & Validated Restore ([DatabaseBackupService.cs](../../CampusMate/Services/DatabaseBackupService.cs), [DatabaseFilePickerService.cs](../../CampusMate/Services/DatabaseFilePickerService.cs), [TopLevelResolver.cs](../../CampusMate/Infrastructure/TopLevelResolver.cs)):**  
+  - Uses `SqliteConnection.BackupDatabase(...)` for live WAL-safe exports and verifies magic `"SQLite format 3\0"` header bytes + isolated temp-copy `PRAGMA quick_check` + CampusMate table checks + rollback snapshot + `IDatabaseInitializer.InitializeAsync()` + `_authService.Logout()` before committing any restore!
+- **Cross-Module Global Search & Keyboard Navigation (`GlobalSearchService` + `MainViewModel` + `AppHeader` + `MainWindow` + `StudyPlannerView`):**  
+  - Typing into header `SearchField` (or pressing **`Cmd+K`** / **`Ctrl+K`** via `MainWindow.HandleShortcut`) triggers debounced (`120 ms` cancellable `CancellationTokenSource`) SQLite `LIKE` queries across all `7` core tables via `MergeBalancedResults`; inside Study Planner, `WeeklyDaysStrip` handles `Left`/`Right`/`Home`/`End` arrows (`StepSelectedDay` / `SelectWeekBoundaryDay`) across week boundaries!
+- **Workspace Lock Gate, Profile Sync & Device Avatar ([MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs), [ProfileViewModel.cs](../../CampusMate/ViewModels/ProfileViewModel.cs), [StudentService.cs](../../CampusMate/Services/StudentService.cs), [ProfileImagePickerService.cs](../../CampusMate/Services/ProfileImagePickerService.cs), [AvatarImageCodec.cs](../../CampusMate/Services/AvatarImageCodec.cs)):**  
+  - `MainViewModel` locks `NavigateCommand` / `OpenProfileCommand` whenever `!IsAuthenticated`, displays `AuthView` (`ShowAuthGate`), navigates into `Dashboard` on initial sign-in (`CurrentPage is null` — preserving current active route when `SyncAuthenticatedStudent` updates profile fields or avatar live!), and on `LogoutCommand` calls `_navigationService.Reset()` + clears active auth cleanly.
+  - `ProfileImagePickerService` uses Avalonia `StorageProvider.OpenFilePickerAsync` (`PNG`/`JPG`/`JPEG`/`WEBP`/`BMP`/`GIF`), `AvatarImageCodec` validates image headers (`<= 8 MB`) and downscales cleanly to `<= 256px` Retina PNG bytes (`<= 2 MB`), `StudentService.UpdateAvatarAsync()` stores `AvatarData BLOB` in SQLite (`AddStudentAvatar` migration) + syncs `StudentAvatar` across both `StudentProfileCard`/`StudentProfileForm` and the `MainWindow` sidebar footer, and `DeleteProfileAsync()` calls `Logout()` if the deleted row was signed in.
+- **Persistent Obsidian Theme Preferences & Zero-Flash Startup ([AppPreferencesService.cs](../../CampusMate/Services/AppPreferencesService.cs), [ThemeService.cs](../../CampusMate/Services/ThemeService.cs), [App.axaml.cs](../../CampusMate/App.axaml.cs)):**  
+  Stores `ThemeMode` JSON (`Light`, `Dark`, or `System`) at `$"{DatabaseFilePath}.prefs.json"` (`campusmate.db.prefs.json` beside the DB; test temp paths auto-isolate cleanly). `LoadThemeMode()` falls back safely to `AppThemeMode.System` on missing or corrupt JSON, `[ActivatorUtilitiesConstructor]` restores saved themes inside `App.OnFrameworkInitializationCompleted()` **before** constructing `MainWindow` (preventing startup theme flash), and `AttachOsThemeListener()` updates `ThemeVariant.Default` live whenever OS appearance changes.
 
 ```csharp
 if (!ReferenceEquals(previousPage, nextPage))
@@ -64,7 +75,7 @@ if (!ReferenceEquals(previousPage, nextPage))
 
 ---
 
-## 4. Shared Calculators & [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)
+## 4. Shared Calculators & Partial `AcademicValidators.*.cs` ([AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs))
 
 - **Pure Static Calculators (ডাটাবেস-মুক্ত গণনা):**
   - `AttendanceCalculator`: `(Present / (Present + Absent + Late)) * 100` (`N/A` on `0`) & interval overlap `newStart < existingEnd && newEnd > existingStart`.

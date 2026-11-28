@@ -1,7 +1,7 @@
 # 10 — Cross-Module Global Search Architecture, Focus Styling Fix & Complete Walkthrough (English + বাংলা)
 
 > **ক্যাম্পাসমেট হেডার গ্লোবাল সার্চের সম্পূর্ণ কোড, ডাটাবেস ডিজাইন ও Focus রঙের সমাধান গাইড**  
-> Explains step by step how **CampusMate v1.0.0** queries all **`7`** SQLite tables concurrently from the top header bar, debounces keystrokes safely on the UI thread, renders balanced cross-module hits inside the floating `MainWindow` overlay, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
+> Explains step by step how **CampusMate v1.0.0** queries all **`7`** SQLite tables concurrently from the top header bar (`Cmd+K` / `Ctrl+K` shortcut), debounces keystrokes safely on the UI thread, renders balanced cross-module hits inside the floating `MainWindow` overlay, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
 
 ![CampusMate Live Header Global Search Overlay in Dark Theme](../screenshots/global-search-dark.png)
 
@@ -48,7 +48,7 @@ Every query uses **`AcademicValidators.BuildContainsLikePattern(query)`** (`\` e
 
 ### What Went Wrong? (সমস্যাটি কেন দেখা দিয়েছিল?)
 When clicking/focusing inside `SearchField`, Avalonia `12.2.0`'s **`Fluent2Theme`** applied its built-in `TextBox` focus/hover template rules to inner `Border#PART_BorderElement` inside `TextBox.search-input`:
-1. **`TextControlBackgroundFocused` / `:pointerover`:** Replaced transparent background with a dark grey inset rectangle (`#252525`) inside our rounded `Border.search-shell` container (`#22293A` / `#191E2B`), creating an uneven box-within-a-box edge.
+1. **`TextControlBackgroundFocused` / `:pointerover`:** Replaced transparent background with a dark grey inset rectangle (`#252525`) inside our rounded `Border.search-shell` container (`SurfaceBrush` / `InputBgBrush`), creating an uneven box-within-a-box edge.
 2. **`TextControlBorderBrushFocused` (`2px` bottom highlight):** Painted macOS/Fluent2's default **pastel-pink accent line** along the bottom edge (`BorderThickness="0,0,0,2"`).
 3. Earlier styling in [AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml) only overrode `TextBox.search-input:disabled /template/ Border#PART_BorderElement`, so the defect only surfaced once the Search box became enabled and focused!
 
@@ -56,13 +56,13 @@ When clicking/focusing inside `SearchField`, Avalonia `12.2.0`'s **`Fluent2Theme
 
 ### Exact Two-Layer Fix Applied Across All 7 Search Bars (কীভাবে সমাধান করা হয়েছে?)
 1. **[AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml) (`Search Shell` + `cm-input`):**
-   - Styled the outer container cleanly (`Border.search-shell:pointerover` -> `BorderStrongBrush`; `Border.search-shell:focus-within` -> `SurfaceBrush` fill + CampusMate Indigo `PrimaryBrush` `#8B7CFF` / `#6557E8` border, zero thickness jitter).
+   - Styled the outer container cleanly (`Border.search-shell:pointerover` -> `BorderStrongBrush`; `Border.search-shell:focus-within` -> `SurfaceBrush` fill + Obsidian `FocusRingBrush` silver/graphite focus border (`#D4D4D8` Dark / `#3F3F46` Light), zero thickness jitter).
    - Stripped all inner `Border#PART_BorderElement` fills, borders, thicknesses, and min-heights across **all states** (`normal`, `:pointerover`, `:focus`, `:disabled`) on `TextBox.search-input`.
-   - Added subtle left text padding (`Padding="2,0,0,0"`), Indigo caret (`CaretBrush`), and soft Indigo selection highlight (`SelectionBrush`), plus protected `TextBox.cm-input` hover/focus background (`InputBgBrush`).
+   - Added subtle left text padding (`Padding="2,0,0,0"`), semantic caret (`PrimaryBrush`), and selection highlight (`AccentTintBrush`), plus protected `TextBox.cm-input` hover/focus background (`InputBgBrush`).
 2. **[SearchField.axaml](../../CampusMate/Views/Components/SearchField.axaml) (`<TextBox.Resources>`):**
-   - Overrode all `TextControlBackground*` and `TextControlBorderBrush*` keys to `Transparent` and `TextControlBorderThemeThickness*` to `0` directly inside `SearchTextBox` so `Fluent2` resource lookups cannot re-inject system focus underlines in either Dark or Light themes.
+   - Overrode all `TextControlBackground*` and `TextControlBorderBrush*` keys to `Transparent` and `TextControlBorderThemeThickness*` to `0` directly inside `SearchTextBox` so `Fluent2` resource lookups cannot re-inject system focus underlines in either Obsidian Dark or Obsidian Light themes.
 
-Result verified visually with `headerSearchInput.Focus()` in [global-search-dark.png](../screenshots/global-search-dark.png) — every search bar across Header + `Courses`, `Attendance`, `Assignments`, `Exams`, `Notes`, and `StudyPlanner` now renders one seamless Indigo capsule border when focused!
+Result verified visually with `headerSearchInput.Focus()` in [global-search-dark.png](../screenshots/global-search-dark.png) — every search bar across Header + `Courses`, `Attendance`, `Assignments`, `Exams`, `Notes`, and `StudyPlanner` now renders one crisp seamless Obsidian capsule border when focused!
 
 ---
 
@@ -77,8 +77,8 @@ Result verified visually with `headerSearchInput.Focus()` in [global-search-dark
 | [CampusMate/ViewModels/MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs) | Owns `GlobalSearchText`, `GlobalSearchResults`, `GlobalSearchSummary`, `IsGlobalSearchOpen`, `IsGlobalSearchBusy`, `ShowGlobalSearchLoading`, `ShowNoGlobalSearchResults`, `ShowGlobalSearchOverlay`, `PendingGlobalSearchTask`, and commands (`OpenGlobalSearchResultCommand`, `ClearGlobalSearchCommand`, `CloseGlobalSearchCommand`, `ReopenGlobalSearchCommand`). Clears everything cleanly on `OnAuthStateChanged(null)` (`Logout`). |
 | [CampusMate/Views/Components/SearchField.axaml](../../CampusMate/Views/Components/SearchField.axaml) (.cs) | Adds `ClearSearchButton` (`×` ghost button hidden smoothly until `IsSearchEnabled && !string.IsNullOrEmpty(Text)`) using `SetCurrentValue(TextProperty, string.Empty)` so TwoWay bindings remain intact across all 7 search boxes. |
 | [CampusMate/Views/Components/AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml) (.cs) | Binds `SearchField.Text` (`TwoWay`) to `GlobalSearchText` and listens to `GotFocus` (`FocusChangedEventArgs` in Avalonia `12.2.0`) to call `ReopenGlobalSearchCommand` when clicking back into an existing query. |
-| [CampusMate/Views/MainWindow.axaml](../../CampusMate/Views/MainWindow.axaml) (.cs) | Renders the transparent backdrop (`OnSearchBackdropPressed`) + elevated results dropdown overlay inside workspace `Grid.Row="1"`, supports `Key.Escape` dismissal (`OnWindowKeyDown`), and keeps `ItemsControl` right margin (`0,0,10,0`) clear of the vertical scrollbar. |
-| [CampusMate.Tests/GlobalSearchTests.cs](../../CampusMate.Tests/GlobalSearchTests.cs) | Tests 7-module search hits, wildcard `%`/`_`/`\` escaping, Bangla UTF-8 (`"নরমালাইজেশন"`), `MainViewModel` open/navigate/reopen/clear/empty/`Logout` cleanup, and Light+Dark `920 × 600` rendering (`[AvaloniaFact] async Task` preventing UI `SynchronizationContext` deadlocks). |
+| [CampusMate/Views/MainWindow.axaml](../../CampusMate/Views/MainWindow.axaml) (.cs) | Renders the transparent backdrop (`OnSearchBackdropPressed`) + elevated results dropdown overlay inside workspace `Grid.Row="1"`, handles `Cmd+K`/`Ctrl+K` (`HandleShortcut`) + `Key.Escape` dismissal (`OnWindowKeyDown`), and keeps `ItemsControl` right margin (`0,0,10,0`) clear of the vertical scrollbar. |
+| [CampusMate.Tests/GlobalSearchTests.cs](../../CampusMate.Tests/GlobalSearchTests.cs) | Tests 7-module search hits, wildcard `%`/`_`/`\` escaping, Bangla UTF-8 (`"নরমালাইজেশন"`), `MainViewModel` open/navigate/reopen/clear/empty/`Logout` cleanup, `Cmd+K`/`Ctrl+K` shortcut focus + auth guard, and Light+Dark `920 × 600` rendering (`[AvaloniaFact] async Task` preventing UI `SynchronizationContext` deadlocks). |
 
 ---
 

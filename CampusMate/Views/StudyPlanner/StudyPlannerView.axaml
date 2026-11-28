@@ -146,8 +146,10 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- 7-Day Week Selector Strip (Monday .. Sunday) -->
-                        <ItemsControl ItemsSource="{Binding WeeklyDays}">
+                        <!-- 7-Day Week Selector Strip (Monday .. Sunday, supports Left/Right/Home/End navigation) -->
+                        <ItemsControl x:Name="WeeklyDaysStrip"
+                                      ItemsSource="{Binding WeeklyDays}"
+                                      KeyDown="OnWeeklyStripKeyDown">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="7" ColumnSpacing="8" />
@@ -166,13 +168,9 @@
                                                 <TextBlock Classes="field-label"
                                                            FontSize="12"
                                                            Text="{Binding DayShortLabel}" />
-                                                <Border IsVisible="{Binding IsToday}"
-                                                        CornerRadius="4"
-                                                        Padding="4,1"
-                                                        Background="{DynamicResource SuccessSoftBrush}">
-                                                    <TextBlock FontSize="9.5"
-                                                               FontWeight="Bold"
-                                                               Foreground="{DynamicResource SuccessBrush}"
+                                                <Border Classes="planner-today-pill"
+                                                        IsVisible="{Binding IsToday}">
+                                                    <TextBlock Classes="planner-today-text"
                                                                Text="TODAY" />
                                                 </Border>
                                             </StackPanel>

@@ -15,7 +15,7 @@
 
 ## 2. Migration Artifacts in CampusMate
 
-`CampusMate/Data/Migrations/` ফোল্ডারে তিনটি Code-First migration রয়েছে:
+`CampusMate/Data/Migrations/` ফোল্ডারে চারটি Code-First migration রয়েছে:
 
 1. **`20261128153532_InitialCreate.cs`:**
    - `Up(MigrationBuilder)` — নতুন ৮টি টেবিল (`Courses`, `Students`, `StudyTasks`, `Assignments`, `Attendances`, `ClassSchedules`, `Exams`, `Notes`), foreign keys, check constraints ও unique indexes তৈরি করে।
@@ -26,11 +26,14 @@
 3. **`20261128185430_AddStudentAuthentication.cs` (Offline Auth Additive Migration):**
    - `Up(MigrationBuilder)` — বিদ্যমান `Students` টেবিলে কোনো তথ্য না মুছে nullable `PasswordHash` (`TEXT`, MaxLength `256`) ও `PasswordSalt` (`TEXT`, MaxLength `128`) যোগ করে যাতে পুরোনো প্রোফাইলও ডেটা না হারিয়ে পাসওয়ার্ড সেট করতে পারে।
    - `Down(MigrationBuilder)` — `PasswordHash` ও `PasswordSalt` কলাম অপসারণ করে।
-4. **Designer files & `CampusMateDbContextModelSnapshot.cs`:**
+4. **`20261128205739_AddStudentAvatar.cs` (Offline Profile Photo Additive Migration):**
+   - `Up(MigrationBuilder)` — বিদ্যমান `Students` টেবিলে কোনো তথ্য না মুছে nullable `AvatarData` (`BLOB`) কলাম যোগ করে যাতে ডিভাইস থেকে আপলোড করা প্রোফাইল ছবি নিরাপদে সংরক্ষিত থাকে।
+   - `Down(MigrationBuilder)` — `AvatarData` কলাম অপসারণ করে।
+5. **Designer files & `CampusMateDbContextModelSnapshot.cs`:**
    - সর্বশেষ সম্পূর্ণ ডাটাবেস মডেলের snapshot ও প্রতিটি migration-এর মুহূর্তে মডেলের মেটাডাটা; নতুন migration বানালে EF Core এর সাথে তুলনা করে শুধু পরিবর্তনটুকুই নেয়।
 
 ### EF Core 10 System Tables inside `campusmate.db`
-- `__EFMigrationsHistory`: কোন migration-গুলো (`20261128153532_InitialCreate`, `20261128164359_AddNotePinning`, `20261128185430_AddStudentAuthentication`) ইতিমধ্যে রান হয়েছে তা সংরক্ষণ করে।
+- `__EFMigrationsHistory`: কোন migration-গুলো (`20261128153532_InitialCreate`, `20261128164359_AddNotePinning`, `20261128185430_AddStudentAuthentication`, `20261128205739_AddStudentAvatar`) ইতিমধ্যে রান হয়েছে তা সংরক্ষণ করে।
 - `__EFMigrationsLock`: EF Core 10 একাধিক প্রসেস একসাথে migration চালালে race condition ঠেকাতে এই লক টেবিলটি রাখে। এজন্য user table গণনার সময় আমাদের কোডে `name NOT LIKE '__EFMigrations%'` ফিল্টার দেওয়া হয়েছে।
 
 ---

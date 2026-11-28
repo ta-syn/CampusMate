@@ -19,7 +19,7 @@ dotnet format CampusMate.sln --verify-no-changes
 # 3. Debug বিল্ড তৈরি (0 warnings, 0 errors প্রত্যাশিত)
 dotnet build CampusMate.sln --no-restore
 
-# 4. সব ৭৮টি অটোমেটেড টেস্ট চালানো (Isolated Temp SQLite + Auth + Global Search + Skia PNG + GC Leak + E2E)
+# 4. সব ৮৮টি অটোমেটেড টেস্ট চালানো (Isolated Temp SQLite + Auth + Password/Backup + Cmd+K Search + Skia PNG + GC Leak + E2E)
 dotnet test CampusMate.sln --no-build
 
 # 5. সম্পূর্ণ পরিষ্কার Release বিল্ড যাচাই

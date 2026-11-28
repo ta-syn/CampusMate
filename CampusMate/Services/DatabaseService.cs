@@ -53,6 +53,10 @@ public sealed class DatabaseService : IDatabaseService
                     ? $"Connected · {tables.Count} tables ready"
                     : "Disconnected");
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "DatabaseService.CheckConnectionAsync");
@@ -65,6 +69,10 @@ public sealed class DatabaseService : IDatabaseService
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
             return await GetTableNamesInternalAsync(context, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -94,6 +102,14 @@ public sealed class DatabaseService : IDatabaseService
                 await transaction.RollbackAsync(CancellationToken.None);
                 throw;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

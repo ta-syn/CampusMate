@@ -1,0 +1,552 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Sidebar Navigation Item -->
+    <Style Selector="Button.nav-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource NavItemCornerRadius}" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Margin" Value="0,1.5" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.nav-item /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource NavHoverBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item:pointerover PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active">
+        <Setter Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NavActiveBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item TextBlock.nav-title">
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active TextBlock.nav-title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <!-- Obsidian Segmented Theme Control -->
+    <Style Selector="Border.cm-segmented">
+        <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn.active:pressed">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <!-- Primary, Secondary, Destructive & Ghost Buttons -->
+    <Style Selector="Button.primary-btn">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.primary-btn /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:pressed">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:disabled">
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.primary-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn">
+        <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.secondary-btn /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:disabled">
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.danger-btn">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBadgeForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.danger-btn /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBadgeForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource DestructiveHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DestructiveHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DestructiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:disabled">
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.compact-btn">
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.ghost-btn /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:disabled">
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- Choice Buttons & Weekly Planner Day Cards -->
+    <Style Selector="Button.cm-choice-btn">
+        <Setter Property="Background" Value="{DynamicResource ChoiceBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceHoverBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceHoverBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceHoverBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:pressed">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoicePressedBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:disabled">
+        <Setter Property="Opacity" Value="0.48" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <!-- Active Primary Choice (High-Contrast Inverted Obsidian Fill matching active toggles) -->
+    <Style Selector="Button.cm-choice-btn.active-primary">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary TextBlock.field-label">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary TextBlock.body-text">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary TextBlock.meta-text">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+        <Setter Property="Opacity" Value="0.88" />
+    </Style>
+
+    <!-- Weekly Study Planner TODAY pill -->
+    <Style Selector="Border.planner-today-pill">
+        <Setter Property="Background" Value="{DynamicResource ChoiceTodayBgBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="4,1" />
+    </Style>
+    <Style Selector="Border.planner-today-pill TextBlock.planner-today-text">
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceTodayFgBrush}" />
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary Border.planner-today-pill">
+        <Setter Property="Background" Value="{DynamicResource ChoiceTodayActiveBgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary Border.planner-today-pill TextBlock.planner-today-text">
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceTodayActiveFgBrush}" />
+    </Style>
+
+    <!-- Semantic Active Choices -->
+    <Style Selector="Button.cm-choice-btn.active-success">
+        <Setter Property="Background" Value="{DynamicResource ChoiceSuccessActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceSuccessActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceSuccessActiveFgBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-success /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceSuccessActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceSuccessActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceSuccessActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-success:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceSuccessActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-success:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceSuccessActiveHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceSuccessActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-success:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceSuccessActiveHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceSuccessActiveFgBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn.active-warning">
+        <Setter Property="Background" Value="{DynamicResource ChoiceWarningActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceWarningActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceWarningActiveFgBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-warning /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceWarningActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceWarningActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceWarningActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-warning:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceWarningActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-warning:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceWarningActiveHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceWarningActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-warning:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceWarningActiveHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceWarningActiveFgBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-choice-btn.active-danger">
+        <Setter Property="Background" Value="{DynamicResource ChoiceDangerActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceDangerActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceDangerActiveFgBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-danger /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceDangerActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceDangerActiveBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceDangerActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-danger:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceDangerActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-danger:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceDangerActiveHoverBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceDangerActiveFgBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-danger:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ChoiceDangerActiveHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceDangerActiveFgBrush}" />
+    </Style>
+
+</Styles>

@@ -27,7 +27,7 @@ CampusMate reuses the Phase 04 `Assignment` schema cleanly without duplicating `
 |---|---|---|
 | DTOs & Projections | [AssignmentExamModels.cs](../../CampusMate/Models/AssignmentExamModels.cs) | `AssignmentInput`, `AssignmentListItem`, `AssignmentSummaryMetrics`, filters & sorts *(ইনপুট ও ডিসপ্লে মডেল)* |
 | Deadline Math | [AcademicDeadlinesCalculator.cs](../../CampusMate/Services/AcademicDeadlinesCalculator.cs) | Overdue detection, `Due Today`/`Due Soon` labels & non-mutating reminders *(তারিখ ও লেবেল হিসাব)* |
-| Shared Validators | [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) | `ValidateAssignment`, `NormalizeAssignment` & `BUG-04` wildcard escaping *(ফর্ম ও সার্ভিস ভ্যালিডেশন)* |
+| Shared Validators | [AcademicValidators.TasksAndNotes.cs](../../CampusMate/Services/AcademicValidators.TasksAndNotes.cs) | `ValidateAssignment`, `NormalizeAssignment` & `BUG-04` wildcard escaping *(ফর্ম ও সার্ভিস ভ্যালিডেশন)* |
 | Service Layer | [IAssignmentService.cs](../../CampusMate/Services/IAssignmentService.cs) · [AssignmentService.cs](../../CampusMate/Services/AssignmentService.cs) | Async CRUD, `.Include(a => a.Course)`, SQLite `LIKE`, filters & deterministic sorts *(ডাটাবেস অপারেশন)* |
 | ViewModel | [AssignmentsViewModel.cs](../../CampusMate/ViewModels/AssignmentsViewModel.cs) | KPI cards, 2-row filters, inline details, quick Submit, inline editor & confirm dialog *(UI স্টেট ও কমান্ড)* |
 | Views & Cards | [AssignmentsView.axaml](../../CampusMate/Views/Assignments/AssignmentsView.axaml) · [AssignmentForm.axaml](../../CampusMate/Views/Components/AssignmentForm.axaml) · [AssignmentCard.axaml](../../CampusMate/Views/Components/AssignmentCard.axaml) | Clean XAML screens styled dynamically for Light & Dark *(ভিজ্যুয়াল UI)* |

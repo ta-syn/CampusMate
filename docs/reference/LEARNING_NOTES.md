@@ -38,7 +38,7 @@
 
 ## Part 3: 15 Beginner Questions & Answers (১৫টি প্রশ্ন ও উত্তর)
 
-1. **কেন View-তে সরাসরি `#191E2B` রঙ হার্ডকোড করা উচিত নয়?**  
+1. **কেন View-তে সরাসরি `#111113` রঙ হার্ডকোড করা উচিত নয়?**  
    হার্ডকোড করলে Dark ↔ Light থিম বদলানো যায় না এবং রঙ বদলাতে চাইলে ৫০ জায়গায় খুঁজতে হয়।
 2. **`StaticResource` ও `DynamicResource`-এর পার্থক্য কী?**  
    `StaticResource` স্টার্টআপে একবারই লোড হয় (যেমন icon path, font size); `DynamicResource` থিম বদলালে সাথে সাথে আপডেট হয় (যেমন colors)।
@@ -46,8 +46,8 @@
    `UserControl`-এর নিজস্ব `Content` প্রোপার্টি থাকে; child XAML slot নেওয়ার জন্য `ContentControl` + `ControlTemplate` ব্যবহার করাই Avalonia-র সঠিক নিয়ম।
 4. **Sidebar-এ Emoji-র বদলে `StreamGeometry` + `PathIcon` ব্যবহার করা কেন ভালো?**  
    OS ভেদে Emoji-র আকার/রঙ বদলে যায়; `PathIcon` vector হওয়ায় Retina macOS-এ নিখুঁত থাকে এবং থিমের `Foreground` রঙ অনুসরণ করে।
-5. **`PrimaryButtonTextBrush` Dark থিমে গাঢ় (`#0F131E`) কিন্তু Light থিমে সাদা (`#FFFFFF`) কেন?**  
-   Dark-এ `#8B7CFF` রঙ বেশ উজ্জ্বল — এর ওপর সাদা লেখার চেয়ে গাঢ় লেখা পড়তে অনেক বেশি সহজ (AA+ contrast)।
+5. **`PrimaryButtonTextBrush` Dark থিমে গাঢ় (`#09090B`) কিন্তু Light থিমে সাদা (`#FFFFFF`) কেন?**  
+   Obsidian Dark-এ মূল বোতাম উজ্জ্বল সিলভার (`#E4E4E7`), তাই তার ওপর গাঢ় কালো (`#09090B`) লেখা পরিষ্কার দেখায়; আবার Obsidian Light-এ মূল বোতাম গাঢ় কালো (`#18181B`), তাই তার ওপর সাদা (`#FFFFFF`) লেখা সর্বোচ্চ AA+ contrast দেয়!
 6. **`MainViewModel`-এ `NavigationGroups` ও `NavigationItems` দুটোই রাখা হলো কেন?**  
    `NavigationGroups` sidebar-এ `MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM` হেডিং দেখায়, আর `NavigationItems` সহজ loop ও Phase 02 টেস্টের সাথে সামঞ্জস্য রাখে।
 7. **Header-এর Search বক্স প্রথমে `"Planned"` থাকলেও v1.0.0-এ কীভাবে সম্পূর্ণ চালু হলো?**  
@@ -106,9 +106,9 @@
    - *English:* `StaticResource` resolves once when XAML loads (ideal for icons and font sizes), whereas `DynamicResource` listens for resource changes at runtime and updates the UI immediately when the theme changes.
    - *বাংলা ব্যাখ্যা:* `StaticResource` একবারই পড়ে নেয়, কিন্তু `DynamicResource` থিম বদলালে সাথে সাথে রঙ বদলে দেয়।
 
-3. **How does CampusMate switch between Dark and Light themes without restarting?**
-   - *English:* `ThemeService` updates `Application.Current.RequestedThemeVariant` (`ThemeVariant.Dark` or `ThemeVariant.Light`) and fires `ThemeChanged`. Because all Views bind colors via `{DynamicResource}`, Avalonia reloads values from `ThemeDictionaries` live.
-   - *বাংলা ব্যাখ্যা:* `ThemeService` অ্যাপের active `ThemeVariant` বদলে দেয়, আর `{DynamicResource}` থাকায় সব কার্ড ও টেক্সট সাথে সাথে নতুন থিমে চলে আসে।
+3. **How does CampusMate switch between Obsidian Light, Dark, and System themes without restarting?**
+   - *English:* `ThemeService` maps `AppThemeMode` (`Light`, `Dark`, `System`) onto `Application.Current.RequestedThemeVariant` (`ThemeVariant.Light`, `ThemeVariant.Dark`, `ThemeVariant.Default`) and listens live to OS color-scheme events (`ActualThemeVariantChanged` / `PlatformSettings.ColorValuesChanged`). Because every View binds colors via `{DynamicResource}`, Avalonia reloads `ObsidianLight.axaml` or `ObsidianDark.axaml` live with zero restart or startup flash.
+   - *বাংলা ব্যাখ্যা:* `ThemeService` অ্যাপের `RequestedThemeVariant` বদলে দেয় ও `System (Auto)` মোডে macOS-এর থিম বদল সাথে সাথে ধরে ফেলে, আর `{DynamicResource}` থাকায় সব কার্ড ও টেক্সট সাথে সাথে অবসিডিয়ান লাইট/ডার্ক থিমে চলে আসে।
 
 4. **How do `UserControl` and `ContentControl` differ when building reusable components?**
    - *English:* A `UserControl` defines a fixed composite layout (like `SummaryCard`), while a `ContentControl` with a `ControlTemplate` (like `PageContainer` and `FormField`) wraps arbitrary child XAML content passed inside its tags via `{TemplateBinding Content}`.

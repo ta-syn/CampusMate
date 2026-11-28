@@ -20,7 +20,7 @@
 ---
 
 ## 2. Shared Validation & Field Exception (`AcademicValidators` ও `InputValidationException`)
-- **Exact File Paths:** [CampusMate/Services/AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs) · [CampusMate/Data/InputValidationException.cs](../../CampusMate/Data/InputValidationException.cs)
+- **Exact File Paths:** [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs) / [AuthAndProfile](../../CampusMate/Services/AcademicValidators.AuthAndProfile.cs) / [CoursesAndSchedule](../../CampusMate/Services/AcademicValidators.CoursesAndSchedule.cs) · [CampusMate/Data/InputValidationException.cs](../../CampusMate/Data/InputValidationException.cs)
 - **Purpose:** UI ও Service লেয়ারের জন্য অভিন্ন validation ও normalization নিয়ম (Single Source of Truth) এবং ফিল্ড-ভিত্তিক এরর ডিকশনারি বহন।
 - **Important Methods:** `ValidateStudent`, `NormalizeStudent`, `ValidateCourseForm`, `ValidateCourse`, `NormalizeCourse`, `TryParseCreditHours`, `GetFieldError(fieldName)`।
 - **Dependencies:** `System.Net.Mail.MailAddress`, `System.Globalization.CultureInfo`, `CampusMate.Models`।
@@ -35,7 +35,7 @@
 
 ## 3. Student Profile Service ([IStudentService.cs](../../CampusMate/Services/IStudentService.cs) · [StudentService.cs](../../CampusMate/Services/StudentService.cs))
 - **Purpose:** SQLite `Students` টেবিলে একটিমাত্র active student profile-এর CRUD, single-profile সীমাবদ্ধতা এবং case-insensitive unique (`StudentId`, `Email`) যাচাই।
-- **Important Methods:** `GetActiveProfileAsync`, `CreateProfileAsync`, `UpdateProfileAsync`, `DeleteProfileAsync`, `EnsureUniqueIdentityAsync`।
+- **Important Methods:** `GetActiveProfileAsync`, `CreateProfileAsync`, `UpdateProfileAsync`, `UpdateAvatarAsync`, `DeleteProfileAsync`, `EnsureUniqueIdentityAsync`।
 - **Code Example:**
   ```csharp
   var hasExistingProfile = await context.Students.AnyAsync(cancellationToken);

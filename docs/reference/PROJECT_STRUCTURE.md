@@ -200,25 +200,29 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   │   ├── NoteConfiguration.cs
 │   │   │   ├── StudentConfiguration.cs
 │   │   │   └── StudyTaskConfiguration.cs
-│   │   └── Migrations/                     # EF Core Code-First Migrations (3 Migrations)
+│   │   └── Migrations/                     # EF Core Code-First Migrations (4 Migrations)
 │   │       ├── 20261128153532_InitialCreate.cs
 │   │       ├── 20261128153532_InitialCreate.Designer.cs
 │   │       ├── 20261128164359_AddNotePinning.cs
 │   │       ├── 20261128164359_AddNotePinning.Designer.cs
 │   │       ├── 20261128185430_AddStudentAuthentication.cs
 │   │       ├── 20261128185430_AddStudentAuthentication.Designer.cs
+│   │       ├── 20261128205739_AddStudentAvatar.cs
+│   │       ├── 20261128205739_AddStudentAvatar.Designer.cs
 │   │       └── CampusMateDbContextModelSnapshot.cs
 │   ├── Infrastructure/
 │   │   ├── IconResourceConverter.cs        # IconKey -> StreamGeometry IValueConverter
 │   │   ├── ServiceRegistration.cs          # DI + AddDbContextFactory registration
+│   │   ├── TopLevelResolver.cs             # Shared Avalonia TopLevel / StorageProvider resolver
 │   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver
 │   ├── Models/
 │   │   ├── AppSection.cs                   # ১০টি navigation section enum
-│   │   ├── AppThemeMode.cs                 # Light / Dark enum
+│   │   ├── AppThemeMode.cs                 # Light / Dark / System enum
 │   │   ├── AuthModels.cs                   # AuthMode, RegisterStudentInput, AuthStartupState, LoginResult
 │   │   ├── AcademicInputs.cs               # StudentInput, CourseInput, Filters, Sort (Phase 05)
 │   │   ├── AcademicScheduleModels.cs       # Routine/Attendance/Dashboard SQLite models (Phase 06–08)
 │   │   ├── AssignmentExamModels.cs         # Assignment & Exam inputs, filter/sort & countdowns (Phase 07)
+│   │   ├── DatabaseBackupModels.cs         # DatabaseBackupSummary & DatabaseRestoreSummary records
 │   │   ├── GlobalSearchModels.cs           # GlobalSearchResultItem cross-module search hit projection
 │   │   ├── ProductivityModels.cs           # Note & StudyTask inputs, filters, sorts, day columns & summaries (Phase 08)
 │   │   ├── Assignment.cs                   # Course assignment entity
@@ -232,14 +236,19 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── Exam.cs                         # Course exam entity
 │   │   ├── Note.cs                         # Optional course-linked note entity (+ IsPinned)
 │   │   ├── SemanticTone.cs                 # Neutral / Primary / Accent / Success / Warning / Danger
-│   │   ├── Student.cs                      # Authenticated student profile entity (+ PasswordHash/Salt)
+│   │   ├── Student.cs                      # Authenticated student profile entity (+ PasswordHash/Salt + AvatarData)
 │   │   └── StudyTask.cs                    # Personal study task entity
 │   ├── Services/
 │   │   ├── AcademicDeadlinesCalculator.cs  # Assignment overdue & exam countdown math (Phase 07)
-│   │   ├── AcademicValidators.cs           # Shared validation across Auth + core modules
+│   │   ├── AcademicValidators.AuthAndProfile.cs   # Student, Password & Auth partial validators
+│   │   ├── AcademicValidators.Common.cs           # Shared constants, unicode/dummy guards & SQL LIKE escape
+│   │   ├── AcademicValidators.CoursesAndSchedule.cs # Course, Routine & Attendance partial validators
+│   │   ├── AcademicValidators.TasksAndNotes.cs    # Assignment, Exam, Note & StudyTask partial validators
 │   │   ├── AttendanceCalculator.cs         # Shared conflict check & weighted attendance formulas
 │   │   ├── PasswordHasher.cs               # Salted 100k-iteration PBKDF2-SHA256 helper
 │   │   ├── ProductivityCalculator.cs       # Shared zero-safe completion math, Mon-Sun week math & task status (Phase 08)
+│   │   ├── IDatabaseBackupService.cs & DatabaseBackupService.cs   # WAL-safe BackupDatabase export & validated restore
+│   │   ├── IDatabaseFilePicker.cs & DatabaseFilePickerService.cs  # Native Save/Open .db file picker via StorageProvider
 │   │   ├── IAppInfoService.cs & AppInfoService.cs
 │   │   ├── IAppPreferencesService.cs & AppPreferencesService.cs
 │   │   ├── IAssignmentService.cs & AssignmentService.cs
@@ -256,11 +265,21 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── INoteService.cs & NoteService.cs
 │   │   ├── IStudentService.cs & StudentService.cs
 │   │   ├── IStudyPlannerService.cs & StudyPlannerService.cs
+│   │   ├── IProfileImagePicker.cs & ProfileImagePickerService.cs
+│   │   ├── ProfileAvatarPickResult.cs & AvatarImageCodec.cs
 │   │   └── IThemeService.cs & ThemeService.cs
 │   ├── Styles/
-│   │   ├── Tokens.axaml                    # Colors (Dark/Light), Spacing, Radius, Typography
-│   │   ├── Icons.axaml                     # Vector StreamGeometry icon paths
-│   │   └── AppStyles.axaml                 # Styles, Button states, Inputs, ControlTemplates
+│   │   ├── Sections/
+│   │   │   ├── BadgeAndSurfaceStyles.axaml # Cards, hero panels, alerts & SemanticTone badges
+│   │   │   ├── ButtonAndChoiceStyles.axaml # 150ms CTA transitions, choice pills & contrast rules
+│   │   │   ├── InputAndControlStyles.axaml # Form inputs, SearchShell Fluent2 overrides & ComboBox styles
+│   │   │   └── LayoutAndTypographyStyles.axaml # Page canvas, sidebar spacing, typography & table chrome
+│   │   ├── Themes/
+│   │   │   ├── ObsidianDark.axaml          # Obsidian Dark palette (#09090B canvas, #111113 surface, #E4E4E7 primary)
+│   │   │   └── ObsidianLight.axaml         # Obsidian Light palette (#F7F7F8 canvas, #FFFFFF surface, #18181B primary)
+│   │   ├── Tokens.axaml                    # Radii (6/8/12/16), Sans/Mono FontFamily & ThemeDictionaries includes
+│   │   ├── Icons.axaml                     # Vector StreamGeometry icon paths (+ IconSystem, IconKey, IconDownload, IconUpload)
+│   │   └── AppStyles.axaml                 # Thin <StyleInclude> aggregator loading Styles/Sections/*.axaml
 │   ├── ViewModels/
 │   │   ├── AuthViewModel.cs                # Offline Registration, Sign In & Legacy Upgrade gate
 │   │   ├── BaseViewModel.cs
@@ -277,11 +296,11 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── ExamsViewModel.cs               # Exam CRUD, countdowns, upcoming/completed split (Phase 07)
 │   │   ├── NotesViewModel.cs               # Notes CRUD, pinning, search, sort, reader & discard guard (Phase 08)
 │   │   ├── StudyPlannerViewModel.cs        # Daily/Weekly Study Planner CRUD, completion & progress (Phase 08)
-│   │   └── SettingsViewModel.cs            # Persistent theme switching, Account Security, DB/backup status & per-Mac isolation
+│   │   └── SettingsViewModel.cs            # Persistent theme switching, in-UI Change Password, WAL Backup/Restore & environment health
 │   └── Views/
-│       ├── MainWindow.axaml(.cs)           # AuthView lock gate + Sidebar + Global Search Overlay + AppHeader + ContentControl
-│       ├── Auth/AuthView.axaml(.cs)        # Offline Register, Sign In, Set Password & Auth theme toggle
-│       ├── Components/                     # Reusable Phase 03, 05, 06, 07 & 08 UI Kit (27 components)
+│       ├── MainWindow.axaml(.cs)           # AuthView lock gate + StartupLoadingPanel + Sidebar + Cmd+K Search Overlay + AppHeader + ContentControl
+│       ├── Auth/AuthView.axaml(.cs)        # Offline Register, Sign In, Set Password & Obsidian ThemeSwitcher
+│       ├── Components/                     # Reusable Phase 03, 05, 06, 07, 08 & 10 UI Kit (30 components: 28 .axaml, 30 .cs)
 │       │   ├── AppHeader.axaml(.cs)
 │       │   ├── AssignmentCard.axaml(.cs)
 │       │   ├── AssignmentForm.axaml(.cs)
@@ -305,13 +324,15 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   ├── SearchField.axaml(.cs)
 │       │   ├── SectionHeader.axaml(.cs)
 │       │   ├── StatusBadge.axaml(.cs)
+│       │   ├── StudentAvatar.axaml(.cs)      # Circular device portrait / obsidian initials badge
 │       │   ├── StudentProfileCard.axaml(.cs)
 │       │   ├── StudentProfileForm.axaml(.cs)
 │       │   ├── StudyTaskCard.axaml(.cs)
 │       │   ├── StudyTaskForm.axaml(.cs)
-│       │   └── SummaryCard.axaml(.cs)
+│       │   ├── SummaryCard.axaml(.cs)
+│       │   └── ThemeSwitcher.axaml(.cs)      # Shared Obsidian Light | Dark | Auto segmented control
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (78 passing tests)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (88 passing tests)
     ├── CampusMate.Tests.csproj
     ├── AvaloniaUiStateCollection.cs        # Serializes global Application.Current tests
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
@@ -350,13 +371,13 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 | Folder / File | Role in CampusMate (`English + বাংলা`) |
 |---|---|
 | **`CampusMate/`** | Core desktop application project (.NET 10 + Avalonia UI 12.2 + MVVM). *(মূল ডেস্কটপ অ্যাপের সমস্ত সোর্স কোড ও XAML ভিউ এখানে থাকে।)* |
-| **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns` for macOS Finder & `campusmate.ico` for app windows). *(নিজস্ব ব্র্যান্ডেড আইকন অ্যাসেট।)* |
-| **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, SQLite path provider, error translator, 8 Fluent entity configurations, and `3` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`). *(ডাটাবেস সংযোগ, সুরক্ষা নিয়ম ও মাইগ্রেশন স্তর।)* |
-| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, and SVG icon converters. *(কোন ক্লাস কখন তৈরি হবে এবং কোন ভিউ কোন মডেলের সাথে বসবে তা ঠিক করে।)* |
-| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), Auth models, `GlobalSearchModels`, immutable input DTOs (`record`), enums, and display projections (`21` files). *(টেবিলের মডেল ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
-| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), `PasswordHasher`, shared `AcademicValidators`, and async domain/auth/search/preferences services (`39` files). *(ব্যবসার আসল হিসাব, পাসওয়ার্ড হ্যাশিং, ভ্যালিডেশন, গ্লোবাল সার্চ ও SQLite সেবা।)* |
-| **`CampusMate/ViewModels/`** | `BaseViewModel`, `PageViewModelBase`, `AuthViewModel`, `MainViewModel`, and all 10 page ViewModels holding state, commands, and `OnNavigatedFrom()` cleanup. *(UI-এর বাটন অ্যাকশন ও প্রোপার্টি নিয়ন্ত্রণ।)* |
-| **`CampusMate/Views/`** | Declarative `.axaml` UI screens (`MainWindow`, `AuthView`, 10 Page Views) plus reusable components (`Views/Components/`) consuming `Tokens.axaml` & `AppStyles.axaml`. *(লাইট ও ডার্ক থিমে সাজানো পর্দার ডিজাইন।)* |
-| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`78` passing tests across `18` suites using temp GUID SQLite DBs & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ৭৮টি স্বয়ংক্রিয় পরীক্ষা।)* |
-| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `122` docs + `28` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড ও স্ক্রিনশট।)* |
+| **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns` for macOS Finder, `campusmate.ico` for app windows & Titanium Obsidian `brand-mark.png` inside Sidebar/Auth views). *(নিজস্ব ব্র্যান্ডেড আইকন অ্যাসেট।)* |
+| **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, SQLite path provider, error translator, 8 Fluent entity configurations, and `4` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`). *(ডাটাবেস সংযোগ, সুরক্ষা নিয়ম ও মাইগ্রেশন স্তর।)* |
+| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, shared `TopLevelResolver.cs`, and SVG icon converters (`4` files). *(কোন ক্লাস কখন তৈরি হবে, কোন ভিউ কোন মডেলের সাথে বসবে ও TopLevel সমাধান করে।)* |
+| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), Auth models, `DatabaseBackupModels`, `GlobalSearchModels`, immutable input DTOs (`record`), enums, and display projections (`22` files). *(টেবিলের মডেল ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
+| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), `PasswordHasher`, 4 partial `AcademicValidators.*.cs` files, WAL `DatabaseBackupService`, native `DatabaseFilePickerService`, and async domain/auth/search/preferences services (`50` files). *(ব্যবসার আসল হিসাব, পাসওয়ার্ড হ্যাশিং, ব্যাকআপ/রিস্টোর, ভ্যালিডেশন ও SQLite সেবা।)* |
+| **`CampusMate/ViewModels/`** | `BaseViewModel`, `PageViewModelBase`, `AuthViewModel`, `MainViewModel`, and all 10 page ViewModels holding state, commands, and `OnNavigatedFrom()` cleanup (`16` files). *(UI-এর বাটন অ্যাকশন ও প্রোপার্টি নিয়ন্ত্রণ।)* |
+| **`CampusMate/Views/`** | Declarative `.axaml` UI screens (`MainWindow`, `AuthView`, 10 Page Views) plus reusable components (`Views/Components/`) consuming `Tokens.axaml` & modular `Styles/Sections/*.axaml` (`82` files). *(লাইট ও ডার্ক থিমে সাজানো পর্দার ডিজাইন।)* |
+| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`88` passing tests across `18` suites using temp GUID SQLite DBs & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ৮৮টি স্বয়ংক্রিয় পরীক্ষা।)* |
+| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `122` docs + `audit/` engineering reports + `28` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড, অডিট রিপোর্ট ও স্ক্রিনশট।)* |
 | **`scripts/` & `releases/`** | Deterministic macOS packaging pipeline (`package-macos.sh`) producing self-contained single-file `CampusMate.app`, `.zip`, & `.dmg` inside git-ignored `releases/`. *(পোর্টেবল macOS রিলিজ বান্ডল স্ক্রিপ্ট।)* |

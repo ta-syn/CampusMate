@@ -7,7 +7,7 @@
 ## 1. Where Validation Belongs in MVVM (MVVM-এ ভ্যালিডেশনের সঠিক স্থান)
 
 শুধু UI বা View-তে ভ্যালিডেশন রাখলে তা সহজে এড়িয়ে যাওয়া যায় (যেমন অন্য সার্ভিস বা টেস্ট সরাসরি `CourseService` কল করলে)। আবার শুধু ডাটাবেস exception-এর ওপর নির্ভর করলে ইউজার কোন ফিল্ডে ভুল করেছে তা তাৎক্ষণিক বুঝতে পারে না।
-তাই CampusMate [AcademicValidators.cs](../../CampusMate/Services/AcademicValidators.cs)-এ একটিমাত্র কেন্দ্রীয় validator ব্যবহার করে:
+তাই CampusMate [AcademicValidators.Common.cs](../../CampusMate/Services/AcademicValidators.Common.cs) (এবং `AcademicValidators.*.cs` partial ক্লাসগুলো)-এ একটিমাত্র কেন্দ্রীয় validator ব্যবহার করে:
 1. **ViewModel Layer:** `SaveProfileAsync` / `SaveCourseAsync` কল হলে সাথে সাথে ফিল্ড অনুযায়ী এরর (`FullNameError`, `EmailError`, `CreditHoursError`) সেট করে `<components:FormField ErrorMessage="{Binding ...}" />`-এ লাল সতর্কবার্তা দেখায় — এবং ইউজারের টাইপ করা কোনো ডাটা মুছে দেয় না!
 2. **Service Layer:** `StudentService` ও `CourseService` সেভ করার আগে **পুনরায়** `AcademicValidators` চালায় এবং ডুপ্লিকেট `StudentId`/`Email`/`CourseCode` (case-insensitive) চেক করে `InputValidationException` ছোঁড়ে।
 3. **Database Layer (SQLite):** `NOT NULL`, `HasMaxLength`, `UNIQUE` indexes এবং `CK_Courses_CreditHours` শেষ প্রতিরক্ষা স্তর হিসেবে কাজ করে; ব্যর্থ হলে `DatabaseErrorTranslator` সেটিকে নিরাপদ বার্তায় রূপান্তর করে।
@@ -18,12 +18,12 @@
 
 | Field | Required? | Rules Checked (`AcademicValidators.ValidateStudent`) |
 |---|---|---|
-| `FullName` | Yes | Not empty/whitespace, `>= 2` and `<= 120` chars |
-| `StudentId` | Yes | Not empty, `3–40` chars, only letters/digits/`-`/`_`/`.`/`/` + unique (case-insensitive) |
-| `Email` | Yes | Not empty, `<= 160` chars, no spaces, valid `MailAddress` with domain `.` + unique |
-| `Department` | Yes | Not empty/whitespace, `<= 100` chars |
-| `University` | Yes | Not empty/whitespace, `<= 150` chars |
-| `Semester` | Yes | Not empty/whitespace, `<= 60` chars |
+| `FullName` | Yes | Not empty/whitespace, `2–120` chars, meaningful person letters (`IsValidPersonName`, blocks dummy digits/repeats; Bangla marks supported) |
+| `StudentId` | Yes | Not empty, `5–40` chars (or `>= 8` pure non-repeating digits via `IsValidStudentIdentifier`), letters/digits/`-`/`_`/`.`/`/` + unique (case-insensitive) |
+| `Email` | Yes | Not empty, `<= 160` chars, no spaces, valid `MailAddress` with domain & TLD (`>= 2` letters) + unique |
+| `Department` | Yes | Not empty/whitespace, `2–100` chars (`IsValidAcademicLabel` requiring `2+` letters) |
+| `University` | Yes | Not empty/whitespace, `2–150` chars (`IsValidAcademicLabel` requiring `2+` letters) |
+| `Semester` | Yes | Not empty/whitespace, `2–60` chars (`IsValidAcademicLabel` requiring `2+` letters) |
 
 ---
 
@@ -31,9 +31,9 @@
 
 | Field | Required? | Rules Checked (`AcademicValidators.ValidateCourseForm` / `ValidateCourse`) |
 |---|---|---|
-| `CourseCode` | Yes | Not empty/whitespace, `<= 24` chars, case-insensitive unique |
-| `CourseName` | Yes | Not empty/whitespace, `<= 140` chars |
-| `CreditHours` | Yes | Numeric text parsing (`3`, `3.0`, `1.5`), finite, strictly `> 0` and `<= 10.0` |
+| `CourseCode` | Yes | Not empty/whitespace, `3–24` chars, at least `2` letters and `3` alphanumerics, case-insensitive unique |
+| `CourseName` | Yes | Not empty/whitespace, `3–140` chars, at least `3` letters |
+| `CreditHours` | Yes | Numeric text parsing (`3`, `3.0`, `1.5`), finite, **`0.5 – 10.0`** (`MinCreditHours = 0.5`, message: `"Credit hours must be between 0.5 and 10."`) |
 | `InstructorName` | Optional | Trimmed; `null` if blank; `<= 120` chars if provided |
 | `Description` | Optional | Trimmed; `null` if blank; `<= 1000` chars if provided |
 

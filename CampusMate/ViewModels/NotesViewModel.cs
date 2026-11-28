@@ -63,15 +63,8 @@ public sealed class NotesViewModel : PageViewModelBase
             section: AppSection.Notes,
             title: "Notes",
             subtitle: "Course lecture notes, standalone study summaries, pinning & search",
-            sectionTag: "NOTES · SQLITE KNOWLEDGE BASE",
             description:
-                "Capture, organize by course or standalone, pin exam cheat sheets, and search across notes.",
-            plannedPhase: "v1.0.0 · Active",
-            plannedCapabilities:
-            [
-                "Create, read, edit, pin, and safely delete notes persisted in SQLite",
-                "Organize by Course or Independent Notes with SQL search and sorting"
-            ])
+                "Capture, organize by course or standalone, pin exam cheat sheets, and search across notes.")
     {
         ArgumentNullException.ThrowIfNull(noteService);
         ArgumentNullException.ThrowIfNull(courseService);

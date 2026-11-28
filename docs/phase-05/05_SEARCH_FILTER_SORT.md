@@ -7,7 +7,7 @@
 ## 1. Supported Discovery Options ([AcademicInputs.cs](../../CampusMate/Models/AcademicInputs.cs))
 
 ### A. Case-Insensitive Partial Search (`SearchText`)
-[CourseService.GetCoursesAsync](../../CampusMate/Services/CourseService.cs)-এ ব্যবহারকারীর ইনপুট Trim করে `EF.Functions.Like(column, $"%{term}%")` চালানো হয় — যা তিনটি কলামে একসাথে খোঁজে:
+[CourseService.GetCoursesAsync](../../CampusMate/Services/CourseService.cs)-এ ব্যবহারকারীর ইনপুট Trim করে `AcademicValidators.BuildContainsLikePattern` (`\` প্রথমে, তারপর `%` ও `_` এস্কেপ) দিয়ে `EF.Functions.Like(column, pattern, AcademicValidators.LikeEscapeCharacter)` চালানো হয় — যা তিনটি কলামে একসাথে আক্ষরিকভাবে খোঁজে:
 - `CourseCode` (যেমন `"cse"` লিখলে `CSE 3101`, `CSE 3205` মেলে)
 - `CourseName` (যেমন `"data"` লিখলে `Database Management Systems` মেলে)
 - `InstructorName` (নাল-সেফ চেক `c.InstructorName != null && EF.Functions.Like(...)`)

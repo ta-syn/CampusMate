@@ -66,7 +66,7 @@ Read-only লেখা দেখাতে ব্যবহৃত হয় (`TextWra
 
 ## 4. Styles & Resource Dictionaries (`Tokens.axaml` + `AppStyles.axaml`)
 
-- **Resource Dictionary (`Tokens.axaml`, `Icons.axaml`):** এখানে মান (Colors, Font sizes, Spacing, Icons) key-value আকারে রাখা হয় — যেমন `<SolidColorBrush x:Key="PrimaryBrush" Color="#6557E8" />`।
+- **Resource Dictionary (`Tokens.axaml`, `ObsidianLight.axaml`, `ObsidianDark.axaml`, `Icons.axaml`):** এখানে মান (Colors, Font sizes, Spacing, Icons) key-value আকারে রাখা হয় — যেমন Light-এ `<Color x:Key="PrimaryColor">#18181B</Color>` ও Dark-এ `<Color x:Key="PrimaryColor">#E4E4E7</Color>` থেকে `<SolidColorBrush x:Key="PrimaryBrush" ... />`।
 - **`StaticResource` vs `DynamicResource`:**
   - `StaticResource`: অ্যাপ শুরুর সময় একবারই পড়ে (যেমন `FontSizePageTitle`, `IconSearch` — যা থিম বদলালেও বদলায় না)।
   - `DynamicResource`: থিম বদলালে সাথে সাথে আপডেট হয় (যেমন `SurfaceBrush`, `PrimaryTextBrush`)!

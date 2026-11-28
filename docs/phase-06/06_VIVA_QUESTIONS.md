@@ -152,7 +152,7 @@
 5. **Explain `ToString("0.##", CultureInfo.InvariantCulture)`:** Formats `70.0` as `"70"` and `83.33` as `"83.33"` consistently regardless of OS locale. *(বাংলা: যেকোনো দেশে দশমিক বিন্দু একরকম রাখে।)*
 6. **Explain `.Include(cs => cs.Course)`:** Generates SQL `JOIN` with `Courses` so `Course.CourseCode` and `CourseName` load eagerly cleanly. *(বাংলা: আলাদা কুয়েরি ছাড়াই কোর্সের কোড ও নাম নিয়ে আসে।)*
 7. **Explain `MultiBinding StringFormat="{}{0} Present · {1} Absent..."`:** Combines 4 separate integer bindings natively in XAML without extra model bloat. *(বাংলা: C#-এ বাড়তি প্রোপার্টি না বানিয়ে XAML-এই সংখ্যাগুলো সুন্দরভাবে জুড়ে দেয়।)*
-8. **Explain `NormalizeMinutePrecision` in `AcademicValidators.cs`:** Strips stray seconds/milliseconds from `TimePicker` values so `StartTime`/`EndTime` stay clean minute-aligned `TimeOnly`. *(বাংলা: সেকেন্ড/মিলিসেকেন্ড বাদ দিয়ে নিখুঁত মিনিটে সময় রাখে।)*
+8. **Explain `NormalizeMinutePrecision` in `AcademicValidators.Common.cs`:** Strips stray seconds/milliseconds from `TimePicker` values so `StartTime`/`EndTime` stay clean minute-aligned `TimeOnly`. *(বাংলা: সেকেন্ড/মিলিসেকেন্ড বাদ দিয়ে নিখুঁত মিনিটে সময় রাখে।)*
 9. **Explain `var existing = await context.ClassSchedules.FirstOrDefaultAsync(...)` (no `AsNoTracking`):** Attaches entity to ChangeTracker so EF Core updates modified columns on `SaveChangesAsync()`. *(বাংলা: পরিবর্তনের হিসাব রাখতে এখানে ট্র্যাকিং চালু রাখা হয়।)*
 10. **Explain `[Collection("AvaloniaUiState")]`:** Prevents two UI tests from toggling `Application.Current.RequestedThemeVariant` simultaneously on parallel worker threads. *(বাংলা: থিম-নির্ভর টেস্টের সমান্তরাল সংঘর্ষ থামায়।)*
 

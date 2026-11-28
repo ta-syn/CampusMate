@@ -65,6 +65,9 @@ public sealed class AuthViewModel : BaseViewModel
         SubmitRegistrationCommand = new AsyncRelayCommand(() => SubmitRegistrationAsync(), () => !IsBusy);
         SubmitSetPasswordCommand = new AsyncRelayCommand(() => SubmitSetPasswordAsync(), () => !IsBusy);
         ToggleThemeCommand = new RelayCommand(() => _themeService.ToggleTheme());
+        SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
+        SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
+        SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         DismissErrorCommand = new RelayCommand(() => ErrorBannerMessage = null);
 
         _themeService.ThemeChanged += OnThemeChanged;
@@ -119,9 +122,14 @@ public sealed class AuthViewModel : BaseViewModel
         _ => "Protected Local Access"
     };
 
+    public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
-    public string ThemeButtonLabel => IsDarkTheme ? "Light" : "Dark";
-    public string ThemeIconKey => IsDarkTheme ? "IconSun" : "IconMoon";
+    public string ThemeButtonLabel => _themeService.CurrentTheme == AppThemeMode.System
+        ? "System"
+        : IsDarkTheme ? "Light" : "Dark";
+    public string ThemeIconKey => _themeService.CurrentTheme == AppThemeMode.System
+        ? "IconSystem"
+        : IsDarkTheme ? "IconSun" : "IconMoon";
 
     public bool IsBusy
     {
@@ -178,6 +186,9 @@ public sealed class AuthViewModel : BaseViewModel
     public IAsyncRelayCommand SubmitRegistrationCommand { get; }
     public IAsyncRelayCommand SubmitSetPasswordCommand { get; }
     public IRelayCommand ToggleThemeCommand { get; }
+    public IRelayCommand SetLightThemeCommand { get; }
+    public IRelayCommand SetDarkThemeCommand { get; }
+    public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand DismissErrorCommand { get; }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -404,6 +415,7 @@ public sealed class AuthViewModel : BaseViewModel
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
