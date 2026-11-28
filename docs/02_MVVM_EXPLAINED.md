@@ -115,3 +115,6 @@ NavigateCommand = new RelayCommand<AppSection>(Navigate);
 
 ## 6. Phase 05 Real-World Update (`StudentService` & `CourseService`)
 Phase 05 থেকে `ProfileViewModel` ও `CoursesViewModel` কেবল নেভিগেশন শেল নয়; প্রতিটি ViewModel এখন `AsyncRelayCommand` এবং `ObservableCollection<CourseListItem>` ব্যবহার করে SQLite-এ সম্পূর্ণ CRUD, লাইভ Search/Sort এবং ইনলাইন ফর্ম ভ্যালিডেশন পরিচালনা করে। বিস্তারিত দেখুন: [`docs/05_MVVM_DATA_FLOW.md`](./05_MVVM_DATA_FLOW.md)।
+
+## 7. Phase 06 Academic Management Update (`ClassRoutineService`, `AttendanceService` & `DashboardService`)
+Phase 06 থেকে `RoutineViewModel`, `AttendanceViewModel` ও `DashboardViewModel`-ও একই MVVM + DI প্যাটার্নে SQLite-এর সাথে যুক্ত হয়েছে। রুটিন সংঘর্ষ (conflict) যাচাই, ৭-দিনের সাপ্তাহিক গ্রুপ, অ্যাটেনডেন্সের ওয়েটেড শতকরা হিসাব (`AttendanceCalculator`) এবং লাইভ ড্যাশবোর্ড ডেটা ফ্লো বিস্তারিত দেখুন: [`docs/06_MVVM_DATA_FLOW.md`](./06_MVVM_DATA_FLOW.md)।

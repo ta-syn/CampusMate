@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -9,13 +11,39 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
-public class ThemeAndDashboardTests
+[Collection("AvaloniaUiState")]
+public sealed class ThemeAndDashboardTests : IDisposable
 {
-    private static ServiceProvider CreateTestProvider()
+    private readonly List<string> _tempDbPaths = [];
+
+    private ServiceProvider CreateTestProvider()
     {
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"theme_dash_{Guid.NewGuid():N}.db");
+        _tempDbPaths.Add(tempDbPath);
+
         var services = new ServiceCollection();
-        ServiceRegistration.ConfigureServices(services);
-        return services.BuildServiceProvider();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync().GetAwaiter().GetResult();
+        return provider;
+    }
+
+    public void Dispose()
+    {
+        foreach (var path in _tempDbPaths)
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(path)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore cleanup races */ }
+                }
+            }
+        }
     }
 
     [Fact]
@@ -85,20 +113,50 @@ public class ThemeAndDashboardTests
     }
 
     [Fact]
-    public void DashboardAndSettingsViewModels_ExposePreviewAndThemeState()
+    public async Task DashboardAndSettingsViewModels_LoadRealSqliteDataAndThemeState()
     {
-        using var provider = CreateTestProvider();
+        var ct = TestContext.Current.CancellationToken;
+        await using var provider = CreateTestProvider();
+
+        var studentSvc = provider.GetRequiredService<IStudentService>();
+        var courseSvc = provider.GetRequiredService<ICourseService>();
+        var routineSvc = provider.GetRequiredService<IClassRoutineService>();
+        var attendanceSvc = provider.GetRequiredService<IAttendanceService>();
+
         var dashboardVm = provider.GetRequiredService<DashboardViewModel>();
-        var settingsVm = provider.GetRequiredService<SettingsViewModel>();
+        await dashboardVm.InitializationTask;
 
+        // 1. Empty SQLite database exposes honest empty states (no hardcoded mock data)
         Assert.Equal("Welcome to CampusMate", dashboardVm.GreetingHeading);
-        Assert.Equal("Your Personal University Life Manager", dashboardVm.GreetingSubheading);
         Assert.Equal(4, dashboardVm.SummaryMetrics.Count);
-        Assert.NotEmpty(dashboardVm.TodaysSchedule);
-        Assert.NotEmpty(dashboardVm.UpcomingTasks);
-        Assert.NotEmpty(dashboardVm.AttendanceOverview);
-        Assert.NotEmpty(dashboardVm.RecentActivity);
+        Assert.Equal("0", dashboardVm.SummaryMetrics[0].Value);
+        Assert.Equal("N/A", dashboardVm.OverallAttendanceBadgeText);
+        Assert.True(dashboardVm.HasNoClassesToday);
+        Assert.True(dashboardVm.HasNoAttendanceData);
 
+        // 2. Seed real records and refresh Dashboard
+        await studentSvc.CreateProfileAsync(
+            new StudentInput("Nishan", "2023-1", "nishan@uni.edu", "CSE", "Uni", "Fall 2026"), ct);
+        var c1 = await courseSvc.CreateCourseAsync(
+            new CourseInput("CSE 3101", "Software Engineering", 3.0, "Dr. Rahman", null), ct);
+
+        var simulatedToday = new DateTime(2026, 11, 28, 10, 0, 0); // Saturday 10:00 AM
+        await routineSvc.CreateScheduleAsync(
+            new ClassScheduleInput(c1.Id, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room 402"), ct);
+        await attendanceSvc.CreateAttendanceAsync(
+            new AttendanceInput(c1.Id, new DateOnly(2026, 11, 28), AttendanceStatus.Present, null), ct);
+
+        await dashboardVm.LoadDashboardAsync(simulatedToday, ct);
+
+        Assert.Contains("Nishan", dashboardVm.StudentContextLabel);
+        Assert.Equal("1", dashboardVm.SummaryMetrics[0].Value); // 1 course
+        Assert.Equal("1", dashboardVm.SummaryMetrics[1].Value); // 1 class today
+        Assert.Equal("100%", dashboardVm.OverallAttendanceBadgeText);
+        Assert.True(dashboardVm.HasClassesToday);
+        Assert.True(dashboardVm.HasAttendanceOverview);
+
+        // Settings theme switching stays verified
+        var settingsVm = provider.GetRequiredService<SettingsViewModel>();
         settingsVm.SetDarkThemeCommand.Execute(null);
         Assert.True(settingsVm.IsDarkTheme);
         Assert.Contains("Dark Theme", settingsVm.ActiveThemeLabel);

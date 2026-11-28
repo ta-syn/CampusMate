@@ -1,6 +1,6 @@
 # Architecture Decisions (ADR Log) — CampusMate
 
-**Phase 02–05**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
+**Phase 02–06**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
 
 ---
 
@@ -109,3 +109,21 @@
 - **Alternatives Considered:** আলাদা `Window.ShowDialog(owner)` তৈরি করা বা পুরো কোর্স লিস্ট মেমোরিতে ফিল্টার করা।
 - **Benefits:** নির্ভুল headless testing, Light/Dark theme সমন্বয়, এবং SQLite স্তরেই দ্রুত সার্চ ও সর্টিং।
 - **Trade-offs:** আলাদা OS উইন্ডো হিসেবে ড্র্যাগ করা যায় না (যা এই ধরনের quick confirmation-এর জন্য প্রয়োজনীয়ও নয়)।
+
+---
+
+## ADR-13 (Phase 06): Pure Shared `AttendanceCalculator` & Half-Open Overlap Formula
+- **Decision:** সময় সংঘর্ষের জন্য strict interval check `newStart < existingEnd && newEnd > existingStart` এবং উপস্থিতির জন্য weighted formula `(TotalPresent / (Present + Absent + Late)) × 100` একটি কেন্দ্রীয় static ক্লাসে (`AttendanceCalculator`) রাখা হয়েছে।
+- **Reason:** back-to-back ক্লাস (`10:30`–এ শেষ ও `10:30`–এ শুরু) যেন মিথ্যা conflict না দেখায় এবং `AttendanceViewModel` ও `DashboardViewModel` সবসময় হুবহু এক weighted percentage হিসাব করে।
+- **Alternatives Considered:** `ViewModel`-এর ভেতরে আলাদা আলাদা শতাংশ বা unweighted গড় গণনা করা।
+- **Benefits:** শূন্য কোড ডুপ্লিকেশন, zero divide-by-zero (`"N/A"`), এবং সরাসরি pure unit-testing।
+- **Trade-offs:** ভবিষ্যতে বিশ্ববিদ্যালয় `Excused`-কে আলাদা গুনতে চাইলে এই এক জায়গায় নীতি আপডেট করলেই পুরো অ্যাপে কার্যকর হবে।
+
+---
+
+## ADR-14 (Phase 06): Responsive 7-Day Grouped Routine Cards & Auto-Detect Update Mode for Attendance
+- **Decision:** ক্র্যাশ-প্রবণ সংকীর্ণ ম্যাট্রিক্স গ্রিডের বদলে Saturday–Friday ৭ দিনের রেসপন্সিভ কার্ড-গ্রুপ (`WeekdayScheduleGroup`), আর Attendance ফর্মে বিদ্যমান `(CourseId, ClassDate)` পেলে স্বয়ংক্রিয় Update Mode চালু করা হয়েছে।
+- **Reason:** ডেস্কটপ উইন্ডো `920px` পর্যন্ত ছোট হলেও প্রতিদিনের ক্লাস স্পষ্ট পড়া যায়, এবং ভুল ডাবল-ক্লিকে ডুপ্লিকেট হাজিরা তৈরি না হয়ে সরাসরি নিরাপদ আপডেট হয়।
+- **Alternatives Considered:** Fixed `7×12` timetable matrix বা শুধু duplicate error দেখিয়ে ব্যবহারকারীকে আবার ফর্ম বন্ধ করতে বলা।
+- **Benefits:** অনেক ভালো desktop readability, চমৎকার UX এবং composite unique index `IX_Attendances_CourseId_ClassDate`-এর সাথে নিখুঁত সামঞ্জস্য।
+- **Trade-offs:** সপ্তাহের পুরো ৭ দিনের টেবিল স্ক্রল করে দেখতে হয় (আজকের ক্লাস কার্ড সবার ওপরে থাকায় তা কোনো অসুবিধা করে না)।

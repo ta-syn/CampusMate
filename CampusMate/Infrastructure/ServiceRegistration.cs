@@ -35,6 +35,9 @@ public static class ServiceRegistration
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IStudentService, StudentService>();
         services.AddSingleton<ICourseService, CourseService>();
+        services.AddSingleton<IClassRoutineService, ClassRoutineService>();
+        services.AddSingleton<IAttendanceService, AttendanceService>();
+        services.AddSingleton<IDashboardService, DashboardService>();
 
         // Shared application services (single shared instance per app lifetime)
         services.AddSingleton<IAppInfoService, AppInfoService>();

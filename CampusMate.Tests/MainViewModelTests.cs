@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
+[Collection("AvaloniaUiState")]
 public sealed class MainViewModelTests : IDisposable
 {
     private readonly List<string> _tempDbPaths = [];

@@ -1,10 +1,271 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="AttendanceRoot"
              x:Class="CampusMate.Views.Attendance.AttendanceView"
              x:DataType="vm:AttendanceViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Attendance Tracker" />
+                                <components:StatusBadge Text="{Binding OverallPercentageDisplay}"
+                                                        Tone="{Binding OverallStatusTone}"
+                                                        ShowDot="True" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="{Binding OverallBreakdownDisplay}" />
+                        </StackPanel>
+
+                        <Button Grid.Column="1"
+                                Classes="secondary-btn"
+                                VerticalAlignment="Center"
+                                IsEnabled="{Binding !IsLoading}"
+                                AutomationProperties.Name="Refresh attendance"
+                                Command="{Binding RefreshCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Attendance Tracker"
+                                         Subtitle="Calculating course-wise and overall weighted percentages..." />
+
+                <!-- No Courses Warning -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoCoursesWarning}">
+                    <components:EmptyState IconKey="IconCourses"
+                                           Title="Add Courses Before Logging Attendance"
+                                           Description="Attendance logs and weighted percentage summaries belong to specific courses. Create your courses on the Courses page first."
+                                           BadgeText="Courses Required" />
+                </Border>
+
+                <!-- Main Attendance Workspace -->
+                <StackPanel Spacing="20" IsVisible="{Binding ShowAttendanceWorkspace}">
+                    <!-- Weighted Overall Attendance Summary -->
+                    <Border Classes="cm-card">
+                        <StackPanel Spacing="12">
+                            <components:SectionHeader Title="Weighted Overall Attendance"
+                                                      Subtitle="Calculated as (Total Present Across Courses / Total Recorded Sessions) × 100"
+                                                      BadgeText="{Binding OverallPercentageDisplay}"
+                                                      BadgeTone="{Binding OverallStatusTone}" />
+
+                            <ProgressBar Classes="cm-progress"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding OverallProgressValue}" />
+
+                            <TextBlock Classes="meta-text"
+                                       Text="{Binding OverallBreakdownDisplay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Mark / Update Attendance Form -->
+                    <components:AttendanceForm />
+
+                    <!-- Course-wise Summaries -->
+                    <Border Classes="cm-card">
+                        <StackPanel Spacing="14">
+                            <components:SectionHeader Title="Course-wise Attendance Summary"
+                                                      Subtitle="Target threshold: 80% minimum per course"
+                                                      BadgeText="Live Calculation"
+                                                      BadgeTone="Accent" />
+
+                            <ItemsControl ItemsSource="{Binding CourseSummaries}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="10" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:CourseAttendanceSummary">
+                                        <components:AttendanceSummaryCard CourseCode="{Binding CourseCode}"
+                                                                          CourseName="{Binding CourseName}"
+                                                                          PercentageDisplay="{Binding PercentageDisplay}"
+                                                                          ProgressValue="{Binding ProgressValue}"
+                                                                          StatusLabel="{Binding StatusLabel}"
+                                                                          StatusTone="{Binding StatusTone}">
+                                            <components:AttendanceSummaryCard.CountsSummary>
+                                                <MultiBinding StringFormat="{}{0} Present · {1} Absent · {2} Late ({3} Total)">
+                                                    <Binding Path="PresentCount" />
+                                                    <Binding Path="AbsentCount" />
+                                                    <Binding Path="LateCount" />
+                                                    <Binding Path="TotalRecordedClasses" />
+                                                </MultiBinding>
+                                            </components:AttendanceSummaryCard.CountsSummary>
+                                        </components:AttendanceSummaryCard>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Attendance History + Filters -->
+                    <Border Classes="cm-card">
+                        <StackPanel Spacing="16">
+                            <components:SectionHeader Title="Attendance History"
+                                                      Subtitle="Filter by course, status, date, or keyword"
+                                                      BadgeText="{Binding HistorySortButtonLabel}"
+                                                      BadgeTone="Neutral" />
+
+                            <!-- Filter & Search Controls -->
+                            <Grid ColumnDefinitions="1.4*,1*,0.9*,1*,Auto,Auto" ColumnSpacing="10">
+                                <components:SearchField Grid.Column="0"
+                                                        Placeholder="Search course or remarks..."
+                                                        Text="{Binding HistorySearchText, Mode=TwoWay}" />
+
+                                <ComboBox Grid.Column="1"
+                                          Classes="cm-select"
+                                          AutomationProperties.Name="Filter history by course"
+                                          ItemsSource="{Binding FilterCourseOptions}"
+                                          SelectedItem="{Binding SelectedHistoryCourseFilter, Mode=TwoWay}" />
+
+                                <ComboBox Grid.Column="2"
+                                          Classes="cm-select"
+                                          AutomationProperties.Name="Filter history by status"
+                                          ItemsSource="{Binding StatusFilterOptions}"
+                                          SelectedItem="{Binding SelectedHistoryStatusFilter, Mode=TwoWay}" />
+
+                                <CalendarDatePicker Grid.Column="3"
+                                                    Classes="cm-date"
+                                                    AutomationProperties.Name="Filter history by date"
+                                                    PlaceholderText="Filter date"
+                                                    SelectedDate="{Binding HistoryDateFilter, Mode=TwoWay}" />
+
+                                <Button Grid.Column="4"
+                                        Classes="secondary-btn"
+                                        AutomationProperties.Name="Toggle date sort order"
+                                        Command="{Binding ToggleHistorySortCommand}"
+                                        Content="{Binding HistorySortButtonLabel}" />
+
+                                <Button Grid.Column="5"
+                                        Classes="secondary-btn"
+                                        IsEnabled="{Binding HasActiveHistoryFilters}"
+                                        AutomationProperties.Name="Clear attendance filters"
+                                        Command="{Binding ClearHistoryFiltersCommand}"
+                                        Content="Clear" />
+                            </Grid>
+
+                            <!-- Empty Attendance History -->
+                            <components:EmptyState IsVisible="{Binding ShowEmptyHistoryState}"
+                                                   IconKey="IconAttendance"
+                                                   Title="No Attendance Records Logged Yet"
+                                                   Description="Use the form above to record your first class session as Present, Absent, or Late."
+                                                   BadgeText="Ready to Track" />
+
+                            <!-- No Matching Filtered History -->
+                            <components:EmptyState IsVisible="{Binding ShowNoMatchingHistoryState}"
+                                                   IconKey="IconSearch"
+                                                   Title="No Matching Attendance Records"
+                                                   Description="No logged entries match your active course, status, date, or text filter."
+                                                   BadgeText="Filter Active" />
+
+                            <!-- History Rows -->
+                            <Border IsVisible="{Binding HasHistoryItems}"
+                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    ClipToBounds="True">
+                                <StackPanel>
+                                    <Border Classes="cm-table-header">
+                                        <Grid ColumnDefinitions="130,*,120,Auto,Auto" ColumnSpacing="12">
+                                            <TextBlock Grid.Column="0" Classes="field-label" Text="DATE" />
+                                            <TextBlock Grid.Column="1" Classes="field-label" Text="COURSE &amp; REMARKS" />
+                                            <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
+                                            <TextBlock Grid.Column="3"
+                                                       Grid.ColumnSpan="2"
+                                                       HorizontalAlignment="Right"
+                                                       Classes="field-label"
+                                                       Text="ACTIONS" />
+                                        </Grid>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding AttendanceHistory}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:AttendanceHistoryItem">
+                                                <Border Classes="cm-table-row">
+                                                    <Grid ColumnDefinitions="130,*,120,Auto,Auto" ColumnSpacing="12">
+                                                        <TextBlock Grid.Column="0"
+                                                                   Classes="body-text"
+                                                                   FontSize="12.5"
+                                                                   VerticalAlignment="Center"
+                                                                   Text="{Binding DateDisplay}" />
+
+                                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Classes="card-title"
+                                                                       FontSize="13.5"
+                                                                       TextWrapping="Wrap">
+                                                                <Run Text="{Binding CourseCode}" />
+                                                                <Run Text=" — " />
+                                                                <Run Text="{Binding CourseName}" />
+                                                            </TextBlock>
+                                                            <TextBlock Classes="meta-text"
+                                                                       TextWrapping="Wrap"
+                                                                       IsVisible="{Binding HasRemarks}"
+                                                                       Text="{Binding Remarks}" />
+                                                        </StackPanel>
+
+                                                        <components:StatusBadge Grid.Column="2"
+                                                                                VerticalAlignment="Center"
+                                                                                Text="{Binding StatusLabel}"
+                                                                                Tone="{Binding StatusTone}" />
+
+                                                        <Button Grid.Column="3"
+                                                                Classes="secondary-btn compact-btn"
+                                                                VerticalAlignment="Center"
+                                                                AutomationProperties.Name="Edit attendance entry"
+                                                                Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).BeginEditHistoryCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                Content="Edit" />
+
+                                                        <Button Grid.Column="4"
+                                                                Classes="danger-btn compact-btn"
+                                                                VerticalAlignment="Center"
+                                                                AutomationProperties.Name="Delete attendance entry"
+                                                                Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).RequestDeleteHistoryCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                Content="Delete" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Delete Confirmation Dialog -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Attendance Record"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this attendance entry will be deleted; the course and other records will remain intact, and summaries will recalculate."
+                                       ConfirmText="Delete Record"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

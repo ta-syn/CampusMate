@@ -26,7 +26,7 @@ _provider = services.BuildServiceProvider();
 
 ## 2. Verified Database Test Cases (6 Automated Tests)
 
-Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা Phase 05 পর্যন্ত মোট **৪৫টি পাসিং টেস্ট**-এর অংশ):
+Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা Phase 06 পর্যন্ত মোট **৫১টি পাসিং টেস্ট**-এর অংশ):
 
 | Test Method | What It Verifies (কী যাচাই করে?) |
 |---|---|

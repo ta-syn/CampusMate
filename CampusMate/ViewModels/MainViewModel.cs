@@ -39,7 +39,7 @@ public sealed class MainViewModel : BaseViewModel
 
         var mainGroup = new NavigationGroupViewModel("MAIN",
         [
-            new(AppSection.Dashboard, "Dashboard", "IconDashboard", "Academic overview & sample preview"),
+            new(AppSection.Dashboard, "Dashboard", "IconDashboard", "Live academic overview & today's schedule"),
             new(AppSection.Profile, "Student Profile", "IconProfile", "Personal details & academic standing")
         ]);
 

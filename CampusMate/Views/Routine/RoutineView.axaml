@@ -1,10 +1,230 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="RoutineRoot"
              x:Class="CampusMate.Views.Routine.RoutineView"
              x:DataType="vm:RoutineViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Class Routine" />
+                                <components:StatusBadge Text="{Binding ScheduleCountBadgeText}"
+                                                        Tone="Primary"
+                                                        ShowDot="False" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Manage your weekly class timetable by weekday with conflict detection and today's class overview." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh class routine"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding HasCourses}"
+                                    AutomationProperties.Name="Add Class Schedule"
+                                    Command="{Binding BeginAddScheduleCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Add Schedule" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Weekly Class Routine"
+                                         Subtitle="Reading course schedules from SQLite..." />
+
+                <!-- No Courses Available Notice -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoCoursesWarning}">
+                    <components:EmptyState IconKey="IconCourses"
+                                           Title="Add Courses Before Creating Your Routine"
+                                           Description="Class schedules link directly to your enrolled courses. Go to the Courses page to add at least one course first."
+                                           BadgeText="Courses Required" />
+                </Border>
+
+                <!-- Add / Edit Schedule Form -->
+                <components:ScheduleForm IsVisible="{Binding IsFormOpen}" />
+
+                <!-- Empty Weekly Routine State -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyRoutineState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconRoutine"
+                                               Title="No Weekly Classes Scheduled Yet"
+                                               Description="Add class periods with start/end times and room numbers to organize your week and track today's upcoming lectures."
+                                               BadgeText="SQLite Ready" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Add Your First Class Schedule"
+                                Command="{Binding BeginAddScheduleCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Add First Schedule" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Today's Classes Card -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowRoutineContent}">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Today's Classes"
+                                                  Subtitle="{Binding TodayHeaderDateLabel}"
+                                                  BadgeText="{Binding TodayBadgeText}"
+                                                  BadgeTone="{Binding TodayBadgeTone}" />
+
+                        <Border Classes="cm-elevated-card" Padding="12,10">
+                            <TextBlock Classes="supporting-text"
+                                       FontSize="13"
+                                       Text="{Binding TodaySummaryText}" />
+                        </Border>
+
+                        <ItemsControl IsVisible="{Binding HasClassesToday}"
+                                      ItemsSource="{Binding TodaysClasses}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ClassScheduleItem">
+                                    <components:ScheduleCard CourseCode="{Binding CourseCode}"
+                                                           CourseName="{Binding CourseName}"
+                                                           MetaSummary="{Binding Room}"
+                                                           TimeRangeDisplay="{Binding TimeRangeDisplay}"
+                                                           StatusBadgeText="{Binding StatusBadgeLabel}"
+                                                           StatusTone="{Binding StatusTone}"
+                                                           ShowStatusBadge="True"
+                                                           CommandItem="{Binding}"
+                                                           EditCommand="{Binding #RoutineRoot.((vm:RoutineViewModel)DataContext).BeginEditScheduleCommand}"
+                                                           DeleteCommand="{Binding #RoutineRoot.((vm:RoutineViewModel)DataContext).RequestDeleteScheduleCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Classes="cm-elevated-card"
+                                Padding="14"
+                                IsVisible="{Binding HasNoClassesToday}">
+                            <TextBlock Classes="meta-text"
+                                       HorizontalAlignment="Center"
+                                       Text="You have no scheduled classes today — check the weekly timetable below." />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 7-Day Grouped Weekly Timetable (Saturday -> Friday) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowRoutineContent}">
+                    <StackPanel Spacing="16">
+                        <components:SectionHeader Title="Weekly Timetable"
+                                                  Subtitle="Sorted chronologically within each weekday (Saturday through Friday)"
+                                                  BadgeText="7-Day Schedule"
+                                                  BadgeTone="Accent" />
+
+                        <ItemsControl ItemsSource="{Binding WeeklyGroups}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="14" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:WeekdayScheduleGroup">
+                                    <Border Classes="cm-card" Padding="16">
+                                        <StackPanel Spacing="12">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="15.5"
+                                                               Text="{Binding DayTitle}" />
+                                                    <components:StatusBadge IsVisible="{Binding IsToday}"
+                                                                            Text="Today"
+                                                                            Tone="Success"
+                                                                            ShowDot="True" />
+                                                </StackPanel>
+
+                                                <components:StatusBadge Grid.Column="1"
+                                                                        Text="{Binding ClassCountLabel}"
+                                                                        Tone="Neutral"
+                                                                        ShowDot="False" />
+                                            </Grid>
+
+                                            <ItemsControl IsVisible="{Binding HasClasses}"
+                                                          ItemsSource="{Binding Classes}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="8" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:ClassScheduleItem">
+                                                        <components:ScheduleCard CourseCode="{Binding CourseCode}"
+                                                                               CourseName="{Binding CourseName}"
+                                                                               MetaSummary="{Binding Room}"
+                                                                               TimeRangeDisplay="{Binding TimeRangeDisplay}"
+                                                                               StatusBadgeText="{Binding DurationDisplay}"
+                                                                               StatusTone="Neutral"
+                                                                               ShowStatusBadge="True"
+                                                                               CommandItem="{Binding}"
+                                                                               EditCommand="{Binding #RoutineRoot.((vm:RoutineViewModel)DataContext).BeginEditScheduleCommand}"
+                                                                               DeleteCommand="{Binding #RoutineRoot.((vm:RoutineViewModel)DataContext).RequestDeleteScheduleCommand}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Border Classes="cm-elevated-card"
+                                                    Padding="12,10"
+                                                    IsVisible="{Binding IsEmptyDay}">
+                                                <TextBlock Classes="meta-text"
+                                                           Text="No classes scheduled for this day." />
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Confirmation Dialog Overlay -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Class Schedule"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this timetable slot will be deleted. The associated course will remain untouched."
+                                       ConfirmText="Delete Schedule"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

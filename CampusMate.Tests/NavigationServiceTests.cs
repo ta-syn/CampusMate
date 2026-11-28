@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
+[Collection("AvaloniaUiState")]
 public sealed class NavigationServiceTests : IDisposable
 {
     private readonly System.Collections.Generic.List<string> _tempDbPaths = [];

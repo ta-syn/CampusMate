@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.AttendanceSummaryCard">
+
+    <Border Classes="cm-elevated-card" Padding="14,12">
+        <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                    <components:StatusBadge Grid.Column="0"
+                                            Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}"
+                                            Tone="Primary"
+                                            ShowDot="False" />
+                    <TextBlock Grid.Column="1"
+                               Classes="card-title"
+                               FontSize="14"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Text="{Binding CourseName, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+                </Grid>
+
+                <TextBlock Grid.Column="1"
+                           Classes="field-label"
+                           FontSize="13.5"
+                           VerticalAlignment="Center"
+                           Text="{Binding PercentageDisplay, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+
+                <components:StatusBadge Grid.Column="2"
+                                        Text="{Binding StatusLabel, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}"
+                                        Tone="{Binding StatusTone, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+            </Grid>
+
+            <ProgressBar x:Name="AttendanceBar"
+                         Classes="cm-progress tone-success"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="{Binding ProgressValue, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+
+            <TextBlock Classes="meta-text"
+                       FontSize="12"
+                       Text="{Binding CountsSummary, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

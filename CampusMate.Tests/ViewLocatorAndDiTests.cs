@@ -20,6 +20,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
+[Collection("AvaloniaUiState")]
 public class ViewLocatorAndDiTests
 {
     private sealed class UnmappedTestViewModel : BaseViewModel

@@ -76,3 +76,4 @@ ASP.NET Core web অ্যাপে প্রতিটি HTTP request শেষ
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
 - [DATABASE_RELATIONSHIPS.md](./DATABASE_RELATIONSHIPS.md)
 - [05_DATABASE_INTEGRATION.md](./05_DATABASE_INTEGRATION.md) — Phase 05 থেকে `StudentService` ও `CourseService` সরাসরি এই আর্কিটেকচার ও `IDbContextFactory<CampusMateDbContext>` ব্যবহার করে পূর্ণ CRUD পরিচালনা করছে।
+- [06_DATABASE_INTEGRATION.md](./06_DATABASE_INTEGRATION.md) — Phase 06 থেকে `ClassRoutineService`, `AttendanceService` এবং `DashboardService` একই `IDbContextFactory<CampusMateDbContext>` প্যাটার্নে রুটিন, উপস্থিতি ও লাইভ ড্যাশবোর্ড কুয়েরি চালাচ্ছে (বিদ্যমান `ClassSchedules` ও `Attendances` টেবিল ও `IX_Attendances_CourseId_ClassDate` ইউনিক ইনডেক্স ব্যবহার করে)।

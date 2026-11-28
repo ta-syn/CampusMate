@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.AttendanceForm"
+             x:DataType="vm:AttendanceViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Select a course and date; existing entries load automatically to prevent duplicates"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <!-- Existing Entry Detected Notice -->
+            <Border Classes="cm-banner-warning"
+                    IsVisible="{Binding IsExistingRecordLoaded}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <PathIcon Width="15"
+                                  Height="15"
+                                  Foreground="{DynamicResource WarningBrush}"
+                                  Data="{StaticResource IconInfo}" />
+                        <TextBlock Classes="body-text"
+                                   FontSize="12.5"
+                                   Text="An attendance entry already exists for this course and date — saving updates that record." />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            Classes="secondary-btn compact-btn"
+                            AutomationProperties.Name="Reset attendance form"
+                            Command="{Binding ResetFormCommand}"
+                            Content="New Entry" />
+                </Grid>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course"
+                                      IsRequired="True"
+                                      HelperText="Course to log attendance for"
+                                      ErrorMessage="{Binding CourseError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="1"
+                              AutomationProperties.Name="Attendance Course"
+                              ItemsSource="{Binding CourseOptions}"
+                              SelectedItem="{Binding SelectedFormCourse, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Class Date"
+                                      IsRequired="True"
+                                      HelperText="Calendar date of class session"
+                                      ErrorMessage="{Binding ClassDateError}">
+                    <CalendarDatePicker Classes="cm-date"
+                                        TabIndex="2"
+                                        AutomationProperties.Name="Class Date"
+                                        SelectedDate="{Binding ClassDateInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <!-- Status Selector Buttons -->
+            <components:FormField Label="Attendance Status"
+                                  IsRequired="True"
+                                  HelperText="Present counts toward percentage; Absent &amp; Late remain in total recorded sessions"
+                                  ErrorMessage="{Binding StatusError}">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <Button Grid.Column="0"
+                            Classes="cm-choice-btn"
+                            Classes.active-success="{Binding IsPresentSelected}"
+                            TabIndex="3"
+                            AutomationProperties.Name="Mark Present"
+                            Command="{Binding SelectPresentCommand}"
+                            Content="Present" />
+
+                    <Button Grid.Column="1"
+                            Classes="cm-choice-btn"
+                            Classes.active-danger="{Binding IsAbsentSelected}"
+                            TabIndex="4"
+                            AutomationProperties.Name="Mark Absent"
+                            Command="{Binding SelectAbsentCommand}"
+                            Content="Absent" />
+
+                    <Button Grid.Column="2"
+                            Classes="cm-choice-btn"
+                            Classes.active-warning="{Binding IsLateSelected}"
+                            TabIndex="5"
+                            AutomationProperties.Name="Mark Late"
+                            Command="{Binding SelectLateCommand}"
+                            Content="Late" />
+                </Grid>
+            </components:FormField>
+
+            <components:FormField Label="Remarks"
+                                  IsRequired="False"
+                                  HelperText="Optional note (e.g., Lab review, medical leave, or quiz day)"
+                                  ErrorMessage="{Binding RemarksError}">
+                <TextBox Classes="cm-input"
+                         TabIndex="6"
+                         MaxLength="300"
+                         AutomationProperties.Name="Attendance Remarks"
+                         PlaceholderText="Optional remarks..."
+                         Text="{Binding RemarksInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="8"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Reset attendance fields"
+                        Command="{Binding ResetFormCommand}"
+                        Content="Clear" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="7"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save attendance record"
+                        Command="{Binding SaveAttendanceCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

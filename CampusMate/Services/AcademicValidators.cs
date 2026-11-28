@@ -29,6 +29,9 @@ public static class AcademicValidators
     public const double MinCreditHours = 0.5;
     public const double MaxCreditHours = 10.0;
 
+    public const int ScheduleRoomMaxLength = 80;
+    public const int AttendanceRemarksMaxLength = 300;
+
     public static IReadOnlyDictionary<string, string> ValidateStudent(StudentInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -252,6 +255,166 @@ public static class AcademicValidators
         }
 
         return double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out value);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateClassScheduleForm(
+        int? courseId,
+        DayOfWeek? dayOfWeek,
+        TimeSpan? startTime,
+        TimeSpan? endTime,
+        string? room,
+        out ClassScheduleInput? normalized)
+    {
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (!courseId.HasValue || courseId.Value <= 0)
+        {
+            errors[nameof(ClassSchedule.CourseId)] = "Select a course for this class schedule.";
+        }
+
+        if (!dayOfWeek.HasValue || !Enum.IsDefined(dayOfWeek.Value))
+        {
+            errors[nameof(ClassSchedule.DayOfWeek)] = "Select a valid weekday.";
+        }
+
+        if (!startTime.HasValue)
+        {
+            errors[nameof(ClassSchedule.StartTime)] = "Start time is required.";
+        }
+
+        if (!endTime.HasValue)
+        {
+            errors[nameof(ClassSchedule.EndTime)] = "End time is required.";
+        }
+
+        var startOnly = startTime.HasValue ? TimeOnly.FromTimeSpan(NormalizeMinutePrecision(startTime.Value)) : default;
+        var endOnly = endTime.HasValue ? TimeOnly.FromTimeSpan(NormalizeMinutePrecision(endTime.Value)) : default;
+
+        if (startTime.HasValue && endTime.HasValue && endOnly <= startOnly)
+        {
+            errors[nameof(ClassSchedule.EndTime)] = "End time must be later than start time.";
+        }
+
+        var trimmedRoom = (room ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmedRoom))
+        {
+            errors[nameof(ClassSchedule.Room)] = "Classroom / room is required (e.g., Room 402).";
+        }
+        else if (trimmedRoom.Length > ScheduleRoomMaxLength)
+        {
+            errors[nameof(ClassSchedule.Room)] = $"Room cannot exceed {ScheduleRoomMaxLength} characters.";
+        }
+
+        if (errors.Count == 0 && courseId.HasValue && dayOfWeek.HasValue)
+        {
+            normalized = new ClassScheduleInput(
+                CourseId: courseId.Value,
+                DayOfWeek: dayOfWeek.Value,
+                StartTime: startOnly,
+                EndTime: endOnly,
+                Room: trimmedRoom);
+        }
+        else
+        {
+            normalized = null;
+        }
+
+        return errors;
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateClassSchedule(ClassScheduleInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (input.CourseId <= 0)
+        {
+            errors[nameof(ClassSchedule.CourseId)] = "Select a course for this class schedule.";
+        }
+
+        if (!Enum.IsDefined(input.DayOfWeek))
+        {
+            errors[nameof(ClassSchedule.DayOfWeek)] = "Select a valid weekday.";
+        }
+
+        if (input.EndTime <= input.StartTime)
+        {
+            errors[nameof(ClassSchedule.EndTime)] = "End time must be later than start time.";
+        }
+
+        var room = (input.Room ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(room))
+        {
+            errors[nameof(ClassSchedule.Room)] = "Classroom / room is required.";
+        }
+        else if (room.Length > ScheduleRoomMaxLength)
+        {
+            errors[nameof(ClassSchedule.Room)] = $"Room cannot exceed {ScheduleRoomMaxLength} characters.";
+        }
+
+        return errors;
+    }
+
+    public static ClassScheduleInput NormalizeClassSchedule(ClassScheduleInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        return new ClassScheduleInput(
+            CourseId: input.CourseId,
+            DayOfWeek: input.DayOfWeek,
+            StartTime: new TimeOnly(input.StartTime.Hour, input.StartTime.Minute),
+            EndTime: new TimeOnly(input.EndTime.Hour, input.EndTime.Minute),
+            Room: input.Room.Trim());
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateAttendance(AttendanceInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (input.CourseId <= 0)
+        {
+            errors[nameof(Attendance.CourseId)] = "Select a course before marking attendance.";
+        }
+
+        var maxAllowedDate = DateOnly.FromDateTime(DateTime.Today).AddYears(1);
+        if (input.ClassDate == default || input.ClassDate.Year < 2000 || input.ClassDate > maxAllowedDate)
+        {
+            errors[nameof(Attendance.ClassDate)] = "Enter a valid class date (from year 2000 up to one year ahead).";
+        }
+
+        if (input.Status is not (AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late))
+        {
+            errors[nameof(Attendance.Status)] = "Attendance status must be Present, Absent, or Late.";
+        }
+
+        var remarks = input.Remarks?.Trim();
+        if (!string.IsNullOrEmpty(remarks) && remarks.Length > AttendanceRemarksMaxLength)
+        {
+            errors[nameof(Attendance.Remarks)] = $"Remarks cannot exceed {AttendanceRemarksMaxLength} characters.";
+        }
+
+        return errors;
+    }
+
+    public static AttendanceInput NormalizeAttendance(AttendanceInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var trimmedRemarks = input.Remarks?.Trim();
+        return new AttendanceInput(
+            CourseId: input.CourseId,
+            ClassDate: input.ClassDate,
+            Status: input.Status,
+            Remarks: string.IsNullOrEmpty(trimmedRemarks) ? null : trimmedRemarks);
+    }
+
+    private static TimeSpan NormalizeMinutePrecision(TimeSpan raw)
+    {
+        var totalMinutes = ((int)raw.TotalMinutes % (24 * 60) + (24 * 60)) % (24 * 60);
+        return TimeSpan.FromMinutes(totalMinutes);
     }
 
     private static bool IsAllowedIdentifierChar(char ch) =>

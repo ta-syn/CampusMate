@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.ScheduleForm"
+             x:DataType="vm:RoutineViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Overlapping class periods on the same weekday are detected automatically"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <!-- Live Overlap Conflict Preview Banner -->
+            <Border Classes="cm-banner-warning"
+                    IsVisible="{Binding OverlapPreviewWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Width="15"
+                              Height="15"
+                              VerticalAlignment="Center"
+                              Foreground="{DynamicResource WarningBrush}"
+                              Data="{StaticResource IconWarning}" />
+                    <TextBlock Classes="body-text"
+                               FontSize="12.5"
+                               Text="{Binding OverlapPreviewWarning}" />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course"
+                                      IsRequired="True"
+                                      HelperText="Select an enrolled course"
+                                      ErrorMessage="{Binding CourseError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="1"
+                              AutomationProperties.Name="Schedule Course"
+                              ItemsSource="{Binding CourseOptions}"
+                              SelectedItem="{Binding SelectedCourseOption, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Day of Week"
+                                      IsRequired="True"
+                                      HelperText="University week (Saturday – Friday)"
+                                      ErrorMessage="{Binding DayError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="2"
+                              AutomationProperties.Name="Day of Week"
+                              ItemsSource="{Binding WeekdayOptions}"
+                              SelectedItem="{Binding SelectedWeekdayOption, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Start Time"
+                                      IsRequired="True"
+                                      HelperText="Class begins at"
+                                      ErrorMessage="{Binding StartTimeError}">
+                    <TimePicker Classes="cm-time"
+                                TabIndex="3"
+                                ClockIdentifier="12HourClock"
+                                AutomationProperties.Name="Class Start Time"
+                                SelectedTime="{Binding StartTimeInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="End Time"
+                                      IsRequired="True"
+                                      HelperText="Must be after start time"
+                                      ErrorMessage="{Binding EndTimeError}">
+                    <TimePicker Classes="cm-time"
+                                TabIndex="4"
+                                ClockIdentifier="12HourClock"
+                                AutomationProperties.Name="Class End Time"
+                                SelectedTime="{Binding EndTimeInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Room / Lab"
+                                      IsRequired="True"
+                                      HelperText="e.g., Room 402 or Lab 204"
+                                      ErrorMessage="{Binding RoomError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="5"
+                             MaxLength="80"
+                             AutomationProperties.Name="Classroom"
+                             PlaceholderText="e.g., Room 402"
+                             Text="{Binding RoomInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="7"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel schedule form"
+                        Command="{Binding CancelFormCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="6"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save schedule"
+                        Command="{Binding SaveScheduleCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

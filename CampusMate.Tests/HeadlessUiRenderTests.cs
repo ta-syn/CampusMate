@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
+[Collection("AvaloniaUiState")]
 public class HeadlessUiRenderTests
 {
     private static string ScreenshotsDir =>
@@ -47,20 +48,42 @@ public class HeadlessUiRenderTests
                 "Fall 2026 · 6th Semester")).GetAwaiter().GetResult();
 
             var courseService = provider.GetRequiredService<ICourseService>();
-            courseService.CreateCourseAsync(new CourseInput(
+            var c1 = courseService.CreateCourseAsync(new CourseInput(
                 "CSE 3101",
                 "Software Engineering",
                 3.0,
                 "Dr. Rahman",
                 "MVVM architecture, XAML design systems, and SQLite persistence.")).GetAwaiter().GetResult();
-            courseService.CreateCourseAsync(new CourseInput(
+            var c2 = courseService.CreateCourseAsync(new CourseInput(
                 "CSE 3205",
                 "Database Management Systems",
                 3.0,
                 "Prof. Karim",
                 "Relational modeling, constraints, indexing, and transactions.")).GetAwaiter().GetResult();
 
+            var routineService = provider.GetRequiredService<IClassRoutineService>();
+            var today = DateTime.Now.DayOfWeek;
+            var otherDay = today == DayOfWeek.Monday ? DayOfWeek.Wednesday : DayOfWeek.Monday;
+            routineService.CreateScheduleAsync(new ClassScheduleInput(
+                c1.Id, today, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room 402 · Bldg A")).GetAwaiter().GetResult();
+            routineService.CreateScheduleAsync(new ClassScheduleInput(
+                c2.Id, today, new TimeOnly(11, 0), new TimeOnly(12, 30), "Lab 204 · Eng Wing")).GetAwaiter().GetResult();
+            routineService.CreateScheduleAsync(new ClassScheduleInput(
+                c1.Id, otherDay, new TimeOnly(14, 0), new TimeOnly(15, 30), "Room 310")).GetAwaiter().GetResult();
+
+            var attendanceService = provider.GetRequiredService<IAttendanceService>();
+            var baseDate = DateOnly.FromDateTime(DateTime.Today);
+            attendanceService.CreateAttendanceAsync(new AttendanceInput(c1.Id, baseDate.AddDays(-3), AttendanceStatus.Present, "Architecture review")).GetAwaiter().GetResult();
+            attendanceService.CreateAttendanceAsync(new AttendanceInput(c1.Id, baseDate.AddDays(-2), AttendanceStatus.Present, "Design patterns lab")).GetAwaiter().GetResult();
+            attendanceService.CreateAttendanceAsync(new AttendanceInput(c1.Id, baseDate.AddDays(-1), AttendanceStatus.Present, "Schema walkthrough")).GetAwaiter().GetResult();
+            attendanceService.CreateAttendanceAsync(new AttendanceInput(c2.Id, baseDate.AddDays(-2), AttendanceStatus.Present, "ER modeling")).GetAwaiter().GetResult();
+            attendanceService.CreateAttendanceAsync(new AttendanceInput(c2.Id, baseDate.AddDays(-1), AttendanceStatus.Absent, "Medical leave")).GetAwaiter().GetResult();
+
             var mainVm = provider.GetRequiredService<MainViewModel>();
+            if (mainVm.CurrentPage is DashboardViewModel dashInitVm)
+            {
+                dashInitVm.InitializationTask.GetAwaiter().GetResult();
+            }
             var themeService = provider.GetRequiredService<IThemeService>();
             themeService.SetTheme(AppThemeMode.Light);
 
@@ -90,7 +113,38 @@ public class HeadlessUiRenderTests
             window.UpdateLayout();
             SaveFrame(window, Path.Combine(ScreenshotsDir, "courses-light.png"));
 
-            // 1c. Navigate to Light Theme Student Profile with active DB record
+            // 1c. Navigate to Light Theme Routine & capture both view and ScheduleForm
+            mainVm.NavigateCommand.Execute(AppSection.Routine);
+            if (mainVm.CurrentPage is RoutineViewModel routineLightVm)
+            {
+                routineLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "routine-light.png"));
+
+            if (mainVm.CurrentPage is RoutineViewModel routineFormVm)
+            {
+                routineFormVm.BeginAddSchedule();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                SaveFrame(window, Path.Combine(ScreenshotsDir, "routine-form-light.png"));
+                routineFormVm.CancelForm();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            mainVm.NavigateCommand.Execute(AppSection.Attendance);
+            if (mainVm.CurrentPage is AttendanceViewModel attendanceLightVm)
+            {
+                attendanceLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "attendance-light.png"));
+
+            // 1d. Navigate to Light Theme Student Profile with active DB record
             mainVm.NavigateCommand.Execute(AppSection.Profile);
             if (mainVm.CurrentPage is ProfileViewModel profileLightVm)
             {
@@ -125,13 +179,33 @@ public class HeadlessUiRenderTests
                 {
                     pVm.InitializationTask.GetAwaiter().GetResult();
                 }
+                else if (mainVm.CurrentPage is RoutineViewModel rVm)
+                {
+                    rVm.InitializationTask.GetAwaiter().GetResult();
+                }
+                else if (mainVm.CurrentPage is AttendanceViewModel aVm)
+                {
+                    aVm.InitializationTask.GetAwaiter().GetResult();
+                }
+                else if (mainVm.CurrentPage is DashboardViewModel dVm)
+                {
+                    dVm.InitializationTask.GetAwaiter().GetResult();
+                }
 
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 Assert.Equal(section, mainVm.CurrentSection);
                 Assert.NotNull(mainVm.CurrentPage);
 
-                if (section == AppSection.Courses)
+                if (section == AppSection.Routine)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "routine-dark.png"));
+                }
+                else if (section == AppSection.Attendance)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "attendance-dark.png"));
+                }
+                else if (section == AppSection.Courses)
                 {
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "courses-dark.png"));
 

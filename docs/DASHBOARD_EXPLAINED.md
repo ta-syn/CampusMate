@@ -45,5 +45,5 @@
 
 ---
 
-## 4. Phase 04 ও Phase 05+-এ কীভাবে এটি আসল SQLite-এ বদলাবে?
-Phase 04-এ SQLite স্কিমা, `CampusMateDbContext`, `DatabaseInitializer` ও `DatabaseService` সম্পন্ন হয়েছে (এবং `Settings` পেজে লাইভ SQLite স্ট্যাটাস প্রদর্শিত হচ্ছে)। **Phase 05+** থেকে module CRUD যুক্ত হলে `DashboardView.axaml`-এ প্রায় কোনো পরিবর্তন ছাড়াই `IDashboardPreviewService`-এর বদলে SQLite-চালিত query সার্ভিস বসানো যাবে।
+## 4. Phase 04–06 বাস্তবায়ন আপডেট (Live SQLite Dashboard)
+Phase 06 থেকে **Dashboard আর নমুনা preview service ব্যবহার করে না**! `DashboardViewModel` এখন `IDashboardService`-এর মাধ্যমে সরাসরি SQLite থেকে আসল `Students`, `Courses`, **Today's Class Routine**, এবং **Weighted Attendance Overview** লোড করে। বিস্তারিত দেখুন [`06_DASHBOARD_INTEGRATION.md`](./06_DASHBOARD_INTEGRATION.md)-এ।
