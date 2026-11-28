@@ -610,6 +610,13 @@ public sealed class ExamsViewModel : PageViewModelBase
         }
     }
 
+    public override void OnNavigatedFrom()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = null;
+    }
+
     public void RequestDeleteExam(ExamListItem? item)
     {
         if (item is null || IsSaving)
@@ -641,7 +648,7 @@ public sealed class ExamsViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _examService.DeleteExamAsync(target.Id, cancellationToken);
+            var deleted = await _examService.DeleteExamAsync(target.Id, cancellationToken);
 
             if (SelectedExamDetail?.Id == target.Id)
             {
@@ -658,8 +665,15 @@ public sealed class ExamsViewModel : PageViewModelBase
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshSummariesAndListsAsync(cancellationToken);
-            ShowSuccess($"Deleted exam \"{target.Title}\". Parent course \"{target.CourseCode}\" remains intact.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Deleted exam \"{target.Title}\". Parent course \"{target.CourseCode}\" remains intact.");
+                return true;
+            }
+
+            ShowError($"Exam \"{target.Title}\" was no longer found in SQLite. Exam schedule refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {

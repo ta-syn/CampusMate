@@ -26,7 +26,7 @@ _provider = services.BuildServiceProvider();
 
 ## 2. Verified Database Test Cases (6 Automated Tests)
 
-Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা Phase 08 পর্যন্ত মোট **৬২টি পাসিং টেস্ট**-এর অংশ — যার সাথে Student, Course, Routine, Attendance, Assignment, Exam, Notes (`NotesManagementTests.cs`) ও Study Planner (`StudyPlannerTests.cs`) ইন্টিগ্রেশন টেস্ট যুক্ত হয়েছে):
+Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা Phase 09 পর্যন্ত মোট **৬৮টি পাসিং টেস্ট**-এর অংশ — যার সাথে Student, Course, Routine, Attendance, Assignment, Exam, Notes (`NotesManagementTests.cs`), Study Planner (`StudyPlannerTests.cs`), এবং QA/E2E/Performance (`QualityAssuranceTests.cs`) ইন্টিগ্রেশন টেস্ট যুক্ত হয়েছে; বিস্তারিত অডিট দেখুন [`09_DATABASE_TESTING.md`](./09_DATABASE_TESTING.md)-এ):
 
 | Test Method | What It Verifies (কী যাচাই করে?) |
 |---|---|

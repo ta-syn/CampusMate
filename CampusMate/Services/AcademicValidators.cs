@@ -42,6 +42,21 @@ public static class AcademicValidators
     public const int NoteContentMaxLength = 10000;
     public const int StudyTaskTitleMaxLength = 160;
     public const int StudyTaskDescriptionMaxLength = 1000;
+    public const string LikeEscapeCharacter = "\\";
+
+    /// <summary>
+    /// Escapes SQL LIKE special wildcards (\, %, _) so user search terms such as "100%" or "CSE_3101"
+    /// match literal characters rather than unintended wildcards.
+    /// </summary>
+    public static string BuildContainsLikePattern(string searchText)
+    {
+        ArgumentNullException.ThrowIfNull(searchText);
+        var escaped = searchText.Trim()
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        return $"%{escaped}%";
+    }
 
     public static IReadOnlyDictionary<string, string> ValidateStudent(StudentInput input)
     {

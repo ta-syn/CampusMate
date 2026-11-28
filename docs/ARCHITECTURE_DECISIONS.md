@@ -163,3 +163,21 @@
 - **Alternatives Considered:** ৬টি KPI-তে নোট/স্টাডি প্ল্যানার বাদ রাখা অথবা কাল্পনিক স্টাডি ঘণ্টা দেখানো।
 - **Benefits:** শূন্য divide-by-zero, নির্ভুল মাস/বছর-অতিক্রমী Mon–Sun ক্যালেন্ডার এবং শতভাগ সৎ ড্যাশবোর্ড।
 - **Trade-offs:** `UniformGrid Columns="4"` করার কারণে ছোট উইন্ডোতে KPI সারিতে ৪টি করে ২ সারি হয় (`4×2`)।
+
+---
+
+## ADR-19 (Phase 09): `BaseViewModel.OnNavigatedFrom()` Lifecycle Hook Over Root-DI `IDisposable`
+- **Decision:** `SettingsViewModel` ও CTS-ব্যবহারকারী Transient ViewModels-এ সরাসরি `IDisposable` না রেখে [BaseViewModel.cs](../CampusMate/ViewModels/BaseViewModel.cs)-এ `OnNavigatedFrom()` যুক্ত করে `NavigationService.NavigateTo()`-এ কল করা হয়েছে।
+- **Reason:** `Microsoft.Extensions.DependencyInjection`-এ root `ServiceProvider` থেকে resolved হওয়া প্রতিটি Transient `IDisposable` অবজেক্ট `_disposables` তালিকায় ধরে রাখে — ফলে অ্যাপ বন্ধ না হওয়া পর্যন্ত মেমোরি মুক্ত হতো না (`BUG-08`, যা আমাদের `WeakReference` টেস্ট সরাসরি ধরেছে)।
+- **Alternatives Considered:** প্রতিটি পেজ নেভিগেশনে আলাদা `IServiceScope` তৈরি ও সংরক্ষণ করা।
+- **Benefits:** শূন্য root-DI memory retention, তাৎক্ষণিক event unsubscribe ও CTS cancel, এবং beginner-friendly কোড।
+- **Trade-offs:** ভবিষ্যতে কোনো ViewModel সরাসরি `IServiceProvider` ছাড়া ব্যবহার করলে caller-কে `OnNavigatedFrom()` কল করতে হবে।
+
+---
+
+## ADR-20 (Phase 09): Escaped SQL `LIKE` Wildcards & Dead Phase 03 Preview Service Retirement
+- **Decision:** [AcademicValidators.cs](../CampusMate/Services/AcademicValidators.cs)-এ `BuildContainsLikePattern` যোগ করে ৬টি search সার্ভিসে `%`, `_`, ও `\` escape করা হয়েছে, পাশাপাশি অব্যবহৃত `IDashboardPreviewService` / `DashboardPreviewService` DI থেকে সরানো হয়েছে।
+- **Reason:** Escape ছাড়া `"100%"` বা `"CSE_3101"` সার্চে `_` ও `%` wildcard হিসেবে কাজ করতো (`BUG-04`), এবং Phase 06 থেকে live SQLite `DashboardService` চালু হওয়ায় Phase 03-এর sample preview service dead code হিসেবে পড়ে ছিল (`BUG-05`)।
+- **Alternatives Considered:** SQL `LIKE` ছাড়া সব রো মেমোরিতে এনে `.Contains(...)` চালানো।
+- **Benefits:** নিখুঁত SQL-স্তরের আক্ষরিক অনুসন্ধান এবং পরিষ্কার DI container (`DashboardMetric` DTO অক্ষুণ্ণ রেখে)।
+- **Trade-offs:** প্রতিটি search query-তে `"\\"` escape character পাস করতে হয়।

@@ -98,11 +98,11 @@ public sealed class AttendanceService : IAttendanceService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(a =>
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern)) ||
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern)) ||
-                    (a.Remarks != null && EF.Functions.Like(a.Remarks, pattern)));
+                    (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (a.Remarks != null && EF.Functions.Like(a.Remarks, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             query = sortAscending

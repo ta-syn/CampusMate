@@ -437,12 +437,19 @@ public sealed class RoutineViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _routineService.DeleteScheduleAsync(target.Id, cancellationToken);
+            var deleted = await _routineService.DeleteScheduleAsync(target.Id, cancellationToken);
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshDataInternalAsync(null, cancellationToken);
-            ShowSuccess($"Removed {target.CourseCode} ({target.DayTitle} · {target.TimeRangeDisplay}) from routine.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Removed {target.CourseCode} ({target.DayTitle} · {target.TimeRangeDisplay}) from routine.");
+                return true;
+            }
+
+            ShowError($"Schedule for {target.CourseCode} was no longer found in SQLite. Routine refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {

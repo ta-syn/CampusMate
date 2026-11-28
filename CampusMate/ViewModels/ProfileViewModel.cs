@@ -426,12 +426,19 @@ public sealed class ProfileViewModel : PageViewModelBase
         try
         {
             var removedName = ActiveStudent.FullName;
-            await _studentService.DeleteProfileAsync(ActiveStudent.Id, cancellationToken);
+            var deleted = await _studentService.DeleteProfileAsync(ActiveStudent.Id, cancellationToken);
             ActiveStudent = null;
             IsDeleteConfirmVisible = false;
             IsFormOpen = false;
-            ShowSuccess($"Student profile for {removedName} deleted.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Student profile for {removedName} deleted.");
+                return true;
+            }
+
+            ShowError($"Student profile for {removedName} was no longer found in SQLite. View refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {

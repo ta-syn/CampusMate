@@ -1,10 +1,10 @@
 # Project Structure — CampusMate
 
-এই ডকুমেন্টে **Phase 08 (Notes & Study Planner + Live 8-Module Dashboard)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
+এই ডকুমেন্টে **Phase 09 (Testing, Quality Assurance & Hardening)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 08)
+## Directory Tree (Phase 09)
 
 ```text
 CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
@@ -76,6 +76,25 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── 08_UI_COMPONENTS_EXPLAINED.md
 │   ├── 08_VIVA_QUESTIONS.md
 │   ├── 08_WEEKLY_PLANNING.md
+│   ├── 09_ACCESSIBILITY_REVIEW.md
+│   ├── 09_BUG_FIX_LOG.md
+│   ├── 09_CODE_EXPLANATION.md
+│   ├── 09_CODE_QUALITY_REPORT.md
+│   ├── 09_DATABASE_TESTING.md
+│   ├── 09_DATA_INTEGRITY_REPORT.md
+│   ├── 09_EDGE_CASE_TESTING.md
+│   ├── 09_ERROR_HANDLING_AUDIT.md
+│   ├── 09_INTEGRATION_TESTING_GUIDE.md
+│   ├── 09_LEARNING_NOTES.md
+│   ├── 09_MANUAL_TEST_CHECKLIST.md
+│   ├── 09_PERFORMANCE_REVIEW.md
+│   ├── 09_QA_MASTER_REPORT.md
+│   ├── 09_REGRESSION_TEST_REPORT.md
+│   ├── 09_SECURITY_REVIEW.md
+│   ├── 09_TESTING_STRATEGY.md
+│   ├── 09_UI_TESTING_GUIDE.md
+│   ├── 09_UNIT_TESTING_GUIDE.md
+│   ├── 09_VIVA_QUESTIONS.md
 │   ├── ACCESSIBILITY_GUIDE.md
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── CODE_EXPLANATION.md
@@ -184,7 +203,6 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── IAttendanceService.cs & AttendanceService.cs
 │   │   ├── IClassRoutineService.cs & ClassRoutineService.cs
 │   │   ├── ICourseService.cs & CourseService.cs
-│   │   ├── IDashboardPreviewService.cs & DashboardPreviewService.cs
 │   │   ├── IDashboardService.cs & DashboardService.cs
 │   │   ├── IDatabaseInitializer.cs & DatabaseInitializer.cs
 │   │   ├── IDatabaseService.cs & DatabaseService.cs
@@ -247,7 +265,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   └── SummaryCard.axaml(.cs)
 │       ├── Shared/PageShellControl.axaml(.cs)
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৬২টি test)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৬৮টি test)
     ├── CampusMate.Tests.csproj
     ├── AvaloniaUiStateCollection.cs        # Serializes global Application.Current tests
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
@@ -265,7 +283,8 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
     ├── AssignmentManagementTests.cs        # Assignment CRUD, overdue math, filters & VM tests (Phase 07)
     ├── ExamManagementTests.cs              # Exam CRUD, calendar countdown, schedule tests (Phase 07)
     ├── NotesManagementTests.cs             # Notes CRUD, pinning, search, sort & discard guard (Phase 08)
-    └── StudyPlannerTests.cs                # Mon-Sun week math, completion %, daily/weekly VM (Phase 08)
+    ├── StudyPlannerTests.cs                # Mon-Sun week math, completion %, daily/weekly VM (Phase 08)
+    └── QualityAssuranceTests.cs            # Regressions, GC WeakRef, LIKE escape, Unicode, E2E & perf (Phase 09)
 ```
 
 ---

@@ -53,13 +53,13 @@ public sealed class ExamService : IExamService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(e =>
-                    EF.Functions.Like(e.Title, pattern) ||
-                    (e.Location != null && EF.Functions.Like(e.Location, pattern)) ||
-                    (e.Notes != null && EF.Functions.Like(e.Notes, pattern)) ||
-                    (e.Course != null && EF.Functions.Like(e.Course.CourseCode, pattern)) ||
-                    (e.Course != null && EF.Functions.Like(e.Course.CourseName, pattern)));
+                    EF.Functions.Like(e.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (e.Location != null && EF.Functions.Like(e.Location, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (e.Notes != null && EF.Functions.Like(e.Notes, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (e.Course != null && EF.Functions.Like(e.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (e.Course != null && EF.Functions.Like(e.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             var entities = await query.ToListAsync(cancellationToken);
@@ -267,19 +267,19 @@ public sealed class ExamService : IExamService
     private static IEnumerable<ExamListItem> SortExams(
         IEnumerable<ExamListItem> items,
         ExamSortOption sortBy) => sortBy switch
-    {
-        ExamSortOption.LatestFirst => items
-            .OrderByDescending(e => e.ExamDate)
-            .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase),
-        ExamSortOption.RecentlyAdded => items
-            .OrderByDescending(e => e.SourceExam.CreatedAt)
-            .ThenByDescending(e => e.Id),
-        ExamSortOption.Title => items
-            .OrderBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => e.ExamDate),
-        _ => items
-            .OrderBy(e => e.IsCompleted)
-            .ThenBy(e => e.IsCompleted ? -e.ExamDate.DayNumber : e.ExamDate.DayNumber)
-            .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
-    };
+        {
+            ExamSortOption.LatestFirst => items
+                .OrderByDescending(e => e.ExamDate)
+                .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase),
+            ExamSortOption.RecentlyAdded => items
+                .OrderByDescending(e => e.SourceExam.CreatedAt)
+                .ThenByDescending(e => e.Id),
+            ExamSortOption.Title => items
+                .OrderBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(e => e.ExamDate),
+            _ => items
+                .OrderBy(e => e.IsCompleted)
+                .ThenBy(e => e.IsCompleted ? -e.ExamDate.DayNumber : e.ExamDate.DayNumber)
+                .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
+        };
 }

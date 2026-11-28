@@ -45,11 +45,11 @@ public sealed class CourseService : ICourseService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(c =>
-                    EF.Functions.Like(c.CourseCode, pattern) ||
-                    EF.Functions.Like(c.CourseName, pattern) ||
-                    (c.InstructorName != null && EF.Functions.Like(c.InstructorName, pattern)));
+                    EF.Functions.Like(c.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    EF.Functions.Like(c.CourseName, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (c.InstructorName != null && EF.Functions.Like(c.InstructorName, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             query = sortBy switch

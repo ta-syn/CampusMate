@@ -656,6 +656,13 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         }
     }
 
+    public override void OnNavigatedFrom()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = null;
+    }
+
     public void RequestDeleteAssignment(AssignmentListItem? item)
     {
         if (item is null || IsSaving)
@@ -687,7 +694,7 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _assignmentService.DeleteAssignmentAsync(target.Id, cancellationToken);
+            var deleted = await _assignmentService.DeleteAssignmentAsync(target.Id, cancellationToken);
 
             if (SelectedAssignmentDetail?.Id == target.Id)
             {
@@ -704,8 +711,15 @@ public sealed class AssignmentsViewModel : PageViewModelBase
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshSummariesAndListAsync(cancellationToken);
-            ShowSuccess($"Deleted assignment \"{target.Title}\". Parent course \"{target.CourseCode}\" remains intact.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Deleted assignment \"{target.Title}\". Parent course \"{target.CourseCode}\" remains intact.");
+                return true;
+            }
+
+            ShowError($"Assignment \"{target.Title}\" was no longer found in SQLite. List refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {

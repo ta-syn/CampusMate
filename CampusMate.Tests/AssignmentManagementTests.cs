@@ -118,11 +118,17 @@ public sealed class AssignmentManagementTests : IDisposable
         // Verify DueTomorrow (+1 day) and Upcoming (>7 days) classification explicitly
         var tomorrowItem = AcademicDeadlinesCalculator.ToAssignmentListItem(new Assignment
         {
-            CourseId = cse3101.Id, Title = "Tomorrow Check", DueDate = today.AddDays(1).ToDateTime(TimeOnly.MinValue), Status = AssignmentStatus.Pending
+            CourseId = cse3101.Id,
+            Title = "Tomorrow Check",
+            DueDate = today.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            Status = AssignmentStatus.Pending
         }, today);
         var farUpcomingItem = AcademicDeadlinesCalculator.ToAssignmentListItem(new Assignment
         {
-            CourseId = cse3101.Id, Title = "Term Project", DueDate = today.AddDays(10).ToDateTime(TimeOnly.MinValue), Status = AssignmentStatus.Pending
+            CourseId = cse3101.Id,
+            Title = "Term Project",
+            DueDate = today.AddDays(10).ToDateTime(TimeOnly.MinValue),
+            Status = AssignmentStatus.Pending
         }, today);
         Assert.Equal(AssignmentDeadlineState.DueTomorrow, tomorrowItem.DeadlineState);
         Assert.Equal("Due Tomorrow", tomorrowItem.DeadlineLabel);

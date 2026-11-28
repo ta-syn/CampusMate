@@ -45,10 +45,10 @@ public sealed class StudyPlannerService : IStudyPlannerService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(st =>
-                    EF.Functions.Like(st.Title, pattern) ||
-                    (st.Description != null && EF.Functions.Like(st.Description, pattern)));
+                    EF.Functions.Like(st.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (st.Description != null && EF.Functions.Like(st.Description, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             var entities = await query.ToListAsync(cancellationToken);
@@ -258,24 +258,24 @@ public sealed class StudyPlannerService : IStudyPlannerService
     private static IEnumerable<StudyTaskListItem> SortTasks(
         IEnumerable<StudyTaskListItem> items,
         StudyTaskSortOption sortBy) => sortBy switch
-    {
-        StudyTaskSortOption.RecentlyCreated => items
-            .OrderByDescending(t => t.SourceTask.CreatedAt)
-            .ThenByDescending(t => t.Id),
-        StudyTaskSortOption.RecentlyUpdated => items
-            .OrderByDescending(t => t.SourceTask.UpdatedAt)
-            .ThenByDescending(t => t.Id),
-        StudyTaskSortOption.Priority => items
-            .OrderBy(t => t.IsCompleted)
-            .ThenByDescending(t => t.Priority)
-            .ThenBy(t => t.DueDate ?? DateOnly.MaxValue),
-        StudyTaskSortOption.Title => items
-            .OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(t => t.DueDate ?? DateOnly.MaxValue),
-        _ => items
-            .OrderBy(t => t.IsCompleted)
-            .ThenBy(t => t.DueDate ?? DateOnly.MaxValue)
-            .ThenByDescending(t => t.Priority)
-            .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
-    };
+        {
+            StudyTaskSortOption.RecentlyCreated => items
+                .OrderByDescending(t => t.SourceTask.CreatedAt)
+                .ThenByDescending(t => t.Id),
+            StudyTaskSortOption.RecentlyUpdated => items
+                .OrderByDescending(t => t.SourceTask.UpdatedAt)
+                .ThenByDescending(t => t.Id),
+            StudyTaskSortOption.Priority => items
+                .OrderBy(t => t.IsCompleted)
+                .ThenByDescending(t => t.Priority)
+                .ThenBy(t => t.DueDate ?? DateOnly.MaxValue),
+            StudyTaskSortOption.Title => items
+                .OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(t => t.DueDate ?? DateOnly.MaxValue),
+            _ => items
+                .OrderBy(t => t.IsCompleted)
+                .ThenBy(t => t.DueDate ?? DateOnly.MaxValue)
+                .ThenByDescending(t => t.Priority)
+                .ThenBy(t => t.Title, StringComparer.OrdinalIgnoreCase)
+        };
 }

@@ -53,12 +53,12 @@ public sealed class AssignmentService : IAssignmentService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(a =>
-                    EF.Functions.Like(a.Title, pattern) ||
-                    (a.Description != null && EF.Functions.Like(a.Description, pattern)) ||
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern)) ||
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern)));
+                    EF.Functions.Like(a.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (a.Description != null && EF.Functions.Like(a.Description, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             var entities = await query.ToListAsync(cancellationToken);
@@ -310,23 +310,23 @@ public sealed class AssignmentService : IAssignmentService
     private static IEnumerable<AssignmentListItem> SortAssignments(
         IEnumerable<AssignmentListItem> items,
         AssignmentSortOption sortBy) => sortBy switch
-    {
-        AssignmentSortOption.RecentlyAdded => items
-            .OrderByDescending(a => a.SourceAssignment.CreatedAt)
-            .ThenByDescending(a => a.Id),
-        AssignmentSortOption.Title => items
-            .OrderBy(a => a.Title, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(a => a.DueDate),
-        AssignmentSortOption.Priority => items
-            .OrderByDescending(a => a.Priority)
-            .ThenBy(a => a.DueDate)
-            .ThenBy(a => a.Title, StringComparer.OrdinalIgnoreCase),
-        AssignmentSortOption.Status => items
-            .OrderBy(a => a.DeadlineState)
-            .ThenBy(a => a.DueDate),
-        _ => items
-            .OrderBy(a => a.DueDate)
-            .ThenByDescending(a => a.Priority)
-            .ThenBy(a => a.Title, StringComparer.OrdinalIgnoreCase)
-    };
+        {
+            AssignmentSortOption.RecentlyAdded => items
+                .OrderByDescending(a => a.SourceAssignment.CreatedAt)
+                .ThenByDescending(a => a.Id),
+            AssignmentSortOption.Title => items
+                .OrderBy(a => a.Title, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(a => a.DueDate),
+            AssignmentSortOption.Priority => items
+                .OrderByDescending(a => a.Priority)
+                .ThenBy(a => a.DueDate)
+                .ThenBy(a => a.Title, StringComparer.OrdinalIgnoreCase),
+            AssignmentSortOption.Status => items
+                .OrderBy(a => a.DeadlineState)
+                .ThenBy(a => a.DueDate),
+            _ => items
+                .OrderBy(a => a.DueDate)
+                .ThenByDescending(a => a.Priority)
+                .ThenBy(a => a.Title, StringComparer.OrdinalIgnoreCase)
+        };
 }

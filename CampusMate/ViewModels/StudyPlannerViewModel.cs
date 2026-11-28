@@ -616,7 +616,7 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _plannerService.DeleteTaskAsync(target.Id, cancellationToken);
+            var deleted = await _plannerService.DeleteTaskAsync(target.Id, cancellationToken);
 
             if (_editingTaskId == target.Id)
             {
@@ -629,8 +629,15 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshAllPlannerDataAsync(cancellationToken);
-            ShowSuccess($"Deleted study task \"{target.Title}\".");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Deleted study task \"{target.Title}\".");
+                return true;
+            }
+
+            ShowError($"Study task \"{target.Title}\" was no longer found in SQLite. Planner refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {
@@ -692,6 +699,13 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         ClearFiltersCommand.NotifyCanExecuteChanged();
 
         TriggerQueryReload();
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = null;
     }
 
     private void TriggerQueryReload()

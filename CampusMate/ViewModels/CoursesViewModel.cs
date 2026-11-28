@@ -496,13 +496,20 @@ public sealed class CoursesViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteCourse;
-            await _courseService.DeleteCourseAsync(target.Id, cancellationToken);
+            var deleted = await _courseService.DeleteCourseAsync(target.Id, cancellationToken);
 
             _pendingDeleteCourse = null;
             IsDeleteConfirmVisible = false;
             await RefreshCourseCollectionAsync(cancellationToken);
-            ShowSuccess($"Course '{target.CourseCode} — {target.CourseName}' deleted.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Course '{target.CourseCode} — {target.CourseName}' deleted.");
+                return true;
+            }
+
+            ShowError($"Course '{target.CourseCode}' was no longer found in SQLite. Course list refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {
@@ -516,6 +523,13 @@ public sealed class CoursesViewModel : PageViewModelBase
             ConfirmDeleteCommand.NotifyCanExecuteChanged();
             IsSaving = false;
         }
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = null;
     }
 
     private void TriggerFilterReload()

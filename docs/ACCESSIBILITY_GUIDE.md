@@ -26,5 +26,7 @@
 ## 2. Known Accessibility Limitations
 
 - **VoiceOver manual check:** macOS VoiceOver দিয়ে প্রতিটি স্ক্রিন এখনো হাতে-কলমে পড়ে দেখা হয়নি (`AutomationProperties.Name` এবং standard Avalonia controls ব্যবহার করা হয়েছে, কিন্তু live VoiceOver QA ভবিষ্যতে করতে হবে)।
-- **Dynamic font scaling:** User-configurable font zoom slider এখনো নেই (Phase 04+ Settings-এ যোগ করা যেতে পারে)।
+- **Dynamic font scaling:** User-configurable font zoom slider এখনো নেই (ভবিষ্যতে Settings-এ যোগ করা যেতে পারে)।
 - **Keyboard shortcuts:** `Cmd+1..9` বা `Cmd+K`-এর মতো গ্লোবাল shortcut এখনো যোগ করা হয়নি (Tab navigation কাজ করে)।
+
+> **Phase 09 Accessibility Audit Sync:** Phase 09 QA পাসে ৩৮টি `.axaml` ফাইল জুড়ে **`110 / 110` বাটন** accessible (`AutomationProperties.Name` / টেক্সট) হিসেবে যাচাই হয়েছে। সম্পূর্ণ Phase 09 অডিট ফলাফল ও অযাচাইকৃত VoiceOver সীমাবদ্ধতা দেখুন [`09_ACCESSIBILITY_REVIEW.md`](./09_ACCESSIBILITY_REVIEW.md)-এ।

@@ -88,20 +88,20 @@ public class ViewLocatorAndDiTests
             await provider.GetRequiredService<IDatabaseInitializer>()
                 .InitializeAsync(TestContext.Current.CancellationToken);
 
-        var nav1 = provider.GetRequiredService<INavigationService>();
-        var nav2 = provider.GetRequiredService<INavigationService>();
-        var main1 = provider.GetRequiredService<MainViewModel>();
-        var main2 = provider.GetRequiredService<MainViewModel>();
-        var info1 = provider.GetRequiredService<IAppInfoService>();
-        var info2 = provider.GetRequiredService<IAppInfoService>();
+            var nav1 = provider.GetRequiredService<INavigationService>();
+            var nav2 = provider.GetRequiredService<INavigationService>();
+            var main1 = provider.GetRequiredService<MainViewModel>();
+            var main2 = provider.GetRequiredService<MainViewModel>();
+            var info1 = provider.GetRequiredService<IAppInfoService>();
+            var info2 = provider.GetRequiredService<IAppInfoService>();
 
-        var courses1 = provider.GetRequiredService<CoursesViewModel>();
-        var courses2 = provider.GetRequiredService<CoursesViewModel>();
+            var courses1 = provider.GetRequiredService<CoursesViewModel>();
+            var courses2 = provider.GetRequiredService<CoursesViewModel>();
 
-        Assert.Same(nav1, nav2);
-        Assert.Same(main1, main2);
-        Assert.Same(info1, info2);
-        Assert.NotSame(courses1, courses2);
+            Assert.Same(nav1, nav2);
+            Assert.Same(main1, main2);
+            Assert.Same(info1, info2);
+            Assert.NotSame(courses1, courses2);
 
             var settings = provider.GetRequiredService<SettingsViewModel>();
             Assert.Equal("CampusMate", settings.ApplicationName);

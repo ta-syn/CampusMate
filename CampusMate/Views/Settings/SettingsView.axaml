@@ -102,12 +102,12 @@
                 </StackPanel>
             </Border>
 
-            <!-- 3. Form, Validation, Loading & Feedback Design Patterns (Preview Only) -->
+            <!-- 3. Reusable Form, Validation, Loading & Feedback Design Patterns Showcase -->
             <Border Classes="cm-card">
                 <StackPanel Spacing="18">
                     <components:SectionHeader Title="Form, State &amp; Feedback Patterns"
-                                              Subtitle="Design-system foundation preview for future CRUD modules (no persistence yet)"
-                                              BadgeText="Design Preview Only"
+                                              Subtitle="Reusable design-system form, validation &amp; banner primitives powering CampusMate modules (showcase only here)"
+                                              BadgeText="Pattern Showcase"
                                               BadgeTone="Neutral" />
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">

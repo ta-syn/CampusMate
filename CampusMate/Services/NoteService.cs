@@ -54,12 +54,12 @@ public sealed class NoteService : INoteService
 
             if (!string.IsNullOrWhiteSpace(searchText))
             {
-                var pattern = $"%{searchText.Trim()}%";
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
                 query = query.Where(n =>
-                    EF.Functions.Like(n.Title, pattern) ||
-                    EF.Functions.Like(n.Content, pattern) ||
-                    (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern)) ||
-                    (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern)));
+                    EF.Functions.Like(n.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    EF.Functions.Like(n.Content, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             query = sortBy switch

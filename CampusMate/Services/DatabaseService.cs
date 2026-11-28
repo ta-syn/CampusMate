@@ -106,7 +106,7 @@ public sealed class DatabaseService : IDatabaseService
         CancellationToken cancellationToken)
     {
         var tables = new List<string>();
-        await using var connection = context.Database.GetDbConnection();
+        var connection = context.Database.GetDbConnection();
         if (connection.State != ConnectionState.Open)
         {
             await connection.OpenAsync(cancellationToken);

@@ -31,7 +31,7 @@
                                         Placeholder="Global search..."
                                         PlannedBadge="Planned"
                                         IsSearchEnabled="False"
-                                        ToolTip.Tip="Global search across courses, tasks, and notes will be enabled after SQLite integration." />
+                                        ToolTip.Tip="Cross-module global search is planned for a later milestone; module-specific SQLite search is active inside Courses, Attendance, Assignments, Exams, Notes, and Study Planner." />
 
                 <Button Classes="secondary-btn"
                         Command="{Binding ToggleThemeCommand}"

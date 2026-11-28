@@ -26,6 +26,7 @@ public sealed class NavigationService : INavigationService
 
     public void NavigateTo(AppSection section)
     {
+        var previousPage = CurrentPage;
         var nextPage = _viewModelFactory(section)
             ?? throw new InvalidOperationException(
                 $"ViewModel factory returned null for section '{section}'.");
@@ -33,5 +34,10 @@ public sealed class NavigationService : INavigationService
         CurrentSection = section;
         CurrentPage = nextPage;
         CurrentPageChanged?.Invoke(section, nextPage);
+
+        if (!ReferenceEquals(previousPage, nextPage))
+        {
+            previousPage?.OnNavigatedFrom();
+        }
     }
 }

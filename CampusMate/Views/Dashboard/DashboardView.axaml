@@ -477,8 +477,8 @@
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Phase 09 — Testing &amp; Quality Assurance" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Final automated QA expansion and end-to-end polish will follow in Phase 09." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="Phase 09 — Testing &amp; Quality Assurance Active" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Comprehensive automated regression, SQLite integrity, edge-case, security, and accessibility QA hardening verified." />
                             </StackPanel>
                         </Border>
                     </StackPanel>

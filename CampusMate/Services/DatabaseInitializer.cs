@@ -85,7 +85,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         CampusMateDbContext context,
         CancellationToken cancellationToken)
     {
-        await using var connection = context.Database.GetDbConnection();
+        var connection = context.Database.GetDbConnection();
         if (connection.State != System.Data.ConnectionState.Open)
         {
             await connection.OpenAsync(cancellationToken);

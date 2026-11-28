@@ -9,4 +9,11 @@ namespace CampusMate.ViewModels;
 /// </summary>
 public abstract class BaseViewModel : ObservableObject
 {
+    /// <summary>
+    /// Lifecycle hook invoked by NavigationService when another page replaces this ViewModel,
+    /// releasing transient event subscriptions and query cancellation tokens without holding root-DI IDisposable references.
+    /// </summary>
+    public virtual void OnNavigatedFrom()
+    {
+    }
 }

@@ -616,7 +616,7 @@ public sealed class NotesViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _noteService.DeleteNoteAsync(target.Id, cancellationToken);
+            var deleted = await _noteService.DeleteNoteAsync(target.Id, cancellationToken);
 
             if (SelectedNoteReader?.Id == target.Id)
             {
@@ -631,8 +631,15 @@ public sealed class NotesViewModel : PageViewModelBase
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshSummariesAndListAsync(cancellationToken);
-            ShowSuccess($"Deleted note \"{target.Title}\". Linked courses remain untouched.");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Deleted note \"{target.Title}\". Linked courses remain untouched.");
+                return true;
+            }
+
+            ShowError($"Note \"{target.Title}\" was no longer found in SQLite. Notes refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {
@@ -723,6 +730,13 @@ public sealed class NotesViewModel : PageViewModelBase
         NotifyEditorModeProperties();
         IsEditorOpen = false;
         OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = null;
     }
 
     private void TriggerQueryReload()

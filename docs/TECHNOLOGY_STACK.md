@@ -4,7 +4,7 @@
 
 ---
 
-## Stack Summary (Phase 08 Verified)
+## Stack Summary (Phase 09 Verified)
 
 | Layer | Technology | Verified Version | Status |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | Dependency Injection | `Microsoft.Extensions.DependencyInjection` | `10.0.15` | Active |
 | ORM & Migrations | EF Core (`Sqlite`, `Design`, `dotnet-ef`) | `10.0.15` | Active |
 | Local Database | SQLite (macOS system `sqlite3` `3.54.0`, WAL mode) | `3.54.0` | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (62 tests) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (68 tests) |
 | Package Manager | NuGet (integrated into `dotnet`) | Built-in | Active |
 | Version Control | Git | `2.56.0` | Active |
 
@@ -49,7 +49,7 @@
 
 ## 7. xUnit v3 (`3.2.2`) & Avalonia Headless Testing (`12.2.0`)
 - **কী:** আধুনিক .NET unit testing, Skia headless UI rendering এবং SQLite persistence testing framework।
-- **ভূমিকা:** `CampusMate.Tests`-এ মোট **৬২টি টেস্ট**-এর মাধ্যমে Navigation, DI lifetimes, `ViewLocator`, Theme switching, UI screenshots, isolated SQLite persistence, Student/Course CRUD, Routine Conflict Detection, Weighted Attendance, Assignment Overdue Tracking, Exam Countdowns, Notes Management এবং Study Planner যাচাই করা।
+- **ভূমিকা:** `CampusMate.Tests`-এ মোট **৬৮টি টেস্ট**-এর মাধ্যমে Navigation, DI lifetimes, `ViewLocator`, Theme switching, UI screenshots, isolated SQLite persistence, Student/Course/Routine/Attendance/Assignment/Exam/Notes/StudyPlanner CRUD, E2E restart, Unicode/Bengali, memory/GC cleanup, এবং 1,095-row performance যাচাই করা (প্যাকেজ vulnerability scan: `0` vulnerable packages)।
 
 ## 8. NuGet & Git (`2.56.0`)
 - **NuGet:** `Avalonia`, `CommunityToolkit.Mvvm`, `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) ও DI packages ডাউনলোড করে `~/.nuget/packages`-এ রাখে।

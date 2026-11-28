@@ -14,6 +14,7 @@ namespace CampusMate.ViewModels;
 public sealed class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _themeService;
+    private bool _cleanedUp;
 
     public SettingsViewModel(
         IAppInfoService appInfoService,
@@ -23,16 +24,16 @@ public sealed class SettingsViewModel : PageViewModelBase
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Theme switching, verified environment & SQLite status, and UI pattern foundation",
-            sectionTag: "SETTINGS · DATABASE READY",
+            subtitle: "Theme switching, verified environment & SQLite status, and UI pattern showcase",
+            sectionTag: "SETTINGS · QA VERIFIED",
             description:
-                "Switch between Light and Dark themes immediately without restarting, inspect verified " +
-                "environment and local SQLite status, and preview reusable UI patterns.",
-            plannedPhase: "Phase 05+",
+                "Switch between Light and Dark themes immediately without restarting and inspect verified " +
+                "environment and local SQLite status.",
+            plannedPhase: "Phase 09 · QA Active",
             plannedCapabilities:
             [
-                "Persist user theme and attendance threshold settings in SQLite",
-                "Local database backup and restore utilities"
+                "Persist user theme preference locally in a future update",
+                "Local database backup and restore utilities in Phase 10+"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -92,6 +93,17 @@ public sealed class SettingsViewModel : PageViewModelBase
     public bool IsLightTheme => !_themeService.IsDarkTheme;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ActiveThemeLabel => IsDarkTheme ? "Dark Theme (#10131C)" : "Light Theme (#F6F7FB)";
+
+    public override void OnNavigatedFrom()
+    {
+        if (_cleanedUp)
+        {
+            return;
+        }
+
+        _themeService.ThemeChanged -= OnThemeChanged;
+        _cleanedUp = true;
+    }
 
     private void OnThemeChanged(AppThemeMode _)
     {

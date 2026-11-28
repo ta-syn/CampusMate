@@ -511,6 +511,13 @@ public sealed class AttendanceViewModel : PageViewModelBase
         _ = CheckExistingRecordForFormAsync();
     }
 
+    public override void OnNavigatedFrom()
+    {
+        _historyQueryCts?.Cancel();
+        _historyQueryCts?.Dispose();
+        _historyQueryCts = null;
+    }
+
     public void RequestDeleteHistory(AttendanceHistoryItem? item)
     {
         if (item is null || IsSaving)
@@ -542,7 +549,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
         try
         {
             var target = _pendingDeleteItem;
-            await _attendanceService.DeleteAttendanceAsync(target.Id, cancellationToken);
+            var deleted = await _attendanceService.DeleteAttendanceAsync(target.Id, cancellationToken);
 
             if (_editingAttendanceId == target.Id)
             {
@@ -554,8 +561,15 @@ public sealed class AttendanceViewModel : PageViewModelBase
             _pendingDeleteItem = null;
             IsDeleteConfirmVisible = false;
             await RefreshSummariesAndHistoryAsync(cancellationToken);
-            ShowSuccess($"Deleted attendance record for {target.CourseCode} ({target.DateDisplay}).");
-            return true;
+
+            if (deleted)
+            {
+                ShowSuccess($"Deleted attendance record for {target.CourseCode} ({target.DateDisplay}).");
+                return true;
+            }
+
+            ShowError($"Attendance entry for {target.CourseCode} ({target.DateDisplay}) was no longer found in SQLite. History refreshed.");
+            return false;
         }
         catch (DatabaseOperationException ex)
         {

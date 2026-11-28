@@ -2,17 +2,17 @@
 
 **CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
 
-> **Current Status:** **Phase 08 — Notes & Study Planner Management + Live 8-Module Dashboard (Completed)**  
-> CampusMate now connects **Student Profile**, **Courses**, **Class Routine**, **Attendance Tracking**, **Assignments**, **Exams**, **Notes**, **Study Planner**, and the **Live 8-KPI Dashboard** directly to local SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) using EF Core `10.0.15` across **2 migrations** (`InitialCreate` + `AddNotePinning`):
+> **Current Status:** **Phase 09 — Testing, Quality Assurance & Hardening (Completed)**  
+> CampusMate connects **Student Profile**, **Courses**, **Class Routine**, **Attendance Tracking**, **Assignments**, **Exams**, **Notes**, **Study Planner**, and the **Live 8-KPI Dashboard** directly to local SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) using EF Core `10.0.15` across **2 migrations** (`InitialCreate` + `AddNotePinning`), audited clean across Phases 01–09:
 > - **Class Routine (`RoutineView` / `RoutineViewModel` / `IClassRoutineService`):** Weekly Saturday–Friday grouped timetable sorted chronologically (`TimeOnly`), Today's running/upcoming/completed tracking, and exact overlap conflict detection (`newStart < existingEnd && newEnd > existingStart`).
 > - **Attendance (`AttendanceView` / `AttendanceViewModel` / `IAttendanceService`):** Mark `Present`, `Absent`, or `Late`, auto-detect existing `(Course, ClassDate)` records into Update mode cleanly, filter & search history, calculate course-wise & **weighted overall percentage** (`AttendanceCalculator`), and protect parent courses.
 > - **Assignments (`AssignmentsView` / `AssignmentsViewModel` / `IAssignmentService`):** Full CRUD, `Pending` / `In Progress` / `Submitted` workflow statuses, automatic local calendar-date `Overdue` calculation, search, multi-filtering, sorting, inline details, and non-mutating reminders.
 > - **Exams (`ExamsView` / `ExamsViewModel` / `IExamService`):** Full CRUD across 7 categories (`Quiz`, `Class Test`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`), chronological upcoming vs historical completed separation without inferring pass/fail, and calendar-day countdowns.
-> - **Notes (`NotesView` / `NotesViewModel` / `INoteService`):** Full CRUD for optional course-linked (`DeleteBehavior.SetNull`) and standalone study notes, clean multiline plain-text editor supporting Markdown-style headings/bullets with dirty-edit discard guard, SQLite-persisted pinning (`Notes.IsPinned`), inline Reader, multi-field `LIKE` search, and 5 sorts.
+> - **Notes (`NotesView` / `NotesViewModel` / `INoteService`):** Full CRUD for optional course-linked (`DeleteBehavior.SetNull`) and standalone study notes, clean multiline plain-text editor supporting Markdown-style headings/bullets with dirty-edit discard guard, SQLite-persisted pinning (`Notes.IsPinned`), inline Reader, wildcard-escaped `LIKE` search, and 5 sorts.
 > - **Study Planner (`StudyPlannerView` / `StudyPlannerViewModel` / `IStudyPlannerService`):** Full CRUD (`StudyTask`) with nullable target dates & priorities, immediate Complete/Reopen toggling, dynamic Overdue/Pending/Completed calculation, Daily planning sections, Monday–Sunday Weekly board across month/year boundaries, and zero-safe completion progress `(Completed / Total) × 100` (`N/A` on 0).
 > - **Live SQLite Dashboard (`DashboardView` / `IDashboardService`):** 8 live KPI cards, Today's classes, weighted overall attendance (`80%` threshold), active/overdue assignment & upcoming exam lists, deadline alerts, Recent Study Notes, Study Planner Overview + progress bar, and honest empty states.
-> - **62 Passing Automated Tests:** Includes DB foundation, Student/Course CRUD, Conflict/Weighted-Attendance, Assignment Overdue/Filter/Sort, Exam Countdown/Schedule, Notes CRUD/Pinning/Unsaved-Guard, Study Planner Formulas/Mon–Sun Week Boundary, and Skia-rendered Light & Dark visual UI checks.
-> **Note:** Phase 09 (Testing, Quality Assurance & End-to-End Polish) remains cleanly scoped for the next phase.
+> - **68 Passing Automated Tests + QA Hardening:** Verified EF connection ownership (`BUG-01`), lifecycle memory cleanup via `OnNavigatedFrom` (`BUG-02` & `BUG-08`), concurrent delete notices (`BUG-03`), literal SQL `LIKE` escaping (`BUG-04`), clean `dotnet format` (`BUG-06`), 0 vulnerable NuGet packages, `110/110` accessible AXAML buttons, Bengali/Unicode persistence, 1,095-row latency checks, full E2E restart simulation, and Skia Light & Dark visual renders.
+> **Note:** Phase 10 (Final Production & University Submission) remains scoped for the final milestone.
 
 ---
 
@@ -28,7 +28,7 @@
 
 ---
 
-## Technology Stack (Verified for Phase 03)
+## Technology Stack (Verified through Phase 09)
 
 | Technology | Version / Choice | Role in CampusMate |
 |---|---|---|
@@ -38,7 +38,7 @@
 | **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
 | **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (62 tests) |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, QA regressions, E2E restart, and isolated SQLite integration tests (68 tests) |
 | **Database** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite` `10.0.15` (+ `Design` `10.0.15` & `dotnet-ef` `10.0.15`) | Local relational persistence (`~/Library/Application Support/CampusMate/campusmate.db`), WAL mode, Code-First migrations |
 
 ---
@@ -63,7 +63,7 @@ dotnet restore CampusMate.sln
 # Build the entire solution (App + Tests)
 dotnet build CampusMate.sln
 
-# Run all unit, headless UI, database, CRUD, routine, attendance, assignment, exam, notes & planner tests (62 tests)
+# Run all unit, headless UI, database, CRUD, regression, E2E & perf tests (68 tests)
 dotnet test CampusMate.sln
 
 # Launch the macOS desktop application
@@ -158,14 +158,33 @@ All guides live inside [`docs/`](docs/) and are written in an accessible **Engli
 | [`docs/08_LEARNING_NOTES.md`](docs/08_LEARNING_NOTES.md) | Phase 08 C#, EF Core, calendar arithmetic & dirty-edit learning takeaways |
 | [`docs/08_TESTING_REPORT.md`](docs/08_TESTING_REPORT.md) | Automated (`62` tests), Skia screenshot inspection & Section 23 status |
 | [`docs/08_VIVA_QUESTIONS.md`](docs/08_VIVA_QUESTIONS.md) | 36 Viva Q&As, 12 practicals, 10 code explanations & 8 debugging scenarios |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs 01–18 across Phases 02–08) |
+| [`docs/09_QA_MASTER_REPORT.md`](docs/09_QA_MASTER_REPORT.md) | Complete Phase 09 Quality Assurance audit across Phases 01–09 |
+| [`docs/09_TESTING_STRATEGY.md`](docs/09_TESTING_STRATEGY.md) | Five-tier Unit, Integration, UI, Regression & Manual testing pyramid |
+| [`docs/09_UNIT_TESTING_GUIDE.md`](docs/09_UNIT_TESTING_GUIDE.md) | Pure domain math & validator unit testing suite |
+| [`docs/09_INTEGRATION_TESTING_GUIDE.md`](docs/09_INTEGRATION_TESTING_GUIDE.md) | Multi-layer ViewModel -> Service -> EF Core SQLite integration tests |
+| [`docs/09_UI_TESTING_GUIDE.md`](docs/09_UI_TESTING_GUIDE.md) | Headless Skia pixel rendering, resize (`920×600`) & visual fixes |
+| [`docs/09_DATABASE_TESTING.md`](docs/09_DATABASE_TESTING.md) | Real SQLite constraints, migrations, FKs, rollback & `BUG-01` fix |
+| [`docs/09_DATA_INTEGRITY_REPORT.md`](docs/09_DATA_INTEGRITY_REPORT.md) | `Restrict` vs `SetNull` referential integrity & temporal state guarantees |
+| [`docs/09_EDGE_CASE_TESTING.md`](docs/09_EDGE_CASE_TESTING.md) | Bengali/Unicode, length limits, `LIKE` escaping & concurrent deletes |
+| [`docs/09_ERROR_HANDLING_AUDIT.md`](docs/09_ERROR_HANDLING_AUDIT.md) | Exception translation, cancellation safety & non-fake delete banners |
+| [`docs/09_SECURITY_REVIEW.md`](docs/09_SECURITY_REVIEW.md) | NuGet vulnerability scan (`0` issues), parameterized SQL & local privacy |
+| [`docs/09_PERFORMANCE_REVIEW.md`](docs/09_PERFORMANCE_REVIEW.md) | `1,095+` row benchmark, `AsNoTracking` & GC `WeakReference` verification |
+| [`docs/09_ACCESSIBILITY_REVIEW.md`](docs/09_ACCESSIBILITY_REVIEW.md) | `110/110` accessible AXAML buttons, non-color badges & Light/Dark contrast |
+| [`docs/09_REGRESSION_TEST_REPORT.md`](docs/09_REGRESSION_TEST_REPORT.md) | Full `68`-test passing regression verification across Phases 01–09 |
+| [`docs/09_BUG_FIX_LOG.md`](docs/09_BUG_FIX_LOG.md) | Complete `BUG-01`–`BUG-09` defect log, root causes, fixes & proof |
+| [`docs/09_CODE_QUALITY_REPORT.md`](docs/09_CODE_QUALITY_REPORT.md) | `dotnet format` verification, zero-warning build & dead code removal |
+| [`docs/09_MANUAL_TEST_CHECKLIST.md`](docs/09_MANUAL_TEST_CHECKLIST.md) | Reproducible hands-on macOS desktop E2E walkthrough checklist |
+| [`docs/09_CODE_EXPLANATION.md`](docs/09_CODE_EXPLANATION.md) | Line-by-line Phase 09 QA fix & `QualityAssuranceTests.cs` explanations |
+| [`docs/09_LEARNING_NOTES.md`](docs/09_LEARNING_NOTES.md) | All 25 Software Testing & QA concepts taught with CampusMate code |
+| [`docs/09_VIVA_QUESTIONS.md`](docs/09_VIVA_QUESTIONS.md) | `97` QA Viva questions, practicals, debugging cases, DB & automation Qs |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs 01–20 across Phases 02–09) |
 | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
 | [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite & EF Core |
 | [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands (`dotnet`, `dotnet ef`, `sqlite3`) and troubleshooting |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–08 learning guide index: Q&As, exercises, mistakes & Viva Q&As |
+| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–09 learning guide index: Q&As, exercises, mistakes & Viva Q&As |
 
 ---
 
 ## Future Project Phases (Planned — Not Yet Implemented)
 
-- **Upcoming QA & Polish Phase (Phase 09):** Final automated QA expansion, manual regression verification, and end-to-end desktop polish across all 8 academic & productivity modules.
+- **Upcoming Submission Phase (Phase 10):** Final Production Packaging & University Submission Preparation.
