@@ -14,11 +14,11 @@
 ![Tests](https://img.shields.io/badge/Tests-88%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
+[**Install**](#download--install-macos-apple-silicon) ·
 [**Features**](#features--all-core--security-modules-মডিউলসমূহ) ·
 [**Screenshots**](#visual-showcase--obsidian-light--dark-অ্যাপের-বাস্তব-স্ক্রিনশট) ·
 [**Architecture**](#architecture-সিস্টেম-আর্কিটেকচার) ·
-[**Quick Start**](#setup-instructions--running-commands-সেটআপ-রান-ও-টেস্ট) ·
-[**Download & Release**](#release-build--macos-packaging-রিলিজ-বিল্ড-ও-প্যাকেজিং) ·
+[**Build & Test**](#setup-instructions--running-commands-সেটআপ-রান-ও-টেস্ট) ·
 [**Docs Hub**](docs/README.md)
 
 </div>
@@ -35,6 +35,51 @@
 - **Zero Internet Dependency:** 100% local SQLite persistence (`WAL` mode + `ForeignKeys=True`) with salted **PBKDF2-SHA256** (`100,000` iterations) offline authentication, in-Settings Change Password, and online WAL-safe Backup & Validated Restore.
 - **Standalone Native Mac Bundle:** Self-contained single-file macOS `.app` bundle (`v1.0.0`, `117 MB`, custom Titanium Obsidian Cap `.icns`) needing zero separate `.NET` runtime installation.
 - **Obsidian Design System:** Light (`#F7F7F8` / `#18181B`) & Dark (`#09090B` / `#E4E4E7`) theme parity (`163` tokens each), live **OS System (`Auto`)** synchronization, zero-flash non-blocking async startup, `150ms` button hover transitions, `2px FocusRing`, `Cmd+K` Global Search, and **English + বাংলা** step-by-step documentation.
+
+---
+
+## Download & Install (macOS Apple Silicon)
+
+> **যেকোনো শিক্ষার্থী বা পরীক্ষক `.NET SDK` বা কোডিং সফটওয়্যার ছাড়াই নিচের ৪টি ধাপে CampusMate ইনস্টল করে অফলাইনে ব্যবহার করতে পারবেন:**
+
+### Who Can Use CampusMate? (কারা ও কোন ডিভাইসে চলবে?)
+- **Users:** University & college students needing an offline academic workspace (profile, courses, clash-checked routine, weighted attendance, assignments, exams, notes & weekly planner).
+- **Hardware & OS:** Apple Silicon Mac (**M1, M2, M3, or M4**), **macOS 12.0 Monterey or newer**, ~`150 MB` free space. **No `.NET` runtime or internet required.**
+- *(Note: Prebuilt installers target Apple Silicon macOS `osx-arm64` only; Windows/Linux `.app`/`.dmg` binaries are not published here — developers on other platforms can run from source via `.NET 10 SDK`.)*
+
+### Step 1 — Download the Installer
+Open [**Releases -> v1.0.0 (Latest)**](https://github.com/ta-syn/CampusMate/releases/latest) and download:
+- **`CampusMate-1.0.0-osx-arm64.dmg`** (`~46 MB` — recommended drag-and-drop installer), **or**
+- **`CampusMate-1.0.0-osx-arm64.zip`** (`~46 MB` — portable ZIP archive).
+
+*(Optional checksum check: compare with `SHA256SUMS.txt` attached to the release.)*
+
+### Step 2 — Install into Applications
+- **From `.dmg`:** Double-click `CampusMate-1.0.0-osx-arm64.dmg` -> drag **CampusMate** onto the **`Applications`** shortcut inside the window -> eject the mounted `CampusMate 1.0.0` disk.
+- **From `.zip`:** Double-click `CampusMate-1.0.0-osx-arm64.zip` to extract `CampusMate.app` -> drag **`CampusMate.app`** into Finder's **`/Applications`** folder.
+
+*(বাংলা: `.dmg` ফাইলটি ডাবল-ক্লিক করে খোলার পর **CampusMate** আইকনটি টেনে পাশের **`Applications`** ফোল্ডারে ছেড়ে দিন এবং ডিস্ক ইজেক্ট করুন।)*
+
+### Step 3 — First Launch Safely (`Right-click -> Open`)
+
+> [!IMPORTANT]
+> Because `CampusMate` is an academic open-source release signed locally with an **ad-hoc** certificate (`codesign --sign -`) rather than a paid \$99/yr Apple Developer notarization account, macOS Gatekeeper shows *"CampusMate cannot be verified"* on the first double-click. **Do NOT disable Gatekeeper (`spctl --master-disable` চালাবেন না)।**
+
+Follow this **one-time step** (শুধু প্রথমবার একবারই করতে হবে):
+1. Open **Finder -> `/Applications`**.
+2. Hold **`Control` + Click** (or **two-finger Right-click**) on **`CampusMate.app`** and select **Open**.
+3. Click **Open** in the confirmation dialog *(or if blocked earlier, open **System Settings -> Privacy & Security**, scroll down, and click **Open Anyway**)*.
+4. Every launch after that opens normally via double-click, Dock, or Spotlight (`Cmd + Space`).
+
+*(বাংলা: Finder থেকে `Applications` ফোল্ডারে গিয়ে **CampusMate.app**-এর ওপর **Right-click (বা `Control + Click`) -> `Open` -> `Open`** চাপুন। এরপর থেকে সবসময় স্বাভাবিক ডাবল-ক্লিকেই খুলবে।)*
+
+### Step 4 — How to Use After Opening (চালু করার পর সহজ ধাপ)
+1. **Register Offline:** On first open, enter your Name, Student ID (e.g., `23-53919-3`), Email, Department, University, Semester & a `6+` char alphanumeric password.
+2. **Profile & Courses:** Upload a profile photo under **Student Profile -> Edit Profile**, then add your semester courses under **Courses**.
+3. **Daily Academic Workflow:** Configure **Class Routine** (auto conflict check), log **Attendance** (`Present`/`Absent`/`Late`), track **Assignments** (`Overdue` auto-detected) & **Exams**, pin **Notes**, plan weeks in **Study Planner** (`Left`/`Right`/`Home`/`End` arrows), and jump anywhere with **`Cmd + K`** Global Search.
+4. **Themes, Password & Backup:** Switch `Light` / `Dark` / `Auto` live, rotate your password via **Settings -> Change Password**, or export/restore your local database cleanly via **Settings -> Export Backup...** / **Restore Backup...** (`~/Library/Application Support/CampusMate/campusmate.db`).
+
+*Full bilingual guides:* [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md) · [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) · [`docs/phase-10/10_TROUBLESHOOTING.md`](docs/phase-10/10_TROUBLESHOOTING.md)
 
 ---
 
