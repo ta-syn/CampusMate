@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CampusMate.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="540"
+        x:Class="CampusMate.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="{Binding WindowTitle}"
+        Width="860"
+        Height="540"
+        MinWidth="640"
+        MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PageBackgroundBrush}">
+
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid Margin="32">
+        <Border Classes="welcome-card"
+                MaxWidth="620"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+            <StackPanel Spacing="16">
+                <Border Classes="phase-badge" HorizontalAlignment="Left">
+                    <TextBlock Classes="phase-badge-text"
+                               Text="{Binding BadgeText}" />
+                </Border>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="welcome-heading"
+                               Text="{Binding Heading}" />
+                    <TextBlock Classes="welcome-subtitle"
+                               Text="{Binding Subtitle}" />
+                </StackPanel>
+
+                <Border Classes="welcome-divider" />
+
+                <TextBlock Classes="welcome-body"
+                           Text="{Binding Description}" />
+
+                <TextBlock Classes="welcome-footer"
+                           Text="{Binding FooterNote}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+
+</Window>
