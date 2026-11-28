@@ -51,11 +51,11 @@
                 </Grid>
             </Border>
 
-            <!-- B. 6 Live Summary KPI Cards (2 rows x 3 cols) -->
+            <!-- B. 8 Live Summary KPI Cards (2 rows x 4 cols) -->
             <ItemsControl ItemsSource="{Binding SummaryMetrics}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="3" ColumnSpacing="14" RowSpacing="14" />
+                        <UniformGrid Columns="4" ColumnSpacing="14" RowSpacing="14" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -306,7 +306,119 @@
                 </Border>
             </Grid>
 
-            <!-- E & F. Enrolled Courses Snapshot + Upcoming Modules Scope -->
+            <!-- D3. Live Recent Study Notes + Study Planner Overview -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Recent Study Notes"
+                                                  Subtitle="{Binding NotesSummarySubtitle}"
+                                                  BadgeText="{Binding NotesSummaryBadgeText}"
+                                                  BadgeTone="{Binding NotesSummaryBadgeTone}" />
+
+                        <ItemsControl IsVisible="{Binding HasRecentNotes}"
+                                      ItemsSource="{Binding RecentNotes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:NoteListItem">
+                                    <Border Classes="cm-elevated-card" Padding="14,12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0"
+                                                               Classes="field-label"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               Text="{Binding CourseCode}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Classes="card-title"
+                                                               FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                </Grid>
+                                                <TextBlock Classes="meta-text" Text="{Binding UpdatedAtDisplay}" />
+                                            </StackPanel>
+
+                                            <components:StatusBadge Grid.Column="1"
+                                                                    VerticalAlignment="Center"
+                                                                    IsVisible="{Binding IsPinned}"
+                                                                    Text="Pinned"
+                                                                    Tone="Warning"
+                                                                    ShowDot="True" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <components:EmptyState IsVisible="{Binding HasNoRecentNotes}"
+                                               IconKey="IconNotes"
+                                               Title="No Notes Created Yet"
+                                               Description="Create course-linked lecture summaries or standalone notes in the Notes page."
+                                               BadgeText="SQLite Notes" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Study Planner Overview"
+                                                  Subtitle="{Binding StudySummarySubtitle}"
+                                                  BadgeText="{Binding StudySummaryBadgeText}"
+                                                  BadgeTone="{Binding StudySummaryBadgeTone}" />
+
+                        <ProgressBar Classes="cm-progress"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding StudyCompletionProgressValue}" />
+
+                        <ItemsControl IsVisible="{Binding HasStudyOverviewTasks}"
+                                      ItemsSource="{Binding UpcomingStudyTasks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:StudyTaskListItem">
+                                    <Border Classes="cm-elevated-card" Padding="14,12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Classes="card-title"
+                                                           FontSize="14"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding Title}" />
+                                                <TextBlock Classes="meta-text" Text="{Binding DueDateDisplay}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        Text="{Binding StatusLabel}"
+                                                                        Tone="{Binding StatusTone}"
+                                                                        ShowDot="True" />
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        Text="{Binding PriorityLabel}"
+                                                                        Tone="{Binding PriorityTone}"
+                                                                        ShowDot="False" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <components:EmptyState IsVisible="{Binding HasNoStudyOverviewTasks}"
+                                               IconKey="IconStudyPlanner"
+                                               Title="No Pending Study Tasks"
+                                               Description="Plan today's or this week's revision goals in the Study Planner module."
+                                               BadgeText="Study Goals" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- E & F. Enrolled Courses Snapshot + Active Feature Suite -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                 <Border Grid.Column="0" Classes="cm-card">
                     <StackPanel Spacing="14">
@@ -351,22 +463,22 @@
 
                 <Border Grid.Column="1" Classes="cm-card">
                     <StackPanel Spacing="14">
-                        <components:SectionHeader Title="Upcoming Productivity Modules"
-                                                  Subtitle="Planned roadmap — zero demo placeholders shown"
-                                                  BadgeText="Phase 08"
-                                                  BadgeTone="Neutral" />
+                        <components:SectionHeader Title="CampusMate SQLite Modules"
+                                                  Subtitle="All 8 student, academic &amp; productivity tables active locally"
+                                                  BadgeText="Phase 08 Live"
+                                                  BadgeTone="Success" />
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Notes &amp; Study Planner (Phase 08)" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Markdown lecture notes and daily focus study tasks will integrate with SQLite and Courses in Phase 08." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="All 6 Core Modules Active" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner persist locally in SQLite." />
                             </StackPanel>
                         </Border>
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Active Academic Modules (Phases 05–07)" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Student Profile, Courses, Class Routine, Attendance, Assignments, and Exams are all connected to local SQLite." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="Phase 09 — Testing &amp; Quality Assurance" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Final automated QA expansion and end-to-end polish will follow in Phase 09." />
                             </StackPanel>
                         </Border>
                     </StackPanel>

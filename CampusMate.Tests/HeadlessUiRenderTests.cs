@@ -132,6 +132,56 @@ public class HeadlessUiRenderTests
                 "Room 305",
                 "Historical session recorded for reference.")).GetAwaiter().GetResult();
 
+            var noteService = provider.GetRequiredService<INoteService>();
+            noteService.CreateNoteAsync(new NoteInput(
+                c1.Id,
+                "MVVM Data Flow & ViewModel Patterns",
+                "# Core Separation\n- Views bind solely to ViewModels via compiled bindings\n- Services use IDbContextFactory for short-lived DbContext scopes\n- Commands notify CanExecute when async saves start/finish",
+                IsPinned: true)).GetAwaiter().GetResult();
+            noteService.CreateNoteAsync(new NoteInput(
+                null,
+                "Final Viva Formula & Command Sheet",
+                "- Attendance Formula: (Present / Total) * 100\n- Study Completion: (Completed / Total) * 100\n- Zero-denominator returns N/A without division-by-zero",
+                IsPinned: true)).GetAwaiter().GetResult();
+            noteService.CreateNoteAsync(new NoteInput(
+                c2.Id,
+                "B-Tree Indexing & Query Optimization",
+                "Composite indexes follow leftmost prefix matching.\nAnalyze SQLite EXPLAIN QUERY PLAN before adding redundant indexes.",
+                IsPinned: false)).GetAwaiter().GetResult();
+
+            var plannerService = provider.GetRequiredService<IStudyPlannerService>();
+            var weekMonday = ProductivityCalculator.GetMondayOfWeek(baseDate);
+            plannerService.CreateTaskAsync(new StudyTaskInput(
+                "Review MVVM & EF Core Lecture Notes",
+                "Walk through ViewModel -> Service -> DbContextFactory pipeline.",
+                baseDate,
+                TaskPriority.High,
+                IsCompleted: false)).GetAwaiter().GetResult();
+            plannerService.CreateTaskAsync(new StudyTaskInput(
+                "Normalize Schema Exercises (1NF -> BCNF)",
+                "Completed 5 practice decompositions before lab.",
+                baseDate,
+                TaskPriority.Medium,
+                IsCompleted: true)).GetAwaiter().GetResult();
+            plannerService.CreateTaskAsync(new StudyTaskInput(
+                "Solve Past Midterm SQL Indexing Sheet",
+                "Due yesterday; prioritize today evening.",
+                baseDate.AddDays(-1),
+                TaskPriority.High,
+                IsCompleted: false)).GetAwaiter().GetResult();
+            plannerService.CreateTaskAsync(new StudyTaskInput(
+                "Prepare Design Patterns Flashcards",
+                "Singleton, Factory, Repository & Observer summaries.",
+                weekMonday.AddDays(4),
+                TaskPriority.Medium,
+                IsCompleted: false)).GetAwaiter().GetResult();
+            plannerService.CreateTaskAsync(new StudyTaskInput(
+                "Organize Lab Git Repository Tags",
+                "Verify clean commit history before viva demonstration.",
+                null,
+                TaskPriority.Low,
+                IsCompleted: true)).GetAwaiter().GetResult();
+
             var mainVm = provider.GetRequiredService<MainViewModel>();
             if (mainVm.CurrentPage is DashboardViewModel dashInitVm)
             {
@@ -238,6 +288,47 @@ public class HeadlessUiRenderTests
                 Dispatcher.UIThread.RunJobs();
             }
 
+            // 1c-3. Navigate to Light Theme Notes + NoteEditor + Study Planner + StudyTaskForm
+            mainVm.NavigateCommand.Execute(AppSection.Notes);
+            if (mainVm.CurrentPage is NotesViewModel notesLightVm)
+            {
+                notesLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "notes-light.png"));
+
+            if (mainVm.CurrentPage is NotesViewModel noteEditorVm)
+            {
+                noteEditorVm.BeginCreateNote();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                SaveFrame(window, Path.Combine(ScreenshotsDir, "note-editor-light.png"));
+                noteEditorVm.RequestCancelEditor();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            mainVm.NavigateCommand.Execute(AppSection.StudyPlanner);
+            if (mainVm.CurrentPage is StudyPlannerViewModel plannerLightVm)
+            {
+                plannerLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "study-planner-light.png"));
+
+            if (mainVm.CurrentPage is StudyPlannerViewModel plannerFormVm)
+            {
+                plannerFormVm.BeginAddTask();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                SaveFrame(window, Path.Combine(ScreenshotsDir, "study-task-form-light.png"));
+                plannerFormVm.CancelForm();
+                Dispatcher.UIThread.RunJobs();
+            }
+
             // 1d. Navigate to Light Theme Student Profile with active DB record
             mainVm.NavigateCommand.Execute(AppSection.Profile);
             if (mainVm.CurrentPage is ProfileViewModel profileLightVm)
@@ -289,6 +380,14 @@ public class HeadlessUiRenderTests
                 {
                     exVm.InitializationTask.GetAwaiter().GetResult();
                 }
+                else if (mainVm.CurrentPage is NotesViewModel nVm)
+                {
+                    nVm.InitializationTask.GetAwaiter().GetResult();
+                }
+                else if (mainVm.CurrentPage is StudyPlannerViewModel spVm)
+                {
+                    spVm.InitializationTask.GetAwaiter().GetResult();
+                }
                 else if (mainVm.CurrentPage is DashboardViewModel dVm)
                 {
                     dVm.InitializationTask.GetAwaiter().GetResult();
@@ -314,6 +413,14 @@ public class HeadlessUiRenderTests
                 else if (section == AppSection.Exams)
                 {
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "exams-dark.png"));
+                }
+                else if (section == AppSection.Notes)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "notes-dark.png"));
+                }
+                else if (section == AppSection.StudyPlanner)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "study-planner-dark.png"));
                 }
                 else if (section == AppSection.Courses)
                 {

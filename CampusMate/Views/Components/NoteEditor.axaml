@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.NoteEditor"
+             x:DataType="vm:NotesViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <components:SectionHeader Grid.Column="0"
+                                          Title="{Binding EditorTitle}"
+                                          Subtitle="Supports clean plain text &amp; Markdown-style lines (# Heading, - Bullet, 1. Step); stored safely in SQLite"
+                                          BadgeText="{Binding EditorModeBadge}"
+                                          BadgeTone="Primary" />
+
+                <components:StatusBadge Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        IsVisible="{Binding HasUnsavedChanges}"
+                                        Text="Unsaved Changes"
+                                        Tone="Warning"
+                                        ShowDot="True" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,220" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course Association"
+                                      IsRequired="False"
+                                      HelperText="Optionally link to a course, or keep as an Independent Note"
+                                      ErrorMessage="{Binding CourseError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="1"
+                              AutomationProperties.Name="Note Course"
+                              ItemsSource="{Binding EditorCourseOptions}"
+                              SelectedItem="{Binding SelectedEditorCourse, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Importance"
+                                      IsRequired="False"
+                                      HelperText="Highlight in Pinned Notes">
+                    <Button Classes="cm-choice-btn"
+                            Classes.active-warning="{Binding IsPinnedInput}"
+                            TabIndex="2"
+                            AutomationProperties.Name="Toggle note pin state"
+                            Command="{Binding ToggleEditorPinCommand}"
+                            Content="{Binding EditorPinButtonLabel}" />
+                </components:FormField>
+            </Grid>
+
+            <components:FormField Label="Note Title"
+                                  IsRequired="True"
+                                  HelperText="Descriptive lecture topic or summary title (max 160 chars)"
+                                  ErrorMessage="{Binding TitleError}">
+                <TextBox Classes="cm-input"
+                         TabIndex="3"
+                         MaxLength="160"
+                         AutomationProperties.Name="Note Title"
+                         PlaceholderText="e.g., Week 07 Lecture — B-Tree Indexing &amp; Query Plans"
+                         Text="{Binding TitleInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <components:FormField Label="Note Content"
+                                  IsRequired="True"
+                                  HelperText="Plain text stored in SQLite (up to 10,000 characters)"
+                                  ErrorMessage="{Binding ContentError}">
+                <TextBox Classes="cm-input multiline"
+                         TabIndex="4"
+                         MinHeight="200"
+                         MaxLength="10000"
+                         AutomationProperties.Name="Note Content"
+                         PlaceholderText="# Key Concepts&#10;- Write summary bullet points here&#10;1. Add revision steps..."
+                         Text="{Binding ContentInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="6"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel note editor"
+                        Command="{Binding CancelEditorCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="5"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save note"
+                        Command="{Binding SaveNoteCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

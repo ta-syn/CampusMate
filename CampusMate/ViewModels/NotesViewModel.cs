@@ -1,28 +1,862 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
+using CampusMate.Services;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Initial navigation destination ViewModel for Notes.
+/// ViewModel managing Note CRUD, optional Course association, SQLite-backed pinning,
+/// text search, sorting, reading drawer, and unsaved-change protection.
 /// </summary>
 public sealed class NotesViewModel : PageViewModelBase
 {
-    public NotesViewModel()
+    private readonly INoteService _noteService;
+    private readonly ICourseService _courseService;
+
+    private CancellationTokenSource? _queryCts;
+    private int? _editingNoteId;
+    private NoteListItem? _pendingDeleteItem;
+    private NoteListItem? _selectedNoteReader;
+
+    private string _originalTitle = string.Empty;
+    private string _originalContent = string.Empty;
+    private int? _originalCourseId;
+    private bool _originalIsPinned;
+    private Action? _pendingDiscardAction;
+
+    private bool _isLoading;
+    private bool _isSaving;
+    private bool _isEditorOpen;
+    private bool _isDeleteConfirmVisible;
+    private bool _isDiscardConfirmVisible;
+
+    private SelectionOption<int?> _selectedEditorCourse;
+    private string _titleInput = string.Empty;
+    private string _contentInput = string.Empty;
+    private bool _isPinnedInput;
+
+    private string _searchText = string.Empty;
+    private SelectionOption<int?> _selectedCourseFilter;
+    private NotePinFilter _selectedPinFilter = NotePinFilter.All;
+    private SelectionOption<NoteSortOption> _selectedSortOption;
+
+    private NoteSummaryMetrics _summary;
+
+    private string? _courseError;
+    private string? _titleError;
+    private string? _contentError;
+
+    private string? _feedbackMessage;
+    private SemanticTone _feedbackTone = SemanticTone.Success;
+
+    public NotesViewModel(
+        INoteService noteService,
+        ICourseService courseService)
         : base(
             section: AppSection.Notes,
             title: "Notes",
-            subtitle: "Course lecture notes, summaries, and quick references",
-            sectionTag: "NOTES  ·  INITIAL SHELL",
+            subtitle: "Course lecture notes, standalone study summaries, pinning & search",
+            sectionTag: "NOTES · SQLITE KNOWLEDGE BASE",
             description:
-                "This workspace is reserved for capturing and organizing study notes, lecture " +
-                "highlights, and formula sheets by course.",
-            plannedPhase: "a future feature module",
+                "Capture, organize by course or standalone, pin exam cheat sheets, and search across notes.",
+            plannedPhase: "Phase 08 · Active",
             plannedCapabilities:
             [
-                "Create, edit, and search lecture notes locally",
-                "Tag notes by course and topic",
-                "Pin key exam revision summaries"
+                "Create, read, edit, pin, and safely delete notes persisted in SQLite",
+                "Organize by Course or Independent Notes with SQL search and sorting"
             ])
     {
+        ArgumentNullException.ThrowIfNull(noteService);
+        ArgumentNullException.ThrowIfNull(courseService);
+
+        _noteService = noteService;
+        _courseService = courseService;
+
+        EditorCourseOptions = [new(null, "Independent Note (No Course)")];
+        _selectedEditorCourse = EditorCourseOptions[0];
+
+        FilterCourseOptions =
+        [
+            new(null, "All Courses"),
+            new(0, "Independent Notes (No Course)")
+        ];
+        _selectedCourseFilter = FilterCourseOptions[0];
+
+        SortOptions =
+        [
+            new(NoteSortOption.RecentlyUpdated, "Sort: Recently Updated"),
+            new(NoteSortOption.RecentlyCreated, "Sort: Recently Created"),
+            new(NoteSortOption.OldestFirst, "Sort: Oldest First"),
+            new(NoteSortOption.TitleAsc, "Sort: Title (A–Z)"),
+            new(NoteSortOption.TitleDesc, "Sort: Title (Z–A)")
+        ];
+        _selectedSortOption = SortOptions[0];
+
+        PinnedNotes = [];
+        FilteredNotes = [];
+
+        _summary = new NoteSummaryMetrics(0, 0, 0, 0, [], []);
+
+        RefreshCommand = new AsyncRelayCommand(() => LoadNotesAsync());
+        BeginCreateNoteCommand = new RelayCommand(BeginCreateNote, () => !IsLoading && !IsSaving);
+        ReadNoteCommand = new RelayCommand<NoteListItem>(ToggleOrShowReader, item => item is not null);
+        CloseReaderCommand = new RelayCommand(() => SelectedNoteReader = null);
+        BeginEditNoteCommand = new RelayCommand<NoteListItem>(BeginEditNote, item => item is not null && !IsSaving);
+        TogglePinCommand = new AsyncRelayCommand<NoteListItem>(TogglePinAsync, item => item is not null && !IsSaving);
+        ToggleEditorPinCommand = new RelayCommand(() => IsPinnedInput = !IsPinnedInput, () => !IsSaving);
+        SaveNoteCommand = new AsyncRelayCommand(SaveNoteAsync, () => !IsSaving);
+        CancelEditorCommand = new RelayCommand(RequestCancelEditor, () => !IsSaving);
+        ConfirmDiscardCommand = new RelayCommand(ConfirmDiscardChanges);
+        CancelDiscardCommand = new RelayCommand(() => { _pendingDiscardAction = null; IsDiscardConfirmVisible = false; });
+        RequestDeleteNoteCommand = new RelayCommand<NoteListItem>(RequestDeleteNote, item => item is not null && !IsSaving);
+        CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
+        ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
+        ShowAllNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.All);
+        ShowPinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.PinnedOnly);
+        ShowUnpinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.UnpinnedOnly);
+        ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
+        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
+
+        InitializationTask = LoadNotesAsync();
+    }
+
+    public Task InitializationTask { get; }
+    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+
+    public ObservableCollection<SelectionOption<int?>> EditorCourseOptions { get; }
+    public ObservableCollection<SelectionOption<int?>> FilterCourseOptions { get; }
+    public IReadOnlyList<SelectionOption<NoteSortOption>> SortOptions { get; }
+
+    public ObservableCollection<NoteListItem> PinnedNotes { get; }
+    public ObservableCollection<NoteListItem> FilteredNotes { get; }
+
+    public NoteSummaryMetrics Summary
+    {
+        get => _summary;
+        private set
+        {
+            if (SetProperty(ref _summary, value))
+            {
+                OnPropertyChanged(nameof(TotalCountDisplay));
+                OnPropertyChanged(nameof(PinnedCountDisplay));
+                OnPropertyChanged(nameof(CourseLinkedCountDisplay));
+                OnPropertyChanged(nameof(IndependentCountDisplay));
+                OnPropertyChanged(nameof(NoteCountBadgeText));
+                NotifyStateProperties();
+            }
+        }
+    }
+
+    public NoteListItem? SelectedNoteReader
+    {
+        get => _selectedNoteReader;
+        private set
+        {
+            if (SetProperty(ref _selectedNoteReader, value))
+            {
+                OnPropertyChanged(nameof(IsReaderOpen));
+            }
+        }
+    }
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set
+        {
+            if (SetProperty(ref _isLoading, value))
+            {
+                NotifyStateProperties();
+                BeginCreateNoteCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsSaving
+    {
+        get => _isSaving;
+        private set
+        {
+            if (SetProperty(ref _isSaving, value))
+            {
+                OnPropertyChanged(nameof(SaveButtonLabel));
+                BeginCreateNoteCommand.NotifyCanExecuteChanged();
+                BeginEditNoteCommand.NotifyCanExecuteChanged();
+                TogglePinCommand.NotifyCanExecuteChanged();
+                ToggleEditorPinCommand.NotifyCanExecuteChanged();
+                SaveNoteCommand.NotifyCanExecuteChanged();
+                CancelEditorCommand.NotifyCanExecuteChanged();
+                RequestDeleteNoteCommand.NotifyCanExecuteChanged();
+                CancelDeleteCommand.NotifyCanExecuteChanged();
+                ConfirmDeleteCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsEditorOpen
+    {
+        get => _isEditorOpen;
+        private set
+        {
+            if (SetProperty(ref _isEditorOpen, value))
+            {
+                NotifyStateProperties();
+            }
+        }
+    }
+
+    public bool IsEditMode => _editingNoteId.HasValue;
+    public bool IsReaderOpen => SelectedNoteReader is not null;
+
+    public bool IsDeleteConfirmVisible
+    {
+        get => _isDeleteConfirmVisible;
+        private set => SetProperty(ref _isDeleteConfirmVisible, value);
+    }
+
+    public bool IsDiscardConfirmVisible
+    {
+        get => _isDiscardConfirmVisible;
+        private set => SetProperty(ref _isDiscardConfirmVisible, value);
+    }
+
+    public bool HasUnsavedChanges =>
+        IsEditorOpen &&
+        (!string.Equals(TitleInput, _originalTitle, StringComparison.Ordinal) ||
+         !string.Equals(ContentInput, _originalContent, StringComparison.Ordinal) ||
+         SelectedEditorCourse.Value != _originalCourseId ||
+         IsPinnedInput != _originalIsPinned);
+
+    public bool ShowEmptyNotesState => !IsLoading && Summary.TotalCount == 0 && !IsEditorOpen;
+    public bool ShowNoPinnedNotesState => !IsLoading && Summary.TotalCount > 0 && SelectedPinFilter == NotePinFilter.PinnedOnly && FilteredNotes.Count == 0;
+    public bool ShowNoMatchingResultsState => !IsLoading && Summary.TotalCount > 0 && !ShowNoPinnedNotesState && FilteredNotes.Count == 0;
+    public bool ShowPinnedShowcase => !IsLoading && SelectedPinFilter == NotePinFilter.All && !HasActiveFilters && PinnedNotes.Count > 0;
+    public bool ShowNotesList => !IsLoading && FilteredNotes.Count > 0;
+    public bool ShowDiscoveryBar => !IsLoading;
+
+    public string TotalCountDisplay => Summary.TotalCount.ToString();
+    public string PinnedCountDisplay => Summary.PinnedCount.ToString();
+    public string CourseLinkedCountDisplay => Summary.CourseLinkedCount.ToString();
+    public string IndependentCountDisplay => Summary.IndependentCount.ToString();
+
+    public string NoteCountBadgeText =>
+        Summary.TotalCount == FilteredNotes.Count
+            ? $"{Summary.TotalCount} {(Summary.TotalCount == 1 ? "Note" : "Notes")}"
+            : $"Showing {FilteredNotes.Count} of {Summary.TotalCount}";
+
+    public string EditorTitle => IsEditMode ? "Edit Study Note" : "Create New Note";
+    public string EditorModeBadge => IsEditMode ? "Edit Mode" : "New Note";
+    public string EditorPinButtonLabel => IsPinnedInput ? "Pinned to Top" : "Pin This Note";
+    public string SaveButtonLabel => IsSaving
+        ? "Saving..."
+        : IsEditMode ? "Save Changes" : "Save Note";
+
+    public string DeleteConfirmMessage => _pendingDeleteItem is null
+        ? string.Empty
+        : $"Delete note \"{_pendingDeleteItem.Title}\" ({_pendingDeleteItem.CourseCode})?";
+
+    public SelectionOption<int?> SelectedEditorCourse
+    {
+        get => _selectedEditorCourse;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedEditorCourse, value))
+            {
+                CourseError = null;
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public string TitleInput
+    {
+        get => _titleInput;
+        set
+        {
+            if (SetProperty(ref _titleInput, value ?? string.Empty))
+            {
+                TitleError = null;
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public string ContentInput
+    {
+        get => _contentInput;
+        set
+        {
+            if (SetProperty(ref _contentInput, value ?? string.Empty))
+            {
+                ContentError = null;
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public bool IsPinnedInput
+    {
+        get => _isPinnedInput;
+        set
+        {
+            if (SetProperty(ref _isPinnedInput, value))
+            {
+                OnPropertyChanged(nameof(EditorPinButtonLabel));
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
+            }
+        }
+    }
+
+    public SelectionOption<int?> SelectedCourseFilter
+    {
+        get => _selectedCourseFilter;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedCourseFilter, value))
+            {
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
+            }
+        }
+    }
+
+    public NotePinFilter SelectedPinFilter
+    {
+        get => _selectedPinFilter;
+        set
+        {
+            if (SetProperty(ref _selectedPinFilter, value))
+            {
+                OnPropertyChanged(nameof(IsAllPinFilterSelected));
+                OnPropertyChanged(nameof(IsPinnedFilterSelected));
+                OnPropertyChanged(nameof(IsUnpinnedFilterSelected));
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
+            }
+        }
+    }
+
+    public bool IsAllPinFilterSelected => SelectedPinFilter == NotePinFilter.All;
+    public bool IsPinnedFilterSelected => SelectedPinFilter == NotePinFilter.PinnedOnly;
+    public bool IsUnpinnedFilterSelected => SelectedPinFilter == NotePinFilter.UnpinnedOnly;
+
+    public SelectionOption<NoteSortOption> SelectedSortOption
+    {
+        get => _selectedSortOption;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedSortOption, value))
+            {
+                TriggerQueryReload();
+            }
+        }
+    }
+
+    public bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(SearchText) ||
+        SelectedCourseFilter.Value.HasValue ||
+        SelectedPinFilter != NotePinFilter.All;
+
+    public string? CourseError { get => _courseError; private set => SetProperty(ref _courseError, value); }
+    public string? TitleError { get => _titleError; private set => SetProperty(ref _titleError, value); }
+    public string? ContentError { get => _contentError; private set => SetProperty(ref _contentError, value); }
+
+    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
+    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
+
+    public IAsyncRelayCommand RefreshCommand { get; }
+    public IRelayCommand BeginCreateNoteCommand { get; }
+    public IRelayCommand<NoteListItem> ReadNoteCommand { get; }
+    public IRelayCommand CloseReaderCommand { get; }
+    public IRelayCommand<NoteListItem> BeginEditNoteCommand { get; }
+    public IAsyncRelayCommand<NoteListItem> TogglePinCommand { get; }
+    public IRelayCommand ToggleEditorPinCommand { get; }
+    public IAsyncRelayCommand SaveNoteCommand { get; }
+    public IRelayCommand CancelEditorCommand { get; }
+    public IRelayCommand ConfirmDiscardCommand { get; }
+    public IRelayCommand CancelDiscardCommand { get; }
+    public IRelayCommand<NoteListItem> RequestDeleteNoteCommand { get; }
+    public IRelayCommand CancelDeleteCommand { get; }
+    public IAsyncRelayCommand ConfirmDeleteCommand { get; }
+    public IRelayCommand ShowAllNotesFilterCommand { get; }
+    public IRelayCommand ShowPinnedNotesFilterCommand { get; }
+    public IRelayCommand ShowUnpinnedNotesFilterCommand { get; }
+    public IRelayCommand ClearFiltersCommand { get; }
+    public IRelayCommand DismissFeedbackCommand { get; }
+
+    public async Task LoadNotesAsync(CancellationToken cancellationToken = default)
+    {
+        IsLoading = true;
+        try
+        {
+            await RefreshCoursesAndDataAsync(cancellationToken);
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    public void BeginCreateNote()
+    {
+        if (HasUnsavedChanges)
+        {
+            _pendingDiscardAction = OpenCreateEditorInternal;
+            IsDiscardConfirmVisible = true;
+            return;
+        }
+
+        OpenCreateEditorInternal();
+    }
+
+    public void BeginEditNote(NoteListItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (HasUnsavedChanges)
+        {
+            _pendingDiscardAction = () => OpenEditEditorInternal(item);
+            IsDiscardConfirmVisible = true;
+            return;
+        }
+
+        OpenEditEditorInternal(item);
+    }
+
+    public void ToggleOrShowReader(NoteListItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        SelectedNoteReader = SelectedNoteReader?.Id == item.Id ? null : item;
+    }
+
+    public void RequestCancelEditor()
+    {
+        if (HasUnsavedChanges)
+        {
+            _pendingDiscardAction = CloseEditorInternal;
+            IsDiscardConfirmVisible = true;
+            return;
+        }
+
+        CloseEditorInternal();
+    }
+
+    public void ConfirmDiscardChanges()
+    {
+        IsDiscardConfirmVisible = false;
+        var action = _pendingDiscardAction;
+        _pendingDiscardAction = null;
+        action?.Invoke();
+    }
+
+    public async Task<bool> SaveNoteAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+        {
+            return false;
+        }
+
+        ClearValidationErrors();
+
+        var input = new NoteInput(
+            CourseId: SelectedEditorCourse.Value,
+            Title: TitleInput,
+            Content: ContentInput,
+            IsPinned: IsPinnedInput);
+
+        var errors = AcademicValidators.ValidateNote(input);
+        if (errors.Count > 0)
+        {
+            ApplyFieldErrors(errors);
+            ShowError("Please complete the required note title and meaningful content before saving.");
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var editedId = _editingNoteId;
+            Note saved;
+            if (_editingNoteId is { } editId)
+            {
+                saved = await _noteService.UpdateNoteAsync(editId, input, cancellationToken);
+                ShowSuccess($"Updated note \"{saved.Title}\".");
+            }
+            else
+            {
+                saved = await _noteService.CreateNoteAsync(input, cancellationToken);
+                ShowSuccess($"Saved note \"{saved.Title}\".");
+            }
+
+            CloseEditorInternal();
+            await RefreshSummariesAndListAsync(cancellationToken);
+
+            if (editedId.HasValue && SelectedNoteReader?.Id == editedId.Value)
+            {
+                SelectedNoteReader = await _noteService.GetNoteByIdAsync(editedId.Value, cancellationToken);
+            }
+
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    public async Task TogglePinAsync(NoteListItem? item, CancellationToken cancellationToken = default)
+    {
+        if (item is null || IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var updated = await _noteService.SetNotePinnedAsync(item.Id, !item.IsPinned, cancellationToken);
+            await RefreshSummariesAndListAsync(cancellationToken);
+
+            if (SelectedNoteReader?.Id == item.Id)
+            {
+                SelectedNoteReader = await _noteService.GetNoteByIdAsync(item.Id, cancellationToken);
+            }
+
+            ShowSuccess(updated.IsPinned
+                ? $"Pinned \"{updated.Title}\" prominently."
+                : $"Unpinned \"{updated.Title}\".");
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    public void RequestDeleteNote(NoteListItem? item)
+    {
+        if (item is null || IsSaving)
+        {
+            return;
+        }
+
+        _pendingDeleteItem = item;
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(DeleteConfirmMessage));
+        IsDeleteConfirmVisible = true;
+    }
+
+    public void CancelDelete()
+    {
+        _pendingDeleteItem = null;
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        IsDeleteConfirmVisible = false;
+    }
+
+    public async Task<bool> ConfirmDeleteAsync(CancellationToken cancellationToken = default)
+    {
+        if (_pendingDeleteItem is null || IsSaving)
+        {
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var target = _pendingDeleteItem;
+            await _noteService.DeleteNoteAsync(target.Id, cancellationToken);
+
+            if (SelectedNoteReader?.Id == target.Id)
+            {
+                SelectedNoteReader = null;
+            }
+
+            if (_editingNoteId == target.Id)
+            {
+                CloseEditorInternal();
+            }
+
+            _pendingDeleteItem = null;
+            IsDeleteConfirmVisible = false;
+            await RefreshSummariesAndListAsync(cancellationToken);
+            ShowSuccess($"Deleted note \"{target.Title}\". Linked courses remain untouched.");
+            return true;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            _pendingDeleteItem = null;
+            IsDeleteConfirmVisible = false;
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            ConfirmDeleteCommand.NotifyCanExecuteChanged();
+            IsSaving = false;
+        }
+    }
+
+    public void ClearFilters()
+    {
+        _searchText = string.Empty;
+        _selectedCourseFilter = FilterCourseOptions[0];
+        _selectedPinFilter = NotePinFilter.All;
+
+        OnPropertyChanged(nameof(SearchText));
+        OnPropertyChanged(nameof(SelectedCourseFilter));
+        OnPropertyChanged(nameof(SelectedPinFilter));
+        OnPropertyChanged(nameof(IsAllPinFilterSelected));
+        OnPropertyChanged(nameof(IsPinnedFilterSelected));
+        OnPropertyChanged(nameof(IsUnpinnedFilterSelected));
+        OnPropertyChanged(nameof(HasActiveFilters));
+        ClearFiltersCommand.NotifyCanExecuteChanged();
+
+        TriggerQueryReload();
+    }
+
+    private void OpenCreateEditorInternal()
+    {
+        ClearValidationErrors();
+        FeedbackMessage = null;
+        _editingNoteId = null;
+
+        var defaultCourse = SelectedCourseFilter.Value is > 0
+            ? EditorCourseOptions.FirstOrDefault(o => o.Value == SelectedCourseFilter.Value) ?? EditorCourseOptions[0]
+            : EditorCourseOptions[0];
+
+        _originalCourseId = defaultCourse.Value;
+        _originalTitle = string.Empty;
+        _originalContent = string.Empty;
+        _originalIsPinned = false;
+
+        SelectedEditorCourse = defaultCourse;
+        TitleInput = string.Empty;
+        ContentInput = string.Empty;
+        IsPinnedInput = false;
+        NotifyEditorModeProperties();
+        IsEditorOpen = true;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private void OpenEditEditorInternal(NoteListItem item)
+    {
+        ClearValidationErrors();
+        FeedbackMessage = null;
+        _editingNoteId = item.Id;
+
+        var targetCourse = EditorCourseOptions.FirstOrDefault(o => o.Value == item.CourseId) ?? EditorCourseOptions[0];
+
+        _originalCourseId = targetCourse.Value;
+        _originalTitle = item.Title;
+        _originalContent = item.Content;
+        _originalIsPinned = item.IsPinned;
+
+        SelectedEditorCourse = targetCourse;
+        TitleInput = item.Title;
+        ContentInput = item.Content;
+        IsPinnedInput = item.IsPinned;
+        NotifyEditorModeProperties();
+        IsEditorOpen = true;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private void CloseEditorInternal()
+    {
+        ClearValidationErrors();
+        _editingNoteId = null;
+        _originalTitle = string.Empty;
+        _originalContent = string.Empty;
+        _originalCourseId = null;
+        _originalIsPinned = false;
+        NotifyEditorModeProperties();
+        IsEditorOpen = false;
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private void TriggerQueryReload()
+    {
+        _queryCts?.Cancel();
+        _queryCts?.Dispose();
+        _queryCts = new CancellationTokenSource();
+        PendingQueryTask = RunFilterQuerySafeAsync(_queryCts.Token);
+    }
+
+    private async Task RunFilterQuerySafeAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RefreshFilteredListOnlyAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer search keystroke.
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+    }
+
+    private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
+    {
+        var courses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+        var currentEditorCourseId = SelectedEditorCourse.Value;
+        var currentFilterCourseId = SelectedCourseFilter.Value;
+
+        EditorCourseOptions.Clear();
+        EditorCourseOptions.Add(new(null, "Independent Note (No Course)"));
+        foreach (var c in courses)
+        {
+            EditorCourseOptions.Add(new(c.Id, $"{c.CourseCode} — {c.CourseName}"));
+        }
+
+        _selectedEditorCourse = EditorCourseOptions.FirstOrDefault(o => o.Value == currentEditorCourseId)
+            ?? EditorCourseOptions[0];
+        OnPropertyChanged(nameof(SelectedEditorCourse));
+
+        FilterCourseOptions.Clear();
+        FilterCourseOptions.Add(new(null, "All Courses"));
+        FilterCourseOptions.Add(new(0, "Independent Notes (No Course)"));
+        foreach (var c in courses)
+        {
+            FilterCourseOptions.Add(new(c.Id, $"{c.CourseCode} — {c.CourseName}"));
+        }
+
+        _selectedCourseFilter = FilterCourseOptions.FirstOrDefault(f => f.Value == currentFilterCourseId)
+            ?? FilterCourseOptions[0];
+        OnPropertyChanged(nameof(SelectedCourseFilter));
+
+        await RefreshSummariesAndListAsync(cancellationToken);
+    }
+
+    private async Task RefreshSummariesAndListAsync(CancellationToken cancellationToken)
+    {
+        var (summary, _) = await _noteService.GetNotesOverviewAsync(cancellationToken);
+        Summary = summary;
+
+        PinnedNotes.Clear();
+        foreach (var pinned in summary.PinnedNotes)
+        {
+            PinnedNotes.Add(pinned);
+        }
+
+        await RefreshFilteredListOnlyAsync(cancellationToken);
+    }
+
+    private async Task RefreshFilteredListOnlyAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _noteService.GetNotesAsync(
+            searchText: SearchText,
+            courseFilter: SelectedCourseFilter.Value,
+            pinFilter: SelectedPinFilter,
+            sortBy: SelectedSortOption.Value,
+            cancellationToken: cancellationToken);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        FilteredNotes.Clear();
+        foreach (var note in rows)
+        {
+            FilteredNotes.Add(note);
+        }
+
+        OnPropertyChanged(nameof(NoteCountBadgeText));
+        NotifyStateProperties();
+    }
+
+    private void NotifyStateProperties()
+    {
+        OnPropertyChanged(nameof(ShowEmptyNotesState));
+        OnPropertyChanged(nameof(ShowNoPinnedNotesState));
+        OnPropertyChanged(nameof(ShowNoMatchingResultsState));
+        OnPropertyChanged(nameof(ShowPinnedShowcase));
+        OnPropertyChanged(nameof(ShowNotesList));
+        OnPropertyChanged(nameof(ShowDiscoveryBar));
+    }
+
+    private void NotifyEditorModeProperties()
+    {
+        OnPropertyChanged(nameof(IsEditMode));
+        OnPropertyChanged(nameof(EditorTitle));
+        OnPropertyChanged(nameof(EditorModeBadge));
+        OnPropertyChanged(nameof(SaveButtonLabel));
+    }
+
+    private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        CourseError = errors.GetValueOrDefault(nameof(Note.CourseId));
+        TitleError = errors.GetValueOrDefault(nameof(Note.Title));
+        ContentError = errors.GetValueOrDefault(nameof(Note.Content));
+    }
+
+    private void ClearValidationErrors()
+    {
+        CourseError = null;
+        TitleError = null;
+        ContentError = null;
+    }
+
+    private void ShowSuccess(string message)
+    {
+        FeedbackTone = SemanticTone.Success;
+        FeedbackMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        FeedbackTone = SemanticTone.Danger;
+        FeedbackMessage = message;
     }
 }

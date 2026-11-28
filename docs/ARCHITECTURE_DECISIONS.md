@@ -1,6 +1,6 @@
 # Architecture Decisions (ADR Log) — CampusMate
 
-**Phase 02–06**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
+**Phase 02–08**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
 
 ---
 
@@ -145,3 +145,21 @@
 - **Alternatives Considered:** অতিরিক্ত migration চালিয়ে `ExamTime` কলাম যোগ করা বা অনুমান করে `09:00 AM` ধরে নেওয়া।
 - **Benefits:** শূন্য ঝুঁকিপূর্ণ স্কিমা পরিবর্তন, বিদ্যমান user DB-র পূর্ণ নিরাপত্তা, এবং clean calendar-day testing।
 - **Trade-offs:** নির্দিষ্ট ঘণ্টার পরীক্ষা সময় (`hh:mm tt`) ভবিষ্যতে চাইলে পরের ফেজে একটি nullable `ExamTime` যোগ করা যাবে।
+
+---
+
+## ADR-17 (Phase 08): SQLite-Persisted `Note.IsPinned` Additive Migration & Dirty-Edit Discard Guard
+- **Decision:** `Notes` টেবিলে কোনো তথ্য না মুছে additive EF Core migration (`20261128164359_AddNotePinning`) দিয়ে `IsPinned` (`DEFAULT 0`) ও `(IsPinned, UpdatedAt)` composite index যোগ করা হয়েছে, পাশাপাশি `NotesViewModel`-এ `_original*` snapshot ও `_pendingDiscardAction` যুক্ত করা হয়েছে।
+- **Reason:** কেবল মেমোরিতে পিন রাখলে অ্যাপ বন্ধ করলেই পিন হারিয়ে যেত; আর টাইপ করার মাঝখানে Cancel/Edit ক্লিকে কোড না বাঁচালে ডাটা হারাতো। `Note.CourseId`-তে আগে থেকেই `DeleteBehavior.SetNull` থাকায় কোর্স ডিলিট হলেও নোট অক্ষত থাকে।
+- **Alternatives Considered:** মেমোরিতে পিন সংরক্ষণ বা একটি JSON সেটিংস ফাইলে আইডি রাখা।
+- **Benefits:** প্রকৃত SQLite-ব্যাকড পিনিং, দ্রুত index-assisted রিড, এবং নিরাপদ dirty-editor সুরক্ষা।
+- **Trade-offs:** Phase 07-এর পর থেকে ব্যবহারকারীর ডাটাবেসে `MigrateAsync()` স্বয়ংক্রিয়ভাবে `2` migration apply করবে।
+
+---
+
+## ADR-18 (Phase 08): Modulo Monday-Start Week Math (`DateOnly`), Dynamic Overdue StudyTasks & Zero-Safe Completion (`N/A`)
+- **Decision:** `ProductivityCalculator`-এ কেন্দ্রীয় `GetMondayOfWeek` (`((int)day + 6) % 7`), `ClassifyStudyTaskStatus` (যেখানে `Completed` আগে যাচাই হয়), ও `(Completed / Total) × 100` (`Total == 0 -> N/A`) রাখা হয়েছে; পাশাপাশি ড্যাশবোর্ডে সৎ ৪-কলাম `8` KPI গ্রিড করা হয়েছে এবং কোনো কাল্পনিক "Hours Studied" মেট্রিক যোগ করা হয়নি।
+- **Reason:** `DayOfWeek.Sunday = 0` না ঘুরালে মাস/বছর পরিবর্তনের সপ্তাহ ভুল হতো; এবং কাল্পনিক অধ্যয়নের সময় দেখালে তা ডাটা-সততা লঙ্ঘন করতো।
+- **Alternatives Considered:** ৬টি KPI-তে নোট/স্টাডি প্ল্যানার বাদ রাখা অথবা কাল্পনিক স্টাডি ঘণ্টা দেখানো।
+- **Benefits:** শূন্য divide-by-zero, নির্ভুল মাস/বছর-অতিক্রমী Mon–Sun ক্যালেন্ডার এবং শতভাগ সৎ ড্যাশবোর্ড।
+- **Trade-offs:** `UniformGrid Columns="4"` করার কারণে ছোট উইন্ডোতে KPI সারিতে ৪টি করে ২ সারি হয় (`4×2`)।

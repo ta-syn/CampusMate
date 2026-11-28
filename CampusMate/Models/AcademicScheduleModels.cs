@@ -205,4 +205,8 @@ public sealed record DashboardSummarySnapshot(
     IReadOnlyList<AssignmentListItem> UpcomingAssignments,
     ExamSummaryMetrics ExamSummary,
     IReadOnlyList<ExamListItem> UpcomingExams,
-    IReadOnlyList<DeadlineAlertItem> DeadlineReminders);
+    IReadOnlyList<DeadlineAlertItem> DeadlineReminders,
+    NoteSummaryMetrics NoteSummary,
+    StudyPlannerSummaryMetrics StudySummary,
+    IReadOnlyList<StudyTaskListItem> TodayStudyTasks,
+    IReadOnlyList<StudyTaskListItem> UpcomingStudyTasks);

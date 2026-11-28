@@ -40,6 +40,15 @@ public sealed class DashboardViewModel : PageViewModelBase
     private string _examSummaryBadgeText = "0 Upcoming";
     private SemanticTone _examSummaryBadgeTone = SemanticTone.Neutral;
 
+    private string _notesSummarySubtitle = "No study notes saved yet";
+    private string _notesSummaryBadgeText = "0 Notes";
+    private SemanticTone _notesSummaryBadgeTone = SemanticTone.Neutral;
+
+    private string _studySummarySubtitle = "No study tasks added yet";
+    private string _studySummaryBadgeText = "N/A";
+    private SemanticTone _studySummaryBadgeTone = SemanticTone.Neutral;
+    private double _studyCompletionProgressValue;
+
     private IReadOnlyList<DeadlineAlertItem> _deadlineReminders = [];
 
     public DashboardViewModel(
@@ -52,11 +61,11 @@ public sealed class DashboardViewModel : PageViewModelBase
             subtitle: appInfoService.Subtitle,
             sectionTag: "LIVE SQLITE OVERVIEW",
             description:
-                "Live summary of student profile, enrolled courses, today's routine, attendance, assignments, and exams.",
-            plannedPhase: "Phase 07 · Active",
+                "Live academic hub connected to SQLite: Courses, Routine, Attendance, Assignments, Exams, Notes & Study Planner.",
+            plannedPhase: "Phase 08 · Active",
             plannedCapabilities:
             [
-                "Notes & Study Planner aggregations arrive in Phase 08"
+                "Final QA testing suite & release polish arrive in Phase 09"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -75,6 +84,9 @@ public sealed class DashboardViewModel : PageViewModelBase
         EnrolledCourses = [];
         UpcomingAssignments = [];
         UpcomingExams = [];
+        RecentNotes = [];
+        TodayStudyTasks = [];
+        UpcomingStudyTasks = [];
 
         RefreshCommand = new AsyncRelayCommand(() => LoadDashboardAsync());
         InitializationTask = LoadDashboardAsync();
@@ -110,6 +122,15 @@ public sealed class DashboardViewModel : PageViewModelBase
     public string ExamSummaryBadgeText { get => _examSummaryBadgeText; private set => SetProperty(ref _examSummaryBadgeText, value); }
     public SemanticTone ExamSummaryBadgeTone { get => _examSummaryBadgeTone; private set => SetProperty(ref _examSummaryBadgeTone, value); }
 
+    public string NotesSummarySubtitle { get => _notesSummarySubtitle; private set => SetProperty(ref _notesSummarySubtitle, value); }
+    public string NotesSummaryBadgeText { get => _notesSummaryBadgeText; private set => SetProperty(ref _notesSummaryBadgeText, value); }
+    public SemanticTone NotesSummaryBadgeTone { get => _notesSummaryBadgeTone; private set => SetProperty(ref _notesSummaryBadgeTone, value); }
+
+    public string StudySummarySubtitle { get => _studySummarySubtitle; private set => SetProperty(ref _studySummarySubtitle, value); }
+    public string StudySummaryBadgeText { get => _studySummaryBadgeText; private set => SetProperty(ref _studySummaryBadgeText, value); }
+    public SemanticTone StudySummaryBadgeTone { get => _studySummaryBadgeTone; private set => SetProperty(ref _studySummaryBadgeTone, value); }
+    public double StudyCompletionProgressValue { get => _studyCompletionProgressValue; private set => SetProperty(ref _studyCompletionProgressValue, value); }
+
     public IReadOnlyList<DeadlineAlertItem> DeadlineReminders
     {
         get => _deadlineReminders;
@@ -126,6 +147,10 @@ public sealed class DashboardViewModel : PageViewModelBase
     public bool HasNoUpcomingAssignments => !HasUpcomingAssignments;
     public bool HasUpcomingExams => UpcomingExams.Count > 0;
     public bool HasNoUpcomingExams => !HasUpcomingExams;
+    public bool HasRecentNotes => RecentNotes.Count > 0;
+    public bool HasNoRecentNotes => !HasRecentNotes;
+    public bool HasStudyOverviewTasks => TodayStudyTasks.Count > 0 || UpcomingStudyTasks.Count > 0;
+    public bool HasNoStudyOverviewTasks => !HasStudyOverviewTasks;
 
     public ObservableCollection<DashboardMetric> SummaryMetrics { get; }
     public ObservableCollection<ClassScheduleItem> TodaysSchedule { get; }
@@ -133,6 +158,9 @@ public sealed class DashboardViewModel : PageViewModelBase
     public ObservableCollection<CourseListItem> EnrolledCourses { get; }
     public ObservableCollection<AssignmentListItem> UpcomingAssignments { get; }
     public ObservableCollection<ExamListItem> UpcomingExams { get; }
+    public ObservableCollection<NoteListItem> RecentNotes { get; }
+    public ObservableCollection<StudyTaskListItem> TodayStudyTasks { get; }
+    public ObservableCollection<StudyTaskListItem> UpcomingStudyTasks { get; }
 
     public IAsyncRelayCommand RefreshCommand { get; }
 
@@ -213,6 +241,41 @@ public sealed class DashboardViewModel : PageViewModelBase
 
             DeadlineReminders = snapshot.DeadlineReminders;
 
+            RecentNotes.Clear();
+            foreach (var note in snapshot.NoteSummary.RecentNotes)
+            {
+                RecentNotes.Add(note);
+            }
+
+            var nSummary = snapshot.NoteSummary;
+            NotesSummarySubtitle = nSummary.TotalCount == 0
+                ? "No study notes created yet"
+                : $"{nSummary.TotalCount} total · {nSummary.PinnedCount} pinned · {nSummary.CourseLinkedCount} course · {nSummary.IndependentCount} independent";
+            NotesSummaryBadgeText = nSummary.PinnedCount > 0
+                ? $"{nSummary.PinnedCount} Pinned"
+                : $"{nSummary.TotalCount} Notes";
+            NotesSummaryBadgeTone = nSummary.PinnedCount > 0 ? SemanticTone.Warning : SemanticTone.Primary;
+
+            TodayStudyTasks.Clear();
+            foreach (var todayTask in snapshot.TodayStudyTasks)
+            {
+                TodayStudyTasks.Add(todayTask);
+            }
+
+            UpcomingStudyTasks.Clear();
+            foreach (var upTask in snapshot.UpcomingStudyTasks)
+            {
+                UpcomingStudyTasks.Add(upTask);
+            }
+
+            var sSummary = snapshot.StudySummary;
+            StudyCompletionProgressValue = sSummary.CompletionProgressValue;
+            StudySummarySubtitle = sSummary.TotalCount == 0
+                ? "No study tasks added yet"
+                : $"{sSummary.CompletedCount}/{sSummary.TotalCount} completed · {sSummary.PendingCount} active · {sSummary.OverdueCount} overdue";
+            StudySummaryBadgeText = sSummary.CompletionPercentageDisplay;
+            StudySummaryBadgeTone = sSummary.CompletionTone;
+
             OnPropertyChanged(nameof(HasClassesToday));
             OnPropertyChanged(nameof(HasNoClassesToday));
             OnPropertyChanged(nameof(HasAttendanceOverview));
@@ -223,6 +286,10 @@ public sealed class DashboardViewModel : PageViewModelBase
             OnPropertyChanged(nameof(HasNoUpcomingAssignments));
             OnPropertyChanged(nameof(HasUpcomingExams));
             OnPropertyChanged(nameof(HasNoUpcomingExams));
+            OnPropertyChanged(nameof(HasRecentNotes));
+            OnPropertyChanged(nameof(HasNoRecentNotes));
+            OnPropertyChanged(nameof(HasStudyOverviewTasks));
+            OnPropertyChanged(nameof(HasNoStudyOverviewTasks));
         }
         catch (DatabaseOperationException ex)
         {

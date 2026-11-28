@@ -54,8 +54,8 @@ public sealed class MainViewModel : BaseViewModel
         [
             new(AppSection.Assignments, "Assignments", "IconAssignments", "Deadlines, priorities & overdue alerts"),
             new(AppSection.Exams, "Exams", "IconExams", "Exam schedules, types & countdowns"),
-            new(AppSection.Notes, "Notes", "IconNotes", "Lecture notes & summaries"),
-            new(AppSection.StudyPlanner, "Study Planner", "IconStudyPlanner", "Daily goals & focus blocks")
+            new(AppSection.Notes, "Notes", "IconNotes", "Course notes, pinning & search"),
+            new(AppSection.StudyPlanner, "Study Planner", "IconStudyPlanner", "Daily goals, weekly board & progress")
         ]);
 
         var systemGroup = new NavigationGroupViewModel("SYSTEM",

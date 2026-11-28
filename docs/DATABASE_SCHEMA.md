@@ -86,6 +86,7 @@ erDiagram
         int CourseId FK
         string Title
         string Content
+        bool IsPinned
         datetime CreatedAt
         datetime UpdatedAt
     }
@@ -191,8 +192,10 @@ erDiagram
 | `CourseId` | `int?` | `INTEGER` | Nullable, `FK -> Courses.Id (SetNull)` | Optional course link |
 | `Title` | `string` | `TEXT` | `NOT NULL`, MaxLength `160` | Note title |
 | `Content` | `string` | `TEXT` | `NOT NULL`, MaxLength `10000` | Note body |
+| `IsPinned` | `bool` | `INTEGER` | `NOT NULL`, Default `0` | Added cleanly in Phase 08 (`AddNotePinning` migration) |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
 | `UpdatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
+| *Index* | `(IsPinned, UpdatedAt)` | — | Non-unique | Speeds up Pinned Showcase & Recently Updated queries |
 
 ### Table 8: `StudyTasks` (`StudyTask` entity)
 | Column | C# Type | SQLite Type | Constraints | Notes |

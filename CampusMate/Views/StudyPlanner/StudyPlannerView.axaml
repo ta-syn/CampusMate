@@ -1,10 +1,447 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="StudyPlannerRoot"
              x:Class="CampusMate.Views.StudyPlanner.StudyPlannerView"
              x:DataType="vm:StudyPlannerViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Study Planner" />
+                                <components:StatusBadge Text="{Binding TaskCountBadgeText}"
+                                                        Tone="Primary"
+                                                        ShowDot="False" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Plan daily study goals, navigate your Monday–Sunday weekly board, and track live completion rates in SQLite." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh study planner"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Add Study Task"
+                                    Command="{Binding BeginAddTaskCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Add Study Task" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Study Planner"
+                                         Subtitle="Organizing daily tasks, weekly calendar board, and completion summary from SQLite..." />
+
+                <!-- Progress Summary Cards + Progress Bar -->
+                <StackPanel Spacing="14" IsVisible="{Binding ShowWorkspaceSections}">
+                    <UniformGrid Columns="5" ColumnSpacing="12">
+                        <components:SummaryCard Title="Total Tasks"
+                                                Value="{Binding TotalCountDisplay}"
+                                                Caption="All saved study goals"
+                                                IconKey="IconStudyPlanner"
+                                                Tone="Primary" />
+
+                        <components:SummaryCard Title="Pending"
+                                                Value="{Binding PendingCountDisplay}"
+                                                Caption="Unfinished study tasks"
+                                                IconKey="IconInfo"
+                                                Tone="Warning" />
+
+                        <components:SummaryCard Title="Completed"
+                                                Value="{Binding CompletedCountDisplay}"
+                                                Caption="Finished &amp; saved"
+                                                IconKey="IconCheckCircle"
+                                                Tone="Success" />
+
+                        <components:SummaryCard Title="Overdue"
+                                                Value="{Binding OverdueCountDisplay}"
+                                                Caption="Past due &amp; uncompleted"
+                                                IconKey="IconWarning"
+                                                Tone="{Binding OverdueTone}" />
+
+                        <components:SummaryCard Title="Completion"
+                                                Value="{Binding CompletionPercentageDisplay}"
+                                                Caption="Completed / Total × 100"
+                                                IconKey="IconAttendance"
+                                                Tone="{Binding CompletionTone}" />
+                    </UniformGrid>
+
+                    <Border Classes="cm-card" Padding="16,14">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Grid.Column="0"
+                                           Classes="card-title"
+                                           FontSize="14.5"
+                                           Text="Study Completion Progress" />
+                                <TextBlock Grid.Column="1"
+                                           Classes="meta-text"
+                                           VerticalAlignment="Center"
+                                           Text="{Binding WeeklyProgressSummary}" />
+                            </Grid>
+
+                            <ProgressBar Classes="cm-progress"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding CompletionProgressValue}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Inline Add / Edit Study Task Form -->
+                <components:StudyTaskForm IsVisible="{Binding IsFormOpen}" />
+
+                <!-- Monday–Sunday Weekly Study Planner Board -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowWorkspaceSections}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Classes="section-title" FontSize="17" Text="Weekly Study Planner" />
+                                <TextBlock Classes="meta-text" Text="{Binding WeekRangeDisplay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Previous week"
+                                        Command="{Binding PreviousWeekCommand}"
+                                        Content="← Previous Week" />
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Jump to current week"
+                                        Command="{Binding CurrentWeekCommand}"
+                                        Content="Today" />
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Next week"
+                                        Command="{Binding NextWeekCommand}"
+                                        Content="Next Week →" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 7-Day Week Selector Strip (Monday .. Sunday) -->
+                        <ItemsControl ItemsSource="{Binding WeeklyDays}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="7" ColumnSpacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:StudyPlannerDayColumn">
+                                    <Button Classes="cm-choice-btn"
+                                            Classes.active-primary="{Binding IsSelected}"
+                                            Padding="8,10"
+                                            AutomationProperties.Name="{Binding FullDayLabel}"
+                                            Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).SelectPlannerDayCommand}"
+                                            CommandParameter="{Binding}">
+                                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                                                <TextBlock Classes="field-label"
+                                                           FontSize="12"
+                                                           Text="{Binding DayShortLabel}" />
+                                                <Border IsVisible="{Binding IsToday}"
+                                                        CornerRadius="4"
+                                                        Padding="4,1"
+                                                        Background="{DynamicResource SuccessSoftBrush}">
+                                                    <TextBlock FontSize="9.5"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource SuccessBrush}"
+                                                               Text="TODAY" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="body-text"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center"
+                                                       Text="{Binding DayNumberLabel}" />
+                                            <TextBlock Classes="meta-text"
+                                                       FontSize="11"
+                                                       HorizontalAlignment="Center"
+                                                       Text="{Binding CountSummary}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Selected Day Tasks Drawer -->
+                        <Border Classes="cm-elevated-card" Padding="14">
+                            <StackPanel Spacing="10">
+                                <TextBlock Classes="field-label" FontSize="13.5">
+                                    <Run Text="Tasks Scheduled For: " />
+                                    <Run Text="{Binding SelectedDayLabel}" />
+                                </TextBlock>
+
+                                <ItemsControl IsVisible="{Binding HasSelectedDayTasks}"
+                                              ItemsSource="{Binding SelectedDayTasks}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:StudyTaskListItem">
+                                            <components:StudyTaskCard Title="{Binding Title}"
+                                                                      Description="{Binding Description}"
+                                                                      HasDescription="{Binding HasDescription}"
+                                                                      DueDateDisplay="{Binding DueDateDisplay}"
+                                                                      PriorityLabel="{Binding PriorityLabel}"
+                                                                      PriorityTone="{Binding PriorityTone}"
+                                                                      StatusLabel="{Binding StatusLabel}"
+                                                                      StatusTone="{Binding StatusTone}"
+                                                                      CompletionActionLabel="{Binding CompletionActionLabel}"
+                                                                      TimestampsSummary="{Binding TimestampsSummary}"
+                                                                      CommandItem="{Binding}"
+                                                                      ToggleCompletionCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
+                                                                      EditCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).BeginEditTaskCommand}"
+                                                                      DeleteCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).RequestDeleteTaskCommand}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Classes="meta-text"
+                                           IsVisible="{Binding HasNoSelectedDayTasks}"
+                                           Text="No study tasks target this selected day." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Daily Planner Snapshot Grid: Today's Tasks + Overdue/Upcoming -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding ShowWorkspaceSections}">
+                    <Border Grid.Column="0" Classes="cm-card">
+                        <StackPanel Spacing="12">
+                            <components:SectionHeader Title="Today's Study Tasks"
+                                                      Subtitle="Tasks targeted for today's local date"
+                                                      BadgeText="Daily Focus"
+                                                      BadgeTone="Primary" />
+
+                            <ItemsControl IsVisible="{Binding HasTodayTasks}"
+                                          ItemsSource="{Binding TodayTasks}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:StudyTaskListItem">
+                                        <Border Classes="cm-elevated-card" Padding="12,10">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="13.5"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                    <WrapPanel Orientation="Horizontal">
+                                                        <components:StatusBadge Margin="0,0,6,2" Text="{Binding StatusLabel}" Tone="{Binding StatusTone}" />
+                                                        <components:StatusBadge Margin="0,0,6,2" Text="{Binding PriorityLabel}" Tone="{Binding PriorityTone}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Classes="secondary-btn compact-btn"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{Binding CompletionActionLabel}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <components:EmptyState IsVisible="{Binding HasNoTodayTasks}"
+                                                   IconKey="IconStudyPlanner"
+                                                   Title="No Tasks Due Today"
+                                                   Description="Select any date above or click Add Study Task to plan today's study session."
+                                                   BadgeText="Daily Planner" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Classes="cm-card">
+                        <StackPanel Spacing="12">
+                            <components:SectionHeader Title="Overdue &amp; Upcoming Queue"
+                                                      Subtitle="Active unfinished study tasks across other dates"
+                                                      BadgeText="Action Queue"
+                                                      BadgeTone="Warning" />
+
+                            <ItemsControl IsVisible="{Binding HasOverdueOrUpcomingTasks}"
+                                          ItemsSource="{Binding OverdueAndUpcomingTasks}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:StudyTaskListItem">
+                                        <Border Classes="cm-elevated-card" Padding="12,10">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="13.5"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                    <TextBlock Classes="meta-text" Text="{Binding DueDateDisplay}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                                                    <components:StatusBadge HorizontalAlignment="Right" Text="{Binding StatusLabel}" Tone="{Binding StatusTone}" />
+                                                    <components:StatusBadge HorizontalAlignment="Right" Text="{Binding PriorityLabel}" Tone="{Binding PriorityTone}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <components:EmptyState IsVisible="{Binding HasNoOverdueOrUpcomingTasks}"
+                                                   IconKey="IconCheckCircle"
+                                                   Title="All Other Tasks Clear"
+                                                   Description="No overdue or pending study goals outside today."
+                                                   BadgeText="Queue Clear" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Search, Filter & Sort Controls for Full Task List -->
+                <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowWorkspaceSections}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                            <components:SearchField Grid.Column="0"
+                                                    Placeholder="Search study task title or description..."
+                                                    Text="{Binding SearchText, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Sort study tasks"
+                                      ItemsSource="{Binding SortOptions}"
+                                      SelectedItem="{Binding SelectedSortOption, Mode=TwoWay}" />
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding HasActiveFilters}"
+                                    AutomationProperties.Name="Clear study task filters"
+                                    Command="{Binding ClearFiltersCommand}"
+                                    Content="Clear" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <ComboBox Grid.Column="0"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter tasks by completion status"
+                                      ItemsSource="{Binding StatusFilterOptions}"
+                                      SelectedItem="{Binding SelectedStatusFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter tasks by priority"
+                                      ItemsSource="{Binding PriorityFilterOptions}"
+                                      SelectedItem="{Binding SelectedPriorityFilter, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty State (no tasks at all) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyPlannerState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconStudyPlanner"
+                                               Title="No Study Tasks Planned Yet"
+                                               Description="Create daily revision goals or exam prep tasks with target dates and priority levels."
+                                               BadgeText="SQLite Ready" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Add First Study Task"
+                                Command="{Binding BeginAddTaskCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Add First Study Task" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- No Matching Filter Results -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoMatchingResultsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconSearch"
+                                               Title="No Matching Study Tasks"
+                                               Description="No study tasks match your current search text, completion status, or priority filter."
+                                               BadgeText="Filter Active" />
+
+                        <Button Classes="secondary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Clear study task filters"
+                                Command="{Binding ClearFiltersCommand}"
+                                Content="Clear Search &amp; Filters" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Full Filtered Task Cards List -->
+                <ItemsControl IsVisible="{Binding ShowTasksList}"
+                              ItemsSource="{Binding FilteredTasks}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:StudyTaskListItem">
+                            <components:StudyTaskCard Title="{Binding Title}"
+                                                      Description="{Binding Description}"
+                                                      HasDescription="{Binding HasDescription}"
+                                                      DueDateDisplay="{Binding DueDateDisplay}"
+                                                      PriorityLabel="{Binding PriorityLabel}"
+                                                      PriorityTone="{Binding PriorityTone}"
+                                                      StatusLabel="{Binding StatusLabel}"
+                                                      StatusTone="{Binding StatusTone}"
+                                                      CompletionActionLabel="{Binding CompletionActionLabel}"
+                                                      TimestampsSummary="{Binding TimestampsSummary}"
+                                                      CommandItem="{Binding}"
+                                                      ToggleCompletionCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
+                                                      EditCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).BeginEditTaskCommand}"
+                                                      DeleteCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).RequestDeleteTaskCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Delete Task Confirmation Dialog -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Study Task"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this study task will be removed from SQLite. All other tasks and courses remain untouched."
+                                       ConfirmText="Delete Task"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

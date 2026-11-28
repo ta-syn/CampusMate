@@ -15,18 +15,19 @@
 
 ## 2. Migration Artifacts in CampusMate
 
-`CampusMate/Data/Migrations/` ফোল্ডারে ৩টি ফাইল তৈরি হয়েছে:
+`CampusMate/Data/Migrations/` ফোল্ডারে দুটি Code-First migration রয়েছে:
 
 1. **`20261128153532_InitialCreate.cs`:**
    - `Up(MigrationBuilder)` — নতুন ৮টি টেবিল (`Courses`, `Students`, `StudyTasks`, `Assignments`, `Attendances`, `ClassSchedules`, `Exams`, `Notes`), foreign keys, check constraints ও unique indexes তৈরি করে।
    - `Down(MigrationBuilder)` — প্রয়োজন হলে বিপরীতক্রমে টেবিলগুলো নামিয়ে আগের অবস্থায় ফিরে যাওয়ার কোড।
-2. **`20261128153532_InitialCreate.Designer.cs`:**
-   - এই নির্দিষ্ট migration-এর মুহূর্তে মডেলের মেটাডাটা সংরক্ষণ করে।
-3. **`CampusMateDbContextModelSnapshot.cs`:**
-   - সর্বশেষ সম্পূর্ণ ডাটাবেস মডেলের snapshot; পরের বার নতুন migration বানালে EF Core এর সাথে তুলনা করে শুধু পরিবর্তনটুকুই নেয়।
+2. **`20261128164359_AddNotePinning.cs` (Phase 08 Additive Migration):**
+   - `Up(MigrationBuilder)` — বিদ্যমান `Notes` টেবিলে কোনো তথ্য না মুছে `IsPinned` (`INTEGER NOT NULL DEFAULT 0`) ও `IX_Notes_IsPinned_UpdatedAt` index যোগ করে।
+   - `Down(MigrationBuilder)` — Index ও `IsPinned` কলাম অপসারণ করে।
+3. **Designer files & `CampusMateDbContextModelSnapshot.cs`:**
+   - সর্বশেষ সম্পূর্ণ ডাটাবেস মডেলের snapshot ও প্রতিটি migration-এর মুহূর্তে মডেলের মেটাডাটা; নতুন migration বানালে EF Core এর সাথে তুলনা করে শুধু পরিবর্তনটুকুই নেয়।
 
 ### EF Core 10 System Tables inside `campusmate.db`
-- `__EFMigrationsHistory`: কোন migration-গুলো (`20261128153532_InitialCreate`, `10.0.15`) ইতিমধ্যে রান হয়েছে তা সংরক্ষণ করে।
+- `__EFMigrationsHistory`: কোন migration-গুলো (`20261128153532_InitialCreate`, `20261128164359_AddNotePinning`, `10.0.15`) ইতিমধ্যে রান হয়েছে তা সংরক্ষণ করে।
 - `__EFMigrationsLock`: EF Core 10 একাধিক প্রসেস একসাথে migration চালালে race condition ঠেকাতে এই লক টেবিলটি রাখে। এজন্য user table গণনার সময় আমাদের কোডে `name NOT LIKE '__EFMigrations%'` ফিল্টার দেওয়া হয়েছে।
 
 ---

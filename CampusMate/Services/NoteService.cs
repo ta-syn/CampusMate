@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Data;
+using CampusMate.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusMate.Services;
+
+/// <summary>
+/// Entity Framework Core SQLite implementation of <see cref="INoteService"/>
+/// enforcing validation, optional Course lookup, SQL search, pinning, and sorting.
+/// </summary>
+public sealed class NoteService : INoteService
+{
+    private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+
+    public NoteService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    {
+        ArgumentNullException.ThrowIfNull(contextFactory);
+        _contextFactory = contextFactory;
+    }
+
+    public async Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
+        string? searchText = null,
+        int? courseFilter = null,
+        NotePinFilter pinFilter = NotePinFilter.All,
+        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            IQueryable<Note> query = context.Notes
+                .AsNoTracking()
+                .Include(n => n.Course);
+
+            if (courseFilter.HasValue)
+            {
+                query = courseFilter.Value == 0
+                    ? query.Where(n => n.CourseId == null)
+                    : query.Where(n => n.CourseId == courseFilter.Value);
+            }
+
+            query = pinFilter switch
+            {
+                NotePinFilter.PinnedOnly => query.Where(n => n.IsPinned),
+                NotePinFilter.UnpinnedOnly => query.Where(n => !n.IsPinned),
+                _ => query
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = $"%{searchText.Trim()}%";
+                query = query.Where(n =>
+                    EF.Functions.Like(n.Title, pattern) ||
+                    EF.Functions.Like(n.Content, pattern) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern)) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern)));
+            }
+
+            query = sortBy switch
+            {
+                NoteSortOption.RecentlyCreated => query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id),
+                NoteSortOption.OldestFirst => query.OrderBy(n => n.CreatedAt).ThenBy(n => n.Id),
+                NoteSortOption.TitleAsc => query.OrderBy(n => n.Title).ThenByDescending(n => n.UpdatedAt),
+                NoteSortOption.TitleDesc => query.OrderByDescending(n => n.Title).ThenByDescending(n => n.UpdatedAt),
+                _ => query.OrderByDescending(n => n.UpdatedAt).ThenByDescending(n => n.Id)
+            };
+
+            var rows = await query.ToListAsync(cancellationToken);
+            var projected = rows.Select(n => new NoteListItem(n));
+
+            // Keep Title sorts locale-predictable via StringComparer.OrdinalIgnoreCase on client projection
+            return sortBy switch
+            {
+                NoteSortOption.TitleAsc => projected
+                    .OrderBy(n => n.Title, StringComparer.OrdinalIgnoreCase)
+                    .ThenByDescending(n => n.SourceNote.UpdatedAt)
+                    .ToList(),
+                NoteSortOption.TitleDesc => projected
+                    .OrderByDescending(n => n.Title, StringComparer.OrdinalIgnoreCase)
+                    .ThenByDescending(n => n.SourceNote.UpdatedAt)
+                    .ToList(),
+                _ => projected.ToList()
+            };
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.GetNotesAsync");
+        }
+    }
+
+    public async Task<NoteListItem?> GetNoteByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var entity = await context.Notes
+                .AsNoTracking()
+                .Include(n => n.Course)
+                .FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+
+            return entity is null ? null : new NoteListItem(entity);
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.GetNoteByIdAsync");
+        }
+    }
+
+    public async Task<(NoteSummaryMetrics Summary, IReadOnlyList<NoteListItem> AllNotes)> GetNotesOverviewAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var rows = await context.Notes
+                .AsNoTracking()
+                .Include(n => n.Course)
+                .OrderByDescending(n => n.UpdatedAt)
+                .ThenByDescending(n => n.Id)
+                .ToListAsync(cancellationToken);
+
+            var items = rows.Select(n => new NoteListItem(n)).ToList();
+            var summary = ProductivityCalculator.SummarizeNotes(items);
+            return (summary, items);
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.GetNotesOverviewAsync");
+        }
+    }
+
+    public async Task<Note> CreateNoteAsync(NoteInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = AcademicValidators.ValidateNote(input);
+        if (errors.Count > 0)
+        {
+            throw InputValidationException.FromErrors(errors);
+        }
+
+        var normalized = AcademicValidators.NormalizeNote(input);
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await EnsureOptionalCourseExistsAsync(context, normalized.CourseId, cancellationToken);
+
+            var nowUtc = DateTime.UtcNow;
+            var entity = new Note
+            {
+                CourseId = normalized.CourseId,
+                Title = normalized.Title,
+                Content = normalized.Content,
+                IsPinned = normalized.IsPinned,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            };
+
+            context.Notes.Add(entity);
+            await context.SaveChangesAsync(cancellationToken);
+            return entity;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.CreateNoteAsync");
+        }
+    }
+
+    public async Task<Note> UpdateNoteAsync(int id, NoteInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = AcademicValidators.ValidateNote(input);
+        if (errors.Count > 0)
+        {
+            throw InputValidationException.FromErrors(errors);
+        }
+
+        var normalized = AcademicValidators.NormalizeNote(input);
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Notes.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                throw new InputValidationException("The selected note could not be found. It may have been deleted.");
+            }
+
+            await EnsureOptionalCourseExistsAsync(context, normalized.CourseId, cancellationToken);
+
+            existing.CourseId = normalized.CourseId;
+            existing.Title = normalized.Title;
+            existing.Content = normalized.Content;
+            existing.IsPinned = normalized.IsPinned;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            await context.SaveChangesAsync(cancellationToken);
+            return existing;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.UpdateNoteAsync");
+        }
+    }
+
+    public async Task<Note> SetNotePinnedAsync(int id, bool isPinned, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Notes.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                throw new InputValidationException("The selected note could not be found.");
+            }
+
+            existing.IsPinned = isPinned;
+            existing.UpdatedAt = DateTime.UtcNow;
+            await context.SaveChangesAsync(cancellationToken);
+            return existing;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.SetNotePinnedAsync");
+        }
+    }
+
+    public async Task<bool> DeleteNoteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Notes.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                return false;
+            }
+
+            context.Notes.Remove(existing);
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.DeleteNoteAsync");
+        }
+    }
+
+    private static async Task EnsureOptionalCourseExistsAsync(
+        CampusMateDbContext context,
+        int? courseId,
+        CancellationToken cancellationToken)
+    {
+        if (!courseId.HasValue)
+        {
+            return;
+        }
+
+        var exists = await context.Courses.AnyAsync(c => c.Id == courseId.Value, cancellationToken);
+        if (!exists)
+        {
+            throw new InputValidationException(
+                "The selected course does not exist. Select another course or choose Independent Note.",
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [nameof(Note.CourseId)] = "Selected course was not found in the database."
+                });
+        }
+    }
+}

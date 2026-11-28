@@ -124,22 +124,28 @@ public sealed class ThemeAndDashboardTests : IDisposable
         var attendanceSvc = provider.GetRequiredService<IAttendanceService>();
         var assignmentSvc = provider.GetRequiredService<IAssignmentService>();
         var examSvc = provider.GetRequiredService<IExamService>();
+        var noteSvc = provider.GetRequiredService<INoteService>();
+        var studySvc = provider.GetRequiredService<IStudyPlannerService>();
 
         var dashboardVm = provider.GetRequiredService<DashboardViewModel>();
         await dashboardVm.InitializationTask;
 
         // 1. Empty SQLite database exposes honest empty states (no hardcoded mock data)
         Assert.Equal("Welcome to CampusMate", dashboardVm.GreetingHeading);
-        Assert.Equal(6, dashboardVm.SummaryMetrics.Count);
+        Assert.Equal(8, dashboardVm.SummaryMetrics.Count);
         Assert.Equal("0", dashboardVm.SummaryMetrics[0].Value);
         Assert.Equal("0", dashboardVm.SummaryMetrics[3].Value); // Pending Assignments
         Assert.Equal("0", dashboardVm.SummaryMetrics[4].Value); // Overdue Assignments
         Assert.Equal("0", dashboardVm.SummaryMetrics[5].Value); // Upcoming Exams
+        Assert.Equal("0", dashboardVm.SummaryMetrics[6].Value); // Study Notes
+        Assert.Equal("N/A", dashboardVm.SummaryMetrics[7].Value); // Study Progress (0 tasks => N/A)
         Assert.Equal("N/A", dashboardVm.OverallAttendanceBadgeText);
         Assert.True(dashboardVm.HasNoClassesToday);
         Assert.True(dashboardVm.HasNoAttendanceData);
         Assert.True(dashboardVm.HasNoUpcomingAssignments);
         Assert.True(dashboardVm.HasNoUpcomingExams);
+        Assert.True(dashboardVm.HasNoRecentNotes);
+        Assert.True(dashboardVm.HasNoStudyOverviewTasks);
 
         // 2. Seed real records across all modules and refresh Dashboard
         await studentSvc.CreateProfileAsync(
@@ -169,6 +175,22 @@ public sealed class ThemeAndDashboardTests : IDisposable
         await examSvc.CreateExamAsync(
             new ExamInput(c1.Id, "Past Quiz", ExamType.Quiz, todayDate.AddDays(-2), "Room 101", null), ct);
 
+        // Notes (1 pinned course note + 1 independent note)
+        await noteSvc.CreateNoteAsync(
+            new NoteInput(c1.Id, "MVVM Pattern Summary", "ViewModels notify Views via INotifyPropertyChanged.", IsPinned: true), ct);
+        await noteSvc.CreateNoteAsync(
+            new NoteInput(null, "General Study Checklist", "Weekly preparation goals.", IsPinned: false), ct);
+
+        // Study Tasks (1 completed today, 1 pending today, 1 overdue, 1 completed earlier => 2/4 = 50%)
+        var todayPendingTask = await studySvc.CreateTaskAsync(
+            new StudyTaskInput("Review DI Lifetimes", "Singleton vs Transient.", todayDate, TaskPriority.High, IsCompleted: false), ct);
+        await studySvc.CreateTaskAsync(
+            new StudyTaskInput("Finish Reading Ch. 3", null, todayDate, TaskPriority.Medium, IsCompleted: true), ct);
+        await studySvc.CreateTaskAsync(
+            new StudyTaskInput("Past Due Drill", null, todayDate.AddDays(-2), TaskPriority.High, IsCompleted: false), ct);
+        await studySvc.CreateTaskAsync(
+            new StudyTaskInput("Completed Undated Note Sync", null, null, TaskPriority.Low, IsCompleted: true), ct);
+
         await dashboardVm.LoadDashboardAsync(simulatedToday, ct);
 
         Assert.Contains("Nishan", dashboardVm.StudentContextLabel);
@@ -177,20 +199,37 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.Equal("2", dashboardVm.SummaryMetrics[3].Value); // 2 active assignments (Pending + InProgress)
         Assert.Equal("1", dashboardVm.SummaryMetrics[4].Value); // 1 Overdue (Submitted excluded!)
         Assert.Equal("1", dashboardVm.SummaryMetrics[5].Value); // 1 Upcoming exam (Past Quiz excluded!)
+        Assert.Equal("2", dashboardVm.SummaryMetrics[6].Value); // 2 Study Notes
+        Assert.Equal("50%", dashboardVm.SummaryMetrics[7].Value); // 2/4 Study Tasks completed = 50%
         Assert.Equal("100%", dashboardVm.OverallAttendanceBadgeText);
+        Assert.Equal("50%", dashboardVm.StudySummaryBadgeText);
+        Assert.Equal(50, dashboardVm.StudyCompletionProgressValue);
         Assert.True(dashboardVm.HasClassesToday);
         Assert.True(dashboardVm.HasAttendanceOverview);
         Assert.True(dashboardVm.HasUpcomingAssignments);
         Assert.True(dashboardVm.HasUpcomingExams);
+        Assert.True(dashboardVm.HasRecentNotes);
+        Assert.True(dashboardVm.HasStudyOverviewTasks);
         Assert.Equal(2, dashboardVm.UpcomingAssignments.Count);
         Assert.Single(dashboardVm.UpcomingExams);
         Assert.Single(dashboardVm.DeadlineReminders); // 1 Overdue assignment reminder
+        Assert.Equal(2, dashboardVm.RecentNotes.Count);
+        Assert.Equal("General Study Checklist", dashboardVm.RecentNotes[0].Title); // Most recently created/updated note first
+        Assert.Equal(2, dashboardVm.TodayStudyTasks.Count); // Incomplete Today task first, completed Today task below
+        Assert.False(dashboardVm.TodayStudyTasks[0].IsCompleted);
+        Assert.True(dashboardVm.TodayStudyTasks[1].IsCompleted);
+        Assert.Equal(2, dashboardVm.UpcomingStudyTasks.Count); // Overdue + Today incomplete study tasks
 
-        // Delete an active assignment and verify Dashboard refreshes accurately
+        // Delete an active assignment & complete Today's pending study task, verify Dashboard refreshes accurately
         Assert.True(await assignmentSvc.DeleteAssignmentAsync(upcomingAssignment.Id, ct));
+        await studySvc.SetTaskCompletionAsync(todayPendingTask.Id, true, ct);
         await dashboardVm.LoadDashboardAsync(simulatedToday, ct);
         Assert.Equal("1", dashboardVm.SummaryMetrics[3].Value);
         Assert.Single(dashboardVm.UpcomingAssignments);
+        Assert.Equal("75%", dashboardVm.SummaryMetrics[7].Value);
+        Assert.Equal("75%", dashboardVm.StudySummaryBadgeText);
+        Assert.All(dashboardVm.TodayStudyTasks, t => Assert.True(t.IsCompleted));
+        Assert.Single(dashboardVm.UpcomingStudyTasks);
 
         // Settings theme switching stays verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();

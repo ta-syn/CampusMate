@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StudyTaskCard">
+
+    <Border Classes="cm-card" Padding="18,14">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="card-title"
+                               FontSize="15"
+                               TextWrapping="Wrap"
+                               Text="{Binding Title, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}" />
+
+                    <WrapPanel Orientation="Horizontal">
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding StatusLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Tone="{Binding StatusTone, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                ShowDot="True" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding PriorityLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Tone="{Binding PriorityTone, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                ShowDot="True" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Spacing="2" HorizontalAlignment="Right">
+                        <TextBlock Classes="meta-text" FontSize="11.5" HorizontalAlignment="Right" Text="TARGET DATE" />
+                        <TextBlock Classes="field-label"
+                                   FontSize="13"
+                                   HorizontalAlignment="Right"
+                                   Text="{Binding DueDateDisplay, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Toggle study task completion"
+                                Command="{Binding ToggleCompletionCommand, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                Content="{Binding CompletionActionLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}" />
+
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Edit study task"
+                                Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconEdit}" />
+                                <TextBlock Text="Edit" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="danger-btn compact-btn"
+                                AutomationProperties.Name="Delete study task"
+                                Command="{Binding DeleteCommand, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconTrash}" />
+                                <TextBlock Text="Delete" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="supporting-text"
+                       FontSize="12.5"
+                       IsVisible="{Binding HasDescription, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                       Text="{Binding Description, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}" />
+
+            <TextBlock Classes="meta-text"
+                       FontSize="11.5"
+                       Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

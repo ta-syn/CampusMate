@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StudyTaskForm"
+             x:DataType="vm:StudyPlannerViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Tasks without a target date stay valid unscheduled items; overdue states compute dynamically"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <components:FormField Label="Study Task Title"
+                                  IsRequired="True"
+                                  HelperText="Revision goal or daily practice target (max 160 chars)"
+                                  ErrorMessage="{Binding TitleError}">
+                <TextBox Classes="cm-input"
+                         TabIndex="1"
+                         MaxLength="160"
+                         AutomationProperties.Name="Study Task Title"
+                         PlaceholderText="e.g., Revise SQL Normalization Chapters 4–5"
+                         Text="{Binding TitleInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Target Date (Optional)"
+                                      IsRequired="False"
+                                      HelperText="Calendar date used in Daily &amp; Weekly Planner views"
+                                      ErrorMessage="{Binding DueDateError}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <CalendarDatePicker Grid.Column="0"
+                                            Classes="cm-date"
+                                            TabIndex="2"
+                                            AutomationProperties.Name="Study Task Date"
+                                            PlaceholderText="Select date (optional)"
+                                            SelectedDate="{Binding DueDateInput, Mode=TwoWay}" />
+                        <Button Grid.Column="1"
+                                Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Clear task date"
+                                Command="{Binding ClearFormDateCommand}"
+                                Content="Clear Date" />
+                    </Grid>
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Priority"
+                                      IsRequired="True"
+                                      HelperText="Urgency level"
+                                      ErrorMessage="{Binding PriorityError}">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Classes="cm-choice-btn"
+                                Classes.active-primary="{Binding IsLowPrioritySelected}"
+                                TabIndex="3"
+                                AutomationProperties.Name="Task Priority Low"
+                                Command="{Binding SelectLowPriorityCommand}"
+                                Content="Low" />
+
+                        <Button Grid.Column="1"
+                                Classes="cm-choice-btn"
+                                Classes.active-warning="{Binding IsMediumPrioritySelected}"
+                                TabIndex="4"
+                                AutomationProperties.Name="Task Priority Medium"
+                                Command="{Binding SelectMediumPriorityCommand}"
+                                Content="Medium" />
+
+                        <Button Grid.Column="2"
+                                Classes="cm-choice-btn"
+                                Classes.active-danger="{Binding IsHighPrioritySelected}"
+                                TabIndex="5"
+                                AutomationProperties.Name="Task Priority High"
+                                Command="{Binding SelectHighPriorityCommand}"
+                                Content="High" />
+                    </Grid>
+                </components:FormField>
+            </Grid>
+
+            <components:FormField Label="Description"
+                                  IsRequired="False"
+                                  HelperText="Optional study notes or topic breakdown (max 1000 chars)"
+                                  ErrorMessage="{Binding DescriptionError}">
+                <TextBox Classes="cm-input multiline"
+                         TabIndex="6"
+                         MaxLength="1000"
+                         AutomationProperties.Name="Study Task Description"
+                         PlaceholderText="Practice exercises, chapters to review, or checklist notes..."
+                         Text="{Binding DescriptionInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="8"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel study task form"
+                        Command="{Binding CancelFormCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="7"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save study task"
+                        Command="{Binding SaveTaskCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

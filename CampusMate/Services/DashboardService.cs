@@ -19,6 +19,8 @@ public sealed class DashboardService : IDashboardService
     private readonly IAttendanceService _attendanceService;
     private readonly IAssignmentService _assignmentService;
     private readonly IExamService _examService;
+    private readonly INoteService _noteService;
+    private readonly IStudyPlannerService _studyPlannerService;
 
     public DashboardService(
         IStudentService studentService,
@@ -26,7 +28,9 @@ public sealed class DashboardService : IDashboardService
         IClassRoutineService routineService,
         IAttendanceService attendanceService,
         IAssignmentService assignmentService,
-        IExamService examService)
+        IExamService examService,
+        INoteService noteService,
+        IStudyPlannerService studyPlannerService)
     {
         ArgumentNullException.ThrowIfNull(studentService);
         ArgumentNullException.ThrowIfNull(courseService);
@@ -34,6 +38,8 @@ public sealed class DashboardService : IDashboardService
         ArgumentNullException.ThrowIfNull(attendanceService);
         ArgumentNullException.ThrowIfNull(assignmentService);
         ArgumentNullException.ThrowIfNull(examService);
+        ArgumentNullException.ThrowIfNull(noteService);
+        ArgumentNullException.ThrowIfNull(studyPlannerService);
 
         _studentService = studentService;
         _courseService = courseService;
@@ -41,6 +47,8 @@ public sealed class DashboardService : IDashboardService
         _attendanceService = attendanceService;
         _assignmentService = assignmentService;
         _examService = examService;
+        _noteService = noteService;
+        _studyPlannerService = studyPlannerService;
     }
 
     public async Task<DashboardSummarySnapshot> GetDashboardSnapshotAsync(
@@ -48,6 +56,7 @@ public sealed class DashboardService : IDashboardService
         CancellationToken cancellationToken = default)
     {
         var now = currentDateTime ?? DateTime.Now;
+        var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(now);
 
         var student = await _studentService.GetActiveProfileAsync(cancellationToken);
         var courses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
@@ -57,6 +66,11 @@ public sealed class DashboardService : IDashboardService
         var (courseAttendance, overallAttendance) = await _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
         var (assignmentSummary, allAssignments) = await _assignmentService.GetAssignmentOverviewAsync(now, cancellationToken);
         var (examSummary, allExams) = await _examService.GetExamOverviewAsync(now, cancellationToken);
+        var (noteSummary, _) = await _noteService.GetNotesOverviewAsync(cancellationToken);
+        var (studySummary, allStudyTasks) = await _studyPlannerService.GetPlannerOverviewAsync(
+            ProductivityCalculator.GetMondayOfWeek(todayLocal),
+            now,
+            cancellationToken);
 
         var totalCredits = courses.Sum(c => c.CreditHours);
         var totalWeeklySlots = weeklyRoutine.Sum(d => d.Classes.Count);
@@ -110,6 +124,19 @@ public sealed class DashboardService : IDashboardService
         var reminders = AcademicDeadlinesCalculator.BuildInAppReminders(allAssignments, allExams, maxCount: 6);
         var activeAssignmentsCount = assignmentSummary.PendingCount + assignmentSummary.InProgressCount;
 
+        var todayStudyTasks = allStudyTasks
+            .Where(t => t.DueDate == todayLocal)
+            .OrderBy(t => t.IsCompleted)
+            .ThenByDescending(t => t.Priority)
+            .ToList();
+
+        var upcomingStudyTasks = allStudyTasks
+            .Where(t => !t.IsCompleted)
+            .OrderBy(t => t.DueDate ?? DateOnly.MaxValue)
+            .ThenByDescending(t => t.Priority)
+            .Take(5)
+            .ToList();
+
         var metrics = new List<DashboardMetric>
         {
             new(
@@ -153,7 +180,23 @@ public sealed class DashboardService : IDashboardService
                 "IconExams",
                 examSummary.UpcomingCount == 0
                     ? SemanticTone.Neutral
-                    : (examSummary.NextExam?.DaysUntilExam <= 1 ? SemanticTone.Warning : SemanticTone.Accent))
+                    : (examSummary.NextExam?.DaysUntilExam <= 1 ? SemanticTone.Warning : SemanticTone.Accent)),
+            new(
+                "Study Notes",
+                noteSummary.TotalCount.ToString(),
+                noteSummary.TotalCount == 0
+                    ? "Capture lecture & formula notes"
+                    : $"{noteSummary.PinnedCount} pinned · {noteSummary.CourseLinkedCount} course notes",
+                "IconNotes",
+                noteSummary.PinnedCount > 0 ? SemanticTone.Accent : SemanticTone.Primary),
+            new(
+                "Study Progress",
+                studySummary.CompletionPercentageDisplay,
+                studySummary.TotalCount == 0
+                    ? "No study tasks added yet"
+                    : $"{studySummary.CompletedCount}/{studySummary.TotalCount} done · {studySummary.OverdueCount} overdue",
+                "IconStudyPlanner",
+                studySummary.CompletionTone)
         };
 
         var studentContext = student is null
@@ -178,6 +221,10 @@ public sealed class DashboardService : IDashboardService
             UpcomingAssignments: upcomingAssignments,
             ExamSummary: examSummary,
             UpcomingExams: upcomingExams,
-            DeadlineReminders: reminders);
+            DeadlineReminders: reminders,
+            NoteSummary: noteSummary,
+            StudySummary: studySummary,
+            TodayStudyTasks: todayStudyTasks,
+            UpcomingStudyTasks: upcomingStudyTasks);
     }
 }

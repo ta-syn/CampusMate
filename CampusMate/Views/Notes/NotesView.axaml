@@ -1,10 +1,328 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="NotesRoot"
              x:Class="CampusMate.Views.Notes.NotesView"
              x:DataType="vm:NotesViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Notes" />
+                                <components:StatusBadge Text="{Binding NoteCountBadgeText}"
+                                                        Tone="Primary"
+                                                        ShowDot="False" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Capture lecture notes, formula summaries, and independent study memos persisted locally in SQLite." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh notes"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Create Note"
+                                    Command="{Binding BeginCreateNoteCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Create Note" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Study Notes"
+                                         Subtitle="Reading course-linked and standalone notes from SQLite..." />
+
+                <!-- Summary KPI Cards -->
+                <UniformGrid Columns="4"
+                             ColumnSpacing="14"
+                             IsVisible="{Binding ShowDiscoveryBar}">
+                    <components:SummaryCard Title="Total Notes"
+                                            Value="{Binding TotalCountDisplay}"
+                                            Caption="All saved notes in SQLite"
+                                            IconKey="IconNotes"
+                                            Tone="Primary" />
+
+                    <components:SummaryCard Title="Pinned Notes"
+                                            Value="{Binding PinnedCountDisplay}"
+                                            Caption="Highlighted quick references"
+                                            IconKey="IconWarning"
+                                            Tone="Warning" />
+
+                    <components:SummaryCard Title="Course Notes"
+                                            Value="{Binding CourseLinkedCountDisplay}"
+                                            Caption="Linked to enrolled subjects"
+                                            IconKey="IconCourses"
+                                            Tone="Accent" />
+
+                    <components:SummaryCard Title="Independent Notes"
+                                            Value="{Binding IndependentCountDisplay}"
+                                            Caption="Standalone personal study memos"
+                                            IconKey="IconInfo"
+                                            Tone="Success" />
+                </UniformGrid>
+
+                <!-- Inline Comfortable Note Editor -->
+                <components:NoteEditor IsVisible="{Binding IsEditorOpen}" />
+
+                <!-- Inline Note Reader Panel -->
+                <Border Classes="cm-card" IsVisible="{Binding IsReaderOpen}">
+                    <StackPanel Spacing="12"
+                                DataContext="{Binding SelectedNoteReader}"
+                                x:DataType="models:NoteListItem">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Classes="meta-text" Text="{Binding CourseDisplay}" />
+                                <TextBlock Classes="section-title" Text="{Binding Title}" />
+                                <TextBlock Classes="meta-text" Text="{Binding TimestampsSummary}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Pin or unpin opened note"
+                                        Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).TogglePinCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="{Binding PinActionLabel}" />
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Edit opened note"
+                                        Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).BeginEditNoteCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="Edit Note" />
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Close note reader"
+                                        Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).CloseReaderCommand}"
+                                        Content="Close" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Classes="cm-elevated-card" Padding="16">
+                            <TextBlock Classes="body-text"
+                                       FontSize="14"
+                                       LineHeight="22"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding Content}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Organization, Course Filter, Pin Scope & Sort Bar -->
+                <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowDiscoveryBar}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                            <components:SearchField Grid.Column="0"
+                                                    Placeholder="Search note title, content, course code, or course name..."
+                                                    Text="{Binding SearchText, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Sort notes"
+                                      ItemsSource="{Binding SortOptions}"
+                                      SelectedItem="{Binding SelectedSortOption, Mode=TwoWay}" />
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding HasActiveFilters}"
+                                    AutomationProperties.Name="Clear note filters"
+                                    Command="{Binding ClearFiltersCommand}"
+                                    Content="Clear" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*,*,1.35*" ColumnSpacing="10">
+                            <Button Grid.Column="0"
+                                    Classes="cm-choice-btn"
+                                    Classes.active-primary="{Binding IsAllPinFilterSelected}"
+                                    AutomationProperties.Name="Show all notes"
+                                    Command="{Binding ShowAllNotesFilterCommand}"
+                                    Content="All Notes" />
+
+                            <Button Grid.Column="1"
+                                    Classes="cm-choice-btn"
+                                    Classes.active-warning="{Binding IsPinnedFilterSelected}"
+                                    AutomationProperties.Name="Show pinned notes only"
+                                    Command="{Binding ShowPinnedNotesFilterCommand}"
+                                    Content="Pinned Only" />
+
+                            <Button Grid.Column="2"
+                                    Classes="cm-choice-btn"
+                                    Classes.active-primary="{Binding IsUnpinnedFilterSelected}"
+                                    AutomationProperties.Name="Show standard notes"
+                                    Command="{Binding ShowUnpinnedNotesFilterCommand}"
+                                    Content="Unpinned" />
+
+                            <ComboBox Grid.Column="3"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter notes by course"
+                                      ItemsSource="{Binding FilterCourseOptions}"
+                                      SelectedItem="{Binding SelectedCourseFilter, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Prominent Pinned Notes Showcase Section -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowPinnedShowcase}">
+                    <StackPanel Spacing="12">
+                        <components:SectionHeader Title="Pinned Study Notes"
+                                                  Subtitle="Quick-access exam summaries and important course sheets"
+                                                  BadgeText="{Binding PinnedCountDisplay}"
+                                                  BadgeTone="Warning" />
+
+                        <ItemsControl ItemsSource="{Binding PinnedNotes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="10" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:NoteListItem">
+                                    <components:NoteCard CourseCode="{Binding CourseCode}"
+                                                         Title="{Binding Title}"
+                                                         ContentPreview="{Binding ContentPreview}"
+                                                         TimestampsSummary="{Binding TimestampsSummary}"
+                                                         IsPinned="{Binding IsPinned}"
+                                                         PinActionLabel="{Binding PinActionLabel}"
+                                                         HasCourse="{Binding HasCourse}"
+                                                         CommandItem="{Binding}"
+                                                         ReadCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).ReadNoteCommand}"
+                                                         TogglePinCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).TogglePinCommand}"
+                                                         EditCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).BeginEditNoteCommand}"
+                                                         DeleteCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).RequestDeleteNoteCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty State (no notes created yet) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyNotesState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconNotes"
+                                               Title="No Notes Created Yet"
+                                               Description="Save lecture notes linked to your courses or capture independent study sheets in local SQLite."
+                                               BadgeText="SQLite Ready" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Create First Note"
+                                Command="{Binding BeginCreateNoteCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Create First Note" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- No Pinned Notes State -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoPinnedNotesState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconWarning"
+                                               Title="No Pinned Notes Yet"
+                                               Description="Pin key lecture summaries or formula sheets to access them quickly at the top."
+                                               BadgeText="Pinned View" />
+
+                        <Button Classes="secondary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Show all notes"
+                                Command="{Binding ClearFiltersCommand}"
+                                Content="Show All Notes" />
+                    </StackPanel>
+                </Border>
+
+                <!-- No Matching Filter/Search Results -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoMatchingResultsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconSearch"
+                                               Title="No Matching Notes Found"
+                                               Description="No saved notes match your active search text, course selection, or pin scope."
+                                               BadgeText="Filter Active" />
+
+                        <Button Classes="secondary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Clear note search filters"
+                                Command="{Binding ClearFiltersCommand}"
+                                Content="Clear Search &amp; Filters" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Filtered Notes List -->
+                <ItemsControl IsVisible="{Binding ShowNotesList}"
+                              ItemsSource="{Binding FilteredNotes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:NoteListItem">
+                            <components:NoteCard CourseCode="{Binding CourseCode}"
+                                                 Title="{Binding Title}"
+                                                 ContentPreview="{Binding ContentPreview}"
+                                                 TimestampsSummary="{Binding TimestampsSummary}"
+                                                 IsPinned="{Binding IsPinned}"
+                                                 PinActionLabel="{Binding PinActionLabel}"
+                                                 HasCourse="{Binding HasCourse}"
+                                                 CommandItem="{Binding}"
+                                                 ReadCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).ReadNoteCommand}"
+                                                 TogglePinCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).TogglePinCommand}"
+                                                 EditCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).BeginEditNoteCommand}"
+                                                 DeleteCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).RequestDeleteNoteCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Delete Note Confirmation Dialog -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Study Note"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this note will be deleted from SQLite. Any linked course remains untouched."
+                                       ConfirmText="Delete Note"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+
+        <!-- Unsaved Changes Confirmation Dialog -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDiscardConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Discard Unsaved Changes?"
+                                       Message="You have unsaved edits inside the Note Editor. Discard them without saving?"
+                                       WarningNote="Your previously saved copy in SQLite will remain unchanged."
+                                       ConfirmText="Discard Changes"
+                                       CancelText="Keep Editing"
+                                       ConfirmCommand="{Binding ConfirmDiscardCommand}"
+                                       CancelCommand="{Binding CancelDiscardCommand}" />
+    </Grid>
 
 </UserControl>

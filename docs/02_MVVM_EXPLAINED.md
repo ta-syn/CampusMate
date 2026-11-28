@@ -121,3 +121,6 @@ Phase 06 থেকে `RoutineViewModel`, `AttendanceViewModel` ও `DashboardVi
 
 ## 8. Phase 07 Assignments & Exams Update (`AssignmentService`, `ExamService` & `AcademicDeadlinesCalculator`)
 Phase 07 থেকে `AssignmentsViewModel`, `ExamsViewModel` ও ৬-KPI `DashboardViewModel` একক-উৎস `AcademicDeadlinesCalculator` ব্যবহার করে live Overdue স্ট্যাটাস, ক্যালেন্ডার-দিন Exam countdown এবং ইন-অ্যাপ রিমাইন্ডার পরিচালনা করে। বিস্তারিত দেখুন: [`docs/07_MVVM_DATA_FLOW.md`](./07_MVVM_DATA_FLOW.md)।
+
+## 9. Phase 08 Notes & Study Planner Update (`NoteService`, `StudyPlannerService` & `ProductivityCalculator`)
+Phase 08 থেকে `NotesViewModel`, `StudyPlannerViewModel` ও ৮-KPI `DashboardViewModel` SQLite-এ Notes ও StudyTasks CRUD, পিনিং, Mon–Sun ক্যালেন্ডার পরিকল্পনা, এবং `ProductivityCalculator` দিয়ে zero-safe completion progress (`N/A` on `0`) পরিচালনা করে। বিস্তারিত দেখুন: [`docs/08_MVVM_DATA_FLOW.md`](./08_MVVM_DATA_FLOW.md)।

@@ -38,6 +38,11 @@ public static class AcademicValidators
     public const int ExamLocationMaxLength = 120;
     public const int ExamNotesMaxLength = 1500;
 
+    public const int NoteTitleMaxLength = 160;
+    public const int NoteContentMaxLength = 10000;
+    public const int StudyTaskTitleMaxLength = 160;
+    public const int StudyTaskDescriptionMaxLength = 1000;
+
     public static IReadOnlyDictionary<string, string> ValidateStudent(StudentInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -543,6 +548,108 @@ public static class AcademicValidators
             ExamDate: input.ExamDate,
             Location: string.IsNullOrEmpty(trimmedLocation) ? null : trimmedLocation,
             Notes: string.IsNullOrEmpty(trimmedNotes) ? null : trimmedNotes);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateNote(NoteInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (input.CourseId.HasValue && input.CourseId.Value <= 0)
+        {
+            errors[nameof(Note.CourseId)] = "Select a valid course or choose Independent Note.";
+        }
+
+        var title = (input.Title ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            errors[nameof(Note.Title)] = "Note title is required.";
+        }
+        else if (title.Length > NoteTitleMaxLength)
+        {
+            errors[nameof(Note.Title)] = $"Note title cannot exceed {NoteTitleMaxLength} characters.";
+        }
+
+        var content = (input.Content ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(content))
+        {
+            errors[nameof(Note.Content)] = "Note content is required.";
+        }
+        else if (!content.Any(char.IsLetterOrDigit))
+        {
+            errors[nameof(Note.Content)] = "Note content must contain meaningful text (letters or numbers).";
+        }
+        else if (content.Length > NoteContentMaxLength)
+        {
+            errors[nameof(Note.Content)] = $"Note content cannot exceed {NoteContentMaxLength} characters.";
+        }
+
+        return errors;
+    }
+
+    public static NoteInput NormalizeNote(NoteInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        return new NoteInput(
+            CourseId: input.CourseId is > 0 ? input.CourseId : null,
+            Title: input.Title.Trim(),
+            Content: input.Content.TrimEnd(),
+            IsPinned: input.IsPinned);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateStudyTask(StudyTaskInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var title = (input.Title ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            errors[nameof(StudyTask.Title)] = "Task title is required.";
+        }
+        else if (title.Length > StudyTaskTitleMaxLength)
+        {
+            errors[nameof(StudyTask.Title)] = $"Task title cannot exceed {StudyTaskTitleMaxLength} characters.";
+        }
+
+        var description = input.Description?.Trim();
+        if (!string.IsNullOrEmpty(description) && description.Length > StudyTaskDescriptionMaxLength)
+        {
+            errors[nameof(StudyTask.Description)] =
+                $"Description cannot exceed {StudyTaskDescriptionMaxLength} characters.";
+        }
+
+        if (input.DueDate.HasValue)
+        {
+            var maxAllowedDate = DateOnly.FromDateTime(DateTime.Today).AddYears(10);
+            if (input.DueDate.Value == default || input.DueDate.Value.Year < 2000 || input.DueDate.Value > maxAllowedDate)
+            {
+                errors[nameof(StudyTask.DueDate)] = "Select a valid target date (from year 2000 up to 10 years ahead).";
+            }
+        }
+
+        if (!Enum.IsDefined(input.Priority))
+        {
+            errors[nameof(StudyTask.Priority)] = "Select a valid priority (Low, Medium, or High).";
+        }
+
+        return errors;
+    }
+
+    public static StudyTaskInput NormalizeStudyTask(StudyTaskInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var trimmedDescription = input.Description?.Trim();
+        return new StudyTaskInput(
+            Title: input.Title.Trim(),
+            Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
+            DueDate: input.DueDate,
+            Priority: input.Priority,
+            IsCompleted: input.IsCompleted);
     }
 
     private static TimeSpan NormalizeMinutePrecision(TimeSpan raw)

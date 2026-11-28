@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.NoteCard">
+
+    <Border Classes="cm-card" Padding="18,15">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                        <components:StatusBadge Grid.Column="0"
+                                                Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                                                Tone="{Binding CourseBadgeTone, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Grid.Column="1"
+                                                IsVisible="{Binding IsPinned, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                                                Text="Pinned"
+                                                Tone="Warning"
+                                                ShowDot="True" />
+
+                        <TextBlock Grid.Column="2"
+                                   Classes="card-title"
+                                   FontSize="15"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+                    </Grid>
+
+                    <TextBlock Classes="supporting-text"
+                               FontSize="13"
+                               Text="{Binding ContentPreview, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Top">
+                    <Button Classes="secondary-btn compact-btn"
+                            AutomationProperties.Name="Read full note"
+                            Command="{Binding ReadCommand, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            Content="Read" />
+
+                    <Button Classes="secondary-btn compact-btn"
+                            AutomationProperties.Name="Pin or unpin note"
+                            Command="{Binding TogglePinCommand, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            Content="{Binding PinActionLabel, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+
+                    <Button Classes="secondary-btn compact-btn"
+                            AutomationProperties.Name="Edit note"
+                            Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:NoteCard}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <PathIcon Width="12" Height="12" Data="{StaticResource IconEdit}" />
+                            <TextBlock Text="Edit" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="danger-btn compact-btn"
+                            AutomationProperties.Name="Delete note"
+                            Command="{Binding DeleteCommand, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                            CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:NoteCard}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <PathIcon Width="12" Height="12" Data="{StaticResource IconTrash}" />
+                            <TextBlock Text="Delete" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="meta-text"
+                       FontSize="11.5"
+                       Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>
