@@ -41,14 +41,14 @@
 
 ### 4. `AppHeader`
 - **File Location:** `CampusMate/Views/Components/AppHeader.axaml` (+ `.cs`)
-- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, Planned Search indicator, live Theme Toggle, এবং Profile shortcut রাখে।
-- **DataContext:** `MainViewModel` (`CurrentPageTitle`, `ToggleThemeCommand`, `OpenProfileCommand`)।
+- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, live Cross-Module **Global search** (`GlobalSearchText` -> floating `MainWindow` overlay), live Theme Toggle, এবং Profile shortcut রাখে।
+- **DataContext:** `MainViewModel` (`CurrentPageTitle`, `GlobalSearchText`, `ReopenGlobalSearchCommand`, `ToggleThemeCommand`, `OpenProfileCommand`)।
 
 ### 5. `SearchField`
 - **File Location:** `CampusMate/Views/Components/SearchField.axaml` (+ `.cs`)
-- **Purpose:** Reusable search box (`IconSearch` + `TextBox` + optional `PlannedBadge`)।
-- **Properties:** `Placeholder`, `Text` (TwoWay), `IsSearchEnabled`, `PlannedBadge`।
-- **Honest Usage:** Header-এ `IsSearchEnabled="False"` ও `PlannedBadge="Planned"` দিয়ে স্পষ্ট জানানো হয়েছে global search এখনো planned। ভবিষ্যতের Notes পেজে real filter করতে `IsSearchEnabled="True"` ও `Text="{Binding SearchQuery}"` দিলেই কাজ করবে!
+- **Purpose:** Reusable search box (`IconSearch` + `TextBox` + accessible Clear `×` button + optional `PlannedBadge`)।
+- **Properties:** `Placeholder`, `Text` (TwoWay), `IsSearchEnabled` (default `true`), `PlannedBadge`।
+- **Live Usage (`v1.0.0`):** মূল Header (`AppHeader.axaml`) এবং সব মডিউল (`Courses`, `Attendance`, `Assignments`, `Exams`, `Notes`, `StudyPlanner`)-এ এখন সরাসরি SQLite `LIKE` ফিল্টারিং ও এক-ক্লিক Clear বাটন চালু আছে!
 
 ### 6. `EmptyState`
 - **File Location:** `CampusMate/Views/Components/EmptyState.axaml` (+ `.cs`)

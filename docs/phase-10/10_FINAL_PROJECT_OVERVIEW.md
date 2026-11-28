@@ -21,7 +21,7 @@ CampusMate হলো বিশ্ববিদ্যালয়ের শিক্�
 | **Phase 07** | Assignment Management (dynamic `Overdue`), Exam Countdowns & non-mutating Deadline Alerts | অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন ও ইন-অ্যাপ রিমাইন্ডার |
 | **Phase 08** | Notes (`IsPinned`, `SetNull`, dirty guard), Study Planner (`Mon–Sun` board, `N/A`-safe `%`), `AddNotePinning` migration & 8-KPI Dashboard | নোটস পিনিং, সোম–রবিবার স্টাডি প্ল্যানার ও ৮-KPI লাইভ ড্যাশবোর্ড |
 | **Phase 09** | Deep QA audit fixing `BUG-01`–`BUG-09` (GC `WeakReference`, connection lifecycle, SQL `LIKE` escape, concurrency delete) + regression suite | গভীর QA পরীক্ষা, মেমোরি লিক ও SQL ওয়াইল্ডকার্ড বাগ সমাধান |
-| **Phase 10** | Release `1.0.0` metadata, custom icons, offline PBKDF2-SHA256 Auth gate (`AuthView` / `Logout`), persistent Light/Dark theme (`campusmate.db.prefs.json`), `BUG-10`–`BUG-12` fixes, `74`-test verification & single-file `osx-arm64` packaging | ভার্সন `1.0.0` রিলিজ, অফলাইন রেজিস্ট্রেশন/লগইন, স্থায়ী থিম, ব্র্যান্ডেড আইকন, ৭৪টি টেস্ট ও Mac `.app`/`.dmg` তৈরি |
+| **Phase 10** | Release `1.0.0` metadata, custom icons, offline PBKDF2-SHA256 Auth gate with hardened validation, real-time cross-module Header Global Search (`7` SQLite tables), persistent Light/Dark theme (`campusmate.db.prefs.json`), `BUG-10`–`BUG-12` fixes, `78`-test verification & single-file `osx-arm64` packaging | ভার্সন `1.0.0` রিলিজ, কঠোর ভ্যালিডেশনসহ অফলাইন রেজিস্ট্রেশন/লগইন, হেডার গ্লোবাল সার্চ, স্থায়ী থিম, ব্র্যান্ডেড আইকন, ৭৮টি টেস্ট ও Mac `.app`/`.dmg` তৈরি |
 
 ---
 

@@ -1,11 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Interactivity;
 
 namespace CampusMate.Views.Components;
 
 /// <summary>
-/// Reusable search input control with explicit support for planned/disabled header states.
+/// Reusable search input control with clear button support and optional planned/disabled badge states.
 /// </summary>
 public partial class SearchField : UserControl
 {
@@ -26,6 +27,7 @@ public partial class SearchField : UserControl
     public SearchField()
     {
         InitializeComponent();
+        UpdateClearButtonVisibility();
     }
 
     public string? Placeholder
@@ -50,5 +52,28 @@ public partial class SearchField : UserControl
     {
         get => GetValue(PlannedBadgeProperty);
         set => SetValue(PlannedBadgeProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TextProperty || change.Property == IsSearchEnabledProperty)
+        {
+            UpdateClearButtonVisibility();
+        }
+    }
+
+    private void UpdateClearButtonVisibility()
+    {
+        if (ClearSearchButton is not null)
+        {
+            ClearSearchButton.IsVisible = IsSearchEnabled && !string.IsNullOrEmpty(Text);
+        }
+    }
+
+    private void OnClearClick(object? sender, RoutedEventArgs e)
+    {
+        SetCurrentValue(TextProperty, string.Empty);
+        SearchTextBox.Focus();
     }
 }

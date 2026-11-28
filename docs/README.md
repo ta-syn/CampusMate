@@ -1,7 +1,7 @@
 # CampusMate Documentation Hub (`docs/` — English + বাংলা)
 
 > **ক্যাম্পাসমেট সম্পূর্ণ ডকুমেন্টেশন ইনডেক্স (`v1.0.0`)**  
-> All **120** detailed bilingual guides are organized cleanly by project phase (`phase-01/` through `phase-10/`), cross-cutting reference manuals (`reference/`), and real Skia UI captures (`screenshots/`) instead of cluttering one flat folder!  
+> All **121** detailed bilingual guides inside `docs/` are organized cleanly by project phase (`phase-01/` through `phase-10/`), cross-cutting reference manuals (`reference/`), and real Skia UI captures (`screenshots/`) instead of cluttering one flat folder!  
 > *(বাংলা নির্দেশনা: সব ফাইল যেন খুঁজে পেতে কষ্ট না হয়, সেজন্য ফেজ অনুযায়ী আলাদা `phase-01` থেকে `phase-10` ফোল্ডার, সাধারণ আর্কিটেকচারের জন্য `reference/`, এবং স্ক্রিনশটের জন্য `screenshots/` ফোল্ডারে সাজানো হয়েছে। প্রজেক্ট জমা ও ভাইভার জন্য **Phase 10** ও **Reference** থেকে শুরু করাই সবচেয়ে ভালো।)*
 
 ---
@@ -10,7 +10,7 @@
 
 | Folder | Contents | Count | Quick Start Link |
 |---|---|---|---|
-| **`docs/phase-10/`** | Final Release `v1.0.0`, 20-Section Report, 16-Step Demo, **`220` Viva Q&As**, User/Install Guides | `19` | [10_FINAL_PROJECT_OVERVIEW.md](./phase-10/10_FINAL_PROJECT_OVERVIEW.md) |
+| **`docs/phase-10/`** | Final Release `v1.0.0`, Global Search & Validation Guide, 20-Section Report, 16-Step Demo, **`220` Viva Q&As**, User/Install Guides | `20` | [10_FINAL_PROJECT_OVERVIEW.md](./phase-10/10_FINAL_PROJECT_OVERVIEW.md) |
 | **`docs/reference/`** | Cross-phase ADRs (`01`–`22`), Architecture, DB Schema, Theme System, Code & Learning Index | `18` | [ARCHITECTURE_DECISIONS.md](./reference/ARCHITECTURE_DECISIONS.md) |
 | **`docs/phase-09/`** | QA Master Report, `BUG-01`–`09`, GC/Scale/Security/Accessibility Audits, **`97` QA Viva Q&As** | `19` | [09_QA_MASTER_REPORT.md](./phase-09/09_QA_MASTER_REPORT.md) |
 | **`docs/phase-08/`** | Notes Management, Pinning, Dirty-Edit Guard, Daily/Weekly Study Planner, **`66` Viva items** | `15` | [08_NOTES_MANAGEMENT.md](./phase-08/08_NOTES_MANAGEMENT.md) |
@@ -21,14 +21,15 @@
 | **`docs/phase-03/`** | Design System Tokens (`Dark`/`Light`), Vector Icons, Reusable Control Kit & XAML Guide | `2` | [03_UI_UX_DESIGN_SYSTEM.md](./phase-03/03_UI_UX_DESIGN_SYSTEM.md) |
 | **`docs/phase-02/`** | Layered Architecture, Navigation Routing, `ViewLocator`, DI & MVVM Patterns | `2` | [02_PROJECT_ARCHITECTURE.md](./phase-02/02_PROJECT_ARCHITECTURE.md) |
 | **`docs/phase-01/`** | macOS Apple Silicon `.NET 10` & Avalonia Environment Setup | `2` | [01_ENVIRONMENT_SETUP.md](./phase-01/01_ENVIRONMENT_SETUP.md) |
-| **`docs/screenshots/`** | Verified Light & Dark Headless Skia PNG UI Captures (Auth, Forms & All 10 Views) | `27 PNGs` | [auth-login-dark.png](./screenshots/auth-login-dark.png) |
+| **`docs/screenshots/`** | Verified Light & Dark Headless Skia PNG UI Captures (Auth, Global Search, Forms & All 10 Views) | `28 PNGs` | [auth-login-dark.png](./screenshots/auth-login-dark.png) |
 
 ---
 
 ## Top Essential Reads for University Submission & Viva (ভাইভা ও জমার জন্য সেরা ফাইলসমূহ)
 
 1. **Full Executive Summary:** [10_FINAL_PROJECT_OVERVIEW.md](./phase-10/10_FINAL_PROJECT_OVERVIEW.md) — পুরো প্রজেক্ট কী করে এবং কেন তৈরি।
-2. **20-Section Report & 16-Step Live Demo:** [10_FINAL_PROJECT_REPORT.md](./phase-10/10_FINAL_PROJECT_REPORT.md) — প্রিন্ট/PDF রিপোর্ট টেমপ্লেট ও প্রফেসরের সামনে দেখানোর ধাপ।
+2. **Header Global Search Architecture & Styling Fix:** [10_GLOBAL_SEARCH_GUIDE.md](./phase-10/10_GLOBAL_SEARCH_GUIDE.md) — ৭-টেবিল গ্লোবাল সার্চ কোড ও Fluent2 ফোকাস রঙ সমাধানের বিস্তারিত ব্যাখ্যা।
+3. **20-Section Report & 16-Step Live Demo:** [10_FINAL_PROJECT_REPORT.md](./phase-10/10_FINAL_PROJECT_REPORT.md) — প্রিন্ট/PDF রিপোর্ট টেমপ্লেট ও প্রফেসরের সামনে দেখানোর ধাপ।
 3. **220 Viva Q&As & Practical Coding:** [10_VIVA_PREPARATION.md](./phase-10/10_VIVA_PREPARATION.md) — ইংরেজি ও বাংলায় সম্পূর্ণ ভাইভা প্রস্তুতি।
 4. **20 Core Coding Concepts Summary:** [10_PROJECT_LEARNING_SUMMARY.md](./phase-10/10_PROJECT_LEARNING_SUMMARY.md) — শিক্ষার্থী হিসেবে কোড শেখার সহজ গাইড।
 5. **macOS `.dmg`/`.zip` Install & Troubleshooting:** [10_INSTALLATION_GUIDE.md](./phase-10/10_INSTALLATION_GUIDE.md) · [10_TROUBLESHOOTING.md](./phase-10/10_TROUBLESHOOTING.md)

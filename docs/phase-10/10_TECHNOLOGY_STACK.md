@@ -13,7 +13,7 @@
 | **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Clean constructor injection matching ASP.NET/.NET industry norms and allowing instant DB path swapping in tests |
 | **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`) |
 | **Local Database & Prefs** | SQLite (`WAL` + `ForeignKeys=True`) + JSON prefs | Serverless single `.db` + salted `PBKDF2-SHA256` local auth + `.prefs.json` theme persistence |
-| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/prefs, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, and `27` Skia PNG captures (`74` passing tests) |
+| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/prefs, Global Search, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, and `28` Skia PNG captures (`78` passing tests) |
 | **macOS Packaging** | `dotnet publish -r osx-arm64 --self-contained true`, `sips`, `iconutil`, `codesign`, `ditto`, `diskutil`/`hdiutil` | Compiles standalone single-file `.app`, portable `.zip`, and verified `.dmg` requiring zero `.NET` setup on evaluator Macs |
 
 ---

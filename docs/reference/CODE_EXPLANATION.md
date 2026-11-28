@@ -72,9 +72,9 @@ public void SetTheme(AppThemeMode mode)
 ---
 
 ### 7. `CampusMate/Views/Components/AppHeader.axaml`
-- **What & Why:** সব পেজের ওপরে uniform title, subtitle, disabled `SearchField` (`Planned`), live Theme toggle (`ToggleThemeCommand`), এবং `Profile` shortcut (`OpenProfileCommand`) দেখায়।
-- **Data Binding:** সরাসরি `MainViewModel` (`x:DataType="vm:MainViewModel"`) থেকে `CurrentPageTitle`, `ThemeIconKey`, এবং `ThemeButtonLabel` পড়ে।
-- **How to modify:** Phase 05-এ global search চালু করতে `<components:SearchField IsSearchEnabled="True" Text="{Binding GlobalSearchQuery}" />` করলেই হবে।
+- **What & Why:** সব পেজের ওপরে uniform title, subtitle, live cross-module `SearchField` (`GlobalSearchText`), live Theme toggle (`ToggleThemeCommand`), এবং `Profile` shortcut (`OpenProfileCommand`) দেখায়।
+- **Data Binding:** সরাসরি `MainViewModel` (`x:DataType="vm:MainViewModel"`) থেকে `CurrentPageTitle`, `GlobalSearchText`, `ThemeIconKey`, এবং `ThemeButtonLabel` পড়ে।
+- **Current Implementation (`v1.0.0`):** `IsSearchEnabled="True"` (default) ও `Text="{Binding GlobalSearchText, Mode=TwoWay}"` ব্যবহার করে সব `7`টি ডাটা মডিউলে রিয়েল-টাইম `GlobalSearchService` সার্চ চালায়।
 
 ---
 

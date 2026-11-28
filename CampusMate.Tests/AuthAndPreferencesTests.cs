@@ -86,6 +86,23 @@ public sealed class AuthAndPreferencesTests : IDisposable
             var startup1 = await auth.GetStartupStateAsync(ct);
             Assert.Equal(AuthMode.Register, startup1.Mode);
 
+            // Reject dummy profile fields, weak passwords, and password mismatch cleanly
+            var weakEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+                auth.RegisterAsync(new RegisterStudentInput(
+                    "johan",
+                    "111111",
+                    "23-53919-3@student.aiub.edu",
+                    "11",
+                    "11",
+                    "11",
+                    "111111",
+                    "111111"), ct));
+            Assert.NotNull(weakEx.GetFieldError(nameof(Student.StudentId)));
+            Assert.NotNull(weakEx.GetFieldError(nameof(Student.Department)));
+            Assert.NotNull(weakEx.GetFieldError(nameof(Student.University)));
+            Assert.NotNull(weakEx.GetFieldError(nameof(Student.Semester)));
+            Assert.NotNull(weakEx.GetFieldError("Password"));
+
             // Reject invalid password mismatch
             var badEx = await Assert.ThrowsAsync<InputValidationException>(() =>
                 auth.RegisterAsync(new RegisterStudentInput(
@@ -95,7 +112,7 @@ public sealed class AuthAndPreferencesTests : IDisposable
                     "CSE",
                     "American International University-Bangladesh",
                     "Fall 2026",
-                    "123456",
+                    "Initial#Pass1",
                     "different"), ct));
             Assert.NotNull(badEx.GetFieldError("ConfirmPassword"));
 

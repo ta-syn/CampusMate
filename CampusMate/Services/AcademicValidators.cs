@@ -15,7 +15,7 @@ namespace CampusMate.Services;
 public static class AcademicValidators
 {
     public const int FullNameMaxLength = 120;
-    public const int StudentIdMinLength = 3;
+    public const int StudentIdMinLength = 5;
     public const int StudentIdMaxLength = 40;
     public const int EmailMaxLength = 160;
     public const int DepartmentMaxLength = 100;
@@ -79,6 +79,10 @@ public static class AcademicValidators
         {
             errors[nameof(Student.FullName)] = $"Full name cannot exceed {FullNameMaxLength} characters.";
         }
+        else if (!IsValidPersonName(fullName))
+        {
+            errors[nameof(Student.FullName)] = "Enter a real full name using letters (no numbers or dummy symbols).";
+        }
 
         var studentId = (input.StudentId ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(studentId))
@@ -93,9 +97,10 @@ public static class AcademicValidators
         {
             errors[nameof(Student.StudentId)] = $"Student ID cannot exceed {StudentIdMaxLength} characters.";
         }
-        else if (!studentId.All(IsAllowedIdentifierChar))
+        else if (!IsValidStudentIdentifier(studentId))
         {
-            errors[nameof(Student.StudentId)] = "Student ID may only contain letters, digits, '-', '_', '.', or '/'.";
+            errors[nameof(Student.StudentId)] =
+                "Enter a valid Student ID (e.g., 23-53919-3 or 2023-1-60-001). Dummy or repeated digits are not allowed.";
         }
 
         var email = (input.Email ?? string.Empty).Trim();
@@ -109,7 +114,8 @@ public static class AcademicValidators
         }
         else if (!IsValidEmail(email))
         {
-            errors[nameof(Student.Email)] = "Enter a valid email address (for example, 23-53919-3@student.aiub.edu).";
+            errors[nameof(Student.Email)] =
+                "Enter a valid email address with a real domain (for example, 23-53919-3@student.aiub.edu).";
         }
 
         var department = (input.Department ?? string.Empty).Trim();
@@ -121,6 +127,11 @@ public static class AcademicValidators
         {
             errors[nameof(Student.Department)] = $"Department cannot exceed {DepartmentMaxLength} characters.";
         }
+        else if (!IsValidAcademicLabel(department, minLength: 2, minLetters: 2))
+        {
+            errors[nameof(Student.Department)] =
+                "Enter a valid department name (e.g., CSE or Computer Science & Engineering).";
+        }
 
         var university = (input.University ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(university))
@@ -131,6 +142,11 @@ public static class AcademicValidators
         {
             errors[nameof(Student.University)] = $"University name cannot exceed {UniversityMaxLength} characters.";
         }
+        else if (!IsValidAcademicLabel(university, minLength: 3, minLetters: 3))
+        {
+            errors[nameof(Student.University)] =
+                "Enter a valid university name (e.g., American International University-Bangladesh or AIUB).";
+        }
 
         var semester = (input.Semester ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(semester))
@@ -140,6 +156,10 @@ public static class AcademicValidators
         else if (semester.Length > SemesterMaxLength)
         {
             errors[nameof(Student.Semester)] = $"Semester cannot exceed {SemesterMaxLength} characters.";
+        }
+        else if (!IsValidAcademicLabel(semester, minLength: 3, minLetters: 2))
+        {
+            errors[nameof(Student.Semester)] = "Enter a valid semester name (e.g., Fall 2026 or 6th Semester).";
         }
 
         return errors;
@@ -178,6 +198,13 @@ public static class AcademicValidators
         else if (rawPassword.Length > PasswordMaxLength)
         {
             errors[passwordKey] = $"Password cannot exceed {PasswordMaxLength} characters.";
+        }
+        else if (!rawPassword.Any(char.IsLetter) ||
+                 !rawPassword.Any(char.IsDigit) ||
+                 rawPassword.Distinct().Count() < 2)
+        {
+            errors[passwordKey] =
+                "Password must include both letters and numbers without repeating a single character.";
         }
 
         if (!string.Equals(rawPassword, confirmPassword ?? string.Empty, StringComparison.Ordinal))
@@ -280,25 +307,26 @@ public static class AcademicValidators
 
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        var code = (input.CourseCode ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(code))
-        {
-            errors[nameof(Course.CourseCode)] = "Course code is required.";
-        }
-        else if (code.Length > CourseCodeMaxLength)
-        {
-            errors[nameof(Course.CourseCode)] = $"Course code cannot exceed {CourseCodeMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(Course.CourseCode),
+            input.CourseCode,
+            CourseCodeMaxLength,
+            "Course code is required.",
+            $"Course code cannot exceed {CourseCodeMaxLength} characters.",
+            "Enter a valid course code (e.g., CSE 3101) using at least 2 letters.",
+            minLength: 3,
+            minLetters: 2,
+            minAlphanumerics: 3);
 
-        var name = (input.CourseName ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(name))
-        {
-            errors[nameof(Course.CourseName)] = "Course name is required.";
-        }
-        else if (name.Length > CourseNameMaxLength)
-        {
-            errors[nameof(Course.CourseName)] = $"Course name cannot exceed {CourseNameMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(Course.CourseName),
+            input.CourseName,
+            CourseNameMaxLength,
+            "Course name is required.",
+            $"Course name cannot exceed {CourseNameMaxLength} characters.",
+            "Enter a meaningful course name using letters (at least 2 letters).");
 
         if (!skipCreditRangeCheck)
         {
@@ -392,14 +420,17 @@ public static class AcademicValidators
         }
 
         var trimmedRoom = (room ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(trimmedRoom))
-        {
-            errors[nameof(ClassSchedule.Room)] = "Classroom / room is required (e.g., Room 402).";
-        }
-        else if (trimmedRoom.Length > ScheduleRoomMaxLength)
-        {
-            errors[nameof(ClassSchedule.Room)] = $"Room cannot exceed {ScheduleRoomMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(ClassSchedule.Room),
+            trimmedRoom,
+            ScheduleRoomMaxLength,
+            "Classroom / room is required (e.g., Room 402).",
+            $"Room cannot exceed {ScheduleRoomMaxLength} characters.",
+            "Enter a valid classroom or room identifier (e.g., Room 402).",
+            minLength: 2,
+            minLetters: 0,
+            minAlphanumerics: 2);
 
         if (errors.Count == 0 && courseId.HasValue && dayOfWeek.HasValue)
         {
@@ -439,15 +470,17 @@ public static class AcademicValidators
             errors[nameof(ClassSchedule.EndTime)] = "End time must be later than start time.";
         }
 
-        var room = (input.Room ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(room))
-        {
-            errors[nameof(ClassSchedule.Room)] = "Classroom / room is required.";
-        }
-        else if (room.Length > ScheduleRoomMaxLength)
-        {
-            errors[nameof(ClassSchedule.Room)] = $"Room cannot exceed {ScheduleRoomMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(ClassSchedule.Room),
+            input.Room,
+            ScheduleRoomMaxLength,
+            "Classroom / room is required.",
+            $"Room cannot exceed {ScheduleRoomMaxLength} characters.",
+            "Enter a valid classroom or room identifier (e.g., Room 402).",
+            minLength: 2,
+            minLetters: 0,
+            minAlphanumerics: 2);
 
         return errors;
     }
@@ -518,15 +551,14 @@ public static class AcademicValidators
             errors[nameof(Assignment.CourseId)] = "Select a course for this assignment.";
         }
 
-        var title = (input.Title ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(title))
-        {
-            errors[nameof(Assignment.Title)] = "Assignment title is required.";
-        }
-        else if (title.Length > AssignmentTitleMaxLength)
-        {
-            errors[nameof(Assignment.Title)] = $"Title cannot exceed {AssignmentTitleMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(Assignment.Title),
+            input.Title,
+            AssignmentTitleMaxLength,
+            "Assignment title is required.",
+            $"Title cannot exceed {AssignmentTitleMaxLength} characters.",
+            "Enter a meaningful assignment title using letters (at least 2 letters).");
 
         var description = input.Description?.Trim();
         if (!string.IsNullOrEmpty(description) && description.Length > AssignmentDescriptionMaxLength)
@@ -583,15 +615,14 @@ public static class AcademicValidators
             errors[nameof(Exam.CourseId)] = "Select a course for this exam.";
         }
 
-        var title = (input.Title ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(title))
-        {
-            errors[nameof(Exam.Title)] = "Exam title is required.";
-        }
-        else if (title.Length > ExamTitleMaxLength)
-        {
-            errors[nameof(Exam.Title)] = $"Exam title cannot exceed {ExamTitleMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(Exam.Title),
+            input.Title,
+            ExamTitleMaxLength,
+            "Exam title is required.",
+            $"Exam title cannot exceed {ExamTitleMaxLength} characters.",
+            "Enter a meaningful exam title using letters (at least 2 letters).");
 
         if (!Enum.IsDefined(input.ExamType))
         {
@@ -646,15 +677,14 @@ public static class AcademicValidators
             errors[nameof(Note.CourseId)] = "Select a valid course or choose Independent Note.";
         }
 
-        var title = (input.Title ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(title))
-        {
-            errors[nameof(Note.Title)] = "Note title is required.";
-        }
-        else if (title.Length > NoteTitleMaxLength)
-        {
-            errors[nameof(Note.Title)] = $"Note title cannot exceed {NoteTitleMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(Note.Title),
+            input.Title,
+            NoteTitleMaxLength,
+            "Note title is required.",
+            $"Note title cannot exceed {NoteTitleMaxLength} characters.",
+            "Enter a meaningful note title using letters (at least 2 letters).");
 
         var content = (input.Content ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(content))
@@ -690,15 +720,14 @@ public static class AcademicValidators
 
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        var title = (input.Title ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(title))
-        {
-            errors[nameof(StudyTask.Title)] = "Task title is required.";
-        }
-        else if (title.Length > StudyTaskTitleMaxLength)
-        {
-            errors[nameof(StudyTask.Title)] = $"Task title cannot exceed {StudyTaskTitleMaxLength} characters.";
-        }
+        ValidateRequiredMeaningfulText(
+            errors,
+            nameof(StudyTask.Title),
+            input.Title,
+            StudyTaskTitleMaxLength,
+            "Task title is required.",
+            $"Task title cannot exceed {StudyTaskTitleMaxLength} characters.",
+            "Enter a meaningful task title using letters (at least 2 letters).");
 
         var description = input.Description?.Trim();
         if (!string.IsNullOrEmpty(description) && description.Length > StudyTaskDescriptionMaxLength)
@@ -743,8 +772,91 @@ public static class AcademicValidators
         return TimeSpan.FromMinutes(totalMinutes);
     }
 
+    private static void ValidateRequiredMeaningfulText(
+        IDictionary<string, string> errors,
+        string key,
+        string? rawValue,
+        int maxLength,
+        string requiredMessage,
+        string tooLongMessage,
+        string invalidContentMessage,
+        int minLength = 2,
+        int minLetters = 2,
+        int minAlphanumerics = 2)
+    {
+        var value = (rawValue ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(value))
+        {
+            errors[key] = requiredMessage;
+        }
+        else if (value.Length > maxLength)
+        {
+            errors[key] = tooLongMessage;
+        }
+        else if (value.Length < minLength ||
+                 value.Count(char.IsLetter) < minLetters ||
+                 value.Count(char.IsLetterOrDigit) < minAlphanumerics)
+        {
+            errors[key] = invalidContentMessage;
+        }
+    }
+
     private static bool IsAllowedIdentifierChar(char ch) =>
         char.IsLetterOrDigit(ch) || ch is '-' or '_' or '.' or '/';
+
+    private static bool IsCombiningMark(char ch) =>
+        CharUnicodeInfo.GetUnicodeCategory(ch) is
+            UnicodeCategory.NonSpacingMark or
+            UnicodeCategory.SpacingCombiningMark;
+
+    private static bool IsValidPersonName(string fullName) =>
+        fullName.Length >= 2 &&
+        fullName.Count(char.IsLetter) >= 2 &&
+        !fullName.Any(char.IsDigit) &&
+        fullName.All(ch => char.IsLetter(ch) || IsCombiningMark(ch) || char.IsWhiteSpace(ch) || ch is '.' or '-' or '\'');
+
+    private static bool IsValidAcademicLabel(string value, int minLength, int minLetters) =>
+        value.Length >= minLength &&
+        value.Count(char.IsLetter) >= minLetters &&
+        value.All(ch =>
+            char.IsLetterOrDigit(ch) ||
+            IsCombiningMark(ch) ||
+            char.IsWhiteSpace(ch) ||
+            ch is '&' or '-' or '.' or '(' or ')' or '/' or ',' or '\'' or '·');
+
+    private static bool IsValidStudentIdentifier(string studentId)
+    {
+        if (!char.IsLetterOrDigit(studentId[0]) || !char.IsLetterOrDigit(studentId[^1]))
+        {
+            return false;
+        }
+
+        if (!studentId.All(IsAllowedIdentifierChar))
+        {
+            return false;
+        }
+
+        for (var i = 1; i < studentId.Length; i++)
+        {
+            if (!char.IsLetterOrDigit(studentId[i]) && !char.IsLetterOrDigit(studentId[i - 1]))
+            {
+                return false;
+            }
+        }
+
+        var alphanumerics = studentId.Where(char.IsLetterOrDigit).ToArray();
+        if (alphanumerics.Length < 4 || alphanumerics.Distinct().Count() < 2)
+        {
+            return false;
+        }
+
+        if (studentId.All(char.IsDigit) && studentId.Length < 8)
+        {
+            return false;
+        }
+
+        return true;
+    }
 
     private static bool IsValidEmail(string email)
     {
@@ -759,9 +871,42 @@ public static class AcademicValidators
             return false;
         }
 
+        var localPart = email[..atIndex];
         var domain = email[(atIndex + 1)..];
-        var dotIndex = domain.IndexOf('.');
-        if (dotIndex <= 0 || dotIndex == domain.Length - 1 || domain.EndsWith('.'))
+        if (localPart.StartsWith('.') ||
+            localPart.EndsWith('.') ||
+            localPart.Contains("..", StringComparison.Ordinal) ||
+            !localPart.Any(char.IsLetterOrDigit))
+        {
+            return false;
+        }
+
+        if (domain.StartsWith('.') ||
+            domain.EndsWith('.') ||
+            domain.Contains("..", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var labels = domain.Split('.');
+        if (labels.Length < 2)
+        {
+            return false;
+        }
+
+        foreach (var label in labels)
+        {
+            if (string.IsNullOrEmpty(label) ||
+                !char.IsLetterOrDigit(label[0]) ||
+                !char.IsLetterOrDigit(label[^1]) ||
+                !label.All(ch => char.IsLetterOrDigit(ch) || ch == '-'))
+            {
+                return false;
+            }
+        }
+
+        var tld = labels[^1];
+        if (tld.Length < 2 || !tld.All(char.IsAsciiLetter))
         {
             return false;
         }

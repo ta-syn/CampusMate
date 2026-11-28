@@ -131,10 +131,10 @@
 - **Code Example:** `catch (InputValidationException ex) { ApplyFieldErrors(ex.Errors); }`
 - **Viva Q&A:** *What happens if `campusmate.db` folder is read-only at startup?* -> **EN:** Startup continues cleanly, logs safely, and Settings surfaces the friendly error banner. *(বাংলা: অ্যাপ ক্র্যাশ না করে নিরাপদ এরর স্ট্যাটাস Settings-এ দেখিয়ে দেয়।)*
 
-## 19. Automated QA, Memory Leak & Regression Testing (`74 / 74`)
-- **English:** Isolated GUID temp-SQLite integration tests, offline PBKDF2 authentication & preference persistence tests, deterministic clock overrides, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel audits lock quality permanently.
-- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প ফাইলে ৭৪টি টেস্ট চালানো হয়েছে—যা অফলাইন অথেনটিকেশন, থিম পার্সিস্টেন্স, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ, ক্র্যাশ ছাড়া রিস্টার্ট এবং ২৭টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
-- **Where Used & Exact File:** All `17` test suites under `CampusMate.Tests/`, e.g. [AuthAndPreferencesTests.cs](../../CampusMate.Tests/AuthAndPreferencesTests.cs) & [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs).
+## 19. Automated QA, Memory Leak & Regression Testing (`78 / 78`)
+- **English:** Isolated GUID temp-SQLite integration tests, offline PBKDF2 authentication & preference persistence tests, cross-module `GlobalSearchService` tests, deterministic clock overrides, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel audits lock quality permanently.
+- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প ফাইলে ৭৮টি টেস্ট চালানো হয়েছে—যা অফলাইন অথেনটিকেশন, হেডার গ্লোবাল সার্চ, থিম পার্সিস্টেন্স, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ, ক্র্যাশ ছাড়া রিস্টার্ট এবং ২৮টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
+- **Where Used & Exact File:** All `18` test suites under `CampusMate.Tests/`, e.g. [GlobalSearchTests.cs](../../CampusMate.Tests/GlobalSearchTests.cs), [AuthAndPreferencesTests.cs](../../CampusMate.Tests/AuthAndPreferencesTests.cs) & [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs).
 - **Code Example:** `Assert.False(settingsWeakRef.TryGetTarget(out _));`
 - **Viva Q&A:** *Why apply `[Collection("AvaloniaUiState")]` on UI test fixtures?* -> **EN:** Serializes suites mutating `Application.Current.RequestedThemeVariant`. *(বাংলা: যাতে প্যারালাল টেস্ট চলার সময় গ্লোবাল থিম বদলে একে অপরকে বিভ্রান্ত না করে।)*
 

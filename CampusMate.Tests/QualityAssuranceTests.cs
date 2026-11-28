@@ -448,11 +448,18 @@ public sealed class QualityAssuranceTests : IDisposable
         await Assert.ThrowsAsync<InputValidationException>(() =>
             plannerSvc.UpdateTaskAsync(999, new StudyTaskInput("Valid", null, today, TaskPriority.Low, false), ct));
 
-        // Negative validation inputs rejected cleanly across validators
+        // Negative & dummy numeric validation inputs rejected cleanly across validators
         Assert.Contains(nameof(Student.Email), AcademicValidators.ValidateStudent(new StudentInput("Ab", "2023-1", "bad-email", "CSE", "Uni", "Fall")).Keys);
+        Assert.Contains(nameof(Course.CourseCode), AcademicValidators.ValidateCourse(new CourseInput("11", "11", 3.0, null, null)).Keys);
+        Assert.Contains(nameof(Course.CourseName), AcademicValidators.ValidateCourse(new CourseInput("CSE 101", "11", 3.0, null, null)).Keys);
         Assert.Contains(nameof(Course.CreditHours), AcademicValidators.ValidateCourse(new CourseInput("CSE 101", "Intro", -1.0, null, null)).Keys);
+        Assert.Contains(nameof(ClassSchedule.Room), AcademicValidators.ValidateClassSchedule(new ClassScheduleInput(1, DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 0), "---")).Keys);
         Assert.Contains(nameof(ClassSchedule.EndTime), AcademicValidators.ValidateClassSchedule(new ClassScheduleInput(1, DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(10, 0), "Room 1")).Keys);
+        Assert.Contains(nameof(Assignment.Title), AcademicValidators.ValidateAssignment(new AssignmentInput(1, "11", null, today, TaskPriority.High, AssignmentStatus.Pending)).Keys);
+        Assert.Contains(nameof(Exam.Title), AcademicValidators.ValidateExam(new ExamInput(1, "11", ExamType.Quiz, today, null, null)).Keys);
+        Assert.Contains(nameof(Note.Title), AcademicValidators.ValidateNote(new NoteInput(null, "---", "Valid body", false)).Keys);
         Assert.Contains(nameof(Note.Content), AcademicValidators.ValidateNote(new NoteInput(null, "Title", "   \n  ", false)).Keys);
+        Assert.Contains(nameof(StudyTask.Title), AcademicValidators.ValidateStudyTask(new StudyTaskInput("11", null, null, TaskPriority.High, false)).Keys);
         Assert.Contains(nameof(StudyTask.Title), AcademicValidators.ValidateStudyTask(new StudyTaskInput("   ", null, null, TaskPriority.High, false)).Keys);
     }
 }

@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CampusMate.ViewModels"
+        xmlns:models="using:CampusMate.Models"
         xmlns:infra="using:CampusMate.Infrastructure"
         xmlns:auth="using:CampusMate.Views.Auth"
         xmlns:components="using:CampusMate.Views.Components"
@@ -134,9 +135,142 @@
                 <!-- Reusable Header Component -->
                 <components:AppHeader Grid.Row="0" />
 
-                <!-- Active Page Content -->
-                <ContentControl Grid.Row="1"
-                                Content="{Binding CurrentPage}" />
+                <!-- Active Page Content + Floating Global Search Overlay -->
+                <Grid Grid.Row="1">
+                    <ContentControl Content="{Binding CurrentPage}" />
+
+                    <Border Background="Transparent"
+                            IsVisible="{Binding ShowGlobalSearchOverlay}"
+                            PointerPressed="OnSearchBackdropPressed" />
+
+                    <Border Classes="cm-elevated-card"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Width="460"
+                            MaxHeight="430"
+                            Margin="0,6,20,0"
+                            Padding="14"
+                            BorderBrush="{DynamicResource BorderStrongBrush}"
+                            BoxShadow="0 16 36 0 #45000000"
+                            IsVisible="{Binding ShowGlobalSearchOverlay}">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <StackPanel Grid.Column="0"
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            VerticalAlignment="Center">
+                                    <PathIcon Width="14"
+                                              Height="14"
+                                              Foreground="{DynamicResource PrimaryBrush}"
+                                              Data="{StaticResource IconSearch}" />
+                                    <TextBlock Classes="field-label"
+                                               FontSize="12.5"
+                                               Text="{Binding GlobalSearchSummary}" />
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Classes="ghost-btn"
+                                        Padding="8,4"
+                                        Command="{Binding ClearGlobalSearchCommand}"
+                                        AutomationProperties.Name="Clear global search query"
+                                        ToolTip.Tip="Clear search query">
+                                    <TextBlock Text="Clear" FontSize="11.5" />
+                                </Button>
+
+                                <Button Grid.Column="2"
+                                        Classes="ghost-btn"
+                                        Padding="6"
+                                        Command="{Binding CloseGlobalSearchCommand}"
+                                        AutomationProperties.Name="Close global search results"
+                                        ToolTip.Tip="Close search results">
+                                    <PathIcon Width="12"
+                                              Height="12"
+                                              Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+
+                            <Border Grid.Row="1" Classes="cm-divider" />
+
+                            <Grid Grid.Row="2">
+                                <TextBlock Classes="meta-text"
+                                           Margin="4,10"
+                                           IsVisible="{Binding ShowGlobalSearchLoading}"
+                                           Text="Searching courses, routine, attendance, deadlines, notes, and study tasks..." />
+
+                                <StackPanel Spacing="4"
+                                            Margin="4,10"
+                                            IsVisible="{Binding ShowNoGlobalSearchResults}">
+                                    <TextBlock Classes="field-label"
+                                               FontSize="13"
+                                               Text="No matching SQLite records" />
+                                    <TextBlock Classes="meta-text"
+                                               TextWrapping="Wrap"
+                                               Text="Try a course code (CSE 3101), room number, exam title, assignment name, note keyword, or study task." />
+                                </StackPanel>
+
+                                <ScrollViewer MaxHeight="340"
+                                              VerticalScrollBarVisibility="Auto"
+                                              IsVisible="{Binding HasGlobalSearchResults}">
+                                    <ItemsControl Margin="0,0,10,0"
+                                                  ItemsSource="{Binding GlobalSearchResults}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:GlobalSearchResultItem">
+                                                <Button Classes="nav-item"
+                                                        HorizontalContentAlignment="Stretch"
+                                                        Padding="10,9"
+                                                        Margin="0,2"
+                                                        AutomationProperties.Name="{Binding AccessibilityLabel}"
+                                                        Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).OpenGlobalSearchResultCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                        <Border Grid.Column="0"
+                                                                Width="30"
+                                                                Height="30"
+                                                                CornerRadius="8"
+                                                                Background="{DynamicResource SurfaceBrush}"
+                                                                BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                                BorderThickness="1"
+                                                                VerticalAlignment="Center">
+                                                            <PathIcon Width="14"
+                                                                      Height="14"
+                                                                      Foreground="{DynamicResource PrimaryBrush}"
+                                                                      Data="{Binding IconKey, Converter={StaticResource IconConverter}}" />
+                                                        </Border>
+
+                                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Classes="field-label"
+                                                                       FontSize="13"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Text="{Binding Title}" />
+                                                            <TextBlock Classes="meta-text"
+                                                                       FontSize="11.5"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Text="{Binding Subtitle}" />
+                                                        </StackPanel>
+
+                                                        <StackPanel Grid.Column="2"
+                                                                    HorizontalAlignment="Right"
+                                                                    VerticalAlignment="Center"
+                                                                    Spacing="3">
+                                                            <components:StatusBadge HorizontalAlignment="Right"
+                                                                                    ShowDot="False"
+                                                                                    Tone="{Binding Tone}"
+                                                                                    Text="{Binding BadgeText}" />
+                                                            <TextBlock HorizontalAlignment="Right"
+                                                                       Classes="meta-text"
+                                                                       FontSize="10.5"
+                                                                       Text="{Binding ModuleLabel}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Grid>
         </Grid>
     </Grid>

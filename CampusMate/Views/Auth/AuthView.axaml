@@ -126,7 +126,7 @@
                     <StackPanel Spacing="16" IsVisible="{Binding IsSetPasswordMode}">
                         <components:FormField Label="New Account Password"
                                               IsRequired="True"
-                                              HelperText="At least 6 characters (stored as salted PBKDF2 hash)"
+                                              HelperText="At least 6 characters with letters and numbers (salted PBKDF2-SHA256)"
                                               ErrorMessage="{Binding PasswordError}">
                             <TextBox Classes="cm-input"
                                      TabIndex="1"
@@ -245,7 +245,7 @@
                             <components:FormField Grid.Column="0"
                                                   Label="Password"
                                                   IsRequired="True"
-                                                  HelperText="Minimum 6 characters"
+                                                  HelperText="Minimum 6 chars with letters &amp; numbers"
                                                   ErrorMessage="{Binding PasswordError}">
                                 <TextBox Classes="cm-input"
                                          TabIndex="7"

@@ -193,7 +193,7 @@
 
 ---
 
-## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Branded Icons, Offline `PBKDF2-SHA256` Auth & Persistent Theme
-- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে; এবং ফাইনাল ইউজার-রিভিউয়ে অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন/লগআউট (`AuthService`, `PasswordHasher`, `AuthView`, `20261128185430_AddStudentAuthentication` মাইগ্রেশন) ও `AppPreferencesService` (`campusmate.db.prefs.json` দিয়ে স্থায়ী Light/Dark থিম) যুক্ত করা হয়েছে।
-- **Reason:** Production `1.0.0` অ্যাপে ভুয়া ডেভ-টেক্সট (`BUG-10`), ডিফল্ট আইকন (`BUG-11`), আনলকড সরাসরি ড্যাশবোর্ড ও রিস্টার্টে থিম রিসেট হওয়া UX দুর্বলতা দূর করা জরুরি ছিল।
-- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` লেবেল, ইন্টারনেট ছাড়াই সুরক্ষিত অফলাইন লগইন/লক এবং রিস্টার্টের পরও স্থায়ী Light/Dark থিম পাওয়া যায়।
+## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Branded Icons, Offline `PBKDF2-SHA256` Auth, Strict Validation, Live Global Search & Persistent Theme
+- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে; এবং ফাইনাল রিলিজে অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন/লগআউট (`AuthService`, `PasswordHasher`, `AuthView`, `20261128185430_AddStudentAuthentication` মাইগ্রেশন), `AppPreferencesService` (`campusmate.db.prefs.json` দিয়ে স্থায়ী Light/Dark থিম), কঠোর `AcademicValidators` অ্যান্টি-ডামি ও বাংলা-নিরাপদ নিয়ম, এবং `GlobalSearchService` + `MainWindow` ড্রপডাউন ওভারলে (`7` SQLite মডিউলে রিয়েল-টাইম সার্চ) যুক্ত করা হয়েছে।
+- **Reason:** Production `1.0.0` অ্যাপে ভুয়া ডেভ-টেক্সট (`BUG-10`), ডিফল্ট আইকন (`BUG-11`), আনলকড সরাসরি ড্যাশবোর্ড, ডামি ইনপুট (`"111111"`), নিষ্ক্রিয় হেডার গ্লোবাল সার্চ এবং রিস্টার্টে থিম রিসেট হওয়া UX/সিকিউরিটি দুর্বলতা দূর করা জরুরি ছিল।
+- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` লেবেল, ইন্টারনেট ছাড়াই কঠোর ভ্যালিডেশনসহ সুরক্ষিত অফলাইন লগইন/লক, সব মডিউলে দ্রুত গ্লোবাল সার্চ এবং রিস্টার্টের পরও স্থায়ী Light/Dark থিম পাওয়া যায়।

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -11,7 +12,7 @@ namespace CampusMate.ViewModels;
 
 /// <summary>
 /// Root shell ViewModel coordinating offline authentication gating, grouped sidebar navigation,
-/// active page state, theme switching, and sign-out/lock cleanup.
+/// cross-module global search, active page state, theme switching, and sign-out/lock cleanup.
 /// </summary>
 public sealed class MainViewModel : BaseViewModel
 {
@@ -19,30 +20,39 @@ public sealed class MainViewModel : BaseViewModel
     private readonly IAppInfoService _appInfoService;
     private readonly IThemeService _themeService;
     private readonly IAuthService _authService;
+    private readonly IGlobalSearchService _globalSearchService;
 
+    private CancellationTokenSource? _globalSearchCts;
     private BaseViewModel? _currentPage;
     private AppSection _currentSection;
     private string _currentPageTitle = string.Empty;
     private string _currentPageSubtitle = string.Empty;
     private string _statusMessage = string.Empty;
+    private string _globalSearchText = string.Empty;
+    private string _globalSearchSummary = string.Empty;
+    private bool _isGlobalSearchOpen;
+    private bool _isGlobalSearchBusy;
 
     public MainViewModel(
         INavigationService navigationService,
         IAppInfoService appInfoService,
         IThemeService themeService,
         IAuthService authService,
-        AuthViewModel authViewModel)
+        AuthViewModel authViewModel,
+        IGlobalSearchService globalSearchService)
     {
         ArgumentNullException.ThrowIfNull(navigationService);
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(authService);
         ArgumentNullException.ThrowIfNull(authViewModel);
+        ArgumentNullException.ThrowIfNull(globalSearchService);
 
         _navigationService = navigationService;
         _appInfoService = appInfoService;
         _themeService = themeService;
         _authService = authService;
+        _globalSearchService = globalSearchService;
         AuthViewModel = authViewModel;
 
         var mainGroup = new NavigationGroupViewModel("MAIN",
@@ -79,6 +89,10 @@ public sealed class MainViewModel : BaseViewModel
         ToggleThemeCommand = new RelayCommand(ToggleTheme);
         OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
         LogoutCommand = new RelayCommand(Logout);
+        OpenGlobalSearchResultCommand = new RelayCommand<GlobalSearchResultItem>(OpenGlobalSearchResult);
+        ClearGlobalSearchCommand = new RelayCommand(ClearGlobalSearch);
+        CloseGlobalSearchCommand = new RelayCommand(CloseGlobalSearch);
+        ReopenGlobalSearchCommand = new RelayCommand(ReopenGlobalSearch);
 
         _navigationService.CurrentPageChanged += OnNavigationPageChanged;
         _themeService.ThemeChanged += OnThemeChanged;
@@ -97,6 +111,7 @@ public sealed class MainViewModel : BaseViewModel
 
     public AuthViewModel AuthViewModel { get; }
     public Task AuthInitializationTask { get; private set; }
+    public Task PendingGlobalSearchTask { get; private set; } = Task.CompletedTask;
 
     public bool IsAuthenticated => _authService.IsAuthenticated;
     public bool ShowAuthGate => !IsAuthenticated;
@@ -112,11 +127,75 @@ public sealed class MainViewModel : BaseViewModel
 
     public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
+    public ObservableCollection<GlobalSearchResultItem> GlobalSearchResults { get; } = [];
 
     public IRelayCommand<AppSection> NavigateCommand { get; }
     public IRelayCommand ToggleThemeCommand { get; }
     public IRelayCommand OpenProfileCommand { get; }
     public IRelayCommand LogoutCommand { get; }
+    public IRelayCommand<GlobalSearchResultItem> OpenGlobalSearchResultCommand { get; }
+    public IRelayCommand ClearGlobalSearchCommand { get; }
+    public IRelayCommand CloseGlobalSearchCommand { get; }
+    public IRelayCommand ReopenGlobalSearchCommand { get; }
+
+    public string GlobalSearchText
+    {
+        get => _globalSearchText;
+        set
+        {
+            var normalized = value ?? string.Empty;
+            if (!SetProperty(ref _globalSearchText, normalized))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(HasGlobalSearchText));
+            PendingGlobalSearchTask = RunGlobalSearchAsync(normalized);
+        }
+    }
+
+    public bool HasGlobalSearchText => !string.IsNullOrWhiteSpace(_globalSearchText);
+
+    public bool IsGlobalSearchOpen
+    {
+        get => _isGlobalSearchOpen;
+        private set
+        {
+            if (SetProperty(ref _isGlobalSearchOpen, value))
+            {
+                OnPropertyChanged(nameof(ShowGlobalSearchOverlay));
+            }
+        }
+    }
+
+    public bool IsGlobalSearchBusy
+    {
+        get => _isGlobalSearchBusy;
+        private set
+        {
+            if (SetProperty(ref _isGlobalSearchBusy, value))
+            {
+                OnPropertyChanged(nameof(ShowGlobalSearchLoading));
+                OnPropertyChanged(nameof(ShowNoGlobalSearchResults));
+            }
+        }
+    }
+
+    public bool HasGlobalSearchResults => GlobalSearchResults.Count > 0;
+
+    public bool ShowGlobalSearchLoading => IsGlobalSearchBusy && !HasGlobalSearchResults;
+
+    public bool ShowNoGlobalSearchResults =>
+        !IsGlobalSearchBusy && HasGlobalSearchText && GlobalSearchResults.Count == 0;
+
+    public bool ShowGlobalSearchOverlay =>
+        IsAuthenticated && IsGlobalSearchOpen && HasGlobalSearchText;
+
+    public string GlobalSearchSummary
+    {
+        get => _globalSearchSummary;
+        private set => SetProperty(ref _globalSearchSummary, value);
+    }
 
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ThemeButtonLabel => IsDarkTheme ? "Light" : "Dark";
@@ -166,6 +245,140 @@ public sealed class MainViewModel : BaseViewModel
 
     private void Logout() => _authService.Logout();
 
+    private void OpenGlobalSearchResult(GlobalSearchResultItem? item)
+    {
+        if (item is null || !IsAuthenticated)
+        {
+            return;
+        }
+
+        IsGlobalSearchOpen = false;
+        _navigationService.NavigateTo(item.Section);
+        StatusMessage = $"Opened {item.ModuleLabel}: {item.Title}";
+    }
+
+    private void ClearGlobalSearch()
+    {
+        GlobalSearchText = string.Empty;
+    }
+
+    private void CloseGlobalSearch()
+    {
+        IsGlobalSearchOpen = false;
+    }
+
+    private void ReopenGlobalSearch()
+    {
+        if (!IsAuthenticated || !HasGlobalSearchText)
+        {
+            return;
+        }
+
+        PendingGlobalSearchTask = RunGlobalSearchAsync(_globalSearchText, immediate: true);
+    }
+
+    private async Task RunGlobalSearchAsync(string query, bool immediate = false)
+    {
+        _globalSearchCts?.Cancel();
+        _globalSearchCts?.Dispose();
+        _globalSearchCts = null;
+
+        var trimmed = query.Trim();
+        if (!IsAuthenticated || string.IsNullOrWhiteSpace(trimmed))
+        {
+            ResetGlobalSearchState(clearQueryText: false);
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _globalSearchCts = cts;
+        IsGlobalSearchOpen = true;
+        IsGlobalSearchBusy = true;
+        GlobalSearchSummary = "Searching across modules...";
+        UpdateGlobalSearchResultProperties();
+
+        try
+        {
+            if (!immediate)
+            {
+                await Task.Delay(120, cts.Token);
+            }
+
+            var matches = await _globalSearchService.SearchAsync(trimmed, 21, cts.Token);
+            if (cts.IsCancellationRequested || !IsAuthenticated)
+            {
+                return;
+            }
+
+            GlobalSearchResults.Clear();
+            foreach (var match in matches)
+            {
+                GlobalSearchResults.Add(match);
+            }
+
+            if (matches.Count == 0)
+            {
+                GlobalSearchSummary = "No matches found";
+            }
+            else
+            {
+                var moduleCount = matches.Select(m => m.Section).Distinct().Count();
+                var resultWord = matches.Count == 1 ? "match" : "matches";
+                var moduleWord = moduleCount == 1 ? "module" : "modules";
+                GlobalSearchSummary = $"{matches.Count} {resultWord} across {moduleCount} {moduleWord}";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when rapid input supersedes an earlier search request.
+        }
+        catch (Exception ex)
+        {
+            if (!cts.IsCancellationRequested)
+            {
+                GlobalSearchResults.Clear();
+                GlobalSearchSummary = "Search unavailable";
+                StatusMessage = $"Global search error: {ex.Message}";
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_globalSearchCts, cts))
+            {
+                IsGlobalSearchBusy = false;
+                UpdateGlobalSearchResultProperties();
+            }
+        }
+    }
+
+    private void ResetGlobalSearchState(bool clearQueryText)
+    {
+        _globalSearchCts?.Cancel();
+        _globalSearchCts?.Dispose();
+        _globalSearchCts = null;
+
+        if (clearQueryText && _globalSearchText.Length > 0)
+        {
+            _globalSearchText = string.Empty;
+            OnPropertyChanged(nameof(GlobalSearchText));
+        }
+
+        GlobalSearchResults.Clear();
+        GlobalSearchSummary = string.Empty;
+        IsGlobalSearchBusy = false;
+        IsGlobalSearchOpen = false;
+        UpdateGlobalSearchResultProperties();
+    }
+
+    private void UpdateGlobalSearchResultProperties()
+    {
+        OnPropertyChanged(nameof(HasGlobalSearchText));
+        OnPropertyChanged(nameof(HasGlobalSearchResults));
+        OnPropertyChanged(nameof(ShowGlobalSearchLoading));
+        OnPropertyChanged(nameof(ShowNoGlobalSearchResults));
+        OnPropertyChanged(nameof(ShowGlobalSearchOverlay));
+    }
+
     private void OnAuthStateChanged(Student? student)
     {
         OnPropertyChanged(nameof(IsAuthenticated));
@@ -179,6 +392,7 @@ public sealed class MainViewModel : BaseViewModel
             return;
         }
 
+        ResetGlobalSearchState(clearQueryText: true);
         _navigationService.Reset();
         CurrentPage = null;
         CurrentPageTitle = string.Empty;

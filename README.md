@@ -23,6 +23,7 @@
 ![CampusMate Offline Login Dark Theme](docs/screenshots/auth-login-dark.png)
 ![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 ![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
+![CampusMate Global Search Dark Theme](docs/screenshots/global-search-dark.png)
 ![CampusMate Courses Dark Theme](docs/screenshots/courses-dark.png)
 ![CampusMate Notes Light Theme](docs/screenshots/notes-light.png)
 ![CampusMate Study Planner Dark Theme](docs/screenshots/study-planner-dark.png)
@@ -32,7 +33,8 @@
 
 ## Features — All Core & Security Modules (মডিউলসমূহ)
 
-- **Offline Registration, Login & Sign Out (`AuthView` / `AuthService`):** First-time offline student registration (`PasswordHasher`: `16`-byte salt + `100,000`-iteration `PBKDF2-SHA256` + fixed-time comparison), Student ID or Email Sign In, seamless password setup upgrade for legacy passwordless profiles without losing existing coursework, sidebar Sign Out / Lock button, and persistent Light/Dark startup theme toggle. *(প্রথমবার অফলাইনে অ্যাকাউন্ট খুলে পাসওয়ার্ড দিয়ে সুরক্ষিত লগইন, লগআউট/লক এবং সেভ করা থিম নিয়ে অ্যাপ চালু হয়।)*
+- **Offline Registration, Login & Sign Out (`AuthView` / `AuthService`):** First-time offline student registration (`PasswordHasher`: `16`-byte salt + `100,000`-iteration `PBKDF2-SHA256` + fixed-time comparison) with hardened anti-dummy rules (rejecting `"11"`, `"111111"`, `"---"`, and single-character/digits-only passwords; requiring letters + numbers for `6+` char passwords and Bangla Unicode combining mark support), Student ID or Email Sign In, seamless password setup upgrade for legacy passwordless profiles without losing existing coursework, sidebar Sign Out / Lock button, and persistent Light/Dark startup theme toggle. *(প্রথমবার অফলাইনে সঠিক তথ্য ও পাসওয়ার্ড দিয়ে সুরক্ষিত অ্যাকাউন্ট খোলা, লগআউট/লক এবং সেভ করা থিম নিয়ে অ্যাপ চালু হয়।)*
+- **Real-Time Header Global Search (`GlobalSearchService` + `AppHeader` + `MainWindow`):** Live debounced cross-module SQLite search from the top header bar across all **7** academic & productivity tables (`Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, `StudyTasks`), wildcard-escaped & Bengali UTF-8 safe (`BUG-04`), showing balanced results with semantic badges and one-click navigation directly into the matching module (`Esc`, backdrop, or `×` closes; `Logout` clears search state). *(হেডার থেকে এক ক্লিকে কোর্স, রুটিন, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট, পরীক্ষা, নোট ও স্টাডি টাস্ক রিয়েল-টাইম সার্চ করে সরাসরি সেই পেজে যাওয়া যায়।)*
 1. **Dashboard (`DashboardView`):** Live 8 SQLite KPI cards, Urgent Deadline & Exam alerts (`Overdue`, `Due Today`, `Due Tomorrow`), Today's classes & study tasks, Attendance progress bars, Recent Notes, empty states (`"N/A"` on `0`), and manual refresh. *(ড্যাশবোর্ডে সব ৮টি মডিউলের রিয়েল-টাইম হিসাব সরাসরি SQLite থেকে দেখানো হয়, কোনো নকল স্ট্যাটিস্টিক্স নেই।)*
 2. **Student Profile (`ProfileView`):** Single active authenticated student profile View / Update / Delete (preserving `PasswordHash`/`PasswordSalt`), unique `StudentId` & `Email` validation, confirmation modal before deletion (`Logout()` returns to Registration). *(একজন শিক্ষার্থীর একক প্রোফাইল দেখা, এডিট ও ডিলিট করা যায়।)*
 3. **Course Management (`CoursesView`):** Full CRUD, unique case-insensitive `CourseCode`, credit bounds (`0.5–10`), wildcard-escaped SQLite `LIKE` search, credit filters, 4 sort options, safe FK delete guards. *(কোর্স যোগ, খোঁজা, ফিল্টার, সর্ট এবং নিরাপদ ডিলিট সুবিধা।)*
@@ -53,11 +55,11 @@
 | **Language** | C# (`<Nullable>enable</Nullable>`) | Strongly-typed models, validators, calculators & ViewModels (কম্পাইল-টাইম নাল নিরাপত্তা) |
 | **Platform** | `.NET 10.0` LTS (SDK `10.0.404` / Runtime `10.0.15`) | Long-Term Support runtime & self-contained `osx-arm64` compilation (Mac-এ নেটিভ পারফরম্যান্স) |
 | **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Cross-platform desktop rendering where WPF cannot run on macOS (নেটিভ Mac UI ও থিম সাপোর্ট) |
-| **UI Markup** | XAML (`.axaml`, `x:DataType` compiled bindings) | Declarative layouts, ControlTemplates, `115/115` accessible buttons across `42` `.axaml` files |
+| **UI Markup** | XAML (`.axaml`, `x:DataType` compiled bindings) | Declarative layouts, ControlTemplates, `119/119` accessible buttons across `42` `.axaml` files |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `RelayCommand`, `AsyncRelayCommand` |
 | **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition root (`Singleton` services/shell, `Transient` pages) |
 | **ORM & Database** | EF Core `10.0.15` (`Sqlite` + `Design`) + SQLite (`WAL` + `ForeignKeys=True`) | Relational persistence across `8` tables & `3` additive migrations |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | `74` passing Unit, SQLite Integration, Auth/Prefs, Skia UI, GC Leak, E2E & Perf tests |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | `78` passing Unit, SQLite Integration, Auth/Prefs, Global Search, Skia UI, GC Leak, E2E & Perf tests |
 
 ---
 
@@ -77,7 +79,7 @@ flowchart LR
 
 ## Project Structure (ফোল্ডার কাঠামো)
 
-*(মূল অ্যাপ `CampusMate/`, ৭৪টি টেস্ট সুইট `CampusMate.Tests/`, ডকুমেন্টেশন `docs/` এবং macOS রিলিজ স্ক্রিপ্ট `scripts/` আলাদা রাখা হয়েছে।)*
+*(মূল অ্যাপ `CampusMate/`, ৭৮টি টেস্টের `১৮টি` টেস্ট সুইট `CampusMate.Tests/`, ডকুমেন্টেশন `docs/` এবং macOS রিলিজ স্ক্রিপ্ট `scripts/` আলাদা রাখা হয়েছে।)*
 
 ```text
 CampusMate/
@@ -92,12 +94,12 @@ CampusMate/
 │   ├── Assets/                       # Branded CampusMate.icns & campusmate.ico
 │   ├── Data/                         # DbContext, 8 Entity Configs, 3 Migrations, Error Translator
 │   ├── Infrastructure/               # ServiceRegistration, ViewLocator, IconResourceConverter
-│   ├── Models/                       # Entities, AuthModels, Enums, DTOs & Productivity Models
-│   ├── Services/                     # Auth, Preferences, Calculators, Validators, PasswordHasher & Domain Services
+│   ├── Models/                       # Entities, AuthModels, GlobalSearchModels, Enums, DTOs & Productivity Models
+│   ├── Services/                     # Auth, GlobalSearch, Preferences, Calculators, Validators, PasswordHasher & Domain Services
 │   ├── Styles/                       # Tokens.axaml (Light/Dark), Icons.axaml, AppStyles.axaml
 │   ├── ViewModels/                   # BaseViewModel, PageViewModelBase, AuthViewModel, MainViewModel, 10 Pages
-│   └── Views/                        # MainWindow, AuthView, Reusable UI Kit, 10 Page Views
-├── CampusMate.Tests/                 # 17 test suites (74 passing automated tests)
+│   └── Views/                        # MainWindow (+ Search Overlay), AuthView, Reusable UI Kit, 10 Page Views
+├── CampusMate.Tests/                 # 18 test suites (78 passing automated tests)
 ├── docs/                             # Organized bilingual docs (README.md, phase-01..10/, reference/, screenshots/)
 └── releases/                         # Git-ignored macOS .app, .zip & .dmg release artifacts
 ```
@@ -113,7 +115,7 @@ CampusMate/
 
 ## Setup Instructions & Running Commands (সেটআপ, রান ও টেস্ট)
 
-*(বাংলা নির্দেশনা: নিচের কমান্ডগুলো প্রজেক্টের মূল ফোল্ডার থেকে চালালে ফরম্যাটিং যাচাই, ডিবাগ বিল্ড, ৭৪টি অটোমেটেড টেস্ট এবং ডেস্কটপ অ্যাপ চালু হবে।)*
+*(বাংলা নির্দেশনা: নিচের কমান্ডগুলো প্রজেক্টের মূল ফোল্ডার থেকে চালালে ফরম্যাটিং যাচাই, ডিবাগ বিল্ড, ৭৮টি অটোমেটেড টেস্ট এবং ডেস্কটপ অ্যাপ চালু হবে।)*
 
 ```bash
 cd /Users/nishan/CampusMate
@@ -122,7 +124,7 @@ cd /Users/nishan/CampusMate
 dotnet restore CampusMate.sln
 dotnet format CampusMate.sln --verify-no-changes
 
-# 2. Build Debug & run all 74 automated tests (isolated temp SQLite, zero production impact)
+# 2. Build Debug & run all 78 automated tests (isolated temp SQLite, zero production impact)
 dotnet build CampusMate.sln --no-restore
 dotnet test CampusMate.sln --no-build
 
@@ -142,7 +144,7 @@ cd /Users/nishan/CampusMate
 Publishes a self-contained single-file `osx-arm64` binary and builds verified artifacts inside `releases/` (git-ignored):
 - `releases/CampusMate.app` (`115 MB`, ad-hoc signed, `codesign --verify --deep --strict` valid)
 - `releases/CampusMate-1.0.0-osx-arm64.zip` (`44 MB`, `unzip -tqq` clean)
-- `releases/CampusMate-1.0.0-osx-arm64.dmg` (`44 MB`, `hdiutil verify` VALID)
+- `releases/CampusMate-1.0.0-osx-arm64.dmg` (`45 MB`, `hdiutil verify` VALID)
 
 *(Prebuilt অ্যাপ চালু করতে Finder-এ Right-click -> Open ব্যবহার করুন — বিস্তারিত দেখুন [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md)।)*
 
@@ -167,7 +169,8 @@ Publishes a self-contained single-file `osx-arm64` binary and builds verified ar
 | [`docs/phase-10/10_FINAL_PROJECT_OVERVIEW.md`](docs/phase-10/10_FINAL_PROJECT_OVERVIEW.md) | Executive summary across Phases 01–10 (পূর্ণ প্রজেক্ট পরিচিতি) |
 | [`docs/phase-10/10_SYSTEM_ARCHITECTURE.md`](docs/phase-10/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM diagram, DI lifetimes & lifecycle hooks |
 | [`docs/phase-10/10_TECHNOLOGY_STACK.md`](docs/phase-10/10_TECHNOLOGY_STACK.md) | Verified package versions & selection rationale |
-| [`docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md`](docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md) | Feature inventory across Auth, Theme & all 10 desktop modules |
+| [`docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md`](docs/phase-10/10_COMPLETE_FEATURE_GUIDE.md) | Feature inventory across Auth, Global Search, Theme & all 10 modules |
+| [`docs/phase-10/10_GLOBAL_SEARCH_GUIDE.md`](docs/phase-10/10_GLOBAL_SEARCH_GUIDE.md) | Complete code walkthrough & Fluent2 focus-styling fix for 7-table Header Global Search |
 | [`docs/phase-10/10_DATABASE_GUIDE.md`](docs/phase-10/10_DATABASE_GUIDE.md) | 8-table schema, ER relationships, `Restrict`/`SetNull` & 3 migrations |
 | [`docs/phase-10/10_BUILD_AND_RUN_GUIDE.md`](docs/phase-10/10_BUILD_AND_RUN_GUIDE.md) | Exact Debug, Test, EF & Release terminal commands |
 | [`docs/phase-10/10_RELEASE_AND_PACKAGING.md`](docs/phase-10/10_RELEASE_AND_PACKAGING.md) | `osx-arm64` packaging steps, SHA-256 checksums & signing |
@@ -175,7 +178,7 @@ Publishes a self-contained single-file `osx-arm64` binary and builds verified ar
 | [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) | End-user step-by-step usage guide (শিক্ষার্থীদের ব্যবহারবিধি) |
 | [`docs/phase-10/10_TROUBLESHOOTING.md`](docs/phase-10/10_TROUBLESHOOTING.md) | Solutions for common macOS, Auth, DB, build & UI issues |
 | [`docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md`](docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md) | Safe manual SQLite backup & restore procedures |
-| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build, `74`-test suite, security & Launch 1/2 evidence |
+| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build, `78`-test suite, security & Launch 1/2 evidence |
 | [`docs/phase-10/10_FINAL_QA_REPORT.md`](docs/phase-10/10_FINAL_QA_REPORT.md) | Consolidated `BUG-01`–`BUG-12` fixes & QA ledger |
 | [`docs/phase-10/10_KNOWN_LIMITATIONS.md`](docs/phase-10/10_KNOWN_LIMITATIONS.md) | Honest disclosure of current constraints (সীমাবদ্ধতাসমূহ) |
 | [`docs/phase-10/10_CODE_EXPLANATION.md`](docs/phase-10/10_CODE_EXPLANATION.md) | Production code walkthroughs (কোডের বিস্তারিত ব্যাখ্যা) |
@@ -194,7 +197,7 @@ Publishes a self-contained single-file `osx-arm64` binary and builds verified ar
 
 - Built & verified strictly on **macOS Apple Silicon (`osx-arm64`)** — no Windows `.exe` built or tested here. *(শুধু Apple Silicon Mac-এ বিল্ড ও পরীক্ষিত; Windows `.exe` এখনো তৈরি করা হয়নি।)*
 - Bundled `.app` carries local **ad-hoc** signing (`codesign --sign -`), not Apple Developer ID notarization (**Right-click -> Open** required on first launch on another Mac). *(অন্য ম্যাক-এ প্রথমবার চালু করতে `Right-click -> Open` ব্যবহার করতে হবে।)*
-- Header `Global search...` displays **Planned** (each CRUD module has its own live SQLite search), and `CampusMate` protects a single local offline account per DB (`PBKDF2-SHA256`, zero cloud Forgot-Password reset). *(হেডার গ্লোবাল সার্চ পরিকল্পিত ও একক অফলাইন অ্যাকাউন্ট সমর্থিত; ভেতরের সব মডিউলে লাইভ সার্চ চালু আছে ও থিম পছন্দ এখন স্থায়ীভাবে সেভ হয়।)*
+- `CampusMate` protects a single local offline account per SQLite database (`PBKDF2-SHA256`, zero cloud Forgot-Password email reset). *(একক অফলাইন অ্যাকাউন্ট ও `PBKDF2-SHA256` পাসওয়ার্ড সুরক্ষা সমর্থিত; রিয়েল-টাইম হেডার গ্লোবাল সার্চ ও স্থায়ী লাইট/ডার্ক থিম এখন সক্রিয়ভাবে কাজ করে।)*
 - Backups use manual `sqlite3 .backup`; interactive manual GUI mouse click-through and live VoiceOver narration remain pending hands-on user execution ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)). *(নিজ হাতে মাউসে ক্লিক করে এবং VoiceOver চালিয়ে একবার পরীক্ষা করা বাকি আছে।)*
 
 ---

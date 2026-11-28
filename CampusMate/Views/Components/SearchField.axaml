@@ -4,7 +4,7 @@
              x:Class="CampusMate.Views.Components.SearchField">
 
     <Border Classes="search-shell">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
             <PathIcon Grid.Column="0"
                       Width="14"
                       Height="14"
@@ -12,14 +12,46 @@
                       Foreground="{DynamicResource SecondaryTextBrush}"
                       Data="{StaticResource IconSearch}" />
 
-            <TextBox Grid.Column="1"
+            <TextBox x:Name="SearchTextBox"
+                     Grid.Column="1"
                      Classes="search-input"
                      AutomationProperties.Name="{Binding Placeholder, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
                      IsEnabled="{Binding IsSearchEnabled, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
                      PlaceholderText="{Binding Placeholder, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
-                     Text="{Binding Text, RelativeSource={RelativeSource AncestorType=local:SearchField}, Mode=TwoWay}" />
+                     Text="{Binding Text, RelativeSource={RelativeSource AncestorType=local:SearchField}, Mode=TwoWay}">
+                <TextBox.Resources>
+                    <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
+                    <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                </TextBox.Resources>
+            </TextBox>
 
-            <local:StatusBadge Grid.Column="2"
+            <Button x:Name="ClearSearchButton"
+                    Grid.Column="2"
+                    Classes="ghost-btn"
+                    Width="20"
+                    Height="20"
+                    Padding="0"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsVisible="False"
+                    Click="OnClearClick"
+                    AutomationProperties.Name="Clear search"
+                    ToolTip.Tip="Clear search">
+                <PathIcon Width="10"
+                          Height="10"
+                          Data="{StaticResource IconClose}" />
+            </Button>
+
+            <local:StatusBadge Grid.Column="3"
                                ShowDot="False"
                                Tone="Neutral"
                                IsVisible="{Binding PlannedBadge, RelativeSource={RelativeSource AncestorType=local:SearchField}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

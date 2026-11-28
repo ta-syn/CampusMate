@@ -89,8 +89,8 @@ Yes! `ThemeService.SetTheme()` switches `Application.Current.RequestedThemeVaria
 ### 27. Does the chosen Light/Dark theme persist after restarting `v1.0.0`?
 Yes! `ThemeService` delegates persistence cleanly to `AppPreferencesService`, saving `ThemeMode` inside `campusmate.db.prefs.json` beside `campusmate.db` and restoring it cleanly on startup (defaulting to `Light` safely if missing or corrupt). *(বাংলা: হ্যাঁ, এখন `campusmate.db.prefs.json`-এ থিম পছন্দ সেভ থাকে এবং রিস্টার্ট করলে আপনার পছন্দের ডার্ক বা লাইট থিমেই অ্যাপ খোলে।)*
 
-### 28. What is the purpose of `Global search...` in the top header?
-Displays an honest `Planned` pill (`IsSearchEnabled="False"`). Full real SQLite search runs inside the 6 data modules (`Courses`..`Study Planner`). *(বাংলা: হেডারের সার্চটি ভবিষ্যতের জন্য `Planned`; আসল ডাটাবেস সার্চ ৬টি মূল মডিউলের ভেতরে কাজ করে।)*
+### 28. How does `Global search...` in the top header work?
+`AppHeader` binds `SearchField.Text` (`TwoWay`) to `MainViewModel.GlobalSearchText`. Typing triggers a `120 ms` debounced `CancellationTokenSource` calling `GlobalSearchService.SearchAsync(...)`, which runs SQLite `EF.Functions.Like(..., ESCAPE '\')` queries across all `7` academic/productivity tables (`Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, `StudyTasks`), merges up to `21` balanced hits into an elevated `MainWindow` dropdown overlay with `StatusBadge` tones, jumps directly into the selected module on click, dismisses via `Esc`/backdrop/`Clear`, and resets cleanly on `Logout`. *(বাংলা: হেডারের গ্লোবাল সার্চ `১২০০ মিলিসেকেন্ড` ডিবাউন্স ও SQL ওয়াইল্ডকার্ড এস্কেপিংসহ ৭টি SQLite টেবিলে একসাথে খুঁজে ব্যালেন্সড রেজাল্ট দেখায়, ক্লিক করলে সরাসরি সেই মডিউলে নেয় এবং লগআউটে পরিষ্কার হয়।)*
 
 ### 29. Where is the production SQLite database stored on macOS?
 `~/Library/Application Support/CampusMate/campusmate.db`, safely outside source code and `.app` binaries. *(বাংলা: অ্যাপ ফোল্ডারের বাইরে ম্যাক-এর `Application Support/CampusMate/` ফোল্ডারে থাকে যাতে বিল্ড করলে ডাটা না হারায়।)*
@@ -111,10 +111,10 @@ No. `DatabaseErrorTranslator` translates SQLite exceptions into readable `Databa
 `8` live KPI cards in `UniformGrid Columns="4"` (`Courses`, `Today's Classes`, `Attendance`, `Pending`, `Overdue`, `Upcoming Exams`, `Study Notes`, `Study Progress`). *(বাংলা: ৪ কলাম ও ২ সারিতে ড্যাশবোর্ডে মোট ৮টি লাইভ সূচক কার্ড দেখানো হয়।)*
 
 ### 35. How many automated tests pass?
-**`74`** passing tests (`0` failed, `0` skipped) across `17` test suites in `CampusMate.Tests` (covering offline auth, theme persistence, math, SQLite CRUD/FKs, GC leaks, Skia rendering, and 1,095-row performance). *(বাংলা: মোট ৭৪টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
+**`78`** passing tests (`0` failed, `0` skipped) across `18` test suites in `CampusMate.Tests` (covering offline auth, hardened anti-dummy rules, cross-module Global Search, theme persistence, math, SQLite CRUD/FKs, GC leaks, Skia rendering, and 1,095-row performance). *(বাংলা: মোট ৭৮টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
 
 ### 36. How are UI & form visuals tested automatically without manual screenshots?
-`Avalonia.Headless.XUnit` (`12.2.0`) with Skia (`UseHeadlessDrawing = false`) opens real `MainWindow`, verifies Auth + all 10 routes across Light/Dark + `920 × 600` resize, and captures `27` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে Auth ও মূল UI-এর Light/Dark এবং ছোট স্ক্রিনের ২৭টি আসল PNG স্ক্রিনশট অটো-যাচাই হয়।)*
+`Avalonia.Headless.XUnit` (`12.2.0`) with Skia (`UseHeadlessDrawing = false`) opens real `MainWindow`, verifies Auth, Global Search overlay, and all 10 routes across Light/Dark + `920 × 600` resize, and captures `28` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে Auth, Global Search ও মূল UI-এর Light/Dark এবং ছোট স্ক্রিনের ২৮টি আসল PNG স্ক্রিনশট অটো-যাচাই হয়।)*
 
 ### 37. What major memory leak was caught and fixed during QA?
 `BUG-02` & `BUG-08`: `SettingsViewModel` leaked via `ThemeChanged`, AND implementing `IDisposable` caused root DI `_disposables` to retain transient VMs. Replacing with `BaseViewModel.OnNavigatedFrom()` freed pages cleanly (`WeakReference`). *(বাংলা: `IDisposable` Root DI-তে মেমোরি আটকে রাখছিল—`OnNavigatedFrom()` দিয়ে পেজ ছাড়ামাত্র মেমোরি ফ্রি করা হয়েছে।)*
@@ -153,7 +153,7 @@ No. `.app` and `.dmg` run strictly on Apple Silicon macOS (`osx-arm64`). Buildin
 `IsSaving = true` updates command `CanExecute` (`!IsSaving`) alongside `if (IsSaving) return false;` until `finally`. *(বাংলা: সেভ চলাকালীন `IsSaving` ফ্ল্যাগ বাটন লক করে রাখে যাতে ডাবল-ক্লিক না হয়।)*
 
 ### 49. What accessibility measures are verified across views?
-All `115 / 115` `<Button>` elements across `42` `.axaml` files (`38` views/components + styles/app) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, and controls set `:focus-visible` + `TabIndex`. *(বাংলা: ১১৫টি বাটনেই নাম/লেবেল আছে এবং রঙের পাশাপাশি টেক্সট ও ডট থাকায় সবাই সহজে বুঝতে পারে।)*
+All `119 / 119` `<Button>` elements across `42` `.axaml` files (`38` views/components + styles/app) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, and controls set `:focus-visible` + `TabIndex`. *(বাংলা: ১১৯টি বাটনেই নাম/লেবেল আছে এবং রঙের পাশাপাশি টেক্সট ও ডট থাকায় সবাই সহজে বুঝতে পারে।)*
 
 ### 50. What still awaits human manual verification after Phase 10?
 Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md)), physical `Cmd+Q` -> reopen check, and live **macOS VoiceOver** testing. *(বাংলা: কোড ও অটোমেশন শেষ—শুধু নিজের হাতে মাউস দিয়ে ক্লিক করে ও VoiceOver চালিয়ে দেখা বাকি।)*
@@ -301,7 +301,7 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 2. **QA vs QC/Testing?** **QA** prevents bugs through clean architecture/formatting gates; **QC** detects defects via test runs and screenshot reviews. *(বাংলা: QA বাগ হতে না দেওয়ার নিয়ম, আর QC হলো চালিয়ে পরীক্ষা করে বাগ ধরা।)*
 3. **What is Unit Testing?** Fast DB-free verification of pure static methods (`AttendanceCalculator`, `ProductivityCalculator`, `AcademicValidators`, `PasswordHasher`). *(বাংলা: ডাটাবেস বা পর্দা ছাড়াই একক ফাংশনের হিসাব দ্রুত যাচাই করা।)*
 4. **What is Integration Testing?** Exercising `ViewModel -> Service -> EF Core -> Temp SQLite` layers working together end-to-end. *(বাংলা: সব স্তর একসাথে আসল টেম্প ডাটাবেসসহ ঠিকমতো কাজ করছে কি না দেখা।)*
-5. **What is Regression Testing?** Re-running all `74` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ৭৪টি ফিচারই অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
+5. **What is Regression Testing?** Re-running all `78` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ৭৮টি ফিচারই অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
 6. **What is E2E Testing?** Executing full student workflows -> container teardown -> Session 2 cold restart verifying persistence (`QualityAssuranceTests`). *(বাংলা: অ্যাপ শুরু থেকে ডাটা সেভ, বন্ধ এবং পুনরায় চালিয়ে সব ডেটা ফেরত আসা পর্যন্ত পূর্ণ পরীক্ষা।)*
 7. **What is an Assertion?** Executable verification (`Assert.Equal`, `Assert.ThrowsAsync`, `Assert.False`) proving behavior matches expectation. *(বাংলা: বাস্তব ফলাফল প্রত্যাশার সাথে মিলল কি না তা কোডে নিশ্চিত করার যাচাই।)*
 8. **What is Boundary Value Analysis (BVA)?** Testing exact edge limits: `CreditHours` (`0` vs `0.5` vs `10` vs `10.1`), `Note.Title` (`160` vs `161`), Mon–Sun week end (`Dec 28..Jan 3`). *(বাংলা: সর্বোচ্চ বা সর্বনিম্ন সীমার ঠিক ভেতরের ও ঠিক বাইরের মান দিয়ে পরীক্ষা করা।)*

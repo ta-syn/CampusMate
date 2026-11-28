@@ -22,16 +22,16 @@
                            Text="{Binding CurrentPageSubtitle}" />
             </StackPanel>
 
-            <!-- Right: Planned Search, Live Theme Switcher, and Profile Shortcut -->
+            <!-- Right: Real-Time Cross-Module Search, Live Theme Switcher, and Profile Shortcut -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         Spacing="10"
                         VerticalAlignment="Center">
-                <components:SearchField Width="230"
+                <components:SearchField Width="235"
                                         Placeholder="Global search..."
-                                        PlannedBadge="Planned"
-                                        IsSearchEnabled="False"
-                                        ToolTip.Tip="Cross-module global search is planned for a later milestone; module-specific SQLite search is active inside Courses, Attendance, Assignments, Exams, Notes, and Study Planner." />
+                                        Text="{Binding GlobalSearchText, Mode=TwoWay}"
+                                        GotFocus="OnGlobalSearchGotFocus"
+                                        ToolTip.Tip="Search across Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner (Esc to close)" />
 
                 <Button Classes="secondary-btn"
                         Command="{Binding ToggleThemeCommand}"

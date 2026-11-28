@@ -32,17 +32,17 @@ macOS-এর `.app` কাঠামোয় `Contents/MacOS/` ফোল্ডা�
 4. **Local Code Signing, Cleanup & Portable Installers:**  
    Applies local ad-hoc signature (`codesign --force --deep --sign -`), builds ZIP + DMG (using `diskutil image create from` on modern macOS with sized `hdiutil` HFS+ fallback), deletes temporary staging folders cleanly to avoid duplicate disk bloat, and outputs verified installers inside `releases/` (git-ignored):
    - **`releases/CampusMate.app`** (`115 MB`) -> `codesign --verify --deep --strict`: **`valid on disk ; satisfies its Designated Requirement`** (`Exit 0`)
-   - **`releases/CampusMate-1.0.0-osx-arm64.zip`** (`44 MB`) -> `unzip -tqq` passes (`SHA-256: caaf1c9b580c1113cbb2e5f03a71c6a2d7432ef88f33de575575e08e0626ede4`)
-   - **`releases/CampusMate-1.0.0-osx-arm64.dmg`** (`44 MB`) -> `hdiutil verify` returns **`VALID`** (`SHA-256: f017d226b2bae841f2588da8e50fe0e878423e519734552a2b80ebffbc6bd667`)
+   - **`releases/CampusMate-1.0.0-osx-arm64.zip`** (`44 MB`) -> `unzip -tqq` passes (`SHA-256: 62804cce7515d5af8aed52851a775cfdf16ef0f75a21583fdccf16d190924d59`)
+   - **`releases/CampusMate-1.0.0-osx-arm64.dmg`** (`45 MB`) -> `hdiutil verify` returns **`VALID`** (`SHA-256: 4586eb44c33f9c112ee80fbf28cffed1712d99c1239eeda3f41afdfe2e146b66`)
 
 ---
 
 ## 3. Standalone Launch Test & Honest Signing Disclosure (নিরাপদ যাচাই ও সীমাবদ্ধতা)
 
 - **Clean Outside-Repo Verification (Launch 1 & Launch 2):**  
-  Copied `CampusMate.app` completely outside `/Users/nishan/CampusMate` into an isolated temp folder (`/private/tmp/cm_clean_auth_verify/`) with an isolated `HOME` path:
-  - **Launch 1:** Automatically initialized SQLite `campusmate.db` (`8` user tables + `3` EF migrations including `AddStudentAuthentication` + `WAL` + `PasswordHash`/`PasswordSalt`) and shut down cleanly (`LOG_BYTES: 0`).
-  - **Launch 2:** Relaunched cleanly across an `0.83 s` live run check, preserving `campusmate.db.prefs.json` (`"ThemeMode": "Dark"`) and all `3` migrations with **`LOG_BYTES: 0`**, while leaving real `~/Library/Application Support/CampusMate/campusmate.db` untouched (`0` test rows).
+  Copied `CampusMate.app` completely outside `/Users/nishan/CampusMate` into an isolated temp folder (`/private/tmp/cm_final_verify_*/`) with an isolated `HOME` path:
+  - **Launch 1:** Automatically initialized SQLite `campusmate.db` (`8` user tables + `3` EF migrations including `AddStudentAuthentication` + `WAL`), confirmed running (`LAUNCH1_RUNNING=1`), and exited cleanly (`LAUNCH1_LOG_BYTES=0`).
+  - **Launch 2:** Relaunched cleanly (`LAUNCH2_RUNNING=1`), preserving `campusmate.db.prefs.json` (`{"ThemeMode":"Dark"}`) and all `3` migrations with **`LAUNCH2_LOG_BYTES=0`**, while leaving real `~/Library/Application Support/CampusMate/campusmate.db` untouched (`0` test rows).
 - **Honest Signing & Platform Disclosure (সৎ সীমাবদ্ধতা):**  
   - Signed with a local **ad-hoc** certificate (`-`), **NOT** paid Apple Developer ID notarization. Opening on another Mac requires **Right-click -> Open -> Open** once ([10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md)).
   - Compiled & verified strictly for **Apple Silicon (`osx-arm64`)**. Windows `.exe` or Intel `osx-x64` packages require targeting those RIDs cleanly and testing directly on those architectures.

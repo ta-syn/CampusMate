@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -7,11 +9,13 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
 using CampusMate.ViewModels;
 using CampusMate.Views;
+using CampusMate.Views.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
@@ -23,7 +27,7 @@ public class HeadlessUiRenderTests
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "docs", "screenshots"));
 
     [AvaloniaFact]
-    public void MainWindow_RendersAllRoutes_SwitchesThemesWithoutRestart_AndCapturesScreenshots()
+    public async Task MainWindow_RendersAllRoutes_SwitchesThemesWithoutRestart_AndCapturesScreenshots()
     {
         var tempDbPath = Path.Combine(
             Path.GetTempPath(),
@@ -458,6 +462,28 @@ public class HeadlessUiRenderTests
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "settings-patterns-dark.png"));
                 }
             }
+
+            // Capture focused real-time cross-module Global Search overlay cleanly in Dark theme
+            mainVm.NavigateCommand.Execute(AppSection.Dashboard);
+            if (mainVm.CurrentPage is DashboardViewModel dashAfterSettingsVm)
+            {
+                await dashAfterSettingsVm.InitializationTask;
+            }
+            var headerSearchInput = window
+                .GetVisualDescendants()
+                .OfType<SearchField>()
+                .Select(sf => sf.FindControl<TextBox>("SearchTextBox"))
+                .FirstOrDefault(tb => tb is not null);
+            headerSearchInput?.Focus();
+            mainVm.GlobalSearchText = "CSE";
+            await mainVm.PendingGlobalSearchTask;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(mainVm.ShowGlobalSearchOverlay);
+            Assert.True(mainVm.HasGlobalSearchResults);
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "global-search-dark.png"));
+            mainVm.ClearGlobalSearchCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
 
             // Verify Student Profile Edit Form rendering cleanly in Light theme as well
             themeService.SetTheme(AppThemeMode.Light);

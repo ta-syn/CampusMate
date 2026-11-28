@@ -8,7 +8,7 @@
 ## 1. Authentication, Lock Screen & Navigation Overview (রেজিস্ট্রেশন, লগইন ও নেভিগেশন)
 
 - **First-Time Offline Setup & Login Screen (`AuthView`):**
-  - **New Users (`Register`):** On very first launch, CampusMate opens **Create Your CampusMate Account** where you enter Name, Student ID, Email, Department, University, Semester, and a local password (minimum `6` characters, stored with salted `PBKDF2-SHA256`). *(প্রথমবার চালু হলে রেজিস্ট্রেশন করে নিজের অফলাইন অ্যাকাউন্ট তৈরি করুন।)*
+  - **New Users (`Register`):** On very first launch, CampusMate opens **Create Your CampusMate Account** where you enter Name (`2+` letters, rejects digits-only or repeated `"11"`/`"---"`), Student ID (`5+` chars — e.g., `23-53919-3`, or `8+` pure digits; blocks dummy repeats like `111111`), valid Email (e.g., `23-53919-3@student.aiub.edu`), meaningful Department, University, Semester (`3+` letters), and a local password (minimum `6` characters combining **letters & numbers**, stored with salted `PBKDF2-SHA256`). Bangla script with vowel marks is supported cleanly! *(প্রথমবার চালু হলে সঠিক তথ্য ও অক্ষর+সংখ্যাসহ ৬+ অক্ষরের পাসওয়ার্ড দিয়ে অফলাইন অ্যাকাউন্ট তৈরি করুন।)*
   - **Returning Users (`Sign In`):** Every relaunch asks for your Student ID (or Email) + Password before unlocking your Dashboard. *(অ্যাপ রিস্টার্ট করলে লগইন পর্দা আসে।)*
   - **Legacy Upgrade:** Existing passwordless `Students` profiles automatically see **Protect Your Existing Profile** once to add a password without losing any saved courses or notes.
 - **Left Sidebar (`4` Groups, `10` Destinations + Footer Lock):**
@@ -18,14 +18,14 @@
   - **SYSTEM:** `Settings` (সেটিংস)
   - **Sidebar Footer:** Displays signed-in student name/meta plus **`Sign Out / Lock`** to lock the workspace immediately and return to Sign In. *(ফুটারে **`Sign Out / Lock`** বোতাম চেপে তাৎক্ষণিক লক বা লগআউট করা যায়।)*
 - **Top Header Bar:**
-  - Shows active module title/subtitle, **Theme Switcher (`Dark` / `Light`)** (saved persistently across restarts in `campusmate.db.prefs.json`), quick **Profile** jump button, and the **`Global search... (Planned)`** indicator pill *(per-module live SQLite search works directly inside Courses, Attendance, Assignments, Exams, Notes, and Study Planner)*.
+  - Shows active module title/subtitle, **Live `Global search...`** querying SQLite in real time across `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, and `Study Planner` (click any result row to jump straight to that module; press `Esc`, click outside, or click `Clear` / `×` to dismiss), **Theme Switcher (`Dark` / `Light`)** saved persistently across restarts in `campusmate.db.prefs.json`, and quick **Profile** jump button. *(উপরে লাইভ গ্লোবাল সার্চ বার দিয়ে সব ৭টি মডিউলে মুহূর্তেই খুঁজে ক্লিক করে সেই পেজে যাওয়া যায়, আর স্থায়ী লাইট/ডার্ক থিম ও প্রোফাইল শর্টকাটও আছে।)*
 
 ---
 
 ## 2. Recommended Step-by-Step Workflow (ধাপে ধাপে ব্যবহারের নিয়ম)
 
 1. **Create Account & Manage Student Profile (`Register` -> `Student Profile`):**  
-   Fill in your Name, Student ID (e.g., `23-53919-3`), Email (e.g., `23-53919-3@student.aiub.edu`), Department, University (e.g., `American International University-Bangladesh (AIUB)`), Semester, and password (`6+` chars) on the welcome Registration screen to enter Dashboard immediately, then view, edit, or safely delete your profile anytime inside **Student Profile** (editing keeps your password hash intact; deleting the active profile signs out cleanly back to Registration without erasing Courses). *(প্রথমবার রেজিস্ট্রেশন সম্পন্ন হলেই স্বয়ংক্রিয়ভাবে ড্যাশবোর্ডে প্রবেশ করবেন ও পরে প্রোফাইল তথ্য এডিট বা নিরাপদে ডিলিট করতে পারবেন।)*
+   Fill in your Name, structured Student ID (e.g., `23-53919-3`), Email (e.g., `23-53919-3@student.aiub.edu`), Department, University (e.g., `American International University-Bangladesh (AIUB)`), Semester, and alphanumeric password (`6+` chars with letters and numbers) on the welcome Registration screen to enter Dashboard immediately, then view, edit, or safely delete your profile anytime inside **Student Profile** (editing keeps your password hash intact; deleting the active profile signs out cleanly back to Registration without erasing Courses). *(প্রথমবার রেজিস্ট্রেশন সম্পন্ন হলেই স্বয়ংক্রিয়ভাবে ড্যাশবোর্ডে প্রবেশ করবেন ও পরে প্রোফাইল তথ্য এডিট বা নিরাপদে ডিলিট করতে পারবেন।)*
 2. **Add Courses (`Courses`):**  
    Click **Add Course** -> enter unique code (`CSE 3101`), title, numeric credit hours (`0.5–10`), instructor, and optional notes. Search by code/name/instructor, filter by credits, or sort anytime. *(কোর্স যোগ করলে অন্য সব মডিউলের ড্রপডাউনে স্বয়ংক্রিয়ভাবে চলে আসে।)*
 3. **Configure Class Routine (`Class Routine`):**  

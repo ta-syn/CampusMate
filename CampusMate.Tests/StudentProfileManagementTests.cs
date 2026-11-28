@@ -100,7 +100,7 @@ public sealed class StudentProfileManagementTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         var studentService = _provider.GetRequiredService<IStudentService>();
 
-        // Invalid fields rejected before insert
+        // Invalid & dummy numeric fields rejected before insert
         var validationEx = await Assert.ThrowsAsync<InputValidationException>(() =>
             studentService.CreateProfileAsync(new StudentInput(
                 FullName: "   ",
@@ -115,6 +115,23 @@ public sealed class StudentProfileManagementTests : IDisposable
         Assert.NotNull(validationEx.GetFieldError(nameof(Student.Email)));
         Assert.NotNull(validationEx.GetFieldError(nameof(Student.Department)));
         Assert.NotNull(validationEx.GetFieldError(nameof(Student.Semester)));
+
+        // Dummy/repeated inputs (such as "111111" ID or "11" in Department/University/Semester) are rejected cleanly
+        var dummyEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            studentService.CreateProfileAsync(new StudentInput(
+                FullName: "1234",
+                StudentId: "111111",
+                Email: "test@a.1",
+                Department: "11",
+                University: "11",
+                Semester: "11"), ct));
+
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.FullName)));
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.StudentId)));
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.Email)));
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.Department)));
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.University)));
+        Assert.NotNull(dummyEx.GetFieldError(nameof(Student.Semester)));
 
         // Valid creation succeeds
         await studentService.CreateProfileAsync(new StudentInput(

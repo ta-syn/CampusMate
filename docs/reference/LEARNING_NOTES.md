@@ -50,8 +50,8 @@
    Dark-এ `#8B7CFF` রঙ বেশ উজ্জ্বল — এর ওপর সাদা লেখার চেয়ে গাঢ় লেখা পড়তে অনেক বেশি সহজ (AA+ contrast)।
 6. **`MainViewModel`-এ `NavigationGroups` ও `NavigationItems` দুটোই রাখা হলো কেন?**  
    `NavigationGroups` sidebar-এ `MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM` হেডিং দেখায়, আর `NavigationItems` সহজ loop ও Phase 02 টেস্টের সাথে সামঞ্জস্য রাখে।
-7. **Header-এর Search বক্সে `IsSearchEnabled="False"` ও `"Planned"` ব্যাজ দেওয়া হলো কেন?**  
-   ডাটাবেস ছাড়া ভুয়া search দেখানো ঠিক নয় — ইউজার যেন স্পষ্ট বোঝে এটি Phase 05-এর planned feature।
+7. **Header-এর Search বক্স প্রথমে `"Planned"` থাকলেও v1.0.0-এ কীভাবে সম্পূর্ণ চালু হলো?**  
+   ডাটাবেস ছাড়া ভুয়া search না দেখিয়ে Phase 03-এ সৎভাবে `"Planned"` রাখা হয়েছিল; পরে Phase 10-এ `GlobalSearchService`, `AppHeader` ও `MainWindow`-এর floating overlay দিয়ে সব `7`টি SQLite মডিউলে আসল debounced সার্চ ও ১-ক্লিক নেভিগেশন চালু করা হয়েছে।
 8. **`DashboardPreviewService` আলাদা সার্ভিস হিসেবে রাখার সুবিধা কী?**  
    Phase 04-এ SQLite এলে শুধু নতুন সার্ভিস DI-তে দিলেই হবে, `DashboardView.axaml`-এ বড় কোনো বদল লাগবে না।
 9. **`StatusBadge`-এ রঙের সাথে `Ellipse` ডট ও টেক্সট রাখা হলো কেন?**  
