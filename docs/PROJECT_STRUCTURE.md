@@ -1,82 +1,83 @@
 # Project Structure — CampusMate
 
-This document maps every folder and file inside `/Users/nishan/CampusMate` in Phase 01, explains why it exists, what depends on it, and which folders are reserved for future phases.
+এই ডকুমেন্টে **Phase 02 (Architecture & Navigation Shell)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ, dependency এবং বর্তমান status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 01)
+## Directory Tree (Phase 02)
 
 ```text
-CampusMate/                                 # Workspace & Git repository root (/Users/nishan/CampusMate)
-├── .gitignore                              # Excludes bin/, obj/, and IDE/OS artifacts from Git
-├── CampusMate.sln                          # .NET solution file linking projects together
-├── README.md                               # Project overview, setup, build/run instructions
-├── docs/                                   # Beginner-friendly technical & learning documentation
+CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
+├── .gitignore                              # bin/, obj/, ও IDE/OS অপ্রয়োজনীয় ফাইল Git থেকে বাদ রাখে
+├── CampusMate.sln                          # Solution file (CampusMate + CampusMate.Tests লিংক করে)
+├── README.md                               # প্রজেক্টের মূল পরিচিতি ও build/test/run নির্দেশনা
+├── docs/                                   # English + বাংলায় সম্পূর্ণ ডকুমেন্টেশন ও শেখার গাইড
 │   ├── 01_ENVIRONMENT_SETUP.md
 │   ├── 01_PROJECT_SETUP_EXPLAINED.md
-│   ├── PROJECT_STRUCTURE.md
-│   ├── TECHNOLOGY_STACK.md
+│   ├── 02_PROJECT_ARCHITECTURE.md
+│   ├── 02_MVVM_EXPLAINED.md
+│   ├── ARCHITECTURE_DECISIONS.md
+│   ├── CODE_EXPLANATION.md
 │   ├── COMMAND_REFERENCE.md
-│   └── LEARNING_NOTES.md
-└── CampusMate/                             # Main Avalonia C# Desktop Application project
-    ├── CampusMate.csproj                   # Project manifest, .NET 10 target, NuGet packages
-    ├── Program.cs                          # Entry point (Main) & AppBuilder startup config
-    ├── App.axaml                           # Global Application XAML (theme, ViewLocator, styles)
-    ├── App.axaml.cs                        # Application lifecycle & MainWindow creation
-    ├── ViewLocator.cs                      # Automatic ViewModel -> View convention resolver
-    ├── app.manifest                        # Windows compatibility manifest (cross-platform)
-    ├── Assets/
-    │   └── avalonia-logo.ico               # Application window icon embedded as AvaloniaResource
-    ├── Models/                             # Reserved (empty) for future domain entities
-    ├── Styles/
-    │   └── AppStyles.axaml                 # Light/Dark theme brushes & Welcome UI styles
-    ├── ViewModels/
-    │   ├── ViewModelBase.cs                # Shared base class inheriting ObservableObject
-    │   └── MainViewModel.cs                # Presentation properties for Welcome screen
-    └── Views/
-        ├── MainWindow.axaml                # Main desktop window & Welcome screen UI
-        └── MainWindow.axaml.cs             # Window code-behind (InitializeComponent)
+│   ├── DEPENDENCY_INJECTION_GUIDE.md
+│   ├── LEARNING_NOTES.md
+│   ├── NAVIGATION_SYSTEM.md
+│   ├── PROJECT_STRUCTURE.md
+│   └── TECHNOLOGY_STACK.md
+├── CampusMate/                             # মূল Avalonia C# ডেস্কটপ অ্যাপ প্রজেক্ট (.NET 10 LTS)
+│   ├── CampusMate.csproj                   # TargetFramework (net10.0) ও NuGet packages
+│   ├── Program.cs                          # Entry point (Main) ও AppBuilder সেটআপ
+│   ├── App.axaml                           # Global XAML, Fluent2Theme, ViewLocator, AppStyles
+│   ├── App.axaml.cs                        # Composition Root (DI setup ও MainWindow চালু)
+│   ├── app.manifest                        # Windows compatibility manifest
+│   ├── Assets/
+│   │   └── avalonia-logo.ico               # অ্যাপ্লিকেশনের আইকন
+│   ├── Infrastructure/
+│   │   ├── ServiceRegistration.cs          # DI container registration & page factory
+│   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver + error UI
+│   ├── Models/
+│   │   └── AppSection.cs                   # ১০টি নেভিগেশন সেকশনের enum
+│   ├── Services/
+│   │   ├── IAppInfoService.cs              # অ্যাপ মেটাডাটা সার্ভিস ইন্টারফেস
+│   │   ├── AppInfoService.cs               # অ্যাপ ও সিস্টেম ইনফো ইমপ্লিমেন্টেশন
+│   │   ├── INavigationService.cs           # নেভিগেশন সার্ভিস ইন্টারফেস
+│   │   └── NavigationService.cs            # পেজ সুইচিং ও CurrentPageChanged ইভেন্ট
+│   ├── Styles/
+│   │   └── AppStyles.axaml                 # Light/Dark থিম, sidebar, topbar ও card স্টাইল
+│   ├── ViewModels/
+│   │   ├── BaseViewModel.cs                # ObservableObject ভিত্তিক বেস ক্লাস
+│   │   ├── PageViewModelBase.cs            # ১০টি shell পেজের common প্রোপার্টি বেস
+│   │   ├── NavigationItemViewModel.cs      # Sidebar আইটেম ও IsSelected প্রোপার্টি
+│   │   ├── MainViewModel.cs                # Shell state, NavigationItems ও NavigateCommand
+│   │   └── (Dashboard..Settings)ViewModel.cs # ১০টি initial destination ViewModel
+│   └── Views/
+│       ├── MainWindow.axaml(.cs)           # Sidebar + Topbar + ContentControl shell window
+│       ├── Shared/PageShellControl.axaml(.cs) # ১০টি পেজে পুনঃব্যবহৃত shared UI কার্ড
+│       └── (Dashboard..Settings)/*View.axaml(.cs) # ১০টি feature ফোল্ডারের View
+└── CampusMate.Tests/                       # xUnit Automated Test Project (২৭টি unit test)
+    ├── CampusMate.Tests.csproj
+    ├── BaseViewModelTests.cs
+    ├── NavigationServiceTests.cs
+    ├── MainViewModelTests.cs
+    └── ViewLocatorAndDiTests.cs
 ```
 
-*(Note: `CampusMate/bin/` and `CampusMate/obj/` are created automatically when running `dotnet restore` or `dotnet build`. They are generated build outputs and ignored by `.gitignore`.)*
+---
+
+## Key Structural Changes (Phase 01 -> Phase 02)
+
+| পরিবর্তন | কারণ (Why) |
+|---|---|
+| `ViewModelBase.cs` -> `BaseViewModel.cs` | Architecture blueprint-এর সাথে সামঞ্জস্যপূর্ণ পরিষ্কার নামকরণ। |
+| `ViewLocator.cs` -> `Infrastructure/ViewLocator.cs` | Framework wiring আলাদা করা এবং subfolder View-র জন্য explicit dictionary mapping ব্যবহার। |
+| নতুন `Infrastructure/ServiceRegistration.cs` | `Microsoft.Extensions.DependencyInjection` `10.0.15` দিয়ে DI সেটআপ করা। |
+| নতুন `Services/` ফোল্ডার | Navigation ও AppInfo-কে View থেকে আলাদা রাখা। |
+| নতুন `Models/AppSection.cs` | String-এর বদলে safe enum দিয়ে ১০টি destination চিহ্নিত করা। |
+| `Views/Shared/PageShellControl.axaml` + ১০টি `Views/<Section>/` ফোল্ডার | XAML duplicate না করে ১০টি আসল destination পেজ তৈরি করা। |
+| নতুন `CampusMate.Tests/` | Navigation, DI, `BaseViewModel` ও `ViewLocator` যাচাইয়ের জন্য ২৭টি unit test। |
 
 ---
 
-## Detailed File & Folder Inventory
+## Reserved Folder (এখনো তৈরি করা হয়নি)
 
-### Root Level (`/Users/nishan/CampusMate`)
-
-| Path | Purpose & Contents | Dependencies / Dependents | Phase Status |
-|---|---|---|---|
-| `.gitignore` | Prevents compiled binaries (`bin/`, `obj/`), NuGet caches, and OS files (`.DS_Store`) from being committed to Git. | Used by `git`. | Current (Phase 01) |
-| `CampusMate.sln` | Solution container referencing `CampusMate/CampusMate.csproj`. Allows `dotnet build` and VS Code C# Dev Kit to manage the codebase as one unit. | References `CampusMate/CampusMate.csproj`. | Current (Phase 01) |
-| `README.md` | High-level project guide, verified tech stack, install/build/run commands, and documentation index. | Links to `docs/*.md`. | Current (Phase 01) |
-| `docs/` | Contains the 6 mandatory Markdown documentation and learning guides. | Standalone documentation synchronized with source code. | Current (Phase 01) |
-
-### Application Project (`CampusMate/`)
-
-| Path | Purpose & Contents | Dependencies / Dependents | Phase Status |
-|---|---|---|---|
-| `CampusMate/CampusMate.csproj` | Defines `net10.0`, `WinExe`, nullable checks, `Assets/**` resource embedding, and NuGet packages (`Avalonia`, `Avalonia.Desktop`, `Avalonia.Themes.Fluent2`, `Avalonia.Fonts.Inter`, `AvaloniaUI.DiagnosticsSupport`, `CommunityToolkit.Mvvm`). | Depended on by `CampusMate.sln`, `dotnet` CLI, and all `.cs`/`.axaml` files. | Current (Phase 01) |
-| `CampusMate/Program.cs` | Contains `Main(string[] args)` and `BuildAvaloniaApp()`. Configures platform detection, Inter font, debug tools, and starts the desktop lifetime loop. | Depends on `App`; invoked by the .NET runtime at startup. | Current (Phase 01) |
-| `CampusMate/App.axaml` | Declares global `<Application>` settings (`RequestedThemeVariant="Default"`), registers `ViewLocator`, loads `Fluent2Theme`, and includes `Styles/AppStyles.axaml`. | Depends on `ViewLocator` and `Styles/AppStyles.axaml`; loaded by `App.axaml.cs`. | Current (Phase 01) |
-| `CampusMate/App.axaml.cs` | Partial C# class for `App`. Loads `App.axaml` in `Initialize()` and creates `MainWindow` with `DataContext = new MainViewModel()` in `OnFrameworkInitializationCompleted()`. | Depends on `MainWindow` and `MainViewModel`; invoked by `Program.cs`. | Current (Phase 01) |
-| `CampusMate/ViewLocator.cs` | Implements `IDataTemplate` to automatically resolve a `*ViewModel` class to a `*View` UI control by naming convention. | Depends on `ViewModelBase`; registered in `App.axaml`. | Current (Phase 01) — active in Phase 02+ navigation |
-| `CampusMate/app.manifest` | Windows-only XML assembly manifest for DPI and OS compatibility. | Referenced by `CampusMate.csproj`. | Current (Phase 01) |
-| `CampusMate/Assets/` | Holds static app media (`avalonia-logo.ico`) packaged into the binary via `<AvaloniaResource Include="Assets\**" />`. | Referenced by `MainWindow.axaml` (`Icon="/Assets/avalonia-logo.ico"`). | Current (Phase 01) |
-| `CampusMate/Styles/AppStyles.axaml` | Defines Light/Dark `ThemeDictionaries` brushes and CSS-like Avalonia `Style` selectors for the welcome card, badge, headings, body text, and footer. | Included by `App.axaml`; consumed by `MainWindow.axaml`. | Current (Phase 01) |
-| `CampusMate/ViewModels/ViewModelBase.cs` | Abstract base class inheriting `CommunityToolkit.Mvvm.ComponentModel.ObservableObject`. | Inherited by `MainViewModel` and checked by `ViewLocator`. | Current (Phase 01) |
-| `CampusMate/ViewModels/MainViewModel.cs` | Exposes welcome screen properties (`WindowTitle`, `BadgeText`, `Heading`, `Subtitle`, `Description`, `FooterNote`). | Inherits `ViewModelBase`; bound by `MainWindow.axaml`; instantiated in `App.axaml.cs`. | Current (Phase 01) |
-| `CampusMate/Views/MainWindow.axaml` | XAML markup for the `860 × 540` centered macOS/desktop window and welcome card UI. | Uses `MainViewModel` (`x:DataType`) and `AppStyles.axaml` classes. | Current (Phase 01) |
-| `CampusMate/Views/MainWindow.axaml.cs` | Window code-behind calling `InitializeComponent()`. | Paired with `MainWindow.axaml`; instantiated by `App.axaml.cs`. | Current (Phase 01) |
-| `CampusMate/Models/` | Created by `avalonia.mvvm` template and tracked in `.csproj`. Intentionally kept empty in Phase 01 (no fake placeholder models). | Reserved for future domain classes (`Student`, `Course`, `Assignment`, etc.). | Reserved (Future Phases) |
-
----
-
-## Reserved Folders Not Created Yet (`Data/`, `Services/`)
-
-In the overall project roadmap, `CampusMate/` will also include:
-- `CampusMate/Data/` — Entity Framework Core `DbContext`, SQLite configuration, and database migrations.
-- `CampusMate/Services/` — Application services (e.g., navigation, notifications, file/data services).
-
-Per Phase 01 scope discipline ("create files only when they have a meaningful purpose" and "do not create fake functionality or unnecessary placeholder classes"), empty `Data/` and `Services/` folders and stub `.cs` files were **intentionally omitted** until Phase 02+ introduces real database and service code.
+- **`CampusMate/Data/`:** ভবিষ্যতের SQLite + EF Core `DbContext` ও migrations-এর জন্য সংরক্ষিত। Phase 02-তে ডাটাবেস কোড নিষিদ্ধ থাকায় খালি ফোল্ডার বা ডামি ক্লাস তৈরি করা হয়নি।

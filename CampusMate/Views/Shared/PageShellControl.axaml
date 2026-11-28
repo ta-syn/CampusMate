@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             x:Class="CampusMate.Views.Shared.PageShellControl"
+             x:DataType="vm:PageViewModelBase">
+
+    <Border Classes="page-card">
+        <StackPanel Spacing="18">
+            <Border Classes="phase-badge" HorizontalAlignment="Left">
+                <TextBlock Classes="phase-badge-text"
+                           Text="{Binding SectionTag}" />
+            </Border>
+
+            <StackPanel Spacing="6">
+                <TextBlock Classes="page-heading"
+                           Text="{Binding Title}" />
+                <TextBlock Classes="page-subtitle"
+                           Text="{Binding Subtitle}" />
+            </StackPanel>
+
+            <Border Classes="welcome-divider" />
+
+            <TextBlock Classes="welcome-body"
+                       Text="{Binding Description}" />
+
+            <Border Classes="planned-box">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="planned-heading"
+                               Text="{Binding PlannedPhase, StringFormat='Planned Scope ({0})'}" />
+
+                    <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                                    <TextBlock Grid.Column="0"
+                                               Classes="planned-bullet"
+                                               Text="•" />
+                                    <TextBlock Grid.Column="1"
+                                               Classes="planned-item"
+                                               Text="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+
+</UserControl>

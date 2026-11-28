@@ -3,51 +3,99 @@
         xmlns:vm="using:CampusMate.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="540"
+        mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="720"
+        x:Name="ShellWindow"
         x:Class="CampusMate.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
         Title="{Binding WindowTitle}"
-        Width="860"
-        Height="540"
-        MinWidth="640"
-        MinHeight="420"
+        Width="1120"
+        Height="720"
+        MinWidth="860"
+        MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource PageBackgroundBrush}">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
-
-    <Grid Margin="32">
-        <Border Classes="welcome-card"
-                MaxWidth="620"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-            <StackPanel Spacing="16">
-                <Border Classes="phase-badge" HorizontalAlignment="Left">
-                    <TextBlock Classes="phase-badge-text"
-                               Text="{Binding BadgeText}" />
-                </Border>
-
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="welcome-heading"
-                               Text="{Binding Heading}" />
-                    <TextBlock Classes="welcome-subtitle"
-                               Text="{Binding Subtitle}" />
+    <Grid ColumnDefinitions="248,*">
+        <!-- Left Navigation Sidebar -->
+        <Border Grid.Column="0" Classes="sidebar-panel">
+            <Grid RowDefinitions="Auto,*,Auto" Margin="14,18">
+                <!-- App Brand Header -->
+                <StackPanel Grid.Row="0" Spacing="4" Margin="8,2,8,16">
+                    <TextBlock Classes="brand-title"
+                               Text="{Binding WindowTitle}" />
+                    <TextBlock Classes="brand-subtitle"
+                               Text="{Binding AppSubtitle}" />
                 </StackPanel>
 
-                <Border Classes="welcome-divider" />
+                <!-- Navigation Destinations -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding NavigationItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NavigationItemViewModel">
+                                <Button Classes="nav-item"
+                                        Classes.active="{Binding IsSelected}"
+                                        Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand}"
+                                        CommandParameter="{Binding Section}">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0"
+                                                Classes="nav-code-pill"
+                                                Margin="0,0,10,0">
+                                            <TextBlock Classes="nav-code-text"
+                                                       Text="{Binding BadgeCode}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="nav-title"
+                                                   Text="{Binding Title}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
 
-                <TextBlock Classes="welcome-body"
-                           Text="{Binding Description}" />
-
-                <TextBlock Classes="welcome-footer"
-                           Text="{Binding FooterNote}" />
-            </StackPanel>
+                <!-- Sidebar Footer -->
+                <Border Grid.Row="2" Classes="sidebar-footer" Margin="4,14,4,0">
+                    <StackPanel Spacing="3">
+                        <TextBlock Classes="sidebar-footer-title"
+                                   Text="{Binding PhaseBadge}" />
+                        <TextBlock Classes="sidebar-footer-meta"
+                                   Text="{Binding AppVersionLabel}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Border>
+
+        <!-- Right Main Workspace -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*">
+            <!-- Top Context Header -->
+            <Border Grid.Row="0" Classes="topbar-panel">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Classes="topbar-title"
+                                   Text="{Binding CurrentPageTitle}" />
+                        <TextBlock Classes="topbar-subtitle"
+                                   Text="{Binding CurrentPageSubtitle}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            Classes="phase-badge"
+                            VerticalAlignment="Center">
+                        <TextBlock Classes="phase-badge-text"
+                                   Text="{Binding StatusMessage}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Active Destination Content -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ContentControl Content="{Binding CurrentPage}"
+                                Margin="28"
+                                MaxWidth="820"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Top" />
+            </ScrollViewer>
+        </Grid>
     </Grid>
 
 </Window>

@@ -1,0 +1,99 @@
+using System;
+using Avalonia.Controls;
+using CampusMate.Infrastructure;
+using CampusMate.Models;
+using CampusMate.Services;
+using CampusMate.ViewModels;
+using CampusMate.Views.Assignments;
+using CampusMate.Views.Attendance;
+using CampusMate.Views.Courses;
+using CampusMate.Views.Dashboard;
+using CampusMate.Views.Exams;
+using CampusMate.Views.Notes;
+using CampusMate.Views.Profile;
+using CampusMate.Views.Routine;
+using CampusMate.Views.Settings;
+using CampusMate.Views.StudyPlanner;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CampusMate.Tests;
+
+public class ViewLocatorAndDiTests
+{
+    private sealed class UnmappedTestViewModel : BaseViewModel
+    {
+    }
+
+    [Theory]
+    [InlineData(typeof(DashboardViewModel), typeof(DashboardView))]
+    [InlineData(typeof(ProfileViewModel), typeof(ProfileView))]
+    [InlineData(typeof(CoursesViewModel), typeof(CoursesView))]
+    [InlineData(typeof(RoutineViewModel), typeof(RoutineView))]
+    [InlineData(typeof(AttendanceViewModel), typeof(AttendanceView))]
+    [InlineData(typeof(AssignmentsViewModel), typeof(AssignmentsView))]
+    [InlineData(typeof(ExamsViewModel), typeof(ExamsView))]
+    [InlineData(typeof(NotesViewModel), typeof(NotesView))]
+    [InlineData(typeof(StudyPlannerViewModel), typeof(StudyPlannerView))]
+    [InlineData(typeof(SettingsViewModel), typeof(SettingsView))]
+    public void ViewLocator_ResolvesEveryRegisteredViewModelToMatchingView(
+        Type viewModelType,
+        Type expectedViewType)
+    {
+        var resolvedViewType = ViewLocator.ResolveViewType(viewModelType);
+
+        Assert.Equal(expectedViewType, resolvedViewType);
+    }
+
+    [Fact]
+    public void ViewLocator_Match_IdentifiesBaseViewModelSubclassesOnly()
+    {
+        var locator = new ViewLocator();
+
+        Assert.True(locator.Match(new UnmappedTestViewModel()));
+        Assert.False(locator.Match("plain string"));
+        Assert.False(locator.Match(null));
+    }
+
+    [Fact]
+    public void ViewLocator_UnmappedViewModel_ReturnsUnderstandableErrorControl()
+    {
+        var locator = new ViewLocator();
+        var unmappedVm = new UnmappedTestViewModel();
+
+        Assert.Null(ViewLocator.ResolveViewType(typeof(UnmappedTestViewModel)));
+
+        var control = locator.Build(unmappedVm);
+
+        var border = Assert.IsType<Border>(control);
+        var textBlock = Assert.IsType<TextBlock>(border.Child);
+        Assert.Contains("Missing View Mapping", textBlock.Text);
+        Assert.Contains(nameof(UnmappedTestViewModel), textBlock.Text);
+    }
+
+    [Fact]
+    public void ServiceRegistration_UsesAppropriateSingletonAndTransientLifetimes()
+    {
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services);
+        using var provider = services.BuildServiceProvider();
+
+        var nav1 = provider.GetRequiredService<INavigationService>();
+        var nav2 = provider.GetRequiredService<INavigationService>();
+        var main1 = provider.GetRequiredService<MainViewModel>();
+        var main2 = provider.GetRequiredService<MainViewModel>();
+        var info1 = provider.GetRequiredService<IAppInfoService>();
+        var info2 = provider.GetRequiredService<IAppInfoService>();
+
+        var courses1 = provider.GetRequiredService<CoursesViewModel>();
+        var courses2 = provider.GetRequiredService<CoursesViewModel>();
+
+        Assert.Same(nav1, nav2);
+        Assert.Same(main1, main2);
+        Assert.Same(info1, info2);
+        Assert.NotSame(courses1, courses2);
+
+        var settings = provider.GetRequiredService<SettingsViewModel>();
+        Assert.Equal("CampusMate", settings.ApplicationName);
+        Assert.Equal(".NET 10 LTS (net10.0)", settings.TargetFramework);
+    }
+}

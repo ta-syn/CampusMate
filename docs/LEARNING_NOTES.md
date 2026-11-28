@@ -1,209 +1,174 @@
-# Learning Notes — C#, .NET, Avalonia UI & MVVM (Phase 01)
+# Learning Notes — C#, Avalonia, Architecture & MVVM (Phases 01–02)
 
-Welcome to **CampusMate**! This guide teaches the core concepts introduced in Phase 01 from first principles, walks through how the desktop app starts up, and gives you exercises, troubleshooting examples, a glossary, and university viva answers.
-
----
-
-## Part 1: Core Concepts Explained Simply
-
-### 1. What Is a Desktop Application?
-A **desktop application** is software installed and executed directly on your operating system (macOS, Windows, or Linux) with its own OS-managed window, menus, keyboard shortcuts, and local file access — rather than running inside a web browser tab.
-- **Example:** Visual Studio Code, Finder, and **CampusMate**.
-
-### 2. What Is C#?
-**C#** (pronounced "C-Sharp") is a modern, strongly-typed, object-oriented programming language created by Microsoft.
-- "Strongly-typed" means every variable and property has an explicit type (such as `string`, `int`, or `bool`), so the compiler catches type mistakes before the app ever runs.
-- **Simple CampusMate example:**
-  ```csharp
-  public string Heading => "Welcome to CampusMate";
-  ```
-  Here, `Heading` is guaranteed to always return a `string`.
-
-### 3. What Is .NET?
-**.NET** is the software platform that compiles and executes C# programs. It includes:
-- **The Base Class Library (BCL):** Built-in tools for text, dates, collections, files, networking, and math (`System.*`).
-- **The Runtime (CLR):** Loads compiled code and executes it safely on your CPU (`arm64` on Apple Silicon).
-- **The SDK & CLI (`dotnet`):** Developer tools (`dotnet new`, `dotnet build`, `dotnet run`) used to create, compile, and test apps.
-
-### 4. What Is a UI Framework?
-Writing raw macOS Cocoa graphics calls and drawing every pixel by hand would take thousands of lines of code just to show text inside a rounded box. A **UI framework** gives you ready-made building blocks (`Window`, `Grid`, `StackPanel`, `Border`, `TextBlock`, `Button`) and handles layout, fonts, themes, and user input across screens.
-- **CampusMate's UI framework:** **Avalonia UI** (`12.2.0`), which lets one C#/XAML codebase render cleanly on macOS, Windows, and Linux.
-
-### 5. What Is XAML? (And How Avalonia Uses It)
-**XAML** (Extensible Application Markup Language, saved with `.axaml` in Avalonia) is an XML-style markup language for declaring *what* your interface looks like instead of constructing every UI control imperatively in C#.
-
-Compare declaring a heading in XAML vs. C#:
-
-**In `MainWindow.axaml` (XAML — clean & visual):**
-```xml
-<StackPanel Spacing="6">
-    <TextBlock Classes="welcome-heading" Text="{Binding Heading}" />
-    <TextBlock Classes="welcome-subtitle" Text="{Binding Subtitle}" />
-</StackPanel>
-```
-
-**Equivalent in C# (verbose & harder to visualize):**
-```csharp
-var stack = new StackPanel { Spacing = 6 };
-stack.Children.Add(new TextBlock { Text = viewModel.Heading });
-stack.Children.Add(new TextBlock { Text = viewModel.Subtitle });
-```
-
-### 6. How Does C# Connect to the UI?
-Three pieces work together cleanly in CampusMate:
-1. **Code-behind (`MainWindow.axaml.cs`):** Calls `InitializeComponent()`, which instantiates the XAML controls defined in `MainWindow.axaml`.
-2. **`DataContext` (`App.axaml.cs`):** Sets `desktop.MainWindow = new MainWindow { DataContext = new MainViewModel() };`. The `DataContext` is the data object the window binds against.
-3. **Compiled Data Binding (`MainWindow.axaml`):** `x:DataType="vm:MainViewModel"` tells Avalonia the exact C# type of `DataContext`, so `Text="{Binding Heading}"` automatically reads `MainViewModel.Heading` with compile-time checking.
-
-### 7. What Is a NuGet Package?
-A **NuGet package** is a reusable, versioned library bundle (like `Avalonia` or `CommunityToolkit.Mvvm`) published on [nuget.org](https://www.nuget.org). You declare packages in `.csproj` using `<PackageReference Include="..." Version="..." />`, and `dotnet restore` downloads them into `~/.nuget/packages`.
-
-### 8. What Is MVVM? (Model – View – ViewModel)
-**MVVM** is an architectural pattern that splits a desktop application into three clear responsibilities:
-
-| Layer | Responsibility | In CampusMate (Phase 01) |
-|---|---|---|
-| **Model** | Pure business data & rules (e.g., a `Course` or `Assignment` record) | Reserved in `CampusMate/Models/` for future phases |
-| **View** | Visual appearance, layout, and controls (XAML + minimal code-behind) | `Views/MainWindow.axaml` & `Views/MainWindow.axaml.cs` |
-| **ViewModel** | Presentation state & actions prepared for the View, with zero UI control references | `ViewModels/MainViewModel.cs` & `ViewModels/ViewModelBase.cs` |
-
-**Why MVVM is useful:**
-- You can redesign the XAML layout without rewriting application logic.
-- You can unit-test ViewModels in plain C# without launching a graphical window.
-- `MainViewModel` never needs to know whether `Heading` is displayed in a `TextBlock`, `Label`, or macOS vs. Windows window.
-
-### 9. What Is Compilation?
-**Compilation** translates human-readable C# source files (`.cs`) and XAML files (`.axaml`) into Intermediate Language (`.dll`) and a native launcher executable inside `bin/Debug/net10.0/`. During compilation, the compiler checks syntax, types, nullability, and `x:DataType` bindings.
-
-### 10. What Is a Runtime?
-The **Runtime** (`Microsoft.NETCore.App 10.0.15`) is the execution engine running in memory when your app launches. It executes compiled `.dll` code (using Just-In-Time compilation to Apple Silicon `arm64` machine instructions), manages memory automatically (Garbage Collection), and handles OS threads.
-
-### 11. Difference Between `build` and `run`
-- **`dotnet build`:** Compiles the project and verifies there are no errors, producing binaries in `bin/` — **does NOT open the app**.
-- **`dotnet run`:** Checks if files changed, compiles if needed, and **launches the application process** so the desktop window opens on screen.
+স্বাগতম **CampusMate** শেখার নোটে! এখানে **Phase 01 ও Phase 02**-এর প্রতিটি কনসেপ্ট, কোডের ব্যবহার, অনুশীলনী, সাধারণ ভুল এবং University Viva-র প্রস্তুতি সহজ **English + বাংলা**-তে সাজানো হয়েছে। *(Viva-র উত্তরগুলোতে **English Answer** ও তার নিচে **সহজ বাংলা ব্যাখ্যা** দুটোই দেওয়া আছে যাতে তুমি বুঝে নিয়ে ইংরেজিতেও সাবলীলভাবে বলতে পারো!)*
 
 ---
 
-## Part 2: Complete Application Startup Process (Step by Step)
+## Part 1: Phase 01 Foundations (মৌলিক ধারণা — সংক্ষেপে)
 
-When you run `dotnet run --project CampusMate/CampusMate.csproj`:
-
-1. **OS / .NET Host Launch:** macOS starts the compiled `CampusMate` AppHost executable using the `.NET 10.0.15` runtime.
-2. **`Program.Main(string[] args)` (`Program.cs`):** The C# entry point executes on the main UI thread (`[STAThread]`).
-3. **`BuildAvaloniaApp()` (`Program.cs`):** Configures Avalonia with `.UsePlatformDetect()` (selecting macOS Cocoa/Skia), `.WithDeveloperTools()` (in Debug mode), `.WithInterFont()`, and `.LogToTrace()`.
-4. **`.StartWithClassicDesktopLifetime(args)`:** Starts the macOS application message loop and instantiates `CampusMate.App`.
-5. **`App.Initialize()` (`App.axaml.cs`):** Calls `AvaloniaXamlLoader.Load(this)`, loading `App.axaml` (`Fluent2Theme`, `ViewLocator`, and `Styles/AppStyles.axaml`).
-6. **`App.OnFrameworkInitializationCompleted()` (`App.axaml.cs`):** Creates `new MainWindow()` (whose constructor runs `InitializeComponent()` to build the XAML tree) and sets its `DataContext = new MainViewModel()`.
-7. **Window Display & Event Loop:** Avalonia resolves `{Binding ...}` properties from `MainViewModel`, applies `AppStyles.axaml` brushes based on macOS Light/Dark appearance, centers the `860 × 540` window on screen, and waits for user events until the window closes.
+- **Desktop Application:** ওয়েব ব্রাউজারের ভেতর নয়, সরাসরি macOS/Windows/Linux-এ নিজের window নিয়ে চলা সফটওয়্যার।
+- **C#:** Microsoft-এর strongly-typed, object-oriented ভাষা — `<Nullable>enable</Nullable>` থাকায় অনেক বাগ আগেই ধরে ফেলে।
+- **.NET (`10.0.404` LTS):** Cross-platform runtime (`10.0.15`), `System.*` library এবং `dotnet` CLI।
+- **Avalonia UI (`12.2.0`) & XAML (`.axaml`):** Cross-platform UI framework; XML-এর মতো declarative markup দিয়ে UI সাজানো হয়।
+- **Compilation vs. Runtime:** Compilation মানে কোডকে `.dll`/executable-এ রূপান্তর করা (`dotnet build`), আর Runtime মানে মেমোরিতে অ্যাপটি চালানো (`dotnet run`)।
+- **Build vs. Run:** `dotnet build` শুধু compile করে; `dotnet run` compile-এর পর অ্যাপটি স্ক্রিনে ওপেন করে।
 
 ---
 
-## Part 3: 10 Important Beginner Questions & Answers
+## Part 2: Phase 02 Architecture Concepts (আর্কিটেকচার কনসেপ্টসমূহ)
 
-1. **Why does `App.axaml` have both `.axaml` and `.axaml.cs` files?**  
-   `.axaml` holds the declarative XML UI/theme setup, while `.axaml.cs` holds the paired C# `partial class` with lifecycle methods (`Initialize`, `OnFrameworkInitializationCompleted`). The compiler merges both halves into one `App` class.
-2. **What does `partial class` mean in C#?**  
-   It allows one C# class to be split across multiple files (e.g., your handwritten `.cs` file plus auto-generated code from XAML or `CommunityToolkit.Mvvm`).
-3. **Why is `x:DataType="vm:MainViewModel"` important on `MainWindow.axaml`?**  
-   It enables compiled bindings, so misspelling `{Binding Heading}` as `{Binding Headng}` fails immediately at build time instead of showing blank text at runtime.
-4. **Why do we put styles in `Styles/AppStyles.axaml` instead of repeating `FontSize` and colors everywhere?**  
-   Centralizing styles keeps `MainWindow.axaml` readable, avoids duplicated colors, and lets Light/Dark theme switching happen cleanly in one file.
-5. **What is the difference between `bin/` and `obj/`?**  
-   `obj/` holds intermediate build files and NuGet restore metadata; `bin/` holds the final runnable output (`CampusMate.dll` and executable). Both can always be deleted safely and regenerated via `dotnet build`.
-6. **Why did we use `TextBlock` instead of `TextBox` on the welcome screen?**  
-   `TextBlock` displays read-only formatted text (ideal for headings and descriptions), whereas `TextBox` is an editable text input field.
-7. **What happens if `DataContext` is not assigned in `App.axaml.cs`?**  
-   `MainWindow` opens, `Title` and bound `TextBlock` controls receive `null` (`DataContext` is null), and the welcome text appears blank at runtime (while `<Design.DataContext>` only works in the IDE previewer!).
-8. **Why does `ViewModelBase` inherit `ObservableObject`?**  
-   `ObservableObject` implements `INotifyPropertyChanged`, which notifies the UI automatically whenever a property changes later (such as updating an assignment count or student name).
-9. **Can CampusMate run on Windows or Linux without rewriting the UI?**  
-   Yes — because Avalonia UI and `.NET 10` are cross-platform, the same C# and XAML project builds and runs on macOS, Windows, and Linux.
-10. **Why shouldn't we commit `bin/` and `obj/` to Git?**  
-    They are huge, machine-specific generated files that change on every build. `.gitignore` keeps the repository clean and focused on source code and documentation.
+### 1. Separation of Concerns (SoC)
+প্রতিটি ফাইল বা লেয়ার যেন **একটিই স্পষ্ট দায়িত্ব** পালন করে:
+- **Views (`.axaml`):** শুধু UI দেখাবে।
+- **ViewModels:** ডাটা ও ইউজারের কমান্ড ম্যানেজ করবে।
+- **Services:** Navigation বা AppInfo-র মতো shared কাজ করবে।
+- **Models:** বিশুদ্ধ ডাটা স্ট্রাকচার (`AppSection`)।
+- **Infrastructure:** DI ও ViewLocator-এর মতো plumbing কোড।
 
----
+### 2. MVVM (`Model` – `View` – `ViewModel`)
+- **Model (`AppSection`):** ডাটা কাঠামো; UI সম্পর্কে কিছু জানে না।
+- **View (`MainWindow.axaml`, `CoursesView.axaml`):** XAML-এ ডিজাইন; code-behind-এ কেবল `InitializeComponent()`।
+- **ViewModel (`MainViewModel`, `CoursesViewModel`):** View-এর জন্য প্রয়োজনীয় property ও `ICommand` রাখে; কখনোই সরাসরি `Button` বা `TextBlock` ছোঁয় না।
 
-## Part 4: 5 Practical Beginner Exercises
+### 3. `INotifyPropertyChanged`
+ViewModel-এর কোনো প্রোপার্টির মান বদলালে UI-কে জানানোর স্ট্যান্ডার্ড .NET ইভেন্ট। `BaseViewModel` (`ObservableObject`) থেকে পাওয়া `SetProperty(ref _field, value)` ব্যবহার করলে মান বদলানোর সাথে সাথে Avalonia স্ক্রিনের লেখা বা রঙ আপডেট করে।
 
-1. **Change Welcome Copy via MVVM:**  
-   Open `CampusMate/ViewModels/MainViewModel.cs`, edit `FooterNote` or `Description`, rebuild with `dotnet run --project CampusMate/CampusMate.csproj`, and observe the updated window without touching `MainWindow.axaml`.
-2. **Test Compiled Binding Safety:**  
-   Temporarily change `{Binding Subtitle}` in `MainWindow.axaml` to `{Binding WrongName}` and run `dotnet build`. Read the compiler error to see how `x:DataType` catches binding bugs early, then restore `{Binding Subtitle}`.
-3. **Inspect Light & Dark Mode:**  
-   Run CampusMate, then toggle macOS **System Settings -> Appearance** between **Light** and **Dark**. Watch how `RequestedThemeVariant="Default"` + `ThemeDictionaries` automatically adapt colors.
-4. **Experiment with Window Minimum Sizing:**  
-   Try resizing the CampusMate window as small as possible and observe how `MinWidth="640"` and `MinHeight="420"` prevent text from collapsing awkwardly.
-5. **Inspect the Visual Tree with Developer Tools:**  
-   Run the Debug build (`dotnet run --project CampusMate/CampusMate.csproj`), press **`F12`** (or `Fn + F12` on MacBook keyboards), and explore how Avalonia arranges `Window -> Grid -> Border -> StackPanel -> TextBlock`.
+### 4. `ICommand` & `RelayCommand<T>`
+Code-behind-এ `Button_Click` লেখার বদলে বাটনকে একটি `ICommand` (`NavigateCommand`) দিয়ে bind করা হয়। এতে মাউস ক্লিক ছাড়াই unit test-এ বাটনের লজিক পরীক্ষা করা যায়।
 
----
+### 5. Data Binding (`x:DataType`)
+XAML-এ `Text="{Binding CurrentPageTitle}"` বা `Content="{Binding CurrentPage}"` লেখা। `x:DataType="vm:MainViewModel"` দিলে build-এর সময়ই বানান ভুল ধরা পড়ে।
 
-## Part 5: 5 Common Setup Mistakes & Solutions
+### 6. Navigation & ViewLocator
+`MainViewModel` -> `INavigationService.NavigateTo(AppSection)` -> নতুন ViewModel তৈরি -> `CurrentPage` আপডেট -> `ViewLocator` দেখে সঠিক `UserControl` (`CoursesView`) দেখানো।
 
-1. **Running `dotnet run` in `/Users/nishan/CampusMate` without `--project`**  
-   - *Error:* `Couldn't find a project to run.`  
-   - *Fix:* Run `dotnet run --project CampusMate/CampusMate.csproj` from the root folder (`.sln` files cannot be run directly without specifying the startup project).
-2. **Creating the project without `-f net10.0`**  
-   - *Mistake:* `Avalonia.Templates 12.2.0` defaults to `net11.0`, which fails if only `.NET 10` SDK is installed.  
-   - *Fix:* Always verify `<TargetFramework>net10.0</TargetFramework>` inside `.csproj`.
-3. **Installing only the .NET Runtime instead of the .NET SDK**  
-   - *Mistake:* `dotnet build` fails or reports missing SDKs.  
-   - *Fix:* Install the **SDK** package (`dotnet-sdk-10.0.xxx-osx-arm64.pkg`), which includes both compiler tools and runtime.
-4. **Forgetting to build before inspecting IntelliSense in VS Code**  
-   - *Mistake:* Opening `.axaml` immediately after creation shows missing type squiggles.  
-   - *Fix:* Run `dotnet build CampusMate.sln` once so source generators and `obj/` assets exist.
-5. **Putting business data inside `MainWindow.axaml.cs` instead of a ViewModel**  
-   - *Mistake:* Hardcoding strings or manipulating UI elements (`MyTextBlock.Text = ...`) in code-behind breaks MVVM separation.  
-   - *Fix:* Expose properties on `MainViewModel` and bind to them in XAML.
+### 7. Interfaces & Dependency Injection (Constructor Injection)
+- **Interface (`INavigationService`):** কী কী কাজ করা যাবে তার চুক্তি (contract), ভেতরের implementation লুকিয়ে রাখে।
+- **Constructor Injection:** ক্লাস নিজে `new NavigationService()` না করে constructor-এ `INavigationService` চেয়ে নেয়, আর DI container (`ServiceRegistration.cs` + `App.axaml.cs`) তা সরবরাহ করে।
+
+### 8. Basic SOLID Principles (CampusMate-এ প্রয়োগ)
+- **S (Single Responsibility):** `NavigationService` শুধু নেভিগেট করে, `ViewLocator` শুধু View খুঁজে দেয়।
+- **O (Open/Closed):** নতুন পেজ যোগ করতে `NavigationService`-এর কোড ভাঙতে হয় না — শুধু নতুন ViewModel/View রেজিস্টার করলেই হয়।
+- **L (Liskov Substitution):** যেকোনো পেজ ViewModel (`DashboardViewModel`, `CoursesViewModel`) `BaseViewModel`-এর জায়গায় বসতে পারে।
+- **I (Interface Segregation):** `IAppInfoService` ও `INavigationService` ছোট ও নির্দিষ্ট কাজের জন্য আলাদা।
+- **D (Dependency Inversion):** `MainViewModel` concrete ক্লাসের বদলে `INavigationService` ও `IAppInfoService` interface-এর ওপর নির্ভর করে।
 
 ---
 
-## Part 6: Short C# & Avalonia Terminology Glossary
+## Part 3: Application Startup Flow (শুরু থেকে স্ক্রিন আসা পর্যন্ত)
 
-- **Assembly (`.dll`):** Compiled unit of .NET code produced by `dotnet build`.
-- **Code-Behind:** The `.cs` file paired with a `.axaml` file (`MainWindow.axaml.cs`).
-- **Compiled Binding:** XAML `{Binding ...}` verified at compile time via `x:DataType`.
-- **`DataContext`:** The object (usually a ViewModel) from which a View reads bound properties.
-- **IDE (Integrated Development Environment):** Editor + build/debug tools (here, Visual Studio Code).
-- **LTS (Long-Term Support):** A `.NET` release supported with patches for 3 years (even-numbered versions like `.NET 8`, `.NET 10`).
-- **Namespace:** Logical grouping of C# types (e.g., `CampusMate.ViewModels`) preventing name clashes.
-- **Nullable Reference Types (`<Nullable>enable</Nullable>`):** Compiler feature requiring explicit `?` on variables allowed to be `null`.
-- **NuGet:** The package manager that downloads external `.NET` libraries (`Avalonia`, `CommunityToolkit.Mvvm`).
-- **Solution (`.sln`):** A container grouping one or more `.csproj` projects together.
+1. `Program.Main` → `BuildAvaloniaApp()` দিয়ে Avalonia সেটআপ করে এবং `StartWithClassicDesktopLifetime` চালায়।
+2. `App.Initialize()` → `App.axaml` লোড করে (`ViewLocator`, `Fluent2Theme`, `AppStyles.axaml`)।
+3. `App.OnFrameworkInitializationCompleted()` → DI `ServiceProvider` বানায় (`ServiceRegistration.ConfigureServices`)।
+4. DI থেকে `MainViewModel` তৈরি হয় (`INavigationService` ও `IAppInfoService` inject হয়ে)।
+5. `MainViewModel` শুরুতেই `NavigateTo(AppSection.Dashboard)` ডাকে → `DashboardViewModel` আসে এবং Sidebar-এ Dashboard সিলেক্ট হয়।
+6. `MainWindow` খোলে (`DataContext = mainViewModel`), এবং `ContentControl` `ViewLocator`-এর মাধ্যমে `DashboardView` দেখায়।
 
 ---
 
-## Part 7: University Viva Preparation
+## Part 4: 12 Beginner Questions & Answers (১২টি প্রশ্ন ও উত্তর)
 
-### 1. Why did you choose C#?
-C# is a modern, strongly-typed, object-oriented language with clean syntax, strong memory safety, compile-time null checking, and first-class tooling for desktop applications and databases (LINQ and Entity Framework Core).
+1. **কেন `ViewModelBase`-এর নাম বদলে `BaseViewModel` রাখা হলো?**  
+   আর্কিটেকচার ব্লুপ্রিন্ট ও `PageViewModelBase`-এর সাথে পরিষ্কার naming consistency রাখার জন্য।
+2. **অ্যাপ বন্ধ হলে `App.axaml.cs`-এ `_serviceProvider.Dispose()` কেন কল করা হয়েছে?**  
+   DI কন্টেইনারে থাকা কোনো Singleton রিসোর্স যেন অ্যাপ বন্ধের সময় মেমোরি থেকে পরিষ্কারভাবে মুক্ত হয়।
+3. **`MainViewModel` Singleton কিন্তু `CoursesViewModel` Transient কেন?**  
+   পুরো অ্যাপে shell window একটাই, কিন্তু কোনো পেজে প্রতিবার গেলে ফ্রেশ অবস্থায় ওপেন হওয়া ভালো যাতে পুরোনো অসম্পূর্ণ ইনপুট আটকে না থাকে।
+4. **`NavigationService`-এ সরাসরি `IServiceProvider` inject না করে `Func<AppSection, BaseViewModel>` কেন নেওয়া হয়েছে?**  
+   `IServiceProvider` inject করা Service Locator anti-pattern তৈরি করে; factory delegate নিলে dependency পরিষ্কার থাকে এবং unit testing সহজ হয়।
+5. **`MainWindow.axaml`-এ `x:DataType` না দিলে কী হতো?**  
+   Compiled binding বন্ধ থাকত এবং `{Binding ...}`-এ বানান ভুল করলে build-এ না ধরে রানটাইমে চুপচাপ ফাঁকা দেখাত।
+6. **Sidebar-এর বাটনে `#ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand` কেন লেখা হয়েছে?**  
+   `DataTemplate`-এর ভেতরে `DataContext` হলো `NavigationItemViewModel`, তাই কমান্ডটি খুঁজে পেতে মূল `ShellWindow`-র `MainViewModel`-এ পৌঁছাতে হয়।
+7. **`PageShellControl.axaml` কেন বানানো হয়েছে?**  
+   ১০টি initial shell পেজে একই XAML কার্ড ১০ বার copy-paste না করে এক জায়গায় reuse করার জন্য।
+8. **`Classes.active="{Binding IsSelected}"` কীভাবে কাজ করে?**  
+   `IsSelected` `true` হলে বাটনে `.active` ক্লাস যুক্ত হয়ে highlight রঙ দেখায়, `false` হলে রঙ সরে যায়।
+9. **কেউ `ViewLocator`-এ View যোগ করতে ভুলে গেলে কী হবে?**  
+   অ্যাপ ক্র্যাশ না করে `TraceWarning` লগ করবে এবং লাল বর্ডারে `"Missing View Mapping"` বার্তা দেখাবে।
+10. **`AppSection` string না হয়ে `enum` কেন?**  
+    Compile-time safety পাওয়া যায় এবং কোনো section বানান ভুল হওয়ার সুযোগ থাকে না।
+11. **`CampusMate.Tests` কি macOS window ওপেন করে?**  
+    না, সব ২৭টি xUnit test ~০.১২ সেকেন্ডে টার্মিনালেই ViewModel, DI ও Navigation লজিক যাচাই করে।
+12. **ভবিষ্যতে SQLite ডাটাবেস কোড কোথায় বসবে?**  
+    `CampusMate/Data/` (`DbContext`) এবং `CampusMate/Services/`-এ, তারপর `ServiceRegistration.cs`-এ রেজিস্টার হবে।
 
-### 2. What is .NET?
-.NET is Microsoft's cross-platform development platform providing the Common Language Runtime (CLR), standard libraries, C# compiler, and `dotnet` CLI. CampusMate uses **.NET 10 LTS**, which runs natively on Apple Silicon (`osx-arm64`) and receives support until November 2028.
+---
 
-### 3. What is Avalonia?
-Avalonia UI is an open-source, cross-platform .NET UI framework that lets developers build desktop apps using XAML and C#/MVVM across **macOS, Windows, and Linux** from a single codebase.
+## Part 5: 8 Practical Exercises (৮টি হাতে-কলমে অনুশীলনী)
 
-### 4. Why did you use Avalonia instead of Windows Forms?
-**Windows Forms** is a legacy Windows-only technology tightly coupled to Win32 APIs and does not run natively on macOS. It also lacks modern XAML data binding and clean MVVM support. **Avalonia** runs natively on our Apple Silicon MacBook, supports modern Fluent 2 themes with macOS Light/Dark adaptation, and enforces clean MVVM separation.
+1. VS Code-এ `MainViewModel.Navigate` ও `NavigationService.NavigateTo`-তে breakpoint দিয়ে `"Exams"` ক্লিক করে স্টেপ-বাই-স্টেপ trace করো।
+2. `MainViewModel.NavigationItems`-এ `"Study Planner"`-এর নাম সাময়িক বদলে দেখো Topbar ও Status Pill অটোমেটিক বদলায় কি না।
+3. `IAppInfoService`-এ `string BuildConfiguration` (`Debug` vs `Release`) যোগ করে `SettingsView.axaml`-এ দেখাও।
+4. `Infrastructure/ViewLocator.cs`-এ `NotesViewModel` লাইনটা সাময়িক comment করে অ্যাপ চালিয়ে `"Notes"`-এ ক্লিক করে দেখো স্পষ্ট `"Missing View Mapping"` error বক্স আসে কি না (তারপর comment খুলে দিও)।
+5. `CoursesViewModel`-এ সাময়িক `public Guid Id { get; } = Guid.NewGuid();` দিয়ে পরীক্ষা করো প্রতিবার `Courses`-এ গেলে নতুন GUID তৈরি হচ্ছে কি না (`Transient`)।
+6. টার্মিনালে `dotnet test --filter NavigationServiceTests` চালিয়ে নির্দিষ্ট টেস্ট ফিল্টার করে চালাও।
+7. `NavigateCommand`-এ `CanExecute` যোগ করে (`section => section != CurrentSection`) দেখে নাও active বাটন কীভাবে disabled হয়।
+8. অ্যাপ চলা অবস্থায় macOS System Appearance Light ↔ Dark বদলে দেখো `AppStyles.axaml` থিম রঙ বদলায় কি না।
 
-### 5. What is XAML?
-XAML (Extensible Application Markup Language, `.axaml` in Avalonia) is a declarative XML-based language for describing UI layouts, controls, and styles separately from C# logic.
+---
 
-### 6. What is MVVM?
-MVVM stands for **Model–View–ViewModel**. The **Model** represents domain data, the **View** (`MainWindow.axaml`) displays the UI, and the **ViewModel** (`MainViewModel.cs`) exposes state and commands via data binding (`DataContext`). This keeps UI design cleanly separated from logic and makes code maintainable and testable.
+## Part 6: Common Architectural Mistakes & Solutions (সাধারণ ভুল ও সমাধান)
 
-### 7. What is the purpose of `Program.cs`?
-`Program.cs` is the application's entry point (`Main`). It configures Avalonia via `BuildAvaloniaApp()` (platform detection, fonts, debug tools) and launches the desktop event loop with `.StartWithClassicDesktopLifetime(args)`.
+1. **Static Global Service Locator (`App.Services` সর্বত্র ব্যবহার):** → *সমাধান:* Constructor Injection ব্যবহার করো।
+2. **Subfolder View-তে `Type.GetType(FullName.Replace("ViewModel", "View"))`:** → *সমাধান:* `ViewLocator`-এ explicit dictionary mapping ব্যবহার করো।
+3. **`_field = value` সরাসরি বদলানো (`SetProperty` ছাড়া):** → *সমাধান:* সব UI-bound প্রোপার্টিতে `SetProperty` ব্যবহার করো।
+4. **সব Page ViewModel-কে `Singleton` করা:** → *সমাধান:* Page ViewModel-গুলো `Transient` রাখো।
+5. **`MainWindow.axaml.cs`-এ business/navigation কোড লেখা:** → *সমাধান:* কোড-বিহাইন্ডে শুধু `InitializeComponent()` রাখো এবং কমান্ড ব্যবহার করো।
 
-### 8. What is the difference between SDK and Runtime?
-The **Runtime** (`Microsoft.NETCore.App 10.0.15`) executes already-compiled `.NET` applications. The **SDK** (`10.0.404`) includes the Runtime **plus** developer tools needed to create, restore, and compile code (`dotnet` CLI, C# compiler, MSBuild, and templates).
+---
 
-### 9. How does a desktop application start?
-`Program.Main` builds the `AppBuilder`, starts the OS desktop lifetime loop, instantiates `App`, loads `App.axaml` styles and resources in `Initialize()`, and then creates `MainWindow` paired with `MainViewModel` inside `OnFrameworkInitializationCompleted()` before entering the UI event loop.
+## Part 7: 10 University Viva Questions & Answers (Viva প্রস্তুতি — English + বাংলা)
 
-### 10. How do you run CampusMate on macOS?
-Open Terminal inside `/Users/nishan/CampusMate`, verify `.NET 10` is active (`dotnet --version`), restore/build if needed (`dotnet build CampusMate.sln`), and launch the app with:
-```bash
-dotnet run --project CampusMate/CampusMate.csproj
-```
+### 1. What is MVVM and why is it well-suited to Avalonia?
+- **Viva Answer (English):** MVVM stands for Model–View–ViewModel. It separates domain data (Model), visual UI (View), and presentation logic/state (ViewModel). Avalonia supports compiled XAML data binding, `ICommand`, and `ViewLocator` (`IDataTemplate`), making MVVM clean and unit-testable.
+- **সহজ বাংলা ব্যাখ্যা:** MVVM মানে UI ডিজাইন (`Views`), ডাটা (`Models`), আর বাটন/স্টেট লজিক (`ViewModels`) আলাদা রাখা — Avalonia-তে XAML বাইন্ডিং ও কমান্ড বিল্ট-ইন থাকায় এটি দারুণভাবে কাজ করে।
+
+### 2. What is `INotifyPropertyChanged` and how does it update the UI?
+- **Viva Answer (English):** `INotifyPropertyChanged` is a .NET interface containing the `PropertyChanged` event. When a ViewModel property changes via `SetProperty`, it raises `PropertyChanged`, and Avalonia automatically refreshes only the bound UI controls.
+- **সহজ বাংলা ব্যাখ্যা:** ViewModel-এর কোনো ডাটা বদলালে UI-কে জানানোর সংকেত হলো `INotifyPropertyChanged`; এর মাধ্যমেই `CurrentPageTitle` বদলালে স্ক্রিনের হেডার লেখা সাথে সাথে বদলে যায়।
+
+### 3. What is `ICommand` and why use `RelayCommand` instead of button `Click` events?
+- **Viva Answer (English):** `ICommand` encapsulates an action (`Execute`) and availability rule (`CanExecute`) inside the ViewModel. Unlike code-behind click handlers, commands keep Views decoupled from logic and allow unit testing without a GUI.
+- **সহজ বাংলা ব্যাখ্যা:** বাটনের ক্লিক কোড-বিহাইন্ডে না লিখে `ICommand` অবজেক্টে রাখলে UI ও লজিক আলাদা থাকে এবং xUnit দিয়ে সরাসরি বাটনের কাজ test করা যায়।
+
+### 4. How does `NavigationService` switch pages without coupling pages to `MainWindow`?
+- **Viva Answer (English):** `MainViewModel` calls `INavigationService.NavigateTo(AppSection)`. `NavigationService` uses an injected `Func<AppSection, BaseViewModel>` factory to create the target ViewModel and raises `CurrentPageChanged`, without referencing `MainWindow` or any Avalonia control.
+- **সহজ বাংলা ব্যাখ্যা:** `NavigationService` `MainWindow`-কে চিনেই না — এটি শুধু factory থেকে পরের ViewModel তৈরি করে ইভেন্ট ছোড়ে, আর `MainViewModel` তা স্ক্রিনে বসায়।
+
+### 5. What is the role of `ViewLocator` in CampusMate?
+- **Viva Answer (English):** Registered in `App.axaml`, `ViewLocator` implements `IDataTemplate`. When `ContentControl.Content` holds a `BaseViewModel`, `ViewLocator` maps it to the matching `UserControl` (`CoursesViewModel` to `CoursesView`) or renders a clear error border if unmapped.
+- **সহজ বাংলা ব্যাখ্যা:** `ViewLocator` হলো একটি ম্যাপিং সিস্টেম — যা `CurrentPage`-এ থাকা ViewModel দেখে তার জোড়া XAML পেজটি স্ক্রিনে এনে দেয়।
+
+### 6. What is Dependency Injection and what problem does it solve?
+- **Viva Answer (English):** Dependency Injection supplies a class's dependencies from the outside (via constructor injection) rather than creating them with `new` inside the class. It eliminates tight coupling, centralizes object creation, and simplifies unit testing.
+- **সহজ বাংলা ব্যাখ্যা:** কোনো ক্লাস নিজে `new Service()` তৈরি না করে বাইরে থেকে চাওয়াকে DI বলে — এতে কোড পরস্পরের সাথে আটকে থাকে না এবং সহজে টেস্ট করা যায়।
+
+### 7. Explain the difference between `Singleton` and `Transient` lifetimes.
+- **Viva Answer (English):** A `Singleton` service (`NavigationService`, `MainViewModel`) is created once and shared across the entire application lifetime. A `Transient` service (all 10 page ViewModels) creates a fresh instance every time it is requested.
+- **সহজ বাংলা ব্যাখ্যা:** `Singleton` মানে পুরো অ্যাপে মাত্র ১টি কপি; আর `Transient` মানে যতবার চাইবে ততবার একদম নতুন কপি।
+
+### 8. Why is `App.axaml.cs` called the Composition Root?
+- **Viva Answer (English):** Because it is the single startup location where the DI container is configured (`ServiceRegistration.ConfigureServices`) and the root `MainViewModel` dependency graph is resolved.
+- **সহজ বাংলা ব্যাখ্যা:** পুরো প্রজেক্টের একদম শুরুতে শুধু এই একটি ফাইল থেকেই DI কন্টেইনার তৈরি ও মূল `MainViewModel` রিজলভ করা হয়।
+
+### 9. What is the benefit of using interfaces like `INavigationService` and `IAppInfoService`?
+- **Viva Answer (English):** Interfaces follow the Dependency Inversion Principle by decoupling ViewModels from concrete implementations, making code easier to test, replace, and maintain.
+- **সহজ বাংলা ব্যাখ্যা:** ইন্টারফেস থাকলে ViewModel জানে *কী কাজ হবে*, কিন্তু ভেতরের কোড কীভাবে লেখা তা নিয়ে মাথা ঘামাতে হয় না — ফলে ভবিষ্যতে ইমপ্লিমেন্টেশন বদলানো সহজ হয়।
+
+### 10. How will future modules (like Courses CRUD with SQLite) plug into this architecture?
+- **Viva Answer (English):** We will add entity classes in `Models/`, an EF Core `DbContext` in `Data/`, a service such as `ICourseService` in `Services/`, register them in `ServiceRegistration.cs`, inject `ICourseService` into `CoursesViewModel`, and replace `<shared:PageShellControl />` in `CoursesView.axaml` with the feature UI.
+- **সহজ বাংলা ব্যাখ্যা:** শুধু `Models/`, `Data/`, `Services/`-এ নতুন ডাটাবেস ও সার্ভিস ক্লাস বানিয়ে `ServiceRegistration.cs`-এ রেজিস্টার করলেই `CoursesViewModel` constructor-এর মাধ্যমে অটোমেটিক পেয়ে যাবে!
+
+---
+
+## Part 8: Short C# & Architecture Glossary (গুরুত্বপূর্ণ পরিভাষা)
+
+- **Assembly (`.dll`):** `dotnet build` দিয়ে তৈরি compiled .NET কোড।
+- **Code-Behind (`.axaml.cs`):** `.axaml` ফাইলের জোড়া C# ফাইল (যেমন `MainWindow.axaml.cs`)।
+- **Compiled Binding:** `x:DataType` দিয়ে তৈরি ডেটা বাইন্ডিং, যা compile-এ বানান ভুল ধরে ফেলে।
+- **Composition Root:** অ্যাপ স্টার্টের সেই জায়গা (`App.axaml.cs`) যেখানে DI container তৈরি হয়।
+- **`DataContext`:** যে ViewModel অবজেক্ট থেকে View তার `{Binding ...}` প্রোপার্টি পড়ে।
+- **Interface:** মেথড ও প্রোপার্টির চুক্তি (`INavigationService`), implementation লুকিয়ে রাখে।
+- **LTS (Long-Term Support):** ৩ বছর অফিশিয়াল সাপোর্ট পাওয়া `.NET` রিলিজ (যেমন `.NET 10 LTS`)।
+- **Singleton vs. Transient:** `Singleton` = পুরো অ্যাপে ১টি কপি; `Transient` = প্রতিবার নতুন কপি।

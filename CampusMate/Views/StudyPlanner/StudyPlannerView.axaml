@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:shared="using:CampusMate.Views.Shared"
+             x:Class="CampusMate.Views.StudyPlanner.StudyPlannerView"
+             x:DataType="vm:StudyPlannerViewModel">
+
+    <shared:PageShellControl />
+
+</UserControl>

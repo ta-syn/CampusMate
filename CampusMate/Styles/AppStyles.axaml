@@ -6,8 +6,16 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F5F7FA" />
+                    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TopbarBackgroundBrush" Color="#FFFFFF" />
                     <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F8FAFC" />
                     <SolidColorBrush x:Key="CardBorderBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="NavHoverBrush" Color="#F1F5F9" />
+                    <SolidColorBrush x:Key="NavActiveBackgroundBrush" Color="#EEF2FF" />
+                    <SolidColorBrush x:Key="NavActiveForegroundBrush" Color="#312E81" />
+                    <SolidColorBrush x:Key="NavCodeBackgroundBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="NavCodeActiveBackgroundBrush" Color="#C7D2FE" />
                     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#EEF2FF" />
                     <SolidColorBrush x:Key="BadgeForegroundBrush" Color="#3730A3" />
                     <SolidColorBrush x:Key="HeadingForegroundBrush" Color="#0F172A" />
@@ -18,8 +26,16 @@
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="PageBackgroundBrush" Color="#0F172A" />
+                    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#131C31" />
+                    <SolidColorBrush x:Key="TopbarBackgroundBrush" Color="#131C31" />
                     <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1E293B" />
+                    <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#172133" />
                     <SolidColorBrush x:Key="CardBorderBrush" Color="#334155" />
+                    <SolidColorBrush x:Key="NavHoverBrush" Color="#1E293B" />
+                    <SolidColorBrush x:Key="NavActiveBackgroundBrush" Color="#1E1B4B" />
+                    <SolidColorBrush x:Key="NavActiveForegroundBrush" Color="#E0E7FF" />
+                    <SolidColorBrush x:Key="NavCodeBackgroundBrush" Color="#263349" />
+                    <SolidColorBrush x:Key="NavCodeActiveBackgroundBrush" Color="#3730A3" />
                     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#1E1B4B" />
                     <SolidColorBrush x:Key="BadgeForegroundBrush" Color="#C7D2FE" />
                     <SolidColorBrush x:Key="HeadingForegroundBrush" Color="#F8FAFC" />
@@ -32,13 +48,103 @@
         </ResourceDictionary>
     </Styles.Resources>
 
-    <Style Selector="Border.welcome-card">
+    <!-- Shell Regions -->
+    <Style Selector="Border.sidebar-panel">
+        <Setter Property="Background" Value="{DynamicResource SidebarBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    </Style>
+
+    <Style Selector="Border.topbar-panel">
+        <Setter Property="Background" Value="{DynamicResource TopbarBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="28,18" />
+    </Style>
+
+    <Style Selector="Border.sidebar-footer">
+        <Setter Property="Background" Value="{DynamicResource SubtleSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <!-- Sidebar Navigation Buttons -->
+    <Style Selector="Button.nav-item">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource SubtitleForegroundBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.nav-item:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active">
+        <Setter Property="Background" Value="{DynamicResource NavActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource NavActiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavActiveBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="Border.nav-code-pill">
+        <Setter Property="Background" Value="{DynamicResource NavCodeBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active Border.nav-code-pill">
+        <Setter Property="Background" Value="{DynamicResource NavCodeActiveBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.nav-code-text">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource SubtitleForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active TextBlock.nav-code-text">
+        <Setter Property="Foreground" Value="{DynamicResource NavActiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.nav-title">
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.nav-item.active TextBlock.nav-title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Cards & Typography -->
+    <Style Selector="Border.page-card">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="40,36" />
-        <Setter Property="BoxShadow" Value="0 10 30 0 #140F172A" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="32,28" />
+    </Style>
+
+    <Style Selector="Border.planned-box">
+        <Setter Property="Background" Value="{DynamicResource SubtleSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="18,16" />
     </Style>
 
     <Style Selector="Border.phase-badge">
@@ -51,19 +157,41 @@
         <Setter Property="Foreground" Value="{DynamicResource BadgeForegroundBrush}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="LetterSpacing" Value="0.7" />
     </Style>
 
-    <Style Selector="TextBlock.welcome-heading">
+    <Style Selector="TextBlock.brand-title">
         <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
-        <Setter Property="FontSize" Value="32" />
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="TextBlock.brand-subtitle">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+        <Setter Property="FontSize" Value="11.5" />
+    </Style>
+
+    <Style Selector="TextBlock.topbar-title">
+        <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.topbar-subtitle">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+
+    <Style Selector="TextBlock.page-heading">
+        <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
+        <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style Selector="TextBlock.welcome-subtitle">
+    <Style Selector="TextBlock.page-subtitle">
         <Setter Property="Foreground" Value="{DynamicResource SubtitleForegroundBrush}" />
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="16" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -71,20 +199,56 @@
     <Style Selector="Border.welcome-divider">
         <Setter Property="Height" Value="1" />
         <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
-        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Margin" Value="0,2" />
     </Style>
 
     <Style Selector="TextBlock.welcome-body">
         <Setter Property="Foreground" Value="{DynamicResource BodyForegroundBrush}" />
-        <Setter Property="FontSize" Value="15" />
-        <Setter Property="LineHeight" Value="24" />
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="LineHeight" Value="23" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style Selector="TextBlock.welcome-footer">
+    <Style Selector="TextBlock.planned-heading">
+        <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.planned-bullet">
+        <Setter Property="Foreground" Value="{DynamicResource BadgeForegroundBrush}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+
+    <Style Selector="TextBlock.planned-item">
+        <Setter Property="Foreground" Value="{DynamicResource BodyForegroundBrush}" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.info-label">
         <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.info-value">
+        <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.sidebar-footer-title">
+        <Setter Property="Foreground" Value="{DynamicResource HeadingForegroundBrush}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.sidebar-footer-meta">
+        <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}" />
+        <Setter Property="FontSize" Value="11" />
     </Style>
 
 </Styles>

@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:shared="using:CampusMate.Views.Shared"
+             x:Class="CampusMate.Views.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <StackPanel Spacing="20">
+        <shared:PageShellControl />
+
+        <Border Classes="page-card">
+            <StackPanel Spacing="12">
+                <TextBlock Classes="planned-heading"
+                           Text="Application &amp; Runtime Information (from IAppInfoService)" />
+
+                <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="info-label" Text="Application" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="info-value" Text="{Binding ApplicationName}" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="info-label" Text="Version" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="info-value" Text="{Binding AppVersion}" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="info-label" Text="Target Framework" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="info-value" Text="{Binding TargetFramework}" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="info-label" Text="UI Stack" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="info-value" Text="{Binding UiFramework}" />
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="info-label" Text="Current Phase" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="info-value" Text="{Binding PhaseStatus}" />
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Classes="info-label" Text="Platform" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Classes="info-value" Text="{Binding RuntimePlatform}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+
+</UserControl>
