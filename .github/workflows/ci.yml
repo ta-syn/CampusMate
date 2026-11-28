@@ -1,0 +1,152 @@
+name: CampusMate CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-accessibility:
+    name: Docs, Links & AXAML Accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify community files, Markdown links & AXAML button accessibility
+        shell: python3 {0}
+        run: |
+          import os, re, sys
+
+          root = os.getcwd()
+          required_files = [
+              "README.md",
+              "LICENSE",
+              "CONTRIBUTING.md",
+              "SECURITY.md",
+              "docs/README.md",
+              "CampusMate.sln",
+          ]
+          for rf in required_files:
+              if not os.path.isfile(os.path.join(root, rf)):
+                  print(f"::error::Missing required repository file: {rf}")
+                  sys.exit(1)
+
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)#\s]+)")
+          md_count = 0
+          failures = []
+
+          for dp, dns, fns in os.walk(root):
+              dns[:] = [d for d in dns if d not in (".git", "bin", "obj", "releases")]
+              for fn in sorted(fns):
+                  if not fn.endswith(".md"):
+                      continue
+                  md_count += 1
+                  p = os.path.join(dp, fn)
+                  rel = os.path.relpath(p, root)
+                  txt = open(p, encoding="utf-8", errors="ignore").read()
+                  lines = txt.splitlines()
+                  fence_count = sum(1 for l in lines if l.strip().startswith("```"))
+                  if fence_count % 2 != 0:
+                      failures.append(f"Unclosed code fence in {rel}")
+                  for m in link_re.finditer(txt):
+                      target = m.group(1)
+                      if "://" in target or target.startswith("mailto:"):
+                          continue
+                      resolved = os.path.normpath(os.path.join(dp, target))
+                      if not os.path.exists(resolved):
+                          failures.append(f"Broken relative link in {rel} -> {target}")
+
+          axaml_count = 0
+          button_count = 0
+          for dp, dns, fns in os.walk(os.path.join(root, "CampusMate")):
+              dns[:] = [d for d in dns if d not in ("bin", "obj")]
+              for fn in sorted(fns):
+                  if not fn.endswith(".axaml"):
+                      continue
+                  axaml_count += 1
+                  p = os.path.join(dp, fn)
+                  rel = os.path.relpath(p, root)
+                  txt = open(p, encoding="utf-8").read()
+                  for m in re.finditer(r"<Button\b([^>]*?)(?:/>|>)", txt, re.S):
+                      button_count += 1
+                      attrs = m.group(1)
+                      if not any(k in attrs for k in ("Command=", "Click=", "x:Name=", "Name=")):
+                          failures.append(f"Button missing command/click/name in {rel}")
+
+          if failures:
+              for f in failures:
+                  print(f"::error::{f}")
+              sys.exit(1)
+
+          print(f"Verified {md_count} Markdown files (0 broken links, balanced fences) and {button_count} buttons across {axaml_count} AXAML views.")
+
+  build-test-macos:
+    name: Build, Test & Package (macOS ARM64)
+    runs-on: macos-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Display .NET environment
+        run: dotnet --info
+
+      - name: Restore dependencies
+        run: dotnet restore CampusMate.sln
+
+      - name: Verify formatting compliance
+        run: dotnet format CampusMate.sln --verify-no-changes
+
+      - name: Build Debug
+        run: dotnet build CampusMate.sln -c Debug --no-restore
+
+      - name: Build Release (non-incremental)
+        run: dotnet build CampusMate.sln -c Release --no-restore --no-incremental
+
+      - name: Run full unit, SQLite & headless Skia UI test suite
+        run: dotnet test CampusMate.sln -c Debug --no-build --verbosity normal
+
+      - name: Audit NuGet packages for known vulnerabilities
+        run: |
+          dotnet list CampusMate.sln package --vulnerable --include-transitive | tee vuln-report.txt
+          if grep -iE "has the following vulnerable packages|Critical|High|Moderate" vuln-report.txt; then
+            echo "::error::Vulnerable NuGet package detected!"
+            exit 1
+          fi
+
+      - name: Build & verify macOS single-file .app, .zip and .dmg
+        run: |
+          bash ./scripts/package-macos.sh
+          codesign --verify --deep --strict --verbose=2 releases/CampusMate.app
+          unzip -tqq releases/CampusMate-1.0.0-osx-arm64.zip
+          hdiutil verify releases/CampusMate-1.0.0-osx-arm64.dmg
+          shasum -a 256 releases/CampusMate-1.0.0-osx-arm64.zip releases/CampusMate-1.0.0-osx-arm64.dmg > releases/SHA256SUMS.txt
+          cat releases/SHA256SUMS.txt
+
+      - name: Upload macOS build & installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusMate-macos-arm64
+          path: |
+            releases/CampusMate-1.0.0-osx-arm64.zip
+            releases/CampusMate-1.0.0-osx-arm64.dmg
+            releases/SHA256SUMS.txt
+          retention-days: 14

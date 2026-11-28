@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose an improvement or new academic productivity module for CampusMate
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem or Goal
+      description: What student workflow would this improve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design / Behavior
+      description: How should the feature integrate into CampusMate's offline Obsidian MVVM architecture?
+    validations:
+      required: true
