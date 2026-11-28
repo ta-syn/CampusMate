@@ -87,5 +87,7 @@ if command -v hdiutil >/dev/null 2>&1; then
   rm -rf "${DMG_STAGE}"
 fi
 
+rm -rf "${PUBLISH_DIR}"
+
 echo "==> Packaged artifacts ready inside ${RELEASES_DIR}:"
 ls -lh "${RELEASES_DIR}"
