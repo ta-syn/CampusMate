@@ -189,7 +189,7 @@
 - **Reason:** Multi-file প্রকাশে `.dll` ফাইলগুলো `Contents/MacOS/`-এ থাকায় strict `codesign --verify --deep --strict` ব্যর্থ হচ্ছিল (`BUG-12`)। Single-file বাইনারি ব্যবহার করায় কোনো pre-installed `.NET 10 SDK` ছাড়াই `CampusMate.app` সরাসরি চলে ও signature verify `Exit 0` দেয়।
 - **Alternatives Considered:** Framework-dependent publish বা multi-file `Contents/MacOS/`.
 - **Benefits:** শূন্য runtime dependency, পরিষ্কার `117 MB` `.app` বান্ডল, `46 MB` `.zip`, ও `46 MB` verified `.dmg` (created via `diskutil image create from` with HFS+ fallback)।
-- **Trade-offs:** Apple Developer Program সার্টিফিকেট না থাকায় কেবল local ad-hoc signing হয়েছে (`Right-click -> Open` প্রয়োজন); এবং শুধু `osx-arm64` পরীক্ষা করা হয়েছে।
+- **Trade-offs:** Apple Developer Program সার্টিফিকেট না থাকায় কেবল local ad-hoc signing হয়েছে (`Done` -> `Privacy & Security -> Open Anyway` একবার প্রয়োজন); এবং শুধু `osx-arm64` পরীক্ষা করা হয়েছে।
 
 ---
 

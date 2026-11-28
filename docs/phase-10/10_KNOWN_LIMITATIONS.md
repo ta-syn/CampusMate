@@ -7,8 +7,8 @@
    - *English:* Automated Skia pixel captures (`28` PNGs), `88 / 88` tests, and standalone Launch 1/Launch 2 `.app` smoke tests succeeded, **but hands-on mouse clicking, scrolling, typing, and physical `Cmd + Q` walkthrough inside macOS desktop UI remain for your manual verification** via [09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md).
    - *বাংলা:* কোড ও হেডলেস Skia টেস্ট সব পাস করলেও লাইভ ম্যাক উইন্ডোতে মাউস-কীবোর্ড চালিয়ে ও `Cmd + Q` করে আপনার নিজ হাতে একবার ফাইনাল চেক করা বাকি আছে।
 2. **Local Ad-Hoc macOS Code Signing Only (Not Apple Developer Notarized):**
-   - *English:* `CampusMate.app` is signed locally with ad-hoc identity (`codesign --sign -`) because no paid Apple Developer Program account is attached. Distributing to another Mac prompts Gatekeeper (`Right-click -> Open -> Open` resolves safely).
-   - *বাংলা:* পেইড Apple Developer সার্টিফিকেট না থাকায় অন্য ম্যাক-এ প্রথমবার চালানোর সময় **Right-click -> Open** ব্যবহার করতে হবে।
+   - *English:* `CampusMate.app` is signed locally with ad-hoc identity (`codesign --sign -`) because no paid Apple Developer Program account is attached. Opening a downloaded copy on another Mac triggers Gatekeeper (`Done` -> **System Settings -> Privacy & Security -> Open Anyway** resolves cleanly on macOS 15+; `Right-click -> Open` on macOS 12–14).
+   - *বাংলা:* পেইড Apple Developer সার্টিফিকেট না থাকায় অন্য ম্যাক-এ প্রথমবার চালানোর সময় **`Done` -> `System Settings -> Privacy & Security -> Open Anyway`** ব্যবহার করতে হবে।
 3. **macOS Apple Silicon (`osx-arm64`) Verified Only:**
    - *English:* Compiled and verified exclusively on macOS `27.2.1` (`arm64`). Windows `.exe` and Intel/Linux binaries were NOT compiled or tested on this host.
    - *বাংলা:* এটি কেবল Apple Silicon ম্যাক-এর জন্য বিল্ড ও টেস্ট করা; Windows `.exe` এখানে তৈরি বা টেস্ট করা হয়নি।

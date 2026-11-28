@@ -72,15 +72,17 @@ All release files are also listed on [**GitHub Releases (`v1.0.0`)**](https://gi
    - **From `.zip`:** Double-click **`CampusMate-1.0.0-osx-arm64.zip`** to extract **`CampusMate.app`** and move it into **`/Applications`**.
    - *(বাংলা: `.dmg` খুলে **CampusMate** আইকনটি টেনে **`Applications`** ফোল্ডারে ছাড়ুন।)*
 
-2. **First Launch (Safe Gatekeeper Handling — One Time Only):**
+2. **First Launch on macOS (Gatekeeper One-Time Approval):**
    > [!IMPORTANT]
-   > Because `CampusMate` is an academic open-source build signed locally with an **ad-hoc** certificate (`codesign --sign -`) rather than a paid Apple Developer notarization account, macOS shows *"CampusMate cannot be verified"* on the very first double-click. **Do not disable macOS Gatekeeper (`spctl --master-disable` চালাবেন না)।**
+   > Because `CampusMate` is an academic open-source build signed locally with an **ad-hoc** certificate (`codesign --sign -`) rather than a paid \$99/yr Apple Developer notarization account, macOS shows **`"CampusMate" Not Opened`** (`Done` / `Move to Bin`) on first launch. **Never click `Move to Bin` and do not disable macOS Gatekeeper.**
 
-   - Open **Finder -> `/Applications`**.
-   - **Right-click** (or hold **`Control` + Click**) on **`CampusMate.app`** -> choose **Open** -> click **Open**.
-   - *(If macOS already blocked a double-click earlier: open **System Settings -> Privacy & Security**, scroll down, and click **Open Anyway**.)*
-   - After this single confirmation, open CampusMate anytime normally via **Spotlight (`Cmd + Space`)**, **Dock**, or double-click.
-   - *(বাংলা: শুধু প্রথমবার **Finder -> Applications** থেকে `CampusMate.app`-এ **Right-click -> Open -> Open** চাপুন; এরপর থেকে সবসময় স্বাভাবিকভাবেই চালু হবে।)*
+   - **macOS 15 Sequoia & Newer (Exact 3-Click Flow):**
+     1. Double-click **`CampusMate.app`** in `/Applications` -> click **`Done`** when the alert appears.
+     2. Open Apple **System Settings (`⚙`) -> `Privacy & Security`** -> scroll down to **`Security`** where it says *`"CampusMate" was blocked to protect your Mac`* -> click **`Open Anyway`**.
+     3. Click **`Open`** / confirm with your Mac password or Touch ID.
+   - *(On older macOS `12–14` Ventura/Sonoma, **`Right-click -> Open -> Open`** also works directly.)*
+   - After this single one-time approval, CampusMate opens normally anytime via **Spotlight (`Cmd + Space`)**, **Dock**, or double-click.
+   - *(বাংলা: প্রথমবার চালু করলে পপআপে **`"CampusMate" Not Opened`** দেখালে **`Done`** চাপুন -> Mac-এর **`System Settings -> Privacy & Security`**-তে নিচে **`Security`** অংশ থেকে **`Open Anyway`** চাপুন -> **`Open`** ও পাসওয়ার্ড/Touch ID দিয়ে চালু করুন। শুধু প্রথমবার একবারই করতে হবে, এরপর থেকে স্বাভাবিক ডাবল-ক্লিকেই খুলবে।)*
 
 3. **Quick First-Run Workflow (ব্যবহারের সহজ ধাপ):**
    1. **Register Offline:** Create your student profile with Student ID (e.g., `23-53919-3`), valid email, academic details & a `6+` character alphanumeric password.
@@ -285,7 +287,7 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 ## Honest Limitations
 
 - Compiled & verified exclusively for **macOS Apple Silicon (`osx-arm64`)** — no prebuilt Windows `.exe` or Intel binary is shipped here.
-- `.app` bundle uses local **ad-hoc** signing (`codesign --sign -`), not Apple Developer ID notarization (**Right-click -> Open** once on first launch).
+- `.app` bundle uses local **ad-hoc** signing (`codesign --sign -`), not Apple Developer ID notarization (requires **`Done` -> `System Settings -> Privacy & Security -> Open Anyway`** once on first launch).
 - Single local offline account per SQLite database (`PBKDF2-SHA256` hashed passwords; non-password tables rely on macOS directory ACLs rather than SQLCipher).
 - Automated `88/88` tests & `28` Skia renders pass cleanly, while interactive mouse dragging and live macOS **VoiceOver** audio traversal remain for manual walkthrough ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)).
 

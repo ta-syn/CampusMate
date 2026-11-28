@@ -44,5 +44,5 @@ macOS-এর `.app` কাঠামোয় `Contents/MacOS/` ফোল্ডা�
   - **Launch 1:** Initialized isolated temp SQLite environment (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar` + `Students.AvatarData BLOB`), confirmed running (`LAUNCH1_RUNNING=1`), and exited cleanly (`LAUNCH1_LOG_BYTES=0`).
   - **Launch 2:** Relaunched cleanly (`LAUNCH2_RUNNING=1`) on existing temp data with **`LAUNCH2_LOG_BYTES=0`**, while leaving real `~/Library/Application Support/CampusMate/campusmate.db` untouched (`0` test rows).
 - **Honest Signing & Platform Disclosure (সৎ সীমাবদ্ধতা):**  
-  - Signed with a local **ad-hoc** certificate (`-`), **NOT** paid Apple Developer ID notarization. Opening on another Mac requires **Right-click -> Open -> Open** once ([10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md)).
+  - Signed with a local **ad-hoc** certificate (`-`), **NOT** paid Apple Developer ID notarization. Opening on another Mac uses **`Done` -> System Settings -> Privacy & Security -> `Open Anyway`** once on macOS 15+ (or `Right-click -> Open -> Open` on macOS 12–14; [10_INSTALLATION_GUIDE.md](./10_INSTALLATION_GUIDE.md)).
   - Compiled & verified strictly for **Apple Silicon (`osx-arm64`)**. Windows `.exe` or Intel `osx-x64` packages require targeting those RIDs cleanly and testing directly on those architectures.

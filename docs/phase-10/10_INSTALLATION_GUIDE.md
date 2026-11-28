@@ -35,18 +35,19 @@
 
 ## 3. First Launch — Safe Gatekeeper Handling (প্রথমবার চালু ও macOS নিরাপত্তা বার্তা)
 
-Because **CampusMate v1.0.0** is an academic university deliverable signed locally with Apple's **ad-hoc** signature (`-`) rather than a paid \$99/year Apple Developer ID notarization certificate, macOS Gatekeeper shows *"CampusMate cannot be verified"* on the very first double-click on a new Mac.
+Because **CampusMate v1.0.0** is an academic university deliverable signed locally with Apple's **ad-hoc** signature (`-`) rather than a paid \$99/year Apple Developer ID notarization certificate, macOS Gatekeeper shows **`"CampusMate" Not Opened`** (`Done` / `Move to Bin`) on the very first launch on a new Mac.
 
 > [!IMPORTANT]
-> **DO NOT disable macOS Gatekeeper globally (`spctl --master-disable` চালাবেন না)!** Follow the safe per-app step below instead.
+> **DO NOT click `Move to Bin` and DO NOT disable macOS Gatekeeper globally (`spctl --master-disable` চালাবেন না)!** Follow the official Apple per-app approval steps below instead.
 
 ### Exact Safe Launch Steps (নিরাপদ ধাপসমূহ):
-1. Open **Finder -> `/Applications`**.
-2. Hold **`Control` + Click** (or **Right-click** with two fingers) on **`CampusMate.app`** and choose **Open** from the context menu.
-3. Click **Open** on the confirmation pop-up. *(If blocked earlier, go to **System Settings -> Privacy & Security**, scroll down, and click **Open Anyway** once.)*
-4. After this single one-time confirmation, CampusMate opens normally on double-click or via Spotlight (`Cmd + Space`)!
+1. Open **Finder -> `/Applications`** and double-click **`CampusMate.app`**.
+2. When `"CampusMate" Not Opened` appears, click **`Done`**. *(Modern macOS 15 Sequoia & newer removed the `Open` button from `Right-click -> Open`!)*
+3. Open Apple **System Settings (`⚙`) -> `Privacy & Security`**, scroll down to the **`Security`** section (`"CampusMate" was blocked to protect your Mac`), and click **`Open Anyway`**.
+4. Click **`Open`** and authenticate with your Mac password or Touch ID. *(On older macOS `12–14`, `Right-click -> Open -> Open` also works directly.)*
+5. After this single one-time approval, CampusMate launches normally via double-click, Dock, or Spotlight (`Cmd + Space`)!
 
-*(বাংলা: প্রথমবার ডাবল-ক্লিকে নিরাপত্তা সতর্কতা দেখালে ভয়ের কিছু নেই — পুরো সিস্টেমের নিরাপত্তা বন্ধ না করে `Applications` ফোল্ডার থেকে অ্যাপটির উপর রাইট-ক্লিক (বা Control+Click) করে `Open` -> `Open` চাপুন। এই ধাপ শুধু একবারই করতে হবে, এরপর প্রতিবার সাধারণভাবেই চালু হবে।)*
+*(বাংলা: প্রথমবার চালু করলে **`"CampusMate" Not Opened`** পপআপ এলে **`Done`** চাপুন — `Move to Bin` চাপবেন না! এরপর Mac-এর **`System Settings -> Privacy & Security`**-তে নিচে স্ক্রল করে **`Open Anyway`** চাপুন এবং **`Open`** কনফার্ম করে পাসওয়ার্ড/Touch ID দিন। এই ধাপটি শুধু প্রথমবার একবারই করতে হবে; এরপর থেকে সবসময় ডাবল-ক্লিকেই চালু হবে।)*
 
 ---
 

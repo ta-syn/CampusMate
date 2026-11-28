@@ -132,7 +132,7 @@ Checked the `bool` returned from `Delete*Async` before deciding `ShowSuccess` vs
 Multi-file `.dll`s in `Contents/MacOS/` fail `codesign --verify --deep --strict`. Using `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` passes `Exit 0`. *(বাংলা: ছড়ানো `.dll` ফাইল সাইনিংয়ে আটকে যেত; সিঙ্গেল-ফাইল পাবলিশ করলে `codesign` সম্পূর্ণ সফল হয়।)*
 
 ### 42. Is `CampusMate.app` notarized by Apple?
-No — it uses local ad-hoc signing (`-`). First launch on another Mac uses **Right-click -> Open -> Open** once cleanly without disabling Gatekeeper. *(বাংলা: না, এটি লোকাল অ্যাড-হক সাইন করা; প্রথমবার রাইট-ক্লিক করে `Open` দিলে Gatekeeper বন্ধ না করেই চলে।)*
+No — it uses local ad-hoc signing (`-`). First launch on modern macOS (Sequoia `15+`) uses **`Done` -> System Settings -> Privacy & Security -> `Open Anyway`** once cleanly without disabling Gatekeeper (`macOS 12–14` also supports `Right-click -> Open`). *(বাংলা: না, এটি লোকাল অ্যাড-হক সাইন করা; প্রথমবার `Done` চেপে `Privacy & Security -> Open Anyway` দিয়ে চালু করলে Gatekeeper বন্ধ না করেই চলে।)*
 
 ### 43. How does a user back up & restore CampusMate data safely?
 Click **Settings -> Export Backup...** right inside CampusMate for an online WAL-consistent `.db` backup via `SqliteConnection.BackupDatabase(...)` (or quit `Cmd+Q` first and run CLI `sqlite3 "$DB" ".backup '$OUT'"`), and **Restore Backup...** performs header magic check (`SQLite format 3\0`), temp-copy `PRAGMA quick_check`, CampusMate table check, rollback protection, `InitializeAsync()`, and post-restore session lock ([10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)). *(বাংলা: অ্যাপ থেকেই WAL-নিরাপদ `.db` ব্যাকআপ নেওয়া যায় এবং রিস্টোরের আগে ফাইল যাচাই ও স্বয়ংক্রিয় লগআউট লক নিশ্চিত হয়।)*

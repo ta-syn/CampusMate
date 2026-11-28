@@ -68,7 +68,7 @@ jobs:
 
           ### Gatekeeper First Launch (Ad-Hoc Signed Academic Build)
           1. Mount `CampusMate-1.0.0-osx-arm64.dmg` and drag **CampusMate** into `Applications` (or extract the `.zip`).
-          2. First launch: **Right-click (or Control + Click) `CampusMate.app` -> Open -> Open**. Do not disable macOS Gatekeeper.
+          2. First launch on macOS 15+ (Sequoia & newer): double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)* Do not disable macOS Gatekeeper.
 
           ### SHA-256 Checksums
           ```text

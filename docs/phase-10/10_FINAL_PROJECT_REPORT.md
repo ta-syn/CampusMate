@@ -77,7 +77,7 @@
 - **বাংলা:** সর্বশেষ রানে ৮৮টি টেস্টের সব কটি পাস করেছে, কোনো বিল্ড ওয়ার্নিং বা নিরাপত্তাহীন প্যাকেজ নেই এবং প্যাকেজড অ্যাপ দুবার চালু হয়ে (`8` টেবিল, `4` মাইগ্রেশন ও শূন্য লগ এররে) ডাটা ধরে রেখেছে।
 
 ### 17. Limitations (সৎ সীমাবদ্ধতাসমূহ)
-- **English:** Honestly reports single-account offline storage without cloud/Forgot-Password email reset, local ad-hoc code signing (`Right-click -> Open`), unencrypted non-password SQLite tables on disk, macOS arm64-only testing, and pending interactive human walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)). *(Note: In-Settings Change Password, WAL-safe Backup/Restore, `Cmd+K` Global Search, Study Planner keyboard arrows & async startup splash are all implemented and tested!)*
+- **English:** Honestly reports single-account offline storage without cloud/Forgot-Password email reset, local ad-hoc code signing (`Done` -> `Privacy & Security -> Open Anyway`), unencrypted non-password SQLite tables on disk, macOS arm64-only testing, and pending interactive human walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)). *(Note: In-Settings Change Password, WAL-safe Backup/Restore, `Cmd+K` Global Search, Study Planner keyboard arrows & async startup splash are all implemented and tested!)*
 - **বাংলা:** একক অফলাইন অ্যাকাউন্ট (ক্লাউড/ইমেইল পাসওয়ার্ড রিসেট ছাড়া), পেইড Apple Notarization না থাকা এবং macOS arm64 ছাড়া অন্য OS-এ টেস্ট না করা স্পষ্টভাবে উল্লেখ করা হয়েছে। *(সেটিংস থেকে পাসওয়ার্ড পরিবর্তন, ব্যাকআপ/রিস্টোর, `Cmd+K` গ্লোবাল সার্চ ও কীবোর্ড শর্টকাট এখন সম্পূর্ণ চালু।)*
 
 ### 18. Future Improvements (ভবিষ্যৎ উন্নয়ন পরিকল্পনা)
