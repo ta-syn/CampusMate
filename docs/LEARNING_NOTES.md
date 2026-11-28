@@ -143,5 +143,5 @@
     - *বাংলা ব্যাখ্যা:* `Avalonia.Headless.XUnit` + Skia দিয়ে কোডের মাধ্যমেই Light, Dark, Courses ও Settings-এর আসল PNG স্ক্রিনশট তুলে pixel-by-pixel যাচাই করা হয়েছে।
 
 12. **How will Phase 04 (SQLite + EF Core) connect to this UI?**
-    - *English:* Phase 04 will add `DbContext` and entity models in `Data/` and `Models/`, implement real CRUD services, and bind Views like `CoursesView` and `DashboardView` to those services via DI — reusing `PageContainer`, `FormField`, `SummaryCard`, `EmptyState`, and `LoadingState` directly.
-    - *বাংলা ব্যাখ্যা:* নতুন ডাটাবেস ও সার্ভিসগুলো DI দিয়ে ViewModel-এ এলেই Phase 03-তে বানানো `FormField`, `EmptyState`, `LoadingState` ও `SummaryCard` সরাসরি ব্যবহার করা যাবে!
+    - *English:* Phase 04 added `CampusMateDbContext`, entities, migrations, and DB services (`IDbContextFactory`); Phase 05 wired active `StudentProfile` and `Courses` CRUD directly into this UI reusing `PageContainer`, `FormField`, `EmptyState`, `LoadingState`, `FeedbackBanner`, and `ConfirmationDialog`.
+    - *বাংলা ব্যাখ্যা:* Phase 04 ও Phase 05 সম্পন্ন হওয়ায় Student Profile ও Courses এখন সরাসরি SQLite ডাটাবেসের সাথে যুক্ত! DB বিস্তারিত দেখুন [04_LEARNING_NOTES.md](./04_LEARNING_NOTES.md) এবং CRUD বিস্তারিত দেখুন [05_LEARNING_NOTES.md](./05_LEARNING_NOTES.md)-এ।

@@ -1,6 +1,6 @@
 # Architecture Decisions (ADR Log) — CampusMate
 
-**Phase 02–04**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
+**Phase 02–05**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
 
 ---
 
@@ -91,3 +91,21 @@
 - **Alternatives Considered:** সর্বত্র `Cascade` delete দেওয়া।
 - **Benefits:** শক্তিশালী ডাটা সুরক্ষা ও স্পষ্ট user error (`DatabaseErrorKind.ForeignKeyConstraint`)।
 - **Trade-offs:** যে কোর্সে অ্যাসাইনমেন্ট/অ্যাটেনডেন্স আছে, সেটিকে সরাসরি ডিলিট করার আগে ভবিষ্যতের CRUD UI-তে linked রেকর্ড সরানো বা confirm প্রবাহ দেখাতে হবে।
+
+---
+
+## ADR-11 (Phase 05): Single Active Student Profile Rule & Shared UI/Service Validation
+- **Decision:** `StudentService` সরাসরি `Students` টেবিলে একক active profile নিয়ম (`AnyAsync()` চেক + case-insensitive `StudentId`/`Email` চেক) এনফোর্স করে এবং ViewModels ও Services দুজনেই `AcademicValidators` শেয়ার করে।
+- **Reason:** কেবল UI-তে ভ্যালিডেশন রাখলে সার্ভিস স্তরে অসঙ্গতি তৈরি হয়, আর SQLite default `UNIQUE` collation case-sensitive (`BINARY`) হওয়ায় ডুপ্লিকেট এড়াতে case-insensitive চেক প্রয়োজন।
+- **Alternatives Considered:** শুধুমাত্র ViewModel-এ ভ্যালিডেশন লেখা বা `FluentValidation`-এর মতো থার্ড-পার্টি লাইব্রেরি যুক্ত করা।
+- **Benefits:** শূন্য অতিরিক্ত প্যাকেজ, zero duplicated validation rules, এবং ব্যর্থ হলে ইনপুট ডাটা না হারিয়ে inline এরর।
+- **Trade-offs:** ভবিষ্যতে multi-user প্রোফাইল সাপোর্ট করতে চাইলে `StudentService.CreateProfileAsync`-এর একক প্রোফাইল চেকটি তুলতে হবে।
+
+---
+
+## ADR-12 (Phase 05): In-Page Overlay `ConfirmationDialog` & Case-Insensitive Course Queries
+- **Decision:** Delete কনফার্মেশনের জন্য OS child modal window না খুলে page-overlay `ConfirmationDialog` ব্যবহার করা হয়েছে, এবং `CourseService` query-তে `EF.Functions.Like` ও query cancellation (`_queryCts`) ব্যবহার করেছে।
+- **Reason:** In-page overlay Avalonia macOS ও `Avalonia.Headless` UI টেস্ট উভয় জায়গায় সমানভাবে চলে এবং স্ক্রল অফসেট নির্বিশেষে কেন্দ্রে থাকে।
+- **Alternatives Considered:** আলাদা `Window.ShowDialog(owner)` তৈরি করা বা পুরো কোর্স লিস্ট মেমোরিতে ফিল্টার করা।
+- **Benefits:** নির্ভুল headless testing, Light/Dark theme সমন্বয়, এবং SQLite স্তরেই দ্রুত সার্চ ও সর্টিং।
+- **Trade-offs:** আলাদা OS উইন্ডো হিসেবে ড্র্যাগ করা যায় না (যা এই ধরনের quick confirmation-এর জন্য প্রয়োজনীয়ও নয়)।

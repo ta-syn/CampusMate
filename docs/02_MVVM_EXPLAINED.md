@@ -108,5 +108,10 @@ NavigateCommand = new RelayCommand<AppSection>(Navigate);
    - CurrentPage = coursesVm           -> ViewLocator দেখে CoursesView রেন্ডার করলো
    - CurrentPageTitle = "Courses"      -> Top header-এর লেখা বদলে গেল
    - StatusMessage = "Active Section: Courses"
-   - শুধু Courses আইটেমের IsSelected = true হলো -> Sidebar-এ "Courses" হাইলাইট হলো
+   - শুধু Courses আইটেমের `IsSelected = true` হলো -> Sidebar-এ "Courses" হাইলাইট হলো
 ```
+
+---
+
+## 6. Phase 05 Real-World Update (`StudentService` & `CourseService`)
+Phase 05 থেকে `ProfileViewModel` ও `CoursesViewModel` কেবল নেভিগেশন শেল নয়; প্রতিটি ViewModel এখন `AsyncRelayCommand` এবং `ObservableCollection<CourseListItem>` ব্যবহার করে SQLite-এ সম্পূর্ণ CRUD, লাইভ Search/Sort এবং ইনলাইন ফর্ম ভ্যালিডেশন পরিচালনা করে। বিস্তারিত দেখুন: [`docs/05_MVVM_DATA_FLOW.md`](./05_MVVM_DATA_FLOW.md)।

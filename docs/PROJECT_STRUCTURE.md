@@ -1,10 +1,10 @@
 # Project Structure — CampusMate
 
-এই ডকুমেন্টে **Phase 04 (Database Engineering)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
+এই ডকুমেন্টে **Phase 05 (Student & Course Management)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 04)
+## Directory Tree (Phase 05)
 
 ```text
 CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
@@ -24,6 +24,18 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── 04_LEARNING_NOTES.md
 │   ├── 04_SQLITE_SETUP.md
 │   ├── 04_VIVA_QUESTIONS.md
+│   ├── 05_CODE_EXPLANATION.md
+│   ├── 05_COURSE_MANAGEMENT.md
+│   ├── 05_CRUD_OPERATIONS_EXPLAINED.md
+│   ├── 05_DATABASE_INTEGRATION.md
+│   ├── 05_FORM_VALIDATION_GUIDE.md
+│   ├── 05_LEARNING_NOTES.md
+│   ├── 05_MVVM_DATA_FLOW.md
+│   ├── 05_SEARCH_FILTER_SORT.md
+│   ├── 05_STUDENT_MANAGEMENT.md
+│   ├── 05_TESTING_REPORT.md
+│   ├── 05_UI_COMPONENTS_EXPLAINED.md
+│   ├── 05_VIVA_QUESTIONS.md
 │   ├── ACCESSIBILITY_GUIDE.md
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── CODE_EXPLANATION.md
@@ -43,9 +55,13 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── TECHNOLOGY_STACK.md
 │   ├── THEME_SYSTEM.md
 │   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা PNG স্ক্রিনশট
-│       ├── dashboard-light.png
-│       ├── dashboard-dark.png
+│       ├── course-form-dark.png
+│       ├── courses-dark.png
 │       ├── courses-light.png
+│       ├── dashboard-dark.png
+│       ├── dashboard-light.png
+│       ├── profile-form-light.png
+│       ├── profile-light.png
 │       └── settings-patterns-dark.png
 ├── CampusMate/                             # মূল Avalonia C# ডেস্কটপ অ্যাপ (.NET 10 LTS)
 │   ├── CampusMate.csproj
@@ -61,6 +77,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── DatabaseException.cs
 │   │   ├── DatabasePathProvider.cs
 │   │   ├── IDatabasePathProvider.cs
+│   │   ├── InputValidationException.cs     # Field-level validation exception (Phase 05)
 │   │   ├── Configurations/                 # ৮টি Fluent API IEntityTypeConfiguration<T>
 │   │   │   ├── AssignmentConfiguration.cs
 │   │   │   ├── AttendanceConfiguration.cs
@@ -81,10 +98,12 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── Models/
 │   │   ├── AppSection.cs                   # ১০টি navigation section enum
 │   │   ├── AppThemeMode.cs                 # Light / Dark enum
+│   │   ├── AcademicInputs.cs               # StudentInput, CourseInput, Filters, Sort (Phase 05)
 │   │   ├── Assignment.cs                   # Course assignment entity
 │   │   ├── Attendance.cs                   # Class attendance entity
 │   │   ├── ClassSchedule.cs                # Weekly routine slot entity
 │   │   ├── Course.cs                       # Course root entity
+│   │   ├── CourseListItem.cs               # UI course projection & combo options (Phase 05)
 │   │   ├── DashboardPreviewModels.cs       # Sample preview records (Phase 03)
 │   │   ├── DatabaseEnums.cs                # AttendanceStatus, AssignmentStatus, TaskPriority, ExamType
 │   │   ├── DatabaseHealthStatus.cs         # DB health & migration summary record
@@ -94,11 +113,14 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── Student.cs                      # Student profile entity
 │   │   └── StudyTask.cs                    # Personal study task entity
 │   ├── Services/
+│   │   ├── AcademicValidators.cs           # Shared Student & Course validation (Phase 05)
 │   │   ├── IAppInfoService.cs & AppInfoService.cs
+│   │   ├── ICourseService.cs & CourseService.cs
 │   │   ├── IDashboardPreviewService.cs & DashboardPreviewService.cs
 │   │   ├── IDatabaseInitializer.cs & DatabaseInitializer.cs
 │   │   ├── IDatabaseService.cs & DatabaseService.cs
 │   │   ├── INavigationService.cs & NavigationService.cs
+│   │   ├── IStudentService.cs & StudentService.cs
 │   │   └── IThemeService.cs & ThemeService.cs
 │   ├── Styles/
 │   │   ├── Tokens.axaml                    # Colors (Dark/Light), Spacing, Radius, Typography
@@ -111,23 +133,31 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── NavigationItemViewModel.cs      # Section, Title, IconKey, IsSelected
 │   │   ├── MainViewModel.cs                # Shell, Theme toggle, Profile shortcut, Navigation
 │   │   ├── DashboardViewModel.cs           # Sample Dashboard data + Welcome greeting
+│   │   ├── ProfileViewModel.cs             # Active Student Profile CRUD + validation (Phase 05)
+│   │   ├── CoursesViewModel.cs             # Courses CRUD, search, filter, sort (Phase 05)
 │   │   ├── SettingsViewModel.cs            # Live theme switching, SQLite DB status & UI patterns
-│   │   └── (Profile..StudyPlanner)ViewModel.cs
+│   │   └── (Routine..StudyPlanner)ViewModel.cs
 │   └── Views/
 │       ├── MainWindow.axaml(.cs)           # Grouped sidebar + AppHeader + ContentControl
-│       ├── Components/                     # Reusable Phase 03 UI Kit
+│       ├── Components/                     # Reusable Phase 03 & Phase 05 UI Kit
 │       │   ├── AppHeader.axaml(.cs)
+│       │   ├── ConfirmationDialog.axaml(.cs)
+│       │   ├── CourseCard.axaml(.cs)
+│       │   ├── CourseForm.axaml(.cs)
 │       │   ├── EmptyState.axaml(.cs)
+│       │   ├── FeedbackBanner.axaml(.cs)
 │       │   ├── FormField.cs
 │       │   ├── LoadingState.axaml(.cs)
 │       │   ├── PageContainer.cs
 │       │   ├── SearchField.axaml(.cs)
 │       │   ├── SectionHeader.axaml(.cs)
 │       │   ├── StatusBadge.axaml(.cs)
+│       │   ├── StudentProfileCard.axaml(.cs)
+│       │   ├── StudentProfileForm.axaml(.cs)
 │       │   └── SummaryCard.axaml(.cs)
 │       ├── Shared/PageShellControl.axaml(.cs)
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৩৭টি test)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৪৫টি test)
     ├── CampusMate.Tests.csproj
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
     ├── BaseViewModelTests.cs
@@ -136,7 +166,9 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
     ├── ViewLocatorAndDiTests.cs
     ├── ThemeAndDashboardTests.cs
     ├── HeadlessUiRenderTests.cs            # Render, theme switch, resize & PNG capture tests
-    └── DatabaseTests.cs                    # Isolated SQLite persistence, constraints & error tests
+    ├── DatabaseTests.cs                    # Isolated SQLite persistence, constraints & error tests
+    ├── StudentProfileManagementTests.cs    # Student service & ProfileViewModel tests (Phase 05)
+    └── CourseManagementTests.cs          # Course CRUD, search, filter, sort & FK tests (Phase 05)
 ```
 
 ---

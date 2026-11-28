@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.ConfirmationDialog">
+
+    <Border x:Name="BackdropRoot"
+            Classes="cm-modal-backdrop"
+            Padding="24"
+            IsVisible="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}">
+        <Border Classes="cm-card"
+                MaxWidth="460"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="24">
+            <StackPanel Spacing="16">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Grid.Column="0"
+                            Classes="metric-icon-box tone-danger"
+                            VerticalAlignment="Top">
+                        <PathIcon Width="18"
+                                  Height="18"
+                                  Data="{StaticResource IconWarning}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Classes="section-title"
+                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
+                        <TextBlock Classes="supporting-text"
+                                   Text="{Binding Message, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Classes="cm-banner-warning"
+                        IsVisible="{Binding WarningNote, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="body-text"
+                               FontSize="12.5"
+                               Text="{Binding WarningNote, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
+                </Border>
+
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Spacing="10">
+                    <Button Classes="secondary-btn"
+                            IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
+                            AutomationProperties.Name="Cancel confirmation"
+                            Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
+                            Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
+
+                    <Button Classes="danger-btn"
+                            IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
+                            AutomationProperties.Name="Confirm destructive action"
+                            Command="{Binding ConfirmCommand, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
+                            Content="{Binding ConfirmText, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+
+</UserControl>

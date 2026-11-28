@@ -23,7 +23,7 @@ public sealed class AppInfoService : IAppInfoService
 
     public string UiFramework => "Avalonia UI 12.2.0 (MVVM)";
 
-    public string PhaseStatus => "Phase 04 · SQLite & EF Core 10 Database";
+    public string PhaseStatus => "Phase 05 · Student & Course Management";
 
     public string RuntimePlatform =>
         $"{RuntimeInformation.OSDescription.Trim()} ({RuntimeInformation.ProcessArchitecture})";

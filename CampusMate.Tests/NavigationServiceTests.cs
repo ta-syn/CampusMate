@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -7,13 +8,38 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
-public class NavigationServiceTests
+public sealed class NavigationServiceTests : IDisposable
 {
-    private static ServiceProvider CreateTestProvider()
+    private readonly System.Collections.Generic.List<string> _tempDbPaths = [];
+
+    private ServiceProvider CreateTestProvider()
     {
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"nav_test_{Guid.NewGuid():N}.db");
+        _tempDbPaths.Add(tempDbPath);
+
         var services = new ServiceCollection();
-        ServiceRegistration.ConfigureServices(services);
-        return services.BuildServiceProvider();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync().GetAwaiter().GetResult();
+        return provider;
+    }
+
+    public void Dispose()
+    {
+        foreach (var path in _tempDbPaths)
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(path)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore cleanup races */ }
+                }
+            }
+        }
     }
 
     [Theory]

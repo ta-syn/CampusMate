@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StudentProfileForm"
+             x:DataType="vm:ProfileViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="20">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Your single active profile saved locally to SQLite"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Full Name"
+                                      IsRequired="True"
+                                      HelperText="Your full name as listed on university records"
+                                      ErrorMessage="{Binding FullNameError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="1"
+                             MaxLength="120"
+                             AutomationProperties.Name="Full Name"
+                             PlaceholderText="e.g., Nishan Rahman"
+                             Text="{Binding FullNameInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Student ID"
+                                      IsRequired="True"
+                                      HelperText="Unique university ID (letters, digits, '-', '_', '.', '/')"
+                                      ErrorMessage="{Binding StudentIdError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="2"
+                             MaxLength="40"
+                             AutomationProperties.Name="Student ID"
+                             PlaceholderText="e.g., 2023-1-60-001"
+                             Text="{Binding StudentIdInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Email Address"
+                                      IsRequired="True"
+                                      HelperText="Must be a valid unique email address"
+                                      ErrorMessage="{Binding EmailError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="3"
+                             MaxLength="160"
+                             AutomationProperties.Name="Email Address"
+                             PlaceholderText="e.g., nishan@university.edu"
+                             Text="{Binding EmailInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Department"
+                                      IsRequired="True"
+                                      HelperText="Academic department or faculty"
+                                      ErrorMessage="{Binding DepartmentError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="4"
+                             MaxLength="100"
+                             AutomationProperties.Name="Department"
+                             PlaceholderText="e.g., Computer Science &amp; Engineering"
+                             Text="{Binding DepartmentInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="University"
+                                      IsRequired="True"
+                                      HelperText="Institution name"
+                                      ErrorMessage="{Binding UniversityError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="5"
+                             MaxLength="150"
+                             AutomationProperties.Name="University"
+                             PlaceholderText="e.g., East West University"
+                             Text="{Binding UniversityInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Current Semester"
+                                      IsRequired="True"
+                                      HelperText="Current term or academic level (e.g., Fall 2026)"
+                                      ErrorMessage="{Binding SemesterError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="6"
+                             MaxLength="60"
+                             AutomationProperties.Name="Current Semester"
+                             PlaceholderText="e.g., Fall 2026 · 6th Semester"
+                             Text="{Binding SemesterInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="8"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel profile changes"
+                        Command="{Binding CancelFormCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="7"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save student profile"
+                        Command="{Binding SaveProfileCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

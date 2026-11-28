@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:infra="using:CampusMate.Infrastructure"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.FeedbackBanner">
+
+    <UserControl.Resources>
+        <infra:IconResourceConverter x:Key="IconConverter" />
+    </UserControl.Resources>
+
+    <Border x:Name="BannerRoot"
+            Classes="cm-banner-success"
+            IsVisible="False">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <PathIcon x:Name="ToneIcon"
+                      Grid.Column="0"
+                      Width="16"
+                      Height="16"
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource SuccessBrush}"
+                      Data="{StaticResource IconCheckCircle}" />
+
+            <TextBlock Grid.Column="1"
+                       Classes="body-text"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       Text="{Binding Message, RelativeSource={RelativeSource AncestorType=local:FeedbackBanner}}" />
+
+            <Button Grid.Column="2"
+                    Classes="ghost-btn"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Dismiss feedback banner"
+                    IsVisible="{Binding DismissCommand, RelativeSource={RelativeSource AncestorType=local:FeedbackBanner}, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Command="{Binding DismissCommand, RelativeSource={RelativeSource AncestorType=local:FeedbackBanner}}">
+                <PathIcon Width="13"
+                          Height="13"
+                          Data="{StaticResource IconClose}" />
+            </Button>
+        </Grid>
+    </Border>
+
+</UserControl>

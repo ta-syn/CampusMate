@@ -26,7 +26,7 @@ _provider = services.BuildServiceProvider();
 
 ## 2. Verified Database Test Cases (6 Automated Tests)
 
-বর্তমানে `CampusMate.Tests` স্যুটে মোট **৩৭টি টেস্ট** (আগের ৩১টি UI/MVVM/DI/Theme টেস্ট + নতুন ৬টি ডাটাবেস টেস্ট) রয়েছে:
+Phase 04-এ **৬টি নতুন ডাটাবেস টেস্ট** যোগ করা হয়েছে (যা Phase 05 পর্যন্ত মোট **৪৫টি পাসিং টেস্ট**-এর অংশ):
 
 | Test Method | What It Verifies (কী যাচাই করে?) |
 |---|---|
@@ -47,7 +47,7 @@ cd /Users/nishan/CampusMate
 # পুরো সল্যুশন বিল্ড (0 warnings প্রত্যাশিত)
 dotnet build CampusMate.sln
 
-# সব ৩৭টি টেস্ট চালানো (UI + DB)
+# সব অটোমেটেড টেস্ট চালানো (UI + DB + CRUD)
 dotnet test CampusMate.sln --verbosity normal
 
 # শুধু DatabaseTests ফিল্টার করে চালানো

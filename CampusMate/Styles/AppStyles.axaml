@@ -40,20 +40,23 @@
                                IsVisible="{TemplateBinding HelperText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                Text="{TemplateBinding HelperText}" />
 
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="6"
-                                IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <PathIcon Width="13"
+                    <Grid ColumnDefinitions="Auto,*"
+                          ColumnSpacing="6"
+                          IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <PathIcon Grid.Column="0"
+                                  Width="13"
                                   Height="13"
-                                  VerticalAlignment="Center"
+                                  Margin="0,2,0,0"
+                                  VerticalAlignment="Top"
                                   Foreground="{DynamicResource DangerBrush}"
                                   Data="{StaticResource IconAlertCircle}" />
-                        <TextBlock Foreground="{DynamicResource DangerBrush}"
+                        <TextBlock Grid.Column="1"
+                                   Foreground="{DynamicResource DangerBrush}"
                                    FontSize="12"
                                    FontWeight="Medium"
                                    TextWrapping="Wrap"
                                    Text="{TemplateBinding ErrorMessage}" />
-                    </StackPanel>
+                    </Grid>
                 </StackPanel>
             </ControlTemplate>
         </Setter>
@@ -261,6 +264,54 @@
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
     </Style>
 
+    <Style Selector="Button.danger-btn">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="Button.compact-btn">
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
     <!-- Inputs & Selection Controls -->
     <Style Selector="TextBox.cm-input">
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
@@ -275,6 +326,13 @@
     <Style Selector="TextBox.cm-input:focus /template/ Border#PART_BorderElement">
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
+    <Style Selector="TextBox.cm-input.multiline">
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MinHeight" Value="82" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
 
     <Style Selector="ComboBox.cm-select">
@@ -454,6 +512,18 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Border.cm-banner-warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
+    <Style Selector="Border.cm-modal-backdrop">
+        <Setter Property="Background" Value="#88090C14" />
     </Style>
 
     <!-- Progress Bars -->

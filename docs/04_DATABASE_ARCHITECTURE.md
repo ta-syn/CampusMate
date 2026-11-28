@@ -75,3 +75,4 @@ ASP.NET Core web অ্যাপে প্রতিটি HTTP request শেষ
 - [DatabaseService.cs](../CampusMate/Services/DatabaseService.cs)
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
 - [DATABASE_RELATIONSHIPS.md](./DATABASE_RELATIONSHIPS.md)
+- [05_DATABASE_INTEGRATION.md](./05_DATABASE_INTEGRATION.md) — Phase 05 থেকে `StudentService` ও `CourseService` সরাসরি এই আর্কিটেকচার ও `IDbContextFactory<CampusMateDbContext>` ব্যবহার করে পূর্ণ CRUD পরিচালনা করছে।

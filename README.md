@@ -2,23 +2,26 @@
 
 **CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
 
-> **Current Status:** **Phase 04 — SQLite & Entity Framework Core 10 Database Engineering (Completed)**  
-> CampusMate now combines the Phase 03 Light & Dark Design System (`Tokens.axaml`, `Icons.axaml`, `AppStyles.axaml`, instant `IThemeService` switching, grouped sidebar, 10 destinations, and reusable UI kit) with a complete **local SQLite + Entity Framework Core `10.0.15` database foundation**:
-> - **8 Relational Entities + Fluent API Configurations:** `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, and `StudyTasks` configured via `IEntityTypeConfiguration<T>`.
-> - **Safe macOS Local Storage (`DatabasePathProvider`):** Stored outside source & build folders at `~/Library/Application Support/CampusMate/campusmate.db` with `ForeignKeys=True` and `PRAGMA journal_mode=WAL;`.
-> - **Safe Migrations & Error Handling:** Initial `InitialCreate` migration, idempotent startup `MigrateAsync()` via `IDatabaseInitializer` (never calling `EnsureDeleted()`), explicit transactions (`IDatabaseService`), and user-safe error translation (`DatabaseErrorTranslator` -> `DatabaseOperationException`).
-> - **37 Passing Automated Tests:** 31 UI/MVVM/DI/Headless tests + 6 isolated SQLite persistence, constraint, delete-behavior, rollback, and error-translation tests.  
-> **Note:** Full interactive CRUD UI workflows (Profile, Courses, Routine, Attendance, Assignments, Exams, Notes, Study Planner) remain reserved for **Phase 05+**; Phase 04 exposes live SQLite path & connection health cleanly inside **Settings**.
+> **Current Status:** **Phase 05 — Student Profile & Course Management (Completed)**  
+> CampusMate now delivers working **Student Profile Management** and **Course Management** connected to the local SQLite + EF Core `10.0.15` database, alongside the Light/Dark Design System (`Tokens.axaml`, `Icons.axaml`, `AppStyles.axaml`):
+> - **Student Profile Module (`ProfileView` / `ProfileViewModel` / `IStudentService`):** Single active student profile with Empty State, Create, Edit, field-specific validation, duplicate protection, confirmation dialog before delete, and local persistence.
+> - **Courses Module (`CoursesView` / `CoursesViewModel` / `ICourseService`):** Full CRUD, live case-insensitive search (code, name, instructor), credit-hour filtering, 4 sorting options, total course/credit counters, and referential-integrity protection (`DeleteBehavior.Restrict` / `SetNull`).
+> - **Reusable UI & Theme Support:** Added `FeedbackBanner`, `ConfirmationDialog`, `StudentProfileCard`, `StudentProfileForm`, `CourseCard`, and `CourseForm` supporting live Light and Dark themes.
+> - **45 Passing Automated Tests:** Includes isolated temp SQLite service tests, ViewModel state/validation tests, and Skia-rendered headless UI verification.
+> **Note:** Full CRUD UI workflows for Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner remain reserved for **Phase 06+**.
 
 ---
 
 ## Visual Previews (Captured via Avalonia Headless Skia)
 
-### Light Theme — Dashboard Preview
-![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
+### Light Theme — Student Profile & Courses Previews
+![CampusMate Student Profile Light Theme](docs/screenshots/profile-light.png)
+![CampusMate Courses Light Theme](docs/screenshots/courses-light.png)
 
-### Dark Theme — Dashboard Preview
+### Light & Dark Theme — Dashboard & Courses Dark Previews
+![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 ![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
+![CampusMate Courses Dark Theme](docs/screenshots/courses-dark.png)
 
 ---
 
@@ -32,7 +35,7 @@
 | **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
 | **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (37 tests) |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (45 tests) |
 | **Database** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite` `10.0.15` (+ `Design` `10.0.15` & `dotnet-ef` `10.0.15`) | Local relational persistence (`~/Library/Application Support/CampusMate/campusmate.db`), WAL mode, Code-First migrations |
 
 ---
@@ -57,7 +60,7 @@ dotnet restore CampusMate.sln
 # Build the entire solution (App + Tests)
 dotnet build CampusMate.sln
 
-# Run all unit, headless UI, and database tests (37 tests)
+# Run all unit, headless UI, database, and CRUD tests (45 tests)
 dotnet test CampusMate.sln
 
 # Launch the macOS desktop application
@@ -100,7 +103,19 @@ All guides live inside [`docs/`](docs/) and are written in an accessible **Engli
 | [`docs/04_CODE_EXPLANATION.md`](docs/04_CODE_EXPLANATION.md) | Section-by-section Phase 04 code walkthrough & impact analysis |
 | [`docs/04_LEARNING_NOTES.md`](docs/04_LEARNING_NOTES.md) | 18 foundational database concepts with CampusMate examples (`English + বাংলা`) |
 | [`docs/04_VIVA_QUESTIONS.md`](docs/04_VIVA_QUESTIONS.md) | 20+ DB viva Q&As (`English + বাংলা`), SQL/LINQ examples & common mistakes |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) across Phases 02–04 |
+| [`docs/05_STUDENT_MANAGEMENT.md`](docs/05_STUDENT_MANAGEMENT.md) | Active Student Profile module design, UI states & single-profile rules |
+| [`docs/05_COURSE_MANAGEMENT.md`](docs/05_COURSE_MANAGEMENT.md) | Courses CRUD, credit tracking, FK safety & Light/Dark previews |
+| [`docs/05_CRUD_OPERATIONS_EXPLAINED.md`](docs/05_CRUD_OPERATIONS_EXPLAINED.md) | Step-by-step Create, Read, Update & Delete EF Core guide |
+| [`docs/05_FORM_VALIDATION_GUIDE.md`](docs/05_FORM_VALIDATION_GUIDE.md) | Shared `AcademicValidators`, UI + Service validation & data preservation |
+| [`docs/05_MVVM_DATA_FLOW.md`](docs/05_MVVM_DATA_FLOW.md) | View -> ViewModel -> Service -> EF Core execution sequence |
+| [`docs/05_DATABASE_INTEGRATION.md`](docs/05_DATABASE_INTEGRATION.md) | Phase 05 SQLite reuse, tracking vs `AsNoTracking` & persistence across restarts |
+| [`docs/05_SEARCH_FILTER_SORT.md`](docs/05_SEARCH_FILTER_SORT.md) | Case-insensitive `LIKE` search, credit filter, 4 sorts & query cancellation |
+| [`docs/05_UI_COMPONENTS_EXPLAINED.md`](docs/05_UI_COMPONENTS_EXPLAINED.md) | Reusable cards, forms, `FeedbackBanner`, `ConfirmationDialog` & styling |
+| [`docs/05_CODE_EXPLANATION.md`](docs/05_CODE_EXPLANATION.md) | Section-by-section Phase 05 code walkthrough & thread-safety fix |
+| [`docs/05_LEARNING_NOTES.md`](docs/05_LEARNING_NOTES.md) | 18 MVVM/CRUD beginner concepts & complete "Add Course" flow (`English + বাংলা`) |
+| [`docs/05_TESTING_REPORT.md`](docs/05_TESTING_REPORT.md) | Automated (44 tests), headless visual & Section 17 manual checklists |
+| [`docs/05_VIVA_QUESTIONS.md`](docs/05_VIVA_QUESTIONS.md) | 25 Viva Q&As, 10 practicals, 10 code explanations & 5 debugging scenarios |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) across Phases 02–05 |
 | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
 | [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite & EF Core |
 | [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands (`dotnet`, `dotnet ef`, `sqlite3`) and troubleshooting |
@@ -110,4 +125,4 @@ All guides live inside [`docs/`](docs/) and are written in an accessible **Engli
 
 ## Future Project Phases (Planned — Not Yet Implemented)
 
-- **Module CRUD Phases (Phase 05+):** Live Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and persistent Theme Settings backed by the Phase 04 SQLite database.
+- **Academic & Productivity CRUD Phases (Phase 06+):** Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, Live Dashboard SQLite aggregations, and persistent Theme Settings.

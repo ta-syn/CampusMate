@@ -1,0 +1,57 @@
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+
+namespace CampusMate.Views.Components;
+
+/// <summary>
+/// Reusable card presenting a saved course record along with Edit and Delete actions.
+/// </summary>
+public partial class CourseCard : UserControl
+{
+    public static readonly StyledProperty<string?> CourseCodeProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(CourseCode));
+
+    public static readonly StyledProperty<string?> CourseNameProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(CourseName));
+
+    public static readonly StyledProperty<string?> CreditHoursLabelProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(CreditHoursLabel));
+
+    public static readonly StyledProperty<string?> InstructorDisplayProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(InstructorDisplay));
+
+    public static readonly StyledProperty<string?> DescriptionProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(Description));
+
+    public static readonly StyledProperty<bool> HasDescriptionProperty =
+        AvaloniaProperty.Register<CourseCard, bool>(nameof(HasDescription));
+
+    public static readonly StyledProperty<string?> TimestampsSummaryProperty =
+        AvaloniaProperty.Register<CourseCard, string?>(nameof(TimestampsSummary));
+
+    public static readonly StyledProperty<object?> CommandItemProperty =
+        AvaloniaProperty.Register<CourseCard, object?>(nameof(CommandItem));
+
+    public static readonly StyledProperty<ICommand?> EditCommandProperty =
+        AvaloniaProperty.Register<CourseCard, ICommand?>(nameof(EditCommand));
+
+    public static readonly StyledProperty<ICommand?> DeleteCommandProperty =
+        AvaloniaProperty.Register<CourseCard, ICommand?>(nameof(DeleteCommand));
+
+    public CourseCard()
+    {
+        InitializeComponent();
+    }
+
+    public string? CourseCode { get => GetValue(CourseCodeProperty); set => SetValue(CourseCodeProperty, value); }
+    public string? CourseName { get => GetValue(CourseNameProperty); set => SetValue(CourseNameProperty, value); }
+    public string? CreditHoursLabel { get => GetValue(CreditHoursLabelProperty); set => SetValue(CreditHoursLabelProperty, value); }
+    public string? InstructorDisplay { get => GetValue(InstructorDisplayProperty); set => SetValue(InstructorDisplayProperty, value); }
+    public string? Description { get => GetValue(DescriptionProperty); set => SetValue(DescriptionProperty, value); }
+    public bool HasDescription { get => GetValue(HasDescriptionProperty); set => SetValue(HasDescriptionProperty, value); }
+    public string? TimestampsSummary { get => GetValue(TimestampsSummaryProperty); set => SetValue(TimestampsSummaryProperty, value); }
+    public object? CommandItem { get => GetValue(CommandItemProperty); set => SetValue(CommandItemProperty, value); }
+    public ICommand? EditCommand { get => GetValue(EditCommandProperty); set => SetValue(EditCommandProperty, value); }
+    public ICommand? DeleteCommand { get => GetValue(DeleteCommandProperty); set => SetValue(DeleteCommandProperty, value); }
+}

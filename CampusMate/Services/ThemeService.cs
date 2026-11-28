@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -37,11 +38,20 @@ public sealed class ThemeService : IThemeService
         {
             _applyThemeOverride(mode);
         }
-        else if (Application.Current is not null)
+        else if (Application.Current is { } app)
         {
-            Application.Current.RequestedThemeVariant = mode == AppThemeMode.Dark
+            var variant = mode == AppThemeMode.Dark
                 ? ThemeVariant.Dark
                 : ThemeVariant.Light;
+
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                app.RequestedThemeVariant = variant;
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(() => app.RequestedThemeVariant = variant);
+            }
         }
 
         ThemeChanged?.Invoke(mode);

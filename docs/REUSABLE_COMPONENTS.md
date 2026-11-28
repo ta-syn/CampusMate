@@ -76,5 +76,10 @@
   </components:FormField>
   ```
 
-### 10. `PrimaryButton` & `SecondaryButton` Styles (`Styles/AppStyles.axaml`)
-- **Purpose:** আলাদা UserControl wrapper বানিয়ে অপ্রয়োজনীয় জটিলতা না বাড়িয়ে `Button.primary-btn` এবং `Button.secondary-btn` CSS-style ক্লাস দেওয়া হয়েছে — যাতে `<Button Classes="primary-btn" Command="..." Content="Save" />` লিখলেই কাজ করে!
+### 10. `PrimaryButton`, `SecondaryButton` & `DangerButton` Styles (`Styles/AppStyles.axaml`)
+- **Purpose:** আলাদা UserControl wrapper বানিয়ে অপ্রয়োজনীয় জটিলতা না বাড়িয়ে `Button.primary-btn`, `Button.secondary-btn`, `Button.danger-btn` ও `Button.ghost-btn` CSS-style ক্লাস দেওয়া হয়েছে — যাতে `<Button Classes="primary-btn" Command="..." Content="Save" />` লিখলেই কাজ করে!
+
+---
+
+## Phase 05 Module Components (Student & Courses)
+Phase 05-এ `FeedbackBanner`, `ConfirmationDialog`, `StudentProfileCard`, `StudentProfileForm`, `CourseCard` ও `CourseForm` যুক্ত হয়েছে — বিস্তারিত গাইড দেখুন [`05_UI_COMPONENTS_EXPLAINED.md`](./05_UI_COMPONENTS_EXPLAINED.md)।

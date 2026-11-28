@@ -1,20 +1,47 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
+using CampusMate.Services;
 using CampusMate.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
 
-public class MainViewModelTests
+public sealed class MainViewModelTests : IDisposable
 {
-    private static ServiceProvider CreateTestProvider()
+    private readonly List<string> _tempDbPaths = [];
+
+    private ServiceProvider CreateTestProvider()
     {
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"mainvm_test_{Guid.NewGuid():N}.db");
+        _tempDbPaths.Add(tempDbPath);
+
         var services = new ServiceCollection();
-        ServiceRegistration.ConfigureServices(services);
-        return services.BuildServiceProvider();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync().GetAwaiter().GetResult();
+        return provider;
+    }
+
+    public void Dispose()
+    {
+        foreach (var path in _tempDbPaths)
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(path)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore cleanup races */ }
+                }
+            }
+        }
     }
 
     [Fact]

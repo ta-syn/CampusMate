@@ -1,10 +1,114 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:components="using:CampusMate.Views.Components"
              x:Class="CampusMate.Views.Profile.ProfileView"
              x:DataType="vm:ProfileViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Page Action Header -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Student Profile" />
+                                <components:StatusBadge Text="{Binding ProfileStatusText}"
+                                                        Tone="{Binding ProfileStatusTone}"
+                                                        ShowDot="True" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Manage your active university identity, department, and current semester stored locally in SQLite." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh student profile"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsVisible="{Binding ShowEmptyState}"
+                                    AutomationProperties.Name="Create Student Profile"
+                                    Command="{Binding BeginCreateCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Create Profile" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Success / Error Feedback -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Student Profile"
+                                         Subtitle="Reading your active student record from SQLite..." />
+
+                <!-- Empty State (No profile created yet) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconProfile"
+                                               Title="No Student Profile Configured Yet"
+                                               Description="Set up your personal university profile once so CampusMate knows your Student ID, department, university, and current semester across sessions."
+                                               BadgeText="Single Active Profile" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Create your student profile"
+                                Command="{Binding BeginCreateCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Create Student Profile" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Active Saved Profile Display -->
+                <components:StudentProfileCard IsVisible="{Binding ShowProfileCard}"
+                                               FullName="{Binding ActiveStudent.FullName}"
+                                               Initials="{Binding StudentInitials}"
+                                               StudentId="{Binding ActiveStudent.StudentId}"
+                                               Email="{Binding ActiveStudent.Email}"
+                                               Department="{Binding ActiveStudent.Department}"
+                                               University="{Binding ActiveStudent.University}"
+                                               Semester="{Binding ActiveStudent.Semester}"
+                                               TimestampsSummary="{Binding StudentTimestampsSummary}"
+                                               EditCommand="{Binding BeginEditCommand}"
+                                               DeleteCommand="{Binding RequestDeleteCommand}" />
+
+                <!-- Create / Edit Form -->
+                <components:StudentProfileForm IsVisible="{Binding IsFormOpen}" />
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Confirmation Dialog Overlay -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Student Profile"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Your saved courses will remain untouched, and you can recreate your profile anytime."
+                                       ConfirmText="Delete Profile"
+                                       CancelText="Keep Profile"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

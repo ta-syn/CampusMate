@@ -1,28 +1,499 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
+using CampusMate.Services;
+using CommunityToolkit.Mvvm.Input;
 
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Initial navigation destination ViewModel for Student Profile.
+/// ViewModel managing CampusMate's single active Student Profile with SQLite persistence,
+/// field-level validation, delete confirmation, and loading/empty/success/error UI states.
 /// </summary>
 public sealed class ProfileViewModel : PageViewModelBase
 {
-    public ProfileViewModel()
+    private readonly IStudentService _studentService;
+
+    private Student? _activeStudent;
+    private bool _isLoading;
+    private bool _isSaving;
+    private bool _isFormOpen;
+    private bool _isEditMode;
+    private bool _isDeleteConfirmVisible;
+
+    private string _fullNameInput = string.Empty;
+    private string _studentIdInput = string.Empty;
+    private string _emailInput = string.Empty;
+    private string _departmentInput = string.Empty;
+    private string _universityInput = string.Empty;
+    private string _semesterInput = string.Empty;
+
+    private string? _fullNameError;
+    private string? _studentIdError;
+    private string? _emailError;
+    private string? _departmentError;
+    private string? _universityError;
+    private string? _semesterError;
+
+    private string? _feedbackMessage;
+    private SemanticTone _feedbackTone = SemanticTone.Success;
+
+    public ProfileViewModel(IStudentService studentService)
         : base(
             section: AppSection.Profile,
             title: "Student Profile",
-            subtitle: "Personal details, university ID, and academic standing",
-            sectionTag: "STUDENT PROFILE  ·  INITIAL SHELL",
+            subtitle: "Personal university details stored locally in SQLite",
+            sectionTag: "STUDENT PROFILE · ACTIVE RECORD",
             description:
-                "This workspace is reserved for managing your university profile, department, " +
-                "current semester, and personal academic goals.",
-            plannedPhase: "a future feature module",
+                "Maintain your single active university student profile with local SQLite persistence, " +
+                "validation, and confirmation before deletion.",
+            plannedPhase: "Phase 05 · Active",
             plannedCapabilities:
             [
-                "Student name, university ID, department, and semester details",
-                "Academic advisor and emergency contact info",
-                "Local persistence via SQLite & Entity Framework Core"
+                "Create, view, update, and safely delete the active student profile",
+                "Enforce field and unique Student ID / Email rules locally"
             ])
     {
+        ArgumentNullException.ThrowIfNull(studentService);
+        _studentService = studentService;
+
+        RefreshCommand = new AsyncRelayCommand(() => LoadProfileAsync());
+        BeginCreateCommand = new RelayCommand(BeginCreate, () => !IsLoading && !IsSaving);
+        BeginEditCommand = new RelayCommand(BeginEdit, () => HasProfile && !IsLoading && !IsSaving);
+        CancelFormCommand = new RelayCommand(CancelForm, () => !IsSaving);
+        SaveProfileCommand = new AsyncRelayCommand(SaveProfileAsync, () => !IsSaving);
+        RequestDeleteCommand = new RelayCommand(RequestDelete, () => HasProfile && !IsSaving);
+        CancelDeleteCommand = new RelayCommand(() => IsDeleteConfirmVisible = false, () => !IsSaving);
+        ConfirmDeleteCommand = new AsyncRelayCommand(DeleteProfileAsync, () => HasProfile && !IsSaving);
+        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
+
+        InitializationTask = LoadProfileAsync();
+    }
+
+    public Task InitializationTask { get; }
+
+    public Student? ActiveStudent
+    {
+        get => _activeStudent;
+        private set
+        {
+            if (SetProperty(ref _activeStudent, value))
+            {
+                OnPropertyChanged(nameof(HasProfile));
+                OnPropertyChanged(nameof(HasNoProfile));
+                OnPropertyChanged(nameof(ShowEmptyState));
+                OnPropertyChanged(nameof(ShowProfileCard));
+                OnPropertyChanged(nameof(ProfileStatusText));
+                OnPropertyChanged(nameof(ProfileStatusTone));
+                OnPropertyChanged(nameof(StudentInitials));
+                OnPropertyChanged(nameof(StudentTimestampsSummary));
+                BeginEditCommand.NotifyCanExecuteChanged();
+                RequestDeleteCommand.NotifyCanExecuteChanged();
+                ConfirmDeleteCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set
+        {
+            if (SetProperty(ref _isLoading, value))
+            {
+                OnPropertyChanged(nameof(ShowEmptyState));
+                OnPropertyChanged(nameof(ShowProfileCard));
+                BeginCreateCommand.NotifyCanExecuteChanged();
+                BeginEditCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsSaving
+    {
+        get => _isSaving;
+        private set
+        {
+            if (SetProperty(ref _isSaving, value))
+            {
+                OnPropertyChanged(nameof(SaveButtonLabel));
+                BeginCreateCommand.NotifyCanExecuteChanged();
+                BeginEditCommand.NotifyCanExecuteChanged();
+                CancelFormCommand.NotifyCanExecuteChanged();
+                SaveProfileCommand.NotifyCanExecuteChanged();
+                RequestDeleteCommand.NotifyCanExecuteChanged();
+                CancelDeleteCommand.NotifyCanExecuteChanged();
+                ConfirmDeleteCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsFormOpen
+    {
+        get => _isFormOpen;
+        private set
+        {
+            if (SetProperty(ref _isFormOpen, value))
+            {
+                OnPropertyChanged(nameof(ShowEmptyState));
+                OnPropertyChanged(nameof(ShowProfileCard));
+            }
+        }
+    }
+
+    public bool IsEditMode
+    {
+        get => _isEditMode;
+        private set
+        {
+            if (SetProperty(ref _isEditMode, value))
+            {
+                OnPropertyChanged(nameof(FormTitle));
+                OnPropertyChanged(nameof(FormModeBadge));
+                OnPropertyChanged(nameof(SaveButtonLabel));
+            }
+        }
+    }
+
+    public bool IsDeleteConfirmVisible
+    {
+        get => _isDeleteConfirmVisible;
+        private set => SetProperty(ref _isDeleteConfirmVisible, value);
+    }
+
+    public bool HasProfile => ActiveStudent is not null;
+    public bool HasNoProfile => ActiveStudent is null;
+    public bool ShowEmptyState => !IsLoading && HasNoProfile && !IsFormOpen;
+    public bool ShowProfileCard => !IsLoading && HasProfile && !IsFormOpen;
+
+    public string ProfileStatusText => HasProfile ? "Profile Saved" : "Setup Required";
+    public SemanticTone ProfileStatusTone => HasProfile ? SemanticTone.Success : SemanticTone.Warning;
+
+    public string FormTitle => IsEditMode ? "Edit Student Profile" : "Create Student Profile";
+    public string FormModeBadge => IsEditMode ? "Edit Mode" : "Create Mode";
+    public string SaveButtonLabel => IsSaving
+        ? "Saving..."
+        : IsEditMode ? "Save Changes" : "Create Profile";
+
+    public string StudentInitials => BuildInitials(ActiveStudent?.FullName);
+
+    public string StudentTimestampsSummary => ActiveStudent is null
+        ? string.Empty
+        : $"Created {ActiveStudent.CreatedAt.ToLocalTime():MMM d, yyyy h:mm tt}  ·  " +
+          $"Last updated {ActiveStudent.UpdatedAt.ToLocalTime():MMM d, yyyy h:mm tt}";
+
+    public string DeleteConfirmMessage => ActiveStudent is null
+        ? string.Empty
+        : $"Are you sure you want to delete the student profile for \"{ActiveStudent.FullName}\" ({ActiveStudent.StudentId})?";
+
+    public string FullNameInput
+    {
+        get => _fullNameInput;
+        set
+        {
+            if (SetProperty(ref _fullNameInput, value))
+            {
+                FullNameError = null;
+            }
+        }
+    }
+
+    public string StudentIdInput
+    {
+        get => _studentIdInput;
+        set
+        {
+            if (SetProperty(ref _studentIdInput, value))
+            {
+                StudentIdError = null;
+            }
+        }
+    }
+
+    public string EmailInput
+    {
+        get => _emailInput;
+        set
+        {
+            if (SetProperty(ref _emailInput, value))
+            {
+                EmailError = null;
+            }
+        }
+    }
+
+    public string DepartmentInput
+    {
+        get => _departmentInput;
+        set
+        {
+            if (SetProperty(ref _departmentInput, value))
+            {
+                DepartmentError = null;
+            }
+        }
+    }
+
+    public string UniversityInput
+    {
+        get => _universityInput;
+        set
+        {
+            if (SetProperty(ref _universityInput, value))
+            {
+                UniversityError = null;
+            }
+        }
+    }
+
+    public string SemesterInput
+    {
+        get => _semesterInput;
+        set
+        {
+            if (SetProperty(ref _semesterInput, value))
+            {
+                SemesterError = null;
+            }
+        }
+    }
+
+    public string? FullNameError { get => _fullNameError; private set => SetProperty(ref _fullNameError, value); }
+    public string? StudentIdError { get => _studentIdError; private set => SetProperty(ref _studentIdError, value); }
+    public string? EmailError { get => _emailError; private set => SetProperty(ref _emailError, value); }
+    public string? DepartmentError { get => _departmentError; private set => SetProperty(ref _departmentError, value); }
+    public string? UniversityError { get => _universityError; private set => SetProperty(ref _universityError, value); }
+    public string? SemesterError { get => _semesterError; private set => SetProperty(ref _semesterError, value); }
+
+    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
+    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
+
+    public IAsyncRelayCommand RefreshCommand { get; }
+    public IRelayCommand BeginCreateCommand { get; }
+    public IRelayCommand BeginEditCommand { get; }
+    public IRelayCommand CancelFormCommand { get; }
+    public IAsyncRelayCommand SaveProfileCommand { get; }
+    public IRelayCommand RequestDeleteCommand { get; }
+    public IRelayCommand CancelDeleteCommand { get; }
+    public IAsyncRelayCommand ConfirmDeleteCommand { get; }
+    public IRelayCommand DismissFeedbackCommand { get; }
+
+    public async Task LoadProfileAsync(CancellationToken cancellationToken = default)
+    {
+        IsLoading = true;
+        try
+        {
+            ActiveStudent = await _studentService.GetActiveProfileAsync(cancellationToken);
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    public void BeginCreate()
+    {
+        if (HasProfile)
+        {
+            BeginEdit();
+            return;
+        }
+
+        ClearValidationErrors();
+        FeedbackMessage = null;
+        FullNameInput = string.Empty;
+        StudentIdInput = string.Empty;
+        EmailInput = string.Empty;
+        DepartmentInput = string.Empty;
+        UniversityInput = string.Empty;
+        SemesterInput = string.Empty;
+        IsEditMode = false;
+        IsFormOpen = true;
+    }
+
+    public void BeginEdit()
+    {
+        if (ActiveStudent is null)
+        {
+            return;
+        }
+
+        ClearValidationErrors();
+        FeedbackMessage = null;
+        FullNameInput = ActiveStudent.FullName;
+        StudentIdInput = ActiveStudent.StudentId;
+        EmailInput = ActiveStudent.Email;
+        DepartmentInput = ActiveStudent.Department;
+        UniversityInput = ActiveStudent.University;
+        SemesterInput = ActiveStudent.Semester;
+        IsEditMode = true;
+        IsFormOpen = true;
+    }
+
+    public void CancelForm()
+    {
+        ClearValidationErrors();
+        IsFormOpen = false;
+    }
+
+    public void RequestDelete()
+    {
+        if (ActiveStudent is null)
+        {
+            return;
+        }
+
+        OnPropertyChanged(nameof(DeleteConfirmMessage));
+        IsDeleteConfirmVisible = true;
+    }
+
+    public async Task<bool> SaveProfileAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+        {
+            return false;
+        }
+
+        ClearValidationErrors();
+        var input = new StudentInput(
+            FullNameInput,
+            StudentIdInput,
+            EmailInput,
+            DepartmentInput,
+            UniversityInput,
+            SemesterInput);
+
+        var validationErrors = AcademicValidators.ValidateStudent(input);
+        if (validationErrors.Count > 0)
+        {
+            ApplyFieldErrors(validationErrors);
+            ShowError("Please fix the highlighted profile fields before saving.");
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            Student saved;
+            if (IsEditMode && ActiveStudent is not null)
+            {
+                saved = await _studentService.UpdateProfileAsync(ActiveStudent.Id, input, cancellationToken);
+                ShowSuccess($"Student profile for {saved.FullName} updated.");
+            }
+            else
+            {
+                saved = await _studentService.CreateProfileAsync(input, cancellationToken);
+                ShowSuccess($"Student profile for {saved.FullName} created and saved.");
+            }
+
+            ActiveStudent = saved;
+            IsFormOpen = false;
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    public async Task<bool> DeleteProfileAsync(CancellationToken cancellationToken = default)
+    {
+        if (ActiveStudent is null || IsSaving)
+        {
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var removedName = ActiveStudent.FullName;
+            await _studentService.DeleteProfileAsync(ActiveStudent.Id, cancellationToken);
+            ActiveStudent = null;
+            IsDeleteConfirmVisible = false;
+            IsFormOpen = false;
+            ShowSuccess($"Student profile for {removedName} deleted.");
+            return true;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            IsDeleteConfirmVisible = false;
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        FullNameError = errors.GetValueOrDefault(nameof(Student.FullName));
+        StudentIdError = errors.GetValueOrDefault(nameof(Student.StudentId));
+        EmailError = errors.GetValueOrDefault(nameof(Student.Email));
+        DepartmentError = errors.GetValueOrDefault(nameof(Student.Department));
+        UniversityError = errors.GetValueOrDefault(nameof(Student.University));
+        SemesterError = errors.GetValueOrDefault(nameof(Student.Semester));
+    }
+
+    private void ClearValidationErrors()
+    {
+        FullNameError = null;
+        StudentIdError = null;
+        EmailError = null;
+        DepartmentError = null;
+        UniversityError = null;
+        SemesterError = null;
+    }
+
+    private void ShowSuccess(string message)
+    {
+        FeedbackTone = SemanticTone.Success;
+        FeedbackMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        FeedbackTone = SemanticTone.Danger;
+        FeedbackMessage = message;
+    }
+
+    private static string BuildInitials(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return "ST";
+        }
+
+        var parts = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (parts.Length == 1)
+        {
+            return parts[0][..Math.Min(2, parts[0].Length)].ToUpperInvariant();
+        }
+
+        return string.Concat(
+            char.ToUpperInvariant(parts[0][0]),
+            char.ToUpperInvariant(parts[^1][0]));
     }
 }

@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StudentProfileCard">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="20">
+            <!-- Top Identity Header -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                <Border Grid.Column="0"
+                        Classes="metric-icon-box tone-primary"
+                        Width="56"
+                        Height="56"
+                        CornerRadius="14">
+                    <TextBlock Classes="card-title"
+                               FontSize="19"
+                               Foreground="{DynamicResource PrimaryBrush}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Text="{Binding Initials, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="page-title"
+                                   FontSize="20"
+                                   Text="{Binding FullName, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        <components:StatusBadge Text="Active Student"
+                                                Tone="Success"
+                                                ShowDot="True" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <components:StatusBadge Text="{Binding StudentId, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}"
+                                                Tone="Primary"
+                                                ShowDot="False" />
+                        <TextBlock Classes="supporting-text"
+                                   VerticalAlignment="Center"
+                                   Text="{Binding Semester, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                    <Button Classes="secondary-btn"
+                            AutomationProperties.Name="Edit Student Profile"
+                            Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon Width="14" Height="14" Data="{StaticResource IconEdit}" />
+                            <TextBlock Text="Edit Profile" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="danger-btn"
+                            AutomationProperties.Name="Delete Student Profile"
+                            Command="{Binding DeleteCommand, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <PathIcon Width="14" Height="14" Data="{StaticResource IconTrash}" />
+                            <TextBlock Text="Delete" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <Border Classes="cm-divider" />
+
+            <!-- Profile Metadata Table Grid -->
+            <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    ClipToBounds="True">
+                <StackPanel>
+                    <Border Classes="cm-table-header">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="field-label" Text="FIELD" />
+                            <TextBlock Grid.Column="1" Classes="field-label" Text="DETAILS" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="Student ID" />
+                            <TextBlock Grid.Column="1" Classes="body-text"
+                                       Text="{Binding StudentId, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="Email Address" />
+                            <TextBlock Grid.Column="1" Classes="body-text"
+                                       Text="{Binding Email, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="Department" />
+                            <TextBlock Grid.Column="1" Classes="body-text"
+                                       Text="{Binding Department, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="University" />
+                            <TextBlock Grid.Column="1" Classes="body-text"
+                                       Text="{Binding University, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="Current Semester" />
+                            <TextBlock Grid.Column="1" Classes="body-text"
+                                       Text="{Binding Semester, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cm-table-row" BorderThickness="0">
+                        <Grid ColumnDefinitions="180,*">
+                            <TextBlock Grid.Column="0" Classes="supporting-text" Text="Record History" />
+                            <TextBlock Grid.Column="1" Classes="meta-text"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:StudentProfileCard}}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+
+</UserControl>

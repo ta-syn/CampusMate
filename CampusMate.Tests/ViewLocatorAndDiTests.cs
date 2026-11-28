@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using CampusMate.Infrastructure;
@@ -72,11 +73,19 @@ public class ViewLocatorAndDiTests
     }
 
     [Fact]
-    public void ServiceRegistration_UsesAppropriateSingletonAndTransientLifetimes()
+    public async System.Threading.Tasks.Task ServiceRegistration_UsesAppropriateSingletonAndTransientLifetimes()
     {
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"di_test_{Guid.NewGuid():N}.db");
         var services = new ServiceCollection();
-        ServiceRegistration.ConfigureServices(services);
-        using var provider = services.BuildServiceProvider();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        await using var provider = services.BuildServiceProvider();
+        try
+        {
+            await provider.GetRequiredService<IDatabaseInitializer>()
+                .InitializeAsync(TestContext.Current.CancellationToken);
 
         var nav1 = provider.GetRequiredService<INavigationService>();
         var nav2 = provider.GetRequiredService<INavigationService>();
@@ -93,8 +102,20 @@ public class ViewLocatorAndDiTests
         Assert.Same(info1, info2);
         Assert.NotSame(courses1, courses2);
 
-        var settings = provider.GetRequiredService<SettingsViewModel>();
-        Assert.Equal("CampusMate", settings.ApplicationName);
-        Assert.Equal(".NET 10 LTS (net10.0)", settings.TargetFramework);
+            var settings = provider.GetRequiredService<SettingsViewModel>();
+            Assert.Equal("CampusMate", settings.ApplicationName);
+            Assert.Equal(".NET 10 LTS (net10.0)", settings.TargetFramework);
+        }
+        finally
+        {
+            var dir = Path.GetDirectoryName(tempDbPath);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(tempDbPath)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore cleanup races */ }
+                }
+            }
+        }
     }
 }
