@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.LoadingState">
+
+    <Border Classes="cm-elevated-card" Padding="20">
+        <StackPanel Spacing="10" HorizontalAlignment="Center" Width="280">
+            <TextBlock Classes="card-title"
+                       HorizontalAlignment="Center"
+                       Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:LoadingState}}" />
+
+            <ProgressBar Classes="cm-progress"
+                         IsIndeterminate="True" />
+
+            <TextBlock Classes="meta-text"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       IsVisible="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=local:LoadingState}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=local:LoadingState}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

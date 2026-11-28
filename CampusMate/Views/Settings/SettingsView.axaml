@@ -1,39 +1,168 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:components="using:CampusMate.Views.Components"
              x:Class="CampusMate.Views.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
 
-    <StackPanel Spacing="20">
-        <shared:PageShellControl />
+    <components:PageContainer>
+        <StackPanel Spacing="20">
+            <!-- 1. Real Theme Switching Card -->
+            <Border Classes="cm-card">
+                <StackPanel Spacing="16">
+                    <components:SectionHeader Title="Appearance &amp; Theme"
+                                              Subtitle="Instant runtime switching between centralized Dark &amp; Light color tokens"
+                                              BadgeText="{Binding ActiveThemeLabel}"
+                                              BadgeTone="Primary" />
 
-        <Border Classes="page-card">
-            <StackPanel Spacing="12">
-                <TextBlock Classes="planned-heading"
-                           Text="Application &amp; Runtime Information (from IAppInfoService)" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Classes.primary-btn="{Binding IsLightTheme}"
+                                Classes.secondary-btn="{Binding IsDarkTheme}"
+                                Command="{Binding SetLightThemeCommand}"
+                                AutomationProperties.Name="Switch to Light Theme">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="15" Height="15" Data="{StaticResource IconSun}" />
+                                <TextBlock Text="Light Theme" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
 
-                <Grid ColumnDefinitions="180,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="info-label" Text="Application" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Classes="info-value" Text="{Binding ApplicationName}" />
+                        <Button Classes.primary-btn="{Binding IsDarkTheme}"
+                                Classes.secondary-btn="{Binding IsLightTheme}"
+                                Command="{Binding SetDarkThemeCommand}"
+                                AutomationProperties.Name="Switch to Dark Theme">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="15" Height="15" Data="{StaticResource IconMoon}" />
+                                <TextBlock Text="Dark Theme" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="info-label" Text="Version" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="info-value" Text="{Binding AppVersion}" />
+            <!-- 2. Structured Table Pattern: Verified Environment Info -->
+            <Border Classes="cm-card">
+                <StackPanel Spacing="14">
+                    <components:SectionHeader Title="System &amp; Architecture Summary"
+                                              Subtitle="Reusable table header &amp; row pattern backed by IAppInfoService"
+                                              BadgeText="Verified Live Data"
+                                              BadgeTone="Success" />
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Classes="info-label" Text="Target Framework" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Classes="info-value" Text="{Binding TargetFramework}" />
+                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            ClipToBounds="True">
+                        <StackPanel>
+                            <!-- Table Header -->
+                            <Border Classes="cm-table-header">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="field-label" Text="PROPERTY" />
+                                    <TextBlock Grid.Column="1" Classes="field-label" Text="VALUE" />
+                                    <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
+                                </Grid>
+                            </Border>
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Classes="info-label" Text="UI Stack" />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Classes="info-value" Text="{Binding UiFramework}" />
+                            <!-- Table Rows -->
+                            <Border Classes="cm-table-row">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Application" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding ApplicationName}" />
+                                    <components:StatusBadge Grid.Column="2" Text="Active" Tone="Success" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Target Framework" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding TargetFramework}" />
+                                    <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="UI Stack" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding UiFramework}" />
+                                    <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row" BorderThickness="0">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Runtime Platform" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding RuntimePlatform}" />
+                                    <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Classes="info-label" Text="Current Phase" />
-                    <TextBlock Grid.Row="4" Grid.Column="1" Classes="info-value" Text="{Binding PhaseStatus}" />
+            <!-- 3. Form, Validation, Loading & Feedback Design Patterns (Preview Only) -->
+            <Border Classes="cm-card">
+                <StackPanel Spacing="18">
+                    <components:SectionHeader Title="Form, State &amp; Feedback Patterns"
+                                              Subtitle="Design-system foundation preview for future CRUD modules (no persistence yet)"
+                                              BadgeText="Design Preview Only"
+                                              BadgeTone="Neutral" />
 
-                    <TextBlock Grid.Row="5" Grid.Column="0" Classes="info-label" Text="Platform" />
-                    <TextBlock Grid.Row="5" Grid.Column="1" Classes="info-value" Text="{Binding RuntimePlatform}" />
-                </Grid>
-            </StackPanel>
-        </Border>
-    </StackPanel>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <components:FormField Grid.Column="0"
+                                              Label="Course Code"
+                                              IsRequired="True"
+                                              HelperText="Example format: CSE 3101">
+                            <TextBox Classes="cm-input"
+                                     IsReadOnly="True"
+                                     PlaceholderText="Enter course code..."
+                                     Text="CSE 3101" />
+                        </components:FormField>
+
+                        <components:FormField Grid.Column="1"
+                                              Label="Target Semester"
+                                              IsRequired="True"
+                                              ErrorMessage="Sample validation: Select an active semester before saving.">
+                            <ComboBox Classes="cm-select"
+                                      ItemsSource="{Binding SemesterPreviewOptions}"
+                                      SelectedIndex="0" />
+                        </components:FormField>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <Border Grid.Column="0" Classes="cm-banner-success">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16"
+                                          Height="16"
+                                          Foreground="{DynamicResource SuccessBrush}"
+                                          Data="{StaticResource IconCheckCircle}" />
+                                <TextBlock Classes="body-text"
+                                           FontSize="13"
+                                           Text="Success Banner: Course details validated and ready." />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Classes="cm-banner-error">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Width="16"
+                                          Height="16"
+                                          Foreground="{DynamicResource DangerBrush}"
+                                          Data="{StaticResource IconAlertCircle}" />
+                                <TextBlock Classes="body-text"
+                                           FontSize="13"
+                                           Text="Error Banner: Could not save without required fields." />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <components:EmptyState Grid.Column="0"
+                                               Title="Empty State Component"
+                                               Description="Shown when a student has no items added in a module yet."
+                                               BadgeText="Reusable Pattern" />
+
+                        <components:LoadingState Grid.Column="1"
+                                                 Title="Loading State Component"
+                                                 Subtitle="Shown during async SQLite queries in Phase 04" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </components:PageContainer>
 
 </UserControl>

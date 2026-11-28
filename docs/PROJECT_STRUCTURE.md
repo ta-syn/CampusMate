@@ -1,21 +1,24 @@
 # Project Structure — CampusMate
 
-এই ডকুমেন্টে **Phase 02 (Architecture & Navigation Shell)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ, dependency এবং বর্তমান status **English + বাংলা**-তে দেওয়া হয়েছে।
+এই ডকুমেন্টে **Phase 03 (Premium UI/UX & Design System)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 02)
+## Directory Tree (Phase 03)
 
 ```text
 CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
-├── .gitignore                              # bin/, obj/, ও IDE/OS অপ্রয়োজনীয় ফাইল Git থেকে বাদ রাখে
-├── CampusMate.sln                          # Solution file (CampusMate + CampusMate.Tests লিংক করে)
-├── README.md                               # প্রজেক্টের মূল পরিচিতি ও build/test/run নির্দেশনা
-├── docs/                                   # English + বাংলায় সম্পূর্ণ ডকুমেন্টেশন ও শেখার গাইড
+├── .gitignore
+├── CampusMate.sln
+├── README.md
+├── docs/                                   # English + বাংলা ডকুমেন্টেশন ও বাস্তব screenshots
 │   ├── 01_ENVIRONMENT_SETUP.md
 │   ├── 01_PROJECT_SETUP_EXPLAINED.md
 │   ├── 02_PROJECT_ARCHITECTURE.md
 │   ├── 02_MVVM_EXPLAINED.md
+│   ├── 03_UI_UX_DESIGN_SYSTEM.md
+│   ├── 03_XAML_GUIDE.md
+│   ├── ACCESSIBILITY_GUIDE.md
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── CODE_EXPLANATION.md
 │   ├── COMMAND_REFERENCE.md
@@ -23,61 +26,74 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── LEARNING_NOTES.md
 │   ├── NAVIGATION_SYSTEM.md
 │   ├── PROJECT_STRUCTURE.md
-│   └── TECHNOLOGY_STACK.md
-├── CampusMate/                             # মূল Avalonia C# ডেস্কটপ অ্যাপ প্রজেক্ট (.NET 10 LTS)
-│   ├── CampusMate.csproj                   # TargetFramework (net10.0) ও NuGet packages
-│   ├── Program.cs                          # Entry point (Main) ও AppBuilder সেটআপ
-│   ├── App.axaml                           # Global XAML, Fluent2Theme, ViewLocator, AppStyles
-│   ├── App.axaml.cs                        # Composition Root (DI setup ও MainWindow চালু)
-│   ├── app.manifest                        # Windows compatibility manifest
-│   ├── Assets/
-│   │   └── avalonia-logo.ico               # অ্যাপ্লিকেশনের আইকন
+│   ├── REUSABLE_COMPONENTS.md
+│   ├── TECHNOLOGY_STACK.md
+│   ├── THEME_SYSTEM.md
+│   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা PNG স্ক্রিনশট
+│       ├── dashboard-light.png
+│       ├── dashboard-dark.png
+│       ├── courses-light.png
+│       └── settings-patterns-dark.png
+├── CampusMate/                             # মূল Avalonia C# ডেস্কটপ অ্যাপ (.NET 10 LTS)
+│   ├── CampusMate.csproj
+│   ├── Program.cs
+│   ├── App.axaml                           # Tokens, Icons, Fluent2Theme, AppStyles & ViewLocator
+│   ├── App.axaml.cs                        # DI Composition Root
+│   ├── app.manifest
+│   ├── Assets/avalonia-logo.ico
 │   ├── Infrastructure/
-│   │   ├── ServiceRegistration.cs          # DI container registration & page factory
-│   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver + error UI
+│   │   ├── IconResourceConverter.cs        # IconKey -> StreamGeometry IValueConverter
+│   │   ├── ServiceRegistration.cs          # DI container registration
+│   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver
 │   ├── Models/
-│   │   └── AppSection.cs                   # ১০টি নেভিগেশন সেকশনের enum
+│   │   ├── AppSection.cs                   # ১০টি navigation section enum
+│   │   ├── AppThemeMode.cs                 # Light / Dark enum
+│   │   ├── DashboardPreviewModels.cs       # Sample preview records (Phase 03)
+│   │   └── SemanticTone.cs                 # Neutral / Primary / Accent / Success / Warning / Danger
 │   ├── Services/
-│   │   ├── IAppInfoService.cs              # অ্যাপ মেটাডাটা সার্ভিস ইন্টারফেস
-│   │   ├── AppInfoService.cs               # অ্যাপ ও সিস্টেম ইনফো ইমপ্লিমেন্টেশন
-│   │   ├── INavigationService.cs           # নেভিগেশন সার্ভিস ইন্টারফেস
-│   │   └── NavigationService.cs            # পেজ সুইচিং ও CurrentPageChanged ইভেন্ট
+│   │   ├── IAppInfoService.cs & AppInfoService.cs
+│   │   ├── IDashboardPreviewService.cs & DashboardPreviewService.cs
+│   │   ├── INavigationService.cs & NavigationService.cs
+│   │   └── IThemeService.cs & ThemeService.cs
 │   ├── Styles/
-│   │   └── AppStyles.axaml                 # Light/Dark থিম, sidebar, topbar ও card স্টাইল
+│   │   ├── Tokens.axaml                    # Colors (Dark/Light), Spacing, Radius, Typography
+│   │   ├── Icons.axaml                     # Vector StreamGeometry icon paths
+│   │   └── AppStyles.axaml                 # Styles, Button states, Inputs, ControlTemplates
 │   ├── ViewModels/
-│   │   ├── BaseViewModel.cs                # ObservableObject ভিত্তিক বেস ক্লাস
-│   │   ├── PageViewModelBase.cs            # ১০টি shell পেজের common প্রোপার্টি বেস
-│   │   ├── NavigationItemViewModel.cs      # Sidebar আইটেম ও IsSelected প্রোপার্টি
-│   │   ├── MainViewModel.cs                # Shell state, NavigationItems ও NavigateCommand
-│   │   └── (Dashboard..Settings)ViewModel.cs # ১০টি initial destination ViewModel
+│   │   ├── BaseViewModel.cs
+│   │   ├── PageViewModelBase.cs
+│   │   ├── NavigationGroupViewModel.cs     # MAIN, ACADEMICS, PRODUCTIVITY, SYSTEM groups
+│   │   ├── NavigationItemViewModel.cs      # Section, Title, IconKey, IsSelected
+│   │   ├── MainViewModel.cs                # Shell, Theme toggle, Profile shortcut, Navigation
+│   │   ├── DashboardViewModel.cs           # Sample Dashboard data + Welcome greeting
+│   │   ├── SettingsViewModel.cs            # Live theme switching, system info & UI patterns
+│   │   └── (Profile..StudyPlanner)ViewModel.cs
 │   └── Views/
-│       ├── MainWindow.axaml(.cs)           # Sidebar + Topbar + ContentControl shell window
-│       ├── Shared/PageShellControl.axaml(.cs) # ১০টি পেজে পুনঃব্যবহৃত shared UI কার্ড
-│       └── (Dashboard..Settings)/*View.axaml(.cs) # ১০টি feature ফোল্ডারের View
-└── CampusMate.Tests/                       # xUnit Automated Test Project (২৭টি unit test)
+│       ├── MainWindow.axaml(.cs)           # Grouped sidebar + AppHeader + ContentControl
+│       ├── Components/                     # Reusable Phase 03 UI Kit
+│       │   ├── AppHeader.axaml(.cs)
+│       │   ├── EmptyState.axaml(.cs)
+│       │   ├── FormField.cs
+│       │   ├── LoadingState.axaml(.cs)
+│       │   ├── PageContainer.cs
+│       │   ├── SearchField.axaml(.cs)
+│       │   ├── SectionHeader.axaml(.cs)
+│       │   ├── StatusBadge.axaml(.cs)
+│       │   └── SummaryCard.axaml(.cs)
+│       ├── Shared/PageShellControl.axaml(.cs)
+│       └── (Dashboard..Settings)/*View.axaml(.cs)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৩১টি test)
     ├── CampusMate.Tests.csproj
+    ├── TestAppBuilder.cs                   # Skia + Headless test application setup
     ├── BaseViewModelTests.cs
     ├── NavigationServiceTests.cs
     ├── MainViewModelTests.cs
-    └── ViewLocatorAndDiTests.cs
+    ├── ViewLocatorAndDiTests.cs
+    ├── ThemeAndDashboardTests.cs
+    └── HeadlessUiRenderTests.cs            # Render, theme switch, resize & PNG capture tests
 ```
 
 ---
 
-## Key Structural Changes (Phase 01 -> Phase 02)
-
-| পরিবর্তন | কারণ (Why) |
-|---|---|
-| `ViewModelBase.cs` -> `BaseViewModel.cs` | Architecture blueprint-এর সাথে সামঞ্জস্যপূর্ণ পরিষ্কার নামকরণ। |
-| `ViewLocator.cs` -> `Infrastructure/ViewLocator.cs` | Framework wiring আলাদা করা এবং subfolder View-র জন্য explicit dictionary mapping ব্যবহার। |
-| নতুন `Infrastructure/ServiceRegistration.cs` | `Microsoft.Extensions.DependencyInjection` `10.0.15` দিয়ে DI সেটআপ করা। |
-| নতুন `Services/` ফোল্ডার | Navigation ও AppInfo-কে View থেকে আলাদা রাখা। |
-| নতুন `Models/AppSection.cs` | String-এর বদলে safe enum দিয়ে ১০টি destination চিহ্নিত করা। |
-| `Views/Shared/PageShellControl.axaml` + ১০টি `Views/<Section>/` ফোল্ডার | XAML duplicate না করে ১০টি আসল destination পেজ তৈরি করা। |
-| নতুন `CampusMate.Tests/` | Navigation, DI, `BaseViewModel` ও `ViewLocator` যাচাইয়ের জন্য ২৭টি unit test। |
-
----
-
 ## Reserved Folder (এখনো তৈরি করা হয়নি)
-
-- **`CampusMate/Data/`:** ভবিষ্যতের SQLite + EF Core `DbContext` ও migrations-এর জন্য সংরক্ষিত। Phase 02-তে ডাটাবেস কোড নিষিদ্ধ থাকায় খালি ফোল্ডার বা ডামি ক্লাস তৈরি করা হয়নি।
+- **`CampusMate/Data/`:** **Master Prompt 04**-এ SQLite + Entity Framework Core `DbContext` ও migrations-এর জন্য সংরক্ষিত।

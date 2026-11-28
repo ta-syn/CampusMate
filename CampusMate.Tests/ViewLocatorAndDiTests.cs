@@ -1,5 +1,6 @@
 using System;
 using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -54,7 +55,7 @@ public class ViewLocatorAndDiTests
         Assert.False(locator.Match(null));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void ViewLocator_UnmappedViewModel_ReturnsUnderstandableErrorControl()
     {
         var locator = new ViewLocator();

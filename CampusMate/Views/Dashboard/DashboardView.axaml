@@ -1,10 +1,228 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
              x:Class="CampusMate.Views.Dashboard.DashboardView"
              x:DataType="vm:DashboardViewModel">
 
-    <shared:PageShellControl />
+    <components:PageContainer>
+        <StackPanel Spacing="20">
+            <!-- A. Welcome Banner -->
+            <Border Classes="cm-card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <components:StatusBadge Text="SAMPLE PREVIEW DATA"
+                                                    Tone="Primary" />
+                            <TextBlock Classes="meta-text"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding CurrentDateLabel}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="page-title"
+                                   Text="{Binding GreetingHeading}" />
+                        <TextBlock Classes="supporting-text"
+                                   Text="{Binding GreetingSubheading}" />
+                        <TextBlock Classes="meta-text"
+                                   Text="{Binding Description}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            Classes="cm-elevated-card"
+                            Padding="16,12"
+                            VerticalAlignment="Center">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="field-label"
+                                       Text="Database Status" />
+                            <TextBlock Classes="meta-text"
+                                       Text="Preview Mode (Phase 03)" />
+                            <TextBlock Classes="meta-text"
+                                       Text="SQLite arrives in Phase 04" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- B. 4 Summary KPI Cards -->
+            <ItemsControl ItemsSource="{Binding SummaryMetrics}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" ColumnSpacing="14" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:DashboardMetric">
+                        <components:SummaryCard Title="{Binding Title}"
+                                                Value="{Binding Value}"
+                                                Caption="{Binding Caption}"
+                                                IconKey="{Binding IconKey}"
+                                                Tone="{Binding Tone}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- C & D. Today's Schedule + Upcoming Tasks -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <!-- C. Today's Schedule -->
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Today's Schedule"
+                                                  Subtitle="Classes &amp; labs for today"
+                                                  BadgeText="Sample"
+                                                  BadgeTone="Accent" />
+
+                        <ItemsControl ItemsSource="{Binding TodaysSchedule}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ScheduleItem">
+                                    <Border Classes="cm-elevated-card"
+                                            Padding="14,12"
+                                            Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Classes="field-label"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               Text="{Binding CourseCode}" />
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="14"
+                                                               Text="{Binding CourseName}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="meta-text"
+                                                           Text="{Binding Classroom}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                                                <TextBlock Classes="field-label"
+                                                           FontSize="12"
+                                                           HorizontalAlignment="Right"
+                                                           Text="{Binding TimeRange}" />
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        ShowDot="False"
+                                                                        Tone="Neutral"
+                                                                        Text="{Binding SessionType}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- D. Upcoming Tasks -->
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Upcoming Tasks"
+                                                  Subtitle="Assignment deadlines preview"
+                                                  BadgeText="Sample"
+                                                  BadgeTone="Warning" />
+
+                        <ItemsControl ItemsSource="{Binding UpcomingTasks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:TaskItem">
+                                    <Border Classes="cm-elevated-card"
+                                            Padding="14,12"
+                                            Margin="0,0,0,8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="3">
+                                                <TextBlock Classes="card-title"
+                                                           FontSize="13.5"
+                                                           Text="{Binding Title}" />
+                                                <TextBlock Classes="meta-text">
+                                                    <Run Text="{Binding CourseCode}" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding DueLabel}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <components:StatusBadge Grid.Column="1"
+                                                                    VerticalAlignment="Center"
+                                                                    Text="{Binding StatusLabel}"
+                                                                    Tone="{Binding StatusTone}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- E & F. Attendance Overview + Recent Activity -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <!-- E. Attendance Overview -->
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Attendance Overview"
+                                                  Subtitle="Minimum requirement: 80%"
+                                                  BadgeText="Sample"
+                                                  BadgeTone="Success" />
+
+                        <ItemsControl ItemsSource="{Binding AttendanceOverview}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AttendancePreviewItem">
+                                    <StackPanel Spacing="6" Margin="0,0,0,12">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                            <TextBlock Grid.Column="0" Classes="field-label">
+                                                <Run Text="{Binding CourseCode}" />
+                                                <Run Text=" — " />
+                                                <Run Text="{Binding CourseName}" />
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="1"
+                                                       Classes="meta-text"
+                                                       VerticalAlignment="Center"
+                                                       Text="{Binding Percentage, StringFormat='{}{0:0.0}%'}" />
+                                            <components:StatusBadge Grid.Column="2"
+                                                                    Text="{Binding StatusLabel}"
+                                                                    Tone="{Binding StatusTone}" />
+                                        </Grid>
+                                        <ProgressBar Classes="cm-progress tone-success"
+                                                     Classes.tone-warning="{Binding IsWarning}"
+                                                     Minimum="0"
+                                                     Maximum="100"
+                                                     Value="{Binding Percentage}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- F. Recent Activity -->
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Recent Activity"
+                                                  Subtitle="Latest workspace updates (preview)"
+                                                  BadgeText="Sample"
+                                                  BadgeTone="Neutral" />
+
+                        <ItemsControl ItemsSource="{Binding RecentActivity}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ActivityItem">
+                                    <Border Classes="cm-table-row" Padding="4,9">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Classes="body-text"
+                                                           FontSize="13.5"
+                                                           FontWeight="Medium"
+                                                           Text="{Binding Title}" />
+                                                <TextBlock Classes="meta-text"
+                                                           Text="{Binding Detail}" />
+                                            </StackPanel>
+                                            <components:StatusBadge Grid.Column="1"
+                                                                    ShowDot="True"
+                                                                    Text="{Binding TimeAgo}"
+                                                                    Tone="{Binding Tone}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </components:PageContainer>
 
 </UserControl>

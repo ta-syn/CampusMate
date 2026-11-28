@@ -12,18 +12,18 @@ public sealed class NavigationItemViewModel : BaseViewModel
     public NavigationItemViewModel(
         AppSection section,
         string title,
-        string badgeCode,
+        string iconKey,
         string subtitle)
     {
         Section = section;
         Title = title;
-        BadgeCode = badgeCode;
+        IconKey = iconKey;
         Subtitle = subtitle;
     }
 
     public AppSection Section { get; }
     public string Title { get; }
-    public string BadgeCode { get; }
+    public string IconKey { get; }
     public string Subtitle { get; }
 
     public bool IsSelected

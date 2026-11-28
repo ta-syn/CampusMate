@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:infra="using:CampusMate.Infrastructure"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.SummaryCard">
+
+    <UserControl.Resources>
+        <infra:IconResourceConverter x:Key="IconConverter" />
+    </UserControl.Resources>
+
+    <Border Classes="cm-card">
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0"
+                           Classes="meta-text"
+                           FontSize="12.5"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:SummaryCard}}" />
+
+                <Border x:Name="IconContainer"
+                        Grid.Column="1"
+                        Classes="metric-icon-box tone-primary">
+                    <PathIcon Width="16"
+                              Height="16"
+                              Data="{Binding IconKey, RelativeSource={RelativeSource AncestorType=local:SummaryCard}, Converter={StaticResource IconConverter}}" />
+                </Border>
+            </Grid>
+
+            <TextBlock Grid.Row="1"
+                       Classes="page-title"
+                       FontSize="26"
+                       Text="{Binding Value, RelativeSource={RelativeSource AncestorType=local:SummaryCard}}" />
+
+            <TextBlock Grid.Row="2"
+                       Classes="meta-text"
+                       Text="{Binding Caption, RelativeSource={RelativeSource AncestorType=local:SummaryCard}}" />
+        </Grid>
+    </Border>
+
+</UserControl>

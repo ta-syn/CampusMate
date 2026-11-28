@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CampusMate.Models;
@@ -8,12 +9,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Root shell ViewModel coordinating sidebar navigation, active page state, and window metadata.
+/// Root shell ViewModel coordinating grouped sidebar navigation, active page state,
+/// theme switching, and header actions.
 /// </summary>
 public sealed class MainViewModel : BaseViewModel
 {
     private readonly INavigationService _navigationService;
     private readonly IAppInfoService _appInfoService;
+    private readonly IThemeService _themeService;
 
     private BaseViewModel? _currentPage;
     private AppSection _currentSection;
@@ -21,31 +24,56 @@ public sealed class MainViewModel : BaseViewModel
     private string _currentPageSubtitle = string.Empty;
     private string _statusMessage = string.Empty;
 
-    public MainViewModel(INavigationService navigationService, IAppInfoService appInfoService)
+    public MainViewModel(
+        INavigationService navigationService,
+        IAppInfoService appInfoService,
+        IThemeService themeService)
     {
         ArgumentNullException.ThrowIfNull(navigationService);
         ArgumentNullException.ThrowIfNull(appInfoService);
+        ArgumentNullException.ThrowIfNull(themeService);
 
         _navigationService = navigationService;
         _appInfoService = appInfoService;
+        _themeService = themeService;
 
-        NavigationItems = new ObservableCollection<NavigationItemViewModel>(
+        var mainGroup = new NavigationGroupViewModel("MAIN",
         [
-            new(AppSection.Dashboard, "Dashboard", "DB", "Welcome overview & shell summary"),
-            new(AppSection.Profile, "Student Profile", "SP", "Personal & academic details"),
-            new(AppSection.Courses, "Courses", "CR", "Enrolled subjects & credits"),
-            new(AppSection.Routine, "Class Routine", "RT", "Weekly timetable & rooms"),
-            new(AppSection.Attendance, "Attendance", "AT", "Presence logs & percentages"),
-            new(AppSection.Assignments, "Assignments", "AS", "Deadlines & submission status"),
-            new(AppSection.Exams, "Exams", "EX", "Upcoming exams & checklists"),
-            new(AppSection.Notes, "Notes", "NT", "Lecture notes & summaries"),
-            new(AppSection.StudyPlanner, "Study Planner", "PL", "Daily goals & focus blocks"),
-            new(AppSection.Settings, "Settings", "ST", "Preferences & environment info")
+            new(AppSection.Dashboard, "Dashboard", "IconDashboard", "Academic overview & sample preview"),
+            new(AppSection.Profile, "Student Profile", "IconProfile", "Personal details & academic standing")
         ]);
 
+        var academicsGroup = new NavigationGroupViewModel("ACADEMICS",
+        [
+            new(AppSection.Courses, "Courses", "IconCourses", "Enrolled subjects & credits"),
+            new(AppSection.Routine, "Class Routine", "IconRoutine", "Weekly timetable & rooms"),
+            new(AppSection.Attendance, "Attendance", "IconAttendance", "Presence logs & percentages")
+        ]);
+
+        var productivityGroup = new NavigationGroupViewModel("PRODUCTIVITY",
+        [
+            new(AppSection.Assignments, "Assignments", "IconAssignments", "Deadlines & submission status"),
+            new(AppSection.Exams, "Exams", "IconExams", "Upcoming exams & checklists"),
+            new(AppSection.Notes, "Notes", "IconNotes", "Lecture notes & summaries"),
+            new(AppSection.StudyPlanner, "Study Planner", "IconStudyPlanner", "Daily goals & focus blocks")
+        ]);
+
+        var systemGroup = new NavigationGroupViewModel("SYSTEM",
+        [
+            new(AppSection.Settings, "Settings", "IconSettings", "Appearance, environment & UI patterns")
+        ]);
+
+        NavigationGroups = [mainGroup, academicsGroup, productivityGroup, systemGroup];
+        NavigationItems = new ObservableCollection<NavigationItemViewModel>(
+            NavigationGroups.SelectMany(group => group.Items));
+
         NavigateCommand = new RelayCommand<AppSection>(Navigate);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
+        OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
 
         _navigationService.CurrentPageChanged += OnNavigationPageChanged;
+        _themeService.ThemeChanged += OnThemeChanged;
+
         _navigationService.NavigateTo(AppSection.Dashboard);
     }
 
@@ -54,9 +82,16 @@ public sealed class MainViewModel : BaseViewModel
     public string PhaseBadge => _appInfoService.PhaseStatus;
     public string AppVersionLabel => $"v{_appInfoService.Version} · {_appInfoService.TargetFramework}";
 
+    public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
 
     public IRelayCommand<AppSection> NavigateCommand { get; }
+    public IRelayCommand ToggleThemeCommand { get; }
+    public IRelayCommand OpenProfileCommand { get; }
+
+    public bool IsDarkTheme => _themeService.IsDarkTheme;
+    public string ThemeButtonLabel => IsDarkTheme ? "Light" : "Dark";
+    public string ThemeIconKey => IsDarkTheme ? "IconSun" : "IconMoon";
 
     public BaseViewModel? CurrentPage
     {
@@ -88,9 +123,15 @@ public sealed class MainViewModel : BaseViewModel
         private set => SetProperty(ref _statusMessage, value);
     }
 
-    private void Navigate(AppSection section)
+    private void Navigate(AppSection section) => _navigationService.NavigateTo(section);
+
+    private void ToggleTheme() => _themeService.ToggleTheme();
+
+    private void OnThemeChanged(AppThemeMode _)
     {
-        _navigationService.NavigateTo(section);
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeButtonLabel));
+        OnPropertyChanged(nameof(ThemeIconKey));
     }
 
     private void OnNavigationPageChanged(AppSection section, BaseViewModel page)

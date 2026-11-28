@@ -1,279 +1,128 @@
-# Code Explanation — Phase 02 (Architecture & Navigation Shell)
+# Code Explanation — Phases 02 & 03
 
-এই ডকুমেন্টে **Phase 02**-তে তৈরি বা আপডেট করা প্রতিটি গুরুত্বপূর্ণ ফাইলের path, উদ্দেশ্য, গুরুত্বপূর্ণ কোড, line-by-line ব্যাখ্যা, classes/methods/properties/commands, পারস্পরিক সম্পর্ক এবং ব্যবহারিক উদাহরণ **English + বাংলা**-তে দেওয়া হলো। *(Phase 01-এর মূল ফাইল যেমন `Program.cs`, `CampusMate.csproj` জানতে [`01_PROJECT_SETUP_EXPLAINED.md`](01_PROJECT_SETUP_EXPLAINED.md) দেখো।)*
+এই ডকুমেন্টে **Phase 02** (MVVM, DI, Navigation) এবং **Phase 03** (Design System, ThemeService, Reusable Components, Grouped Shell & Dashboard Preview)-এর প্রতিটি গুরুত্বপূর্ণ C# ও XAML ফাইল কী তৈরি করা হয়েছে, কেন তৈরি করা হয়েছে, XAML গঠন, C# কোড, Data Binding, Styling, কীভাবে পরিবর্তন (modify) করতে হবে এবং বাস্তব উদাহরণ **English + বাংলা**-তে দেওয়া হলো।
 
 ---
 
-## 1. `CampusMate/Models/AppSection.cs`
-- **File path:** `CampusMate/Models/AppSection.cs`
-- **Purpose:** অ্যাপের সব ১০টি top-level পেজের নাম নিরাপদভাবে সংজ্ঞায়িত করে।
+## Part A: Phase 02 Core Architecture Files
 
+### 1. `CampusMate/Models/AppSection.cs` & `ViewModels/BaseViewModel.cs`
+- **`AppSection` (`enum`):** ১০টি destination (`Dashboard`..`Settings`) নিরাপদভাবে চিহ্নিত করে — বানান ভুল হলে compile error আসে।
+- **`BaseViewModel` (`abstract class BaseViewModel : ObservableObject`):** সব ViewModel-এ `INotifyPropertyChanged` ও `SetProperty` প্রদান করে।
+
+### 2. `CampusMate/Services/INavigationService.cs` & `NavigationService.cs`
+- **কাজ:** Constructor-এ `Func<AppSection, BaseViewModel>` ফ্যাক্টরি নিয়ে `NavigateTo(AppSection)` চালায় ও `CurrentPageChanged` ইভেন্ট ছোড়ে। এতে কোনো পেজই `MainWindow`-র ওপর নির্ভর করে না।
 ```csharp
-namespace CampusMate.Models;
-
-public enum AppSection
+public void NavigateTo(AppSection section)
 {
-    Dashboard, Profile, Courses, Routine, Attendance,
-    Assignments, Exams, Notes, StudyPlanner, Settings
+    var nextPage = _viewModelFactory(section)
+        ?? throw new InvalidOperationException($"ViewModel factory returned null for section '{section}'.");
+    CurrentSection = section;
+    CurrentPage = nextPage;
+    CurrentPageChanged?.Invoke(section, nextPage);
 }
 ```
 
-- **Explanation:** Plain string ব্যবহার করলে `"Dashbord"`-এর মতো বানান ভুল compile time-এ ধরা পড়ে না; `enum` ব্যবহার করলে compiler ভুল ধরে ফেলে।
-- **Relationships:** `INavigationService`, `NavigationService`, `MainViewModel`, `NavigationItemViewModel`, `PageViewModelBase`, এবং `ServiceRegistration`-এ ব্যবহৃত।
-- **Practical example:** Sidebar-এ "Assignments" বাটন ক্লিক করলে `CommandParameter` হিসেবে `AppSection.Assignments` পাস হয়।
+### 3. `CampusMate/Infrastructure/ViewLocator.cs` & `ServiceRegistration.cs`
+- **`ViewLocator`:** `ViewMappings` ডিকশনারি থেকে `BaseViewModel` -> `UserControl` ম্যাপ করে; mapping না থাকলে লাল error `Border` দেখায়।
+- **`ServiceRegistration`:** `IAppInfoService`, `IThemeService`, `IDashboardPreviewService`, `INavigationService`, এবং `MainViewModel`-কে **Singleton**, আর ১০টি Page ViewModel-কে **Transient** হিসেবে রেজিস্টার করে।
 
 ---
 
-## 2. `CampusMate/ViewModels/BaseViewModel.cs`
-- **File path:** `CampusMate/ViewModels/BaseViewModel.cs`
-- **Purpose:** সব ViewModel-এর common parent class (Phase 01-এর `ViewModelBase.cs`-এর পরিবর্তে)।
+## Part B: Phase 03 Design System, Theme & Major UI Implementations
 
+### 4. `CampusMate/Styles/Tokens.axaml` & `Icons.axaml`
+- **What & Why:** সব Dark (`#10131C`, `#191E2B`, `#8B7CFF`) ও Light (`#F6F7FB`, `#FFFFFF`, `#6557E8`) রঙ, spacing (`4..32`), corner radius ও vector `StreamGeometry` আইকন কেন্দ্রীয় ডিকশনারিতে রাখে।
+- **How to modify:** নতুন রঙ যোগ করতে `Dark` ও `Light` উভয় `<ResourceDictionary>`-তে একই `x:Key` দিয়ে `<SolidColorBrush>` বসাও; নতুন আইকন যোগ করতে `Icons.axaml`-এ `<StreamGeometry x:Key="IconName">...</StreamGeometry>` যোগ করো।
+
+---
+
+### 5. `CampusMate/Services/ThemeService.cs` & `Infrastructure/IconResourceConverter.cs`
+- **What & Why:** `ThemeService` রিস্টার্ট ছাড়াই Light ↔ Dark theme সুইচ করে, আর `IconResourceConverter` `"IconDashboard"`-এর মতো string key থেকে `StreamGeometry` খুঁজে দেয় যাতে ViewModel UI-মুক্ত থাকে।
+- **C# Code (`ThemeService.SetTheme`):**
 ```csharp
-using CommunityToolkit.Mvvm.ComponentModel;
-
-namespace CampusMate.ViewModels;
-
-public abstract class BaseViewModel : ObservableObject
+public void SetTheme(AppThemeMode mode)
 {
+    CurrentTheme = mode;
+    if (_applyThemeOverride is not null) _applyThemeOverride(mode);
+    else if (Application.Current is not null)
+        Application.Current.RequestedThemeVariant = mode == AppThemeMode.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+    ThemeChanged?.Invoke(mode);
 }
 ```
-
-- **Classes & Methods:** `BaseViewModel` `ObservableObject` inherit করায় প্রতিটি subclass স্বয়ংক্রিয়ভাবে `INotifyPropertyChanged`, `SetProperty(...)`, এবং `OnPropertyChanged(...)` পায়। `abstract` হওয়ায় সরাসরি এর instance বানানো যায় না।
-- **Relationships:** `MainViewModel`, `NavigationItemViewModel`, এবং `PageViewModelBase` একে inherit করে; `ViewLocator.Match` এটি চেক করে।
-- **Practical example:** যেকোনো derived ViewModel প্রোপার্টি আপডেট করতে `SetProperty(ref _title, value)` ব্যবহার করতে পারে।
+- **How to modify:** স্টার্টআপ ডিফল্ট থিম বদলাতে চাইলে `ThemeService` constructor-এ `SetTheme(AppThemeMode.Dark)` করে দাও এবং `App.axaml`-এ `RequestedThemeVariant="Dark"` দাও।
 
 ---
 
-## 3. `CampusMate/ViewModels/PageViewModelBase.cs`
-- **File path:** `CampusMate/ViewModels/PageViewModelBase.cs`
-- **Purpose:** ১০টি initial shell ViewModel-এর common properties এক জায়গায় রাখা যাতে কোড duplicate না হয়।
+### 6. `CampusMate/Views/MainWindow.axaml` & `ViewModels/MainViewModel.cs`
+- **What & Why:** ২-কলামের মূল ডেস্কটপ shell (`252px` grouped sidebar + `*` workspace) যেখানে `NavigationGroups` (`MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM`) দেখানো হয়।
+- **XAML Structure:**
+```xml
+<Grid ColumnDefinitions="252,*">
+    <Border Grid.Column="0" Classes="sidebar-panel"> <!-- Brand + Grouped ItemsControl + Footer --> </Border>
+    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+        <components:AppHeader Grid.Row="0" />
+        <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" />
+    </Grid>
+</Grid>
+```
+- **Data Binding & Styling:** প্রতিটি sidebar `Button` `Classes.active="{Binding IsSelected}"` দিয়ে হাইলাইট হয় এবং `Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand}"` চালায়।
+- **How to modify:** নতুন sidebar group বা item যোগ করতে `MainViewModel.cs`-এর `NavigationGroups`-এ এন্ট্রি যোগ করলেই XAML-এ স্বয়ংক্রিয়ভাবে দেখায়।
 
+---
+
+### 7. `CampusMate/Views/Components/AppHeader.axaml`
+- **What & Why:** সব পেজের ওপরে uniform title, subtitle, disabled `SearchField` (`Planned`), live Theme toggle (`ToggleThemeCommand`), এবং `Profile` shortcut (`OpenProfileCommand`) দেখায়।
+- **Data Binding:** সরাসরি `MainViewModel` (`x:DataType="vm:MainViewModel"`) থেকে `CurrentPageTitle`, `ThemeIconKey`, এবং `ThemeButtonLabel` পড়ে।
+- **How to modify:** Phase 05-এ global search চালু করতে `<components:SearchField IsSearchEnabled="True" Text="{Binding GlobalSearchQuery}" />` করলেই হবে।
+
+---
+
+### 8. `CampusMate/Views/Components/SummaryCard.axaml(.cs)` & `StatusBadge.axaml(.cs)`
+- **What & Why:** Reusable KPI card এবং semantic status pill (`Dot` + `Text`), যাতে শুধু রঙে status না বোঝানো হয়।
+- **C# Code (`StyledProperty` + `Classes.Set`):**
 ```csharp
-public abstract class PageViewModelBase : BaseViewModel
-{
-    protected PageViewModelBase(
-        AppSection section, string title, string subtitle,
-        string sectionTag, string description, string plannedPhase,
-        IReadOnlyList<string> plannedCapabilities)
-    {
-        Section = section; Title = title; Subtitle = subtitle;
-        SectionTag = sectionTag; Description = description;
-        PlannedPhase = plannedPhase; PlannedCapabilities = plannedCapabilities;
-    }
+public static readonly StyledProperty<SemanticTone> ToneProperty =
+    AvaloniaProperty.Register<StatusBadge, SemanticTone>(nameof(Tone), SemanticTone.Neutral);
 
-    public AppSection Section { get; }
-    public string Title { get; }
-    public string Subtitle { get; }
-    public string SectionTag { get; }
-    public string Description { get; }
-    public string PlannedPhase { get; }
-    public IReadOnlyList<string> PlannedCapabilities { get; }
+private void ApplyToneClass(SemanticTone tone)
+{
+    BadgeBorder.Classes.Set("tone-success", tone == SemanticTone.Success);
+    BadgeBorder.Classes.Set("tone-warning", tone == SemanticTone.Warning);
+    // ...
 }
 ```
-
-- **Relationships:** সব ১০টি পেজ ViewModel (`DashboardViewModel`..`SettingsViewModel`) একে inherit করে, এবং `Views/Shared/PageShellControl.axaml` এই properties-এর সাথে bind হয়।
-- **Practical example:** `CoursesViewModel` শুধু constructor থেকে `base(...)`-এ নিজের তথ্য পাঠায় — আলাদাভাবে ৭টি property বারবার লিখতে হয় না।
-
----
-
-## 4. `CampusMate/ViewModels/NavigationItemViewModel.cs`
-- **File path:** `CampusMate/ViewModels/NavigationItemViewModel.cs`
-- **Purpose:** Sidebar-এ প্রতিটি clickable বাটনের ডাটা ও `IsSelected` অবস্থা ধরে রাখা।
-
-```csharp
-public sealed class NavigationItemViewModel : BaseViewModel
-{
-    private bool _isSelected;
-    public NavigationItemViewModel(AppSection section, string title, string badgeCode, string subtitle)
-    { ... }
-
-    public AppSection Section { get; }
-    public string Title { get; }
-    public string BadgeCode { get; }
-    public string Subtitle { get; }
-
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set => SetProperty(ref _isSelected, value);
-    }
-}
-```
-
-- **Relationships:** `MainViewModel.NavigationItems` এগুলো ধরে রাখে; `MainWindow.axaml`-এর `ItemsControl` প্রতিটির সাথে bind হয়।
-- **Practical example:** অন্য পেজে ক্লিক করলেই `IsSelected` `SetProperty` দিয়ে বদলে `Classes.active="{Binding IsSelected}"`-এর মাধ্যমে sidebar highlight আপডেট করে।
+- **Styling:** সরাসরি C# রঙ না দিয়ে `Classes.Set(...)` ব্যবহার করায় `AppStyles.axaml`-এর `{DynamicResource}` থিম বদলানোর সাথে সাথে রঙ পরিবর্তন করে।
+- **How to modify:** নতুন tone (যেমন `Info`) যোগ করতে `SemanticTone` enum-এ মান বাড়িয়ে `AppStyles.axaml`-এ `.tone-info` স্টাইল ও `ApplyToneClass`-এ ১ লাইন যোগ করো।
+- **Practical Example:** `<components:SummaryCard Title="Total Credits" Value="18" Caption="5 courses" IconKey="IconCourses" Tone="Primary" />`
 
 ---
 
-## 5. `CampusMate/Services/INavigationService.cs` & `NavigationService.cs`
-- **File paths:** `CampusMate/Services/INavigationService.cs`, `CampusMate/Services/NavigationService.cs`
-- **Purpose:** `MainWindow`-র সাথে tight coupling ছাড়াই এক পেজ থেকে আরেক পেজে নেভিগেট করা।
-
-```csharp
-public sealed class NavigationService : INavigationService
-{
-    private readonly Func<AppSection, BaseViewModel> _viewModelFactory;
-
-    public NavigationService(Func<AppSection, BaseViewModel> viewModelFactory)
-    {
-        ArgumentNullException.ThrowIfNull(viewModelFactory);
-        _viewModelFactory = viewModelFactory;
-    }
-
-    public BaseViewModel? CurrentPage { get; private set; }
-    public AppSection CurrentSection { get; private set; }
-    public event Action<AppSection, BaseViewModel>? CurrentPageChanged;
-
-    public void NavigateTo(AppSection section)
-    {
-        var nextPage = _viewModelFactory(section)
-            ?? throw new InvalidOperationException(
-                $"ViewModel factory returned null for section '{section}'.");
-
-        CurrentSection = section;
-        CurrentPage = nextPage;
-        CurrentPageChanged?.Invoke(section, nextPage);
-    }
-}
-```
-
-- **Line-by-line & Methods:** Constructor `null` guard করে; `NavigateTo(section)` ফ্যাক্টরি ডেকে নতুন পেজ আনে, `CurrentSection` ও `CurrentPage` আপডেট করে, এবং `CurrentPageChanged` ইভেন্ট ছোড়ে।
-- **Relationships:** `ServiceRegistration`-এ Singleton হিসেবে রেজিস্টার্ড; `MainViewModel`-এ injected।
-- **Practical example:** `navigationService.NavigateTo(AppSection.Notes)` কল করলে নতুন `NotesViewModel` তৈরি হয়ে `MainViewModel`-এ পৌঁছে যায়।
+### 9. `CampusMate/Views/Components/PageContainer.cs` & `FormField.cs`
+- **What & Why:** Arbitrary child XAML (`<StackPanel>`, `<TextBox>`, `<ComboBox>`) wrap করার জন্য `ContentControl` subclass; এদের `<ControlTemplate>` `AppStyles.axaml`-এ লেখা আছে (`{TemplateBinding Content}`)।
+- **How to modify:** সব পেজের padding বা max-width একসাথে বদলাতে চাইলে `AppStyles.axaml`-এর `components|PageContainer` স্টাইলে `Padding` বা `MaxWidth` বদলে দিলেই সব পেজ একসাথে আপডেট হয়!
 
 ---
 
-## 6. `CampusMate/Services/IAppInfoService.cs` & `AppInfoService.cs`
-- **File paths:** `CampusMate/Services/IAppInfoService.cs`, `CampusMate/Services/AppInfoService.cs`
-- **Purpose:** অ্যাপের নাম, ভার্সন, `.NET 10 LTS`, Avalonia UI ভার্সন এবং OS platform সরবরাহ করা।
-
-```csharp
-public sealed class AppInfoService : IAppInfoService
-{
-    public string ApplicationName => "CampusMate";
-    public string Subtitle => "Your Personal University Life Manager";
-    public string TargetFramework => ".NET 10 LTS (net10.0)";
-    public string UiFramework => "Avalonia UI 12.2.0 (MVVM)";
-    public string PhaseStatus => "Phase 02 · Architecture & Navigation Shell";
-    public string RuntimePlatform =>
-        $"{RuntimeInformation.OSDescription.Trim()} ({RuntimeInformation.ProcessArchitecture})";
-}
-```
-
-- **Relationships:** Singleton সার্ভিস; `MainViewModel`, `DashboardViewModel` ও `SettingsViewModel`-এ constructor injection-এর মাধ্যমে আসে।
-- **Practical example:** `SettingsView` পেজটি XAML থেকে OS API কল না করেই `SettingsViewModel` হয়ে `RuntimePlatform` দেখায়।
+### 10. `CampusMate/Views/Dashboard/DashboardView.axaml` & `ViewModels/DashboardViewModel.cs`
+- **What & Why:** ৬-অংশের Dashboard preview (Welcome Banner + Date, 4 KPI cards via `<UniformGrid Columns="4" ColumnSpacing="14" />`, Today's Schedule, Upcoming Tasks, Attendance Overview `ProgressBar`, Recent Activity) যা `IDashboardPreviewService`-এর নমুনা ডাটা ব্যবহার করে।
+- **How to modify:** Phase 04-এ SQLite ডাটা দেখাতে `DashboardViewModel`-এর constructor-এ `IDashboardPreviewService`-এর বদলে database-backed `IDashboardService` inject করলেই `DashboardView.axaml`-এর বাইন্ডিং আগের মতোই কাজ করবে।
 
 ---
 
-## 7. `CampusMate/ViewModels/MainViewModel.cs`
-- **File path:** `CampusMate/ViewModels/MainViewModel.cs`
-- **Purpose:** পুরো অ্যাপ shell-এর কেন্দ্রবিন্দু — `NavigationItems`, `CurrentPage`, `CurrentPageTitle`, `CurrentPageSubtitle`, `StatusMessage`, এবং `NavigateCommand` পরিচালনা করে।
-
-```csharp
-public MainViewModel(INavigationService navigationService, IAppInfoService appInfoService)
-{
-    ArgumentNullException.ThrowIfNull(navigationService);
-    ArgumentNullException.ThrowIfNull(appInfoService);
-
-    _navigationService = navigationService;
-    _appInfoService = appInfoService;
-
-    NavigationItems = new ObservableCollection<NavigationItemViewModel>([...]);
-    NavigateCommand = new RelayCommand<AppSection>(Navigate);
-
-    _navigationService.CurrentPageChanged += OnNavigationPageChanged;
-    _navigationService.NavigateTo(AppSection.Dashboard);
-}
-```
-
-- **Commands & Properties:** `NavigateCommand` (`IRelayCommand<AppSection>`) `Navigate(section)` চালায়; `OnNavigationPageChanged` `SetProperty` দিয়ে `CurrentPage`, `CurrentSection`, `CurrentPageTitle`, `CurrentPageSubtitle`, `StatusMessage` এবং প্রতিটি `NavigationItemViewModel.IsSelected` আপডেট করে।
-- **Relationships:** `App.axaml.cs` একে `MainWindow.DataContext`-এ বসায়।
-- **Practical example:** স্টার্টআপে `NavigateTo(AppSection.Dashboard)` ডাকায় উইন্ডো খোলার সাথে সাথেই Dashboard ও `"Welcome to CampusMate"` স্ক্রিনে আসে।
+### 11. `CampusMate/Views/Settings/SettingsView.axaml` & `ViewModels/SettingsViewModel.cs`
+- **What & Why:** Live Light/Dark theme switcher (`Classes.primary-btn="{Binding IsDarkTheme}"`), `IAppInfoService` System Table, এবং ভবিষ্যতের CRUD মডিউলের জন্য `FormField`, `ComboBox`, validation error, `cm-banner-success`/`cm-banner-error`, `EmptyState` ও `LoadingState` pattern preview দেখায়।
+- **How to modify:** Phase 04+ থেকে theme preference সেভ করতে `SetLightThemeCommand`/`SetDarkThemeCommand`-এ SQLite settings repository কল যোগ করলেই চলবে।
 
 ---
 
-## 8. `CampusMate/Infrastructure/ViewLocator.cs`
-- **File path:** `CampusMate/Infrastructure/ViewLocator.cs`
-- **Purpose:** `BaseViewModel` পেলে explicit `ViewMappings` ডিকশনারি থেকে matching `UserControl` তৈরি করে এবং mapping না পেলে স্পষ্ট error UI দেখায়।
+## Part C: C# & Avalonia Concepts Summary
 
-```csharp
-public static Type? ResolveViewType(Type? viewModelType) =>
-    viewModelType is not null && ViewMappings.TryGetValue(viewModelType, out var entry)
-        ? entry.ViewType
-        : null;
-
-public Control? Build(object? param)
-{
-    if (param is null) return null;
-    if (ViewMappings.TryGetValue(param.GetType(), out var entry)) return entry.Factory();
-    var message = FormatMissingViewMessage(param.GetType());
-    Trace.TraceWarning(message);
-    return new Border { /* Error Border with TextBlock(Text = message) */ };
-}
-```
-
-- **Relationships:** `App.axaml`-এ `<infra:ViewLocator />` হিসেবে যুক্ত; `<ContentControl Content="{Binding CurrentPage}" />` এটিকে স্বয়ংক্রিয়ভাবে ব্যবহার করে।
-- **Practical example:** Unmapped `TestViewModel` পাঠালে লাল বর্ডারসহ `"Missing View Mapping: ..."` দেখায় (যার unit test `ViewLocatorAndDiTests`-এ আছে)।
-
----
-
-## 9. `CampusMate/Infrastructure/ServiceRegistration.cs`
-- **File path:** `CampusMate/Infrastructure/ServiceRegistration.cs`
-- **Purpose:** DI container-এ সব সার্ভিস ও ViewModel-এর lifetime নির্ধারণ করে।
-
-```csharp
-services.AddSingleton<IAppInfoService, AppInfoService>();
-services.AddSingleton<INavigationService, NavigationService>();
-services.AddSingleton<MainViewModel>();
-services.AddTransient<DashboardViewModel>();
-// ... বাকি ৯টি পেজ ViewModel AddTransient হিসেবে রেজিস্টার্ড ...
-services.AddSingleton<Func<AppSection, BaseViewModel>>(provider => section => section switch { ... });
-```
-
-- **Relationships:** `App.axaml.cs` (runtime) এবং `CampusMate.Tests` (testing) উভয়ই `ConfigureServices` ব্যবহার করে।
-- **Practical example:** ভবিষ্যতে `ICourseService` যোগ করতে হলে এখানে ১ লাইন `AddSingleton` বা `AddTransient` যোগ করলেই চলবে।
-
----
-
-## 10. `CampusMate/App.axaml` & `CampusMate/App.axaml.cs`
-- **File paths:** `CampusMate/App.axaml`, `CampusMate/App.axaml.cs`
-- **Purpose:** `App.axaml` `<infra:ViewLocator />` ও `AppStyles.axaml` লোড করে; `App.axaml.cs` Composition Root হিসেবে `_serviceProvider` তৈরি করে, `MainViewModel` রিজলভ করে `MainWindow.DataContext`-এ দেয়, এবং `desktop.Exit`-এ `_serviceProvider.Dispose()` চালায়।
-
-```csharp
-var services = new ServiceCollection();
-ServiceRegistration.ConfigureServices(services);
-_serviceProvider = services.BuildServiceProvider();
-
-if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-{
-    var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
-    desktop.MainWindow = new MainWindow { DataContext = mainViewModel };
-    desktop.Exit += (_, _) => _serviceProvider.Dispose();
-}
-```
-
-- **Practical example:** পুরো অ্যাপে কেবল এখানেই `_serviceProvider.GetRequiredService<MainViewModel>()` ডাকা হয় — অন্য কোথাও static service locator নেই।
-
----
-
-## 11. `CampusMate/Views/MainWindow.axaml`, `PageShellControl.axaml` & `SettingsView.axaml`
-- **File paths:** `CampusMate/Views/MainWindow.axaml`, `CampusMate/Views/Shared/PageShellControl.axaml`, `CampusMate/Views/Settings/SettingsView.axaml`, ও বাকি ৯টি feature View
-- **Explanation:**
-  - `MainWindow.axaml` বামে `248px` sidebar (`ItemsControl` + `NavigateCommand`) এবং ডানে top header (`CurrentPageTitle`, `CurrentPageSubtitle`, `StatusMessage`) + `<ContentControl Content="{Binding CurrentPage}" />` রাখে।
-  - `PageShellControl.axaml` shared কার্ডটি তৈরি করে যাতে ১০টি initial পেজে একই XAML বারবার লিখতে না হয়।
-  - `SettingsView.axaml` `<shared:PageShellControl />`-এর নিচে `SettingsViewModel`-এর মাধ্যমে `IAppInfoService`-এর লাইভ এনভায়রনমেন্ট ডাটা প্রদর্শন করে।
-- **Practical example:** `MainWindow`-তে কোনো feature View-র নাম হার্ডকোড করা নেই — শুধু `CurrentPage` বদলালেই ViewLocator পুরো পেজ পাল্টে দেয়।
-
----
-
-## 12. C# Concepts Used Across Major Components (ব্যবহৃত C# কনসেপ্টসমূহ)
-
-| Component | Key C# Concepts Used | Why Used Here |
+| Component | Key C# / Avalonia Concepts | Why Used Here |
 |---|---|---|
-| `AppSection` | `enum` | Compile-time safe navigation keys |
-| `BaseViewModel` & `PageViewModelBase` | `abstract class`, inheritance, `protected` constructor, `IReadOnlyList<string>` | Shared base behavior & encapsulation |
-| `NavigationItemViewModel` & `MainViewModel` | `sealed class`, backing fields, property setters (`SetProperty`), `ObservableCollection<T>`, `IRelayCommand<T>` | UI state updates & command execution |
-| `INavigationService` & `NavigationService` | `interface`, `event Action<...>`, `Func<AppSection, BaseViewModel>` delegate, `ArgumentNullException.ThrowIfNull`, `?? throw` | Loose coupling & fail-fast error handling |
-| `IAppInfoService` & `AppInfoService` | `interface`, expression-bodied properties (`=>`), `RuntimeInformation`, `AssemblyInformationalVersionAttribute` | Read-only shared runtime metadata |
-| `ViewLocator` | `IDataTemplate` implementation, `IReadOnlyDictionary<Type, ...>`, tuple `(Type, Func<Control>)`, nullable `Type?` | Explicit AOT-friendly View mapping |
-| `ServiceRegistration` & `App.axaml.cs` | `static` helper method, extension methods (`AddSingleton`, `AddTransient`), `switch` expression, lambda `(_, _)` | Central DI setup & Composition Root |
+| `Tokens.axaml` & `Icons.axaml` | `ResourceDictionary`, `ThemeDictionaries`, `StreamGeometry` | Centralized theme-reactive tokens & crisp vector icons |
+| `ThemeService` | `interface`, `event Action<AppThemeMode>`, optional callback | Live theme switching & isolated unit testing |
+| `SummaryCard` / `StatusBadge` | `StyledProperty<T>`, `AvaloniaProperty.Register`, `Classes.Set` | Reusable declarative XAML controls |
+| `PageContainer` / `FormField` | `ContentControl` inheritance, `ControlTemplate`, `{TemplateBinding}` | Arbitrary child XAML wrapping without slot conflicts |
+| `IconResourceConverter` | `IValueConverter`, `TryGetResource` | Keeps `Avalonia.Media` out of ViewModels |
+| `DashboardPreviewModels` | `sealed record`, computed `bool IsWarning` | Immutable preview rows & clean progress tone binding |

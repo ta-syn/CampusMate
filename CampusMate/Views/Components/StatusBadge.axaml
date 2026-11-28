@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.StatusBadge">
+
+    <Border x:Name="BadgeBorder"
+            Classes="status-badge tone-neutral"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse x:Name="DotIndicator"
+                     Classes="badge-dot"
+                     Width="6"
+                     Height="6"
+                     VerticalAlignment="Center"
+                     IsVisible="{Binding ShowDot, RelativeSource={RelativeSource AncestorType=local:StatusBadge}}" />
+            <TextBlock Classes="badge-text"
+                       FontSize="11.5"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Text="{Binding Text, RelativeSource={RelativeSource AncestorType=local:StatusBadge}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

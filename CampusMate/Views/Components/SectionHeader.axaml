@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.SectionHeader">
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <StackPanel Grid.Column="0" Spacing="2">
+            <TextBlock Classes="section-title"
+                       Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:SectionHeader}}" />
+            <TextBlock Classes="meta-text"
+                       IsVisible="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=local:SectionHeader}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=local:SectionHeader}}" />
+        </StackPanel>
+
+        <local:StatusBadge Grid.Column="1"
+                           VerticalAlignment="Center"
+                           ShowDot="False"
+                           IsVisible="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=local:SectionHeader}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=local:SectionHeader}}"
+                           Tone="{Binding BadgeTone, RelativeSource={RelativeSource AncestorType=local:SectionHeader}}" />
+    </Grid>
+
+</UserControl>

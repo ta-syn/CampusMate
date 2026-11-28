@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.SearchField">
+
+    <Border Classes="search-shell">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <PathIcon Grid.Column="0"
+                      Width="14"
+                      Height="14"
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource SecondaryTextBrush}"
+                      Data="{StaticResource IconSearch}" />
+
+            <TextBox Grid.Column="1"
+                     Classes="search-input"
+                     AutomationProperties.Name="{Binding Placeholder, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
+                     IsEnabled="{Binding IsSearchEnabled, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
+                     PlaceholderText="{Binding Placeholder, RelativeSource={RelativeSource AncestorType=local:SearchField}}"
+                     Text="{Binding Text, RelativeSource={RelativeSource AncestorType=local:SearchField}, Mode=TwoWay}" />
+
+            <local:StatusBadge Grid.Column="2"
+                               ShowDot="False"
+                               Tone="Neutral"
+                               IsVisible="{Binding PlannedBadge, RelativeSource={RelativeSource AncestorType=local:SearchField}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding PlannedBadge, RelativeSource={RelativeSource AncestorType=local:SearchField}}" />
+        </Grid>
+    </Border>
+
+</UserControl>

@@ -1,50 +1,54 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
              x:Class="CampusMate.Views.Shared.PageShellControl"
              x:DataType="vm:PageViewModelBase">
 
-    <Border Classes="page-card">
-        <StackPanel Spacing="18">
-            <Border Classes="phase-badge" HorizontalAlignment="Left">
-                <TextBlock Classes="phase-badge-text"
-                           Text="{Binding SectionTag}" />
-            </Border>
+    <components:PageContainer>
+        <StackPanel Spacing="20">
+            <Border Classes="cm-card">
+                <StackPanel Spacing="18">
+                    <components:SectionHeader Title="{Binding Title}"
+                                              Subtitle="{Binding Subtitle}"
+                                              BadgeText="{Binding SectionTag}"
+                                              BadgeTone="Primary" />
 
-            <StackPanel Spacing="6">
-                <TextBlock Classes="page-heading"
-                           Text="{Binding Title}" />
-                <TextBlock Classes="page-subtitle"
-                           Text="{Binding Subtitle}" />
-            </StackPanel>
+                    <Border Classes="cm-divider" />
 
-            <Border Classes="welcome-divider" />
+                    <TextBlock Classes="body-text"
+                               Text="{Binding Description}" />
 
-            <TextBlock Classes="welcome-body"
-                       Text="{Binding Description}" />
+                    <components:EmptyState Title="Module Not Yet Implemented"
+                                           Description="{Binding PlannedPhase, StringFormat='This section is a styled navigation shell ready for {0} when SQLite and feature logic are introduced.'}"
+                                           BadgeText="Planned Feature Module" />
 
-            <Border Classes="planned-box">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="planned-heading"
-                               Text="{Binding PlannedPhase, StringFormat='Planned Scope ({0})'}" />
+                    <Border Classes="cm-elevated-card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Classes="field-label"
+                                       Text="{Binding PlannedPhase, StringFormat='Planned Capabilities ({0})'}" />
 
-                    <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Grid ColumnDefinitions="Auto,*" Margin="0,3">
-                                    <TextBlock Grid.Column="0"
-                                               Classes="planned-bullet"
-                                               Text="•" />
-                                    <TextBlock Grid.Column="1"
-                                               Classes="planned-item"
-                                               Text="{Binding}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                                            <TextBlock Grid.Column="0"
+                                                       Foreground="{DynamicResource PrimaryBrush}"
+                                                       FontWeight="Bold"
+                                                       Margin="0,0,10,0"
+                                                       Text="•" />
+                                            <TextBlock Grid.Column="1"
+                                                       Classes="supporting-text"
+                                                       Text="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </StackPanel>
-    </Border>
+    </components:PageContainer>
 
 </UserControl>

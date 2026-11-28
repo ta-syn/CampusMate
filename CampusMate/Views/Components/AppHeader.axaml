@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:infra="using:CampusMate.Infrastructure"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.AppHeader"
+             x:DataType="vm:MainViewModel">
+
+    <UserControl.Resources>
+        <infra:IconResourceConverter x:Key="IconConverter" />
+    </UserControl.Resources>
+
+    <Border Classes="topbar-panel">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <!-- Left: Active Section Title & Subtitle -->
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Classes="page-title"
+                           FontSize="20"
+                           Text="{Binding CurrentPageTitle}" />
+                <TextBlock Classes="meta-text"
+                           FontSize="12.5"
+                           Text="{Binding CurrentPageSubtitle}" />
+            </StackPanel>
+
+            <!-- Right: Planned Search, Live Theme Switcher, and Profile Shortcut -->
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        VerticalAlignment="Center">
+                <components:SearchField Width="230"
+                                        Placeholder="Global search..."
+                                        PlannedBadge="Planned"
+                                        IsSearchEnabled="False"
+                                        ToolTip.Tip="Global search across courses, tasks, and notes will be enabled after SQLite integration." />
+
+                <Button Classes="secondary-btn"
+                        Command="{Binding ToggleThemeCommand}"
+                        AutomationProperties.Name="Toggle Dark or Light Theme"
+                        ToolTip.Tip="Switch immediately between Light and Dark themes">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <PathIcon Width="15"
+                                  Height="15"
+                                  Data="{Binding ThemeIconKey, Converter={StaticResource IconConverter}}" />
+                        <TextBlock Text="{Binding ThemeButtonLabel}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button Classes="secondary-btn"
+                        Command="{Binding OpenProfileCommand}"
+                        AutomationProperties.Name="Open Student Profile"
+                        ToolTip.Tip="Jump to Student Profile">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <PathIcon Width="15"
+                                  Height="15"
+                                  Data="{StaticResource IconProfile}" />
+                        <TextBlock Text="Profile"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+
+</UserControl>

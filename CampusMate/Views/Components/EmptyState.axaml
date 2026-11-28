@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:infra="using:CampusMate.Infrastructure"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.EmptyState">
+
+    <UserControl.Resources>
+        <infra:IconResourceConverter x:Key="IconConverter" />
+    </UserControl.Resources>
+
+    <Border Classes="cm-elevated-card" Padding="24">
+        <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="460">
+            <Border Classes="metric-icon-box tone-primary"
+                    Width="44"
+                    Height="44"
+                    HorizontalAlignment="Center">
+                <PathIcon Width="20"
+                          Height="20"
+                          Data="{Binding IconKey, RelativeSource={RelativeSource AncestorType=local:EmptyState}, Converter={StaticResource IconConverter}}" />
+            </Border>
+
+            <TextBlock Classes="card-title"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:EmptyState}}" />
+
+            <TextBlock Classes="supporting-text"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Text="{Binding Description, RelativeSource={RelativeSource AncestorType=local:EmptyState}}" />
+
+            <local:StatusBadge HorizontalAlignment="Center"
+                               ShowDot="True"
+                               Tone="Primary"
+                               IsVisible="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=local:EmptyState}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding BadgeText, RelativeSource={RelativeSource AncestorType=local:EmptyState}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

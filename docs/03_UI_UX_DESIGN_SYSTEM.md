@@ -1,0 +1,74 @@
+# 03 — UI/UX Design System (CampusMate)
+
+এই ডকুমেন্টে **CampusMate Phase 03**-এর ডিজাইন দর্শন (Design Vision), centralized color palette, typography scale, spacing system, corner radius, surface hierarchy এবং Dark/Light ডিজাইন সিদ্ধান্তগুলো **English + বাংলা**-তে তুলে ধরা হয়েছে।
+
+---
+
+## 1. Design Vision (ডিজাইন দর্শন)
+
+বিশ্ববিদ্যালয়ের শিক্ষার্থীরা যেন দীর্ঘ সময় ধরে কোনো চোখের ক্লান্তি বা বিভ্রান্তি ছাড়াই নিজেদের কোর্স, রুটিন, অ্যাটেনডেন্স ও অ্যাসাইনমেন্ট দেখতে পারে — সেজন্য CampusMate-এর UI করা হয়েছে:
+- **Minimal & Focused:** অতিরিক্ত gradient, ঝলমলে animation বা অপ্রয়োজনীয় রঙ বর্জন করা হয়েছে।
+- **Desktop-Native:** বামে fixed grouped sidebar (`252px`), ওপরে পরিষ্কার header (`AppHeader`), আর ডানে max-width constrained scrollable content (`PageContainer`)।
+- **Accessible:** শুধু রঙের ওপর নির্ভর না করে প্রতিটি status-এ dot indicator ও পরিষ্কার টেক্সট লেবেল রাখা হয়েছে।
+
+---
+
+## 2. Centralized Color Tokens (`CampusMate/Styles/Tokens.axaml`)
+
+কোনো View-এর XAML-এ সরাসরি hex রঙ (`#191E2B`) হার্ডকোড করা হয়নি। সব রঙ `Tokens.axaml`-এ `ThemeDictionaries`-এর ভেতর রাখা হয়েছে:
+
+| Token Name | Dark Theme | Light Theme | Role (কাজ) |
+|---|---|---|---|
+| `AppBackgroundBrush` | `#10131C` | `#F6F7FB` | মূল অ্যাপ উইন্ডো ব্যাকগ্রাউন্ড |
+| `SurfaceBrush` | `#191E2B` | `#FFFFFF` | Sidebar, Header ও মূল কার্ড সারফেস |
+| `ElevatedSurfaceBrush` | `#22293A` | `#EEF0F7` | ভেতরের সাব-কার্ড, Schedule আইটেম, Search shell |
+| `PrimaryBrush` | `#8B7CFF` | `#6557E8` | Active state, primary buttons ও মূল হাইলাইট |
+| `AccentBrush` | `#55C8E8` | `#249CC5` | Secondary highlight (Exams, MVVM badges) |
+| `PrimaryTextBrush` | `#F4F5FA` | `#202438` | মূল শিরোনাম ও বডি টেক্সট |
+| `SecondaryTextBrush` | `#A1A8B8` | `#747B90` | Supporting text, captions, meta labels |
+| `SuccessBrush` | `#34D399` | `#159B70` | Safe attendance, completed & active status |
+| `WarningBrush` | `#FBBF24` | `#C58A16` | Due soon deadlines & watch attendance |
+| `DangerBrush` | `#FB7185` | `#DC4960` | Required `*`, validation errors, error banners |
+
+*(Accessibility নোট: `PrimaryButtonTextBrush` Dark-এ `#0F131E` এবং Light-এ `#FFFFFF` রাখা হয়েছে, যাতে `#8B7CFF` ও `#6557E8` বাটনের ওপর টেক্সটের contrast ratio উঁচু থাকে।)*
+
+---
+
+## 3. Typography Scale (`Styles/Tokens.axaml` & `Styles/AppStyles.axaml`)
+
+MacOS-এ crisp readability নিশ্চিত করতে bundled **Inter** ফন্টের সাথে নিচের স্কেল ব্যবহৃত হয়েছে:
+
+| Class Name | Size | Weight | Role |
+|---|---|---|---|
+| `page-title` | `24` | Bold | পেজের মূল শিরোনাম (`Welcome to CampusMate`) |
+| `section-title` | `16` | SemiBold | সেকশন হেডিং (`Today's Schedule`, `Upcoming Tasks`) |
+| `card-title` | `15` | SemiBold | কার্ডের ভেতরের টাইটেল |
+| `body-text` | `14` | Regular | সাধারণ বিবরণ ও টেবিল ভ্যালু (`LineHeight: 21`) |
+| `supporting-text` | `13` | Regular | সাব-টাইটেল ও হেল্পিং টেক্সট (`SecondaryTextBrush`) |
+| `field-label` | `12.5` | SemiBold | Form label, table header ও কোড লেবেল |
+| `meta-text` | `11.5` | Regular | তারিখ, timestamp ও ছোট ক্যাপশন |
+| `group-label` | `10.5` | Bold | Sidebar group headers (`MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM`) |
+
+---
+
+## 4. Spacing System (৪px Grid Scale)
+
+সর্বত্র `4`-এর গুণিতক spacing tokens সংজ্ঞায়িত রয়েছে যাতে পুরো অ্যাপে ছন্দ (visual rhythm) বজায় থাকে:
+- `4` (`Spacing4`) — টাইট আইটেম ও label-`*` গ্যাপ
+- `8` (`Spacing8`) — বাটন icon+text গ্যাপ ও inner list spacing
+- `12` (`Spacing12`) — Sidebar group margins ও compact cards
+- `16` (`Spacing16`) — দুই কলামের Grid গ্যাপ (`ColumnSpacing="16"`) ও header spacing
+- `20` (`Spacing20`) — পেজের প্রধান কার্ডগুলোর vertical spacing (`StackPanel Spacing="20"`) ও card padding (`Padding="20"`)
+- `24` (`Spacing24`) — Top/Bottom page container padding
+- `32` (`Spacing32`) — Bottom scroll breathing room
+
+---
+
+## 5. Shape & Surface Hierarchy
+
+- **Surface Hierarchy (৩ স্তর):**
+  1. **Canvas (`AppBackgroundBrush`):** মূল ব্যাকগ্রাউন্ড (`#F6F7FB` / `#10131C`)।
+  2. **Primary Surface (`SurfaceBrush`):** Sidebar, Top Header এবং প্রধান `cm-card` (`CornerRadius: 12`, `BorderThickness: 1`)।
+  3. **Elevated Surface (`ElevatedSurfaceBrush`):** কার্ডের ভেতরের schedule items, database notice box, search field ও footer (`CornerRadius: 8–12`)।
+- **Corner Radius Tokens:** Cards `12`, Nav items `9`, Buttons & Inputs `8`, Status badges `999` (pill)।
+- **Borders over heavy shadows:** Excess drop-shadow এড়িয়ে `BorderSubtleBrush` (`1px`) ব্যবহার করা হয়েছে — এতে Light ও Dark উভয় থিমেই ইন্টারফেস আধুনিক ও ঝকঝকে থাকে।

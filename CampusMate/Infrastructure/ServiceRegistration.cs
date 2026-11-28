@@ -17,6 +17,8 @@ public static class ServiceRegistration
 
         // Shared application services (single shared instance per app lifetime)
         services.AddSingleton<IAppInfoService, AppInfoService>();
+        services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IDashboardPreviewService, DashboardPreviewService>();
         services.AddSingleton<INavigationService, NavigationService>();
 
         // Root shell ViewModel

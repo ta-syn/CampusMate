@@ -2,67 +2,42 @@
 
 **CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
 
-> **Current Status:** **Phase 02 — Architecture & Navigation Shell (Completed)**  
-> CampusMate now includes a full **MVVM + Dependency Injection (`Microsoft.Extensions.DependencyInjection`)** architecture, a sidebar navigation shell (`MainWindow`), `INavigationService`, an explicit `ViewLocator`, 10 connected navigation destinations, and 27 passing xUnit tests.  
-> **Note:** Individual feature modules (full Dashboard analytics, Student CRUD, Courses CRUD, Attendance, Assignments, Exams, Notes, Study Planner, and SQLite/EF Core persistence) are **planned for future phases and are not implemented yet**.
+> **Current Status:** **Phase 03 — Premium UI/UX & Design System (Completed)**  
+> CampusMate features a centralized Light & Dark Design System (`Tokens.axaml`, `Icons.axaml`, `AppStyles.axaml`), instant runtime theme switching (`IThemeService`), a grouped sidebar shell (`MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM`), reusable UI components (`SummaryCard`, `SectionHeader`, `StatusBadge`, `SearchField`, `EmptyState`, `LoadingState`, `PageContainer`, `FormField`, `AppHeader`), a structured Dashboard preview using clearly labeled sample data, and **31 passing tests** including Skia-rendered headless UI verification.  
+> **Note:** SQLite + Entity Framework Core persistence and live module CRUD (Profile, Courses, Routine, Attendance, Assignments, Exams, Notes, Study Planner) belong to **Phase 04+** and are **not implemented yet**.
 
 ---
 
-## Main Objective
+## Visual Previews (Captured via Avalonia Headless Skia)
 
-Build a practical, beginner-friendly desktop application that enables university students to manage:
+### Light Theme — Dashboard Preview
+![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 
-- Dashboard overview
-- Student academic profile
-- Courses and semester details
-- Class routines and weekly schedules
-- Attendance tracking
-- Assignments and deadlines
-- Exams and preparation checklists
-- Course notes and study planner
+### Dark Theme — Dashboard Preview
+![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
 
 ---
 
-## Technology Stack (Verified for Phase 02)
+## Technology Stack (Verified for Phase 03)
 
 | Technology | Version / Choice | Role in CampusMate |
 |---|---|---|
-| **Language** | C# (`Nullable` enabled) | Application logic, ViewModels, Services, and domain models |
-| **Framework** | `.NET 10.0` LTS (`10.0.404` SDK / `10.0.15` Runtime) | Cross-platform compilation, execution runtime, and base libraries |
-| **Desktop UI** | Avalonia UI `12.2.0` (`Avalonia.Desktop`, `Avalonia.Themes.Fluent2`, `Avalonia.Fonts.Inter`) | Cross-platform desktop UI rendering on macOS, Windows, and Linux |
-| **UI Markup** | XAML (`.axaml`) | Declarative shell layout, compiled bindings (`x:DataType`), Light/Dark styles |
-| **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged` (`SetProperty`), and `RelayCommand<T>` |
-| **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring with `Singleton` and `Transient` lifetimes |
-| **Testing** | xUnit `2.9.3` (`CampusMate.Tests`) | Unit verification for `BaseViewModel`, DI, `NavigationService`, `MainViewModel`, and `ViewLocator` |
-| **Database (Planned)** | SQLite + Entity Framework Core 10 | Local data persistence (reserved for a future phase) |
-| **IDE & VCS** | VS Code `1.147.0` (`arm64`) + Git `2.56.0` | Primary IDE (C#, C# Dev Kit, Avalonia extensions) and version control |
-
----
-
-## Architecture & Navigation Destinations (Phase 02)
-
-`App.axaml.cs` acts as the Composition Root using `Infrastructure/ServiceRegistration.cs`, creating `MainViewModel` with `INavigationService` and `IAppInfoService`. Clicking any sidebar button executes `MainViewModel.NavigateCommand`, updates `CurrentPage` via `NavigationService`, and renders the corresponding View through `Infrastructure/ViewLocator.cs`.
-
-Implemented initial shell destinations:
-1. **Dashboard** *(displays `"Welcome to CampusMate — Your Personal University Life Manager"`)*
-2. **Student Profile**
-3. **Courses**
-4. **Class Routine**
-5. **Attendance**
-6. **Assignments**
-7. **Exams**
-8. **Notes**
-9. **Study Planner**
-10. **Settings** *(displays live read-only runtime info from `IAppInfoService`)*
+| **Language** | C# (`Nullable` enabled) | Application logic, ViewModels, Services, Models |
+| **Framework** | `.NET 10.0` LTS (`10.0.404` SDK / `10.0.15` Runtime) | Cross-platform compilation & execution runtime |
+| **Desktop UI** | Avalonia UI `12.2.0` (`Avalonia.Desktop`, `Avalonia.Themes.Fluent2`, `Avalonia.Fonts.Inter`) | Cross-platform UI rendering, vector `PathIcon`s, Light/Dark themes |
+| **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
+| **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
+| **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests + Skia headless UI & theme verification (31 tests) |
+| **Database (Planned)** | SQLite + Entity Framework Core 10 | Reserved for **Phase 04+** |
 
 ---
 
 ## macOS Setup Requirements
 
 Verified on:
-- **Operating System:** macOS `27.2.1` (Build `26B131`)
-- **CPU Architecture:** `arm64` (Apple Silicon)
-- **Required SDK:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for macOS Arm64
+- **OS & Architecture:** macOS `27.2.1` (Build `26B131`), `arm64` (Apple Silicon)
+- **SDK:** [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) for macOS Arm64
 - **VS Code Extensions:** `ms-dotnettools.csharp`, `ms-dotnettools.csdevkit`, `ms-dotnettools.vscode-dotnet-runtime`, `AvaloniaTeam.vscode-avalonia`
 
 ---
@@ -78,10 +53,10 @@ dotnet restore CampusMate.sln
 # Build the entire solution (App + Tests)
 dotnet build CampusMate.sln
 
-# Run automated unit tests (27 tests)
+# Run all unit & headless UI tests (31 tests)
 dotnet test CampusMate.sln
 
-# Launch the desktop application
+# Launch the macOS desktop application
 dotnet run --project CampusMate/CampusMate.csproj
 ```
 
@@ -89,26 +64,32 @@ dotnet run --project CampusMate/CampusMate.csproj
 
 ## Documentation Directory Overview
 
-All guides live inside [`docs/`](docs/) and are written in an accessible **English + বাংলা (Bilingual)** format for easy understanding and university viva preparation:
+All guides live inside [`docs/`](docs/) and are written in an accessible **English + বাংলা (Bilingual)** format for easy learning and university viva preparation:
 
 | Document | Description |
 |---|---|
-| [`docs/01_ENVIRONMENT_SETUP.md`](docs/01_ENVIRONMENT_SETUP.md) | macOS Apple Silicon setup, SDK vs Runtime, Avalonia templates, and VS Code config |
-| [`docs/01_PROJECT_SETUP_EXPLAINED.md`](docs/01_PROJECT_SETUP_EXPLAINED.md) | Phase 01 scaffolding, NuGet packages, and baseline file walkthroughs |
-| [`docs/02_PROJECT_ARCHITECTURE.md`](docs/02_PROJECT_ARCHITECTURE.md) | MVVM architecture, application layers, Mermaid diagram, benefits, and limitations |
-| [`docs/02_MVVM_EXPLAINED.md`](docs/02_MVVM_EXPLAINED.md) | Model, View, ViewModel, `INotifyPropertyChanged`, `ICommand`, and data binding |
-| [`docs/NAVIGATION_SYSTEM.md`](docs/NAVIGATION_SYSTEM.md) | `NavigationService`, `ViewLocator`, sidebar buttons, and how to add new pages |
-| [`docs/DEPENDENCY_INJECTION_GUIDE.md`](docs/DEPENDENCY_INJECTION_GUIDE.md) | Service registration, Singleton vs Transient lifetimes, and constructor injection |
-| [`docs/CODE_EXPLANATION.md`](docs/CODE_EXPLANATION.md) | Phase 02 code explanations across models, services, ViewModels, DI, and Views |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) with alternatives and trade-offs |
-| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, and `docs/` |
-| [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, NuGet, Git, and SQLite |
-| [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands, flags, expected results, and troubleshooting |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Core concepts, SOLID basics, 12 Q&As, 8 exercises, common mistakes, and 10 viva Q&As |
+| [`docs/01_ENVIRONMENT_SETUP.md`](docs/01_ENVIRONMENT_SETUP.md) | macOS Apple Silicon setup, SDK vs Runtime, `.NET 10 LTS`, VS Code config |
+| [`docs/01_PROJECT_SETUP_EXPLAINED.md`](docs/01_PROJECT_SETUP_EXPLAINED.md) | Phase 01 scaffolding, NuGet packages, and baseline entry files |
+| [`docs/02_PROJECT_ARCHITECTURE.md`](docs/02_PROJECT_ARCHITECTURE.md) | MVVM architecture, application layers, Mermaid diagram, benefits & limits |
+| [`docs/02_MVVM_EXPLAINED.md`](docs/02_MVVM_EXPLAINED.md) | Model, View, ViewModel, `INotifyPropertyChanged`, `ICommand`, data binding |
+| [`docs/03_UI_UX_DESIGN_SYSTEM.md`](docs/03_UI_UX_DESIGN_SYSTEM.md) | Color tokens (`Dark`/`Light`), typography, 4px spacing, shape & surface hierarchy |
+| [`docs/03_XAML_GUIDE.md`](docs/03_XAML_GUIDE.md) | Practical XAML layouts, `StaticResource` vs `DynamicResource`, styles |
+| [`docs/THEME_SYSTEM.md`](docs/THEME_SYSTEM.md) | Theme dictionaries, live switching (`IThemeService`), adding new tokens |
+| [`docs/REUSABLE_COMPONENTS.md`](docs/REUSABLE_COMPONENTS.md) | Usage & property guide for all 10 reusable UI components & styles |
+| [`docs/DASHBOARD_EXPLAINED.md`](docs/DASHBOARD_EXPLAINED.md) | Dashboard layout, sample preview service, and Phase 04 SQLite transition |
+| [`docs/ACCESSIBILITY_GUIDE.md`](docs/ACCESSIBILITY_GUIDE.md) | Contrast, non-color status indicators, focus visibility, and limitations |
+| [`docs/NAVIGATION_SYSTEM.md`](docs/NAVIGATION_SYSTEM.md) | `NavigationService`, `ViewLocator`, sidebar navigation, adding new pages |
+| [`docs/DEPENDENCY_INJECTION_GUIDE.md`](docs/DEPENDENCY_INJECTION_GUIDE.md) | Service registration, Singleton vs Transient lifetimes, constructor injection |
+| [`docs/CODE_EXPLANATION.md`](docs/CODE_EXPLANATION.md) | Code walkthroughs & C# concept summaries across Phases 02–03 |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) with alternatives & trade-offs |
+| [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
+| [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite |
+| [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands, arguments, expected outputs, and troubleshooting |
+| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Full learning guide: 15 Q&As, 10 UI exercises, mistakes, and 12 Viva Q&As |
 
 ---
 
 ## Future Project Phases (Planned — Not Yet Implemented)
 
-- **Phase 03:** Full Dashboard overview UI
-- **Subsequent Phases:** SQLite + Entity Framework Core 10 integration (`Data/`), Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner implementations
+- **Phase 04:** SQLite + Entity Framework Core 10 integration (`Data/`), database schema & migrations
+- **Module Phases:** Live Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and persistent Theme Settings

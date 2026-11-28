@@ -1,30 +1,54 @@
+using System;
+using System.Collections.Generic;
 using CampusMate.Models;
 using CampusMate.Services;
 
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Initial landing ViewModel for the Dashboard shell (full dashboard arrives in Master Prompt 03).
+/// Dashboard ViewModel displaying the welcome greeting alongside clearly labeled
+/// sample demonstration data from <see cref="IDashboardPreviewService"/>.
 /// </summary>
 public sealed class DashboardViewModel : PageViewModelBase
 {
-    public DashboardViewModel(IAppInfoService appInfoService)
+    public DashboardViewModel(
+        IAppInfoService appInfoService,
+        IDashboardPreviewService previewService)
         : base(
             section: AppSection.Dashboard,
             title: $"Welcome to {appInfoService.ApplicationName}",
             subtitle: appInfoService.Subtitle,
-            sectionTag: "DASHBOARD  ·  NAVIGATION SHELL READY",
+            sectionTag: "DEMO PREVIEW · SAMPLE DATA",
             description:
-                "CampusMate's MVVM architecture, Dependency Injection container, and sidebar " +
-                "navigation shell are now active. Use the sidebar on the left to switch across " +
-                "every planned academic module.",
-            plannedPhase: "Master Prompt 03",
+                "Your structured academic overview is ready. Cards below use sample preview data " +
+                "and will connect directly to SQLite in Phase 04.",
+            plannedPhase: "Master Prompt 04",
             plannedCapabilities:
             [
-                "Today's class schedule & upcoming deadlines overview",
-                "Attendance summary & quick academic KPIs",
-                "Recent notes and active study focus cards"
+                "Live course, routine, attendance, and deadline queries from SQLite",
+                "Interactive quick-log actions for attendance and study sessions"
             ])
     {
+        ArgumentNullException.ThrowIfNull(previewService);
+
+        GreetingHeading = $"Welcome to {appInfoService.ApplicationName}";
+        GreetingSubheading = appInfoService.Subtitle;
+        CurrentDateLabel = DateTime.Now.ToString("dddd, MMMM d, yyyy");
+
+        SummaryMetrics = previewService.GetSummaryMetrics();
+        TodaysSchedule = previewService.GetTodaysSchedule();
+        UpcomingTasks = previewService.GetUpcomingTasks();
+        AttendanceOverview = previewService.GetAttendanceOverview();
+        RecentActivity = previewService.GetRecentActivity();
     }
+
+    public string GreetingHeading { get; }
+    public string GreetingSubheading { get; }
+    public string CurrentDateLabel { get; }
+
+    public IReadOnlyList<DashboardMetric> SummaryMetrics { get; }
+    public IReadOnlyList<ScheduleItem> TodaysSchedule { get; }
+    public IReadOnlyList<TaskItem> UpcomingTasks { get; }
+    public IReadOnlyList<AttendancePreviewItem> AttendanceOverview { get; }
+    public IReadOnlyList<ActivityItem> RecentActivity { get; }
 }
