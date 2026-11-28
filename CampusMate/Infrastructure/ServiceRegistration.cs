@@ -45,11 +45,14 @@ public static class ServiceRegistration
 
         // Shared application services (single shared instance per app lifetime)
         services.AddSingleton<IAppInfoService, AppInfoService>();
+        services.AddSingleton<IAppPreferencesService, AppPreferencesService>();
+        services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<INavigationService, NavigationService>();
 
-        // Root shell ViewModel
+        // Root shell & authentication ViewModels
         services.AddSingleton<MainViewModel>();
+        services.AddTransient<AuthViewModel>();
 
         // Page ViewModels (transient so each navigation creates a clean fresh instance)
         services.AddTransient<DashboardViewModel>();

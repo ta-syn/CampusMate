@@ -4,24 +4,45 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using CampusMate.Models;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace CampusMate.Services;
 
 /// <summary>
-/// Controls runtime Light/Dark ThemeVariant switching without requiring an app restart.
+/// Controls runtime Light/Dark ThemeVariant switching without requiring an app restart
+/// and persists the user's selected theme safely across restarts via <see cref="IAppPreferencesService"/>.
 /// </summary>
 public sealed class ThemeService : IThemeService
 {
+    private readonly IAppPreferencesService? _preferencesService;
     private readonly Action<AppThemeMode>? _applyThemeOverride;
 
     public ThemeService()
-        : this(applyThemeOverride: null)
+        : this(preferencesService: null, applyThemeOverride: null)
     {
     }
 
-    public ThemeService(Action<AppThemeMode>? applyThemeOverride)
+    [ActivatorUtilitiesConstructor]
+    public ThemeService(IAppPreferencesService preferencesService)
+        : this(preferencesService, applyThemeOverride: null)
     {
+        ArgumentNullException.ThrowIfNull(preferencesService);
+    }
+
+    public ThemeService(Action<AppThemeMode>? applyThemeOverride)
+        : this(preferencesService: null, applyThemeOverride: applyThemeOverride)
+    {
+    }
+
+    private ThemeService(
+        IAppPreferencesService? preferencesService,
+        Action<AppThemeMode>? applyThemeOverride)
+    {
+        _preferencesService = preferencesService;
         _applyThemeOverride = applyThemeOverride;
-        SetTheme(AppThemeMode.Light);
+
+        var initialTheme = _preferencesService?.LoadThemeMode() ?? AppThemeMode.Light;
+        ApplyTheme(initialTheme, persistPreference: false);
     }
 
     public AppThemeMode CurrentTheme { get; private set; }
@@ -30,9 +51,19 @@ public sealed class ThemeService : IThemeService
 
     public event Action<AppThemeMode>? ThemeChanged;
 
-    public void SetTheme(AppThemeMode mode)
+    public void SetTheme(AppThemeMode mode) => ApplyTheme(mode, persistPreference: true);
+
+    public void ToggleTheme() =>
+        SetTheme(IsDarkTheme ? AppThemeMode.Light : AppThemeMode.Dark);
+
+    private void ApplyTheme(AppThemeMode mode, bool persistPreference)
     {
         CurrentTheme = mode;
+
+        if (persistPreference)
+        {
+            _preferencesService?.SaveThemeMode(mode);
+        }
 
         if (_applyThemeOverride is not null)
         {
@@ -56,7 +87,4 @@ public sealed class ThemeService : IThemeService
 
         ThemeChanged?.Invoke(mode);
     }
-
-    public void ToggleTheme() =>
-        SetTheme(IsDarkTheme ? AppThemeMode.Light : AppThemeMode.Dark);
 }

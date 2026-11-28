@@ -13,26 +13,26 @@
 ```mermaid
 flowchart TB
     subgraph Views["Views Layer (Avalonia AXAML - Zero Business Logic)"]
-        MW["MainWindow + AppHeader"]
+        MW["MainWindow + AppHeader + AuthView"]
         PAGES["10 Page Views (Dashboard, Profile, Courses, Routine, Attendance, Assignments, Exams, Notes, StudyPlanner, Settings)"]
         COMPS["Reusable UI Kit (Cards, Forms, FormField, StatusBadge, FeedbackBanner, ConfirmationDialog, EmptyState)"]
     end
 
     subgraph ViewModels["ViewModels Layer (CommunityToolkit.Mvvm)"]
-        MVM["MainViewModel (Singleton Shell)"]
+        MVM["MainViewModel (Singleton Shell + Auth Gate) + AuthViewModel"]
         PVM["10 Transient Page ViewModels (BaseViewModel.OnNavigatedFrom lifecycle cleanup)"]
     end
 
     subgraph Infrastructure["Infrastructure & Pure Logic"]
         DI["ServiceRegistration (Microsoft.Extensions.DependencyInjection)"]
         NAV["NavigationService + ViewLocator"]
-        CALC["Pure Calculators (AttendanceCalculator, AcademicDeadlinesCalculator, ProductivityCalculator) & AcademicValidators"]
+        CALC["Pure Calculators, AcademicValidators & PasswordHasher (PBKDF2-SHA256)"]
     end
 
     subgraph Data["Services, EF Core 10 & SQLite"]
-        SVC["11 Domain Services (Student, Course, Routine, Attendance, Assignment, Exam, Note, StudyPlanner, Dashboard, DB Init/Service)"]
-        CTX["IDbContextFactory<CampusMateDbContext> + 8 Entity Configs + 2 Migrations"]
-        DB[("SQLite File: ~/Library/Application Support/CampusMate/campusmate.db (WAL + ForeignKeys=True)")]
+        SVC["Domain & Infra Services (AuthService, AppPreferencesService, Student..Dashboard, DB Init/Service)"]
+        CTX["IDbContextFactory<CampusMateDbContext> + 8 Entity Configs + 3 Migrations"]
+        DB[("SQLite DB + .prefs.json (~Library/Application Support/CampusMate/)")]
     end
 
     Views --> ViewModels
@@ -55,19 +55,19 @@ flowchart TB
 2. **ViewModels (`CampusMate/ViewModels/`):**
    - **English:** Holds UI properties (`SearchText`, `IsLoading`, `IsSaving`, form fields), `AsyncRelayCommand` actions with double-click guards (`!IsSaving`), inline error fields, and confirmation modal toggles.
    - **বাংলা:** ভিউ ও সার্ভিসের মাঝে সেতু হিসেবে কাজ করে। বাটন ক্লিকে কী হবে, লোডিং বা এরর মেসেজ কখন দেখাবে — সব এখানে নিয়ন্ত্রিত হয়।
-3. **Services & Pure Calculators (`CampusMate/Services/`):**
-   - **English:** Domain services orchestrate validation (`AcademicValidators`), EF Core reads (`.AsNoTracking()`, escaped `EF.Functions.Like`), and writes. Pure static calculators compute Attendance `%`, Overdue/Countdown dates, Conflict intervals, and Weekly Planner progress deterministically.
-   - **বাংলা:** আসল নিয়ম-কানুন ও ডাটাবেস লেনদেন এখানে হয়। ক্যালকুলেটর ক্লাসগুলো পুরোপুরি স্ট্যাটিক ও ডাটাবেস-মুক্ত হওয়ায় মিলিসেকেন্ডে ইউনিট টেস্ট করা যায়।
+3. **Services, Auth & Pure Calculators (`CampusMate/Services/`):**
+   - **English:** Domain services orchestrate validation (`AcademicValidators`), EF Core reads (`.AsNoTracking()`, escaped `EF.Functions.Like`), and writes. `AuthService` and `PasswordHasher` enforce salted `PBKDF2-SHA256` (`100,000` iterations) offline accounts, `AppPreferencesService` persists Light/Dark preferences to `campusmate.db.prefs.json`, and pure static calculators compute Attendance `%`, Overdue/Countdown dates, Conflict intervals, and Weekly Planner progress deterministically.
+   - **বাংলা:** আসল নিয়ম-কানুন, অফলাইন `PBKDF2` পাসওয়ার্ড যাচাই, থিম প্রেফারেন্স সেভ ও ডাটাবেস লেনদেন এখানে হয়। ক্যালকুলেটর ক্লাসগুলো পুরোপুরি স্ট্যাটিক ও ডাটাবেস-মুক্ত হওয়ায় মিলিসেকেন্ডে ইউনিট টেস্ট করা যায়।
 4. **Data & Infrastructure (`CampusMate/Data/`, `Infrastructure/`):**
-   - **English:** `CampusMateDbContext`, Fluent configurations, 2 Code-First migrations, semantic `DatabaseErrorTranslator`, explicit `ViewLocator`, and DI `ServiceRegistration`.
+   - **English:** `CampusMateDbContext`, Fluent configurations, `3` Code-First migrations, semantic `DatabaseErrorTranslator`, explicit `ViewLocator`, and DI `ServiceRegistration`.
 
 ---
 
 ## 3. Crucial Design Patterns Explained
 
 ### A. Composition Root & Lifetimes ([ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs))
-- **`Singleton`:** `MainViewModel`, `INavigationService`, `IThemeService`, `IAppInfoService`, `IDatabasePathProvider`, and domain services share one stateless or global instance for the app's entire run.
-- **`Transient`:** All 10 Page ViewModels (`DashboardViewModel`..`SettingsViewModel`) are created fresh on each navigation click so stale form validation or scroll states never carry over accidentally.
+- **`Singleton`:** `MainViewModel`, `AuthViewModel`, `INavigationService`, `IAuthService`, `IAppPreferencesService`, `IThemeService`, `IAppInfoService`, `IDatabasePathProvider`, and domain services share one stateless or global instance for the app's entire run.
+- **`Transient`:** All 10 Page ViewModels (`DashboardViewModel`..`SettingsViewModel`) are created fresh on each navigation click so stale form validation or scroll states never carry over accidentally (and `NavigationService.Reset()` cleans up the active page cleanly upon Logout).
 
 ### B. Lifecycle Cleanup Hook (`OnNavigatedFrom()`) vs `IDisposable`
 - **Problem Solved (`BUG-08`):** Implementing `IDisposable` directly on Transient objects resolved from root Microsoft DI causes the root container (`_disposables`) to hold them permanently in RAM!

@@ -28,14 +28,28 @@ private static void InitializeDatabaseSafely(IServiceProvider serviceProvider)
 
 ---
 
-## 2. [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs) & [ViewLocator.cs](../../CampusMate/Infrastructure/ViewLocator.cs) (DI & Routing)
+## 2. [ServiceRegistration.cs](../../CampusMate/Infrastructure/ServiceRegistration.cs) & [ViewLocator.cs](../../CampusMate/Infrastructure/ViewLocator.cs) (DI, Auth & Routing)
 
-- **English:** Registers `IDbContextFactory<CampusMateDbContext>`, all `11` domain services & `MainViewModel` as **Singletons**, all `10` page ViewModels as **Transients**, and a typed delegate `Func<AppSection, BaseViewModel>`. `ViewLocator` uses an explicit static dictionary instead of reflection string matching so compiled bindings remain fast and NativeAOT/trim-safe.
-- **বাংলা ব্যাখ্যা:** যখন ইউজার সাইডবারে বাটনে ক্লিক করে, `NavigationService` নতুন পেজের ViewModel বানিয়ে আনে এবং `ViewLocator` ডিকশনারি দেখে ঠিক সেই ViewModel-এর জোড়া `.axaml` ভিউ (`DashboardView`, `NotesView`) স্ক্রিনে বসিয়ে দেয়।
+- **English:** Registers `IDbContextFactory<CampusMateDbContext>`, domain/infra **Singletons** (including `IAuthService`, `IAppPreferencesService`, `IThemeService`, `AuthViewModel`, and `MainViewModel`), all `10` page ViewModels as **Transients**, and a typed delegate `Func<AppSection, BaseViewModel>`. `ViewLocator` uses an explicit static dictionary instead of reflection string matching so compiled bindings remain fast and NativeAOT/trim-safe.
+- **বাংলা ব্যাখ্যা:** যখন ইউজার সফলভাবে `AuthView` থেকে লগইন করেন ও সাইডবারে বাটনে ক্লিক করেন, `NavigationService` নতুন পেজের ViewModel বানিয়ে আনে এবং `ViewLocator` ডিকশনারি দেখে ঠিক সেই ViewModel-এর জোড়া `.axaml` ভিউ (`DashboardView`, `NotesView`) স্ক্রিনে বসিয়ে দেয়।
 
 ---
 
-## 3. [BaseViewModel.cs](../../CampusMate/ViewModels/BaseViewModel.cs) & [NavigationService.cs](../../CampusMate/Services/NavigationService.cs) (Memory Hygiene)
+## 3. Offline Auth, Theme Persistence & Memory Hygiene
+
+- **Cryptographic Password Hashing ([PasswordHasher.cs](../../CampusMate/Services/PasswordHasher.cs)):**  
+  Uses `RandomNumberGenerator.GetBytes(16)` (`128`-bit per-user salt) + `Rfc2898DeriveBytes.Pbkdf2(..., 100_000, HashAlgorithmName.SHA256, 32)` and compares hashes via `CryptographicOperations.FixedTimeEquals` to mitigate timing attacks.
+- **Auth State Machine & Service ([AuthModels.cs](../../CampusMate/Models/AuthModels.cs), [AuthService.cs](../../CampusMate/Services/AuthService.cs)):**  
+  - `GetStartupStateAsync()` inspects `Students`: empty DB -> `AuthMode.Register`, legacy passwordless student -> `AuthMode.SetPassword`, existing hashed student -> `AuthMode.Login`.
+  - `RegisterAsync()` validates with `AcademicValidators.ValidateRegistration` (supporting IDs like `23-53919-3` and subdomain emails like `23-53919-3@student.aiub.edu`), enforces single-account creation, stores salted `PBKDF2` hashes, and signs in automatically.
+  - `CompletePasswordSetupAsync()` upgrades legacy profiles in place cleanly without touching `Courses` or `Notes`.
+  - `LoginAsync()` matches `StudentId` or `Email` case-insensitively and verifies via `PasswordHasher.Verify`.
+  - `ChangePasswordAsync()` verifies the current password and rotates hashes cleanly at the service layer (`AuthAndPreferencesTests`); UI form wiring inside Profile/Settings is planned.
+- **Workspace Lock Gate & Profile Sync ([MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs), [AuthViewModel.cs](../../CampusMate/ViewModels/AuthViewModel.cs), [StudentService.cs](../../CampusMate/Services/StudentService.cs)):**  
+  - `MainViewModel` locks `NavigateCommand` / `OpenProfileCommand` whenever `!IsAuthenticated`, displays `AuthView` (`ShowAuthGate`), unlocks directly into `Dashboard`, and on `LogoutCommand` calls `_navigationService.Reset()` (triggering `CurrentPage?.OnNavigatedFrom()`) + clears active auth cleanly.
+  - `StudentService.UpdateProfileAsync()` updates identity fields while preserving `PasswordHash`/`PasswordSalt` and notifies `SyncAuthenticatedStudent(...)` so the sidebar footer refreshes live; `DeleteProfileAsync()` calls `Logout()` if the deleted row was signed in.
+- **Persistent Theme Preferences ([AppPreferencesService.cs](../../CampusMate/Services/AppPreferencesService.cs), [ThemeService.cs](../../CampusMate/Services/ThemeService.cs)):**  
+  Stores `ThemeMode` JSON at `$"{DatabaseFilePath}.prefs.json"` (`campusmate.db.prefs.json` beside the DB; test temp paths auto-isolate cleanly). `LoadThemeMode()` falls back safely to `AppThemeMode.Light` on missing or corrupt JSON, and `[ActivatorUtilitiesConstructor]` restores saved themes on startup without rewriting disk unnecessarily.
 
 ```csharp
 if (!ReferenceEquals(previousPage, nextPage))
@@ -43,8 +57,8 @@ if (!ReferenceEquals(previousPage, nextPage))
     previousPage?.OnNavigatedFrom();
 }
 ```
-- **English (`BUG-02` + `BUG-08`):** Calling `OnNavigatedFrom()` instead of implementing `IDisposable` on root-resolved Transient ViewModels avoids Microsoft DI keeping old visited pages trapped in `_disposables` — letting GC collect old screens immediately while detaching `ThemeChanged` & search cancellation tokens!
-- **বাংলা ব্যাখ্যা:** আগের ভার্সনে `IDisposable` ব্যবহার করায় root DI কন্টেইনার পুরোনো পেজ ধরে রাখত (মেমোরি লিক)। `OnNavigatedFrom()` হুক যোগ করায় পেজ ছাড়ার সাথে সাথেই ইভেন্ট ও ব্যাকগ্রাউন্ড টোকেন মুক্ত হয়ে যায়।
+- **English (`BUG-02` + `BUG-08`):** Calling `OnNavigatedFrom()` instead of implementing `IDisposable` on root-resolved Transient ViewModels avoids Microsoft DI keeping old visited pages trapped in `_disposables` — letting GC collect old screens immediately while detaching `ThemeChanged` & search cancellation tokens (`NavigationService.Reset()` triggers cleanup automatically on Sign Out too)!
+- **বাংলা ব্যাখ্যা:** নতুন যুক্ত হওয়া অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন, `AuthViewModel` ও `MainViewModel`-এর লক গেট, প্রোফাইল ডিলিটে অটো-লগআউট, স্থায়ী থিম প্রেফারেন্স (`campusmate.db.prefs.json`), এবং `OnNavigatedFrom()` মেমোরি ক্লিনআপ কীভাবে একসাথে কাজ করে তা এখানে কোডসহ ব্যাখ্যা করা হয়েছে।
 
 ---
 

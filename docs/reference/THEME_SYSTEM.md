@@ -8,8 +8,8 @@
 
 CampusMate-এর থিম সিস্টেম ৩টি অংশে বিভক্ত:
 1. **`Styles/Tokens.axaml`:** `ResourceDictionary.ThemeDictionaries`-এর ভেতর `Dark` এবং `Light` নামে দুটি ডিকশনারি রাখে। দুটোতেই **একই key নাম** (`AppBackgroundBrush`, `SurfaceBrush`, `PrimaryTextBrush` ইত্যাদি) দেওয়া আছে, শুধু hex রঙ আলাদা।
-2. **`App.axaml`:** `<Application.Resources>`-এ `Tokens.axaml` সবার আগে merge করে এবং `RequestedThemeVariant="Light"` দিয়ে শুরু করে।
-3. **`Services/ThemeService.cs` (`IThemeService`):** `SetTheme(AppThemeMode)` ও `ToggleTheme()` মেথডের মাধ্যমে রানটাইমে `Application.Current.RequestedThemeVariant` বদলে দেয় (`ThemeVariant.Dark` ↔ `ThemeVariant.Light`)।
+2. **`App.axaml`:** `<Application.Resources>`-এ `Tokens.axaml` সবার আগে merge করে এবং ডিফল্ট `RequestedThemeVariant="Light"` দেয়, যা রানটাইমে `ThemeService` সংরক্ষিত প্রেফারেন্স অনুযায়ী তাৎক্ষণিকভাবে আপডেট করে।
+3. **`Services/ThemeService.cs` & `AppPreferencesService.cs` (`IThemeService`):** স্টার্টআপে `campusmate.db.prefs.json` থেকে শেষ ব্যবহৃত থিম লোড করে এবং `SetTheme(AppThemeMode)` / `ToggleTheme()` কল করলেই `Application.Current.RequestedThemeVariant` বদলে JSON ফাইলে স্থায়ীভাবে সেভ রাখে (`ThemeVariant.Dark` ↔ `ThemeVariant.Light`)।
 
 ---
 

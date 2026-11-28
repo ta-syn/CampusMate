@@ -21,7 +21,7 @@
 | **`docs/phase-03/`** | Design System Tokens (`Dark`/`Light`), Vector Icons, Reusable Control Kit & XAML Guide | `2` | [03_UI_UX_DESIGN_SYSTEM.md](./phase-03/03_UI_UX_DESIGN_SYSTEM.md) |
 | **`docs/phase-02/`** | Layered Architecture, Navigation Routing, `ViewLocator`, DI & MVVM Patterns | `2` | [02_PROJECT_ARCHITECTURE.md](./phase-02/02_PROJECT_ARCHITECTURE.md) |
 | **`docs/phase-01/`** | macOS Apple Silicon `.NET 10` & Avalonia Environment Setup | `2` | [01_ENVIRONMENT_SETUP.md](./phase-01/01_ENVIRONMENT_SETUP.md) |
-| **`docs/screenshots/`** | Verified Light & Dark Headless Skia PNG UI Captures (referenced across guides) | `25 PNGs` | [dashboard-light.png](./screenshots/dashboard-light.png) |
+| **`docs/screenshots/`** | Verified Light & Dark Headless Skia PNG UI Captures (Auth, Forms & All 10 Views) | `27 PNGs` | [auth-login-dark.png](./screenshots/auth-login-dark.png) |
 
 ---
 

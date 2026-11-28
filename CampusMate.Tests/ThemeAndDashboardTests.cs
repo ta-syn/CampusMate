@@ -70,9 +70,13 @@ public sealed class ThemeAndDashboardTests : IDisposable
     }
 
     [Fact]
-    public void MainViewModel_HasExpectedSidebarGroups_AndCommandsWork()
+    public async Task MainViewModel_HasExpectedSidebarGroups_AndCommandsWork()
     {
+        var ct = TestContext.Current.CancellationToken;
         using var provider = CreateTestProvider();
+        await provider.GetRequiredService<IAuthService>().RegisterAsync(new RegisterStudentInput(
+            "Nishan", "2023-1", "nishan@uni.edu", "CSE", "Uni", "Fall 2026", "Pass123", "Pass123"), ct);
+
         var mainVm = provider.GetRequiredService<MainViewModel>();
 
         Assert.Equal(
@@ -110,6 +114,49 @@ public sealed class ThemeAndDashboardTests : IDisposable
         mainVm.OpenProfileCommand.Execute(null);
         Assert.Equal(AppSection.Profile, mainVm.CurrentSection);
         Assert.IsType<ProfileViewModel>(mainVm.CurrentPage);
+    }
+
+    [Fact]
+    public async Task ThemeService_PersistsSelectedThemeAcrossFreshServiceProviders()
+    {
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"theme_persist_{Guid.NewGuid():N}.db");
+        _tempDbPaths.Add(tempDbPath);
+
+        // Session 1 switches to Dark theme
+        var s1 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(s1, tempDbPath);
+        await using (var p1 = s1.BuildServiceProvider())
+        {
+            await p1.GetRequiredService<IDatabaseInitializer>().InitializeAsync(TestContext.Current.CancellationToken);
+            var theme1 = p1.GetRequiredService<IThemeService>();
+            Assert.Equal(AppThemeMode.Light, theme1.CurrentTheme);
+            theme1.SetTheme(AppThemeMode.Dark);
+            Assert.True(theme1.IsDarkTheme);
+        }
+
+        // Session 2 starts fresh against the same AppData path and restores Dark theme automatically
+        var s2 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(s2, tempDbPath);
+        await using (var p2 = s2.BuildServiceProvider())
+        {
+            var theme2 = p2.GetRequiredService<IThemeService>();
+            Assert.Equal(AppThemeMode.Dark, theme2.CurrentTheme);
+            Assert.True(theme2.IsDarkTheme);
+
+            // Switch back to Light and verify persistence updates
+            theme2.SetTheme(AppThemeMode.Light);
+        }
+
+        var s3 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(s3, tempDbPath);
+        await using (var p3 = s3.BuildServiceProvider())
+        {
+            var theme3 = p3.GetRequiredService<IThemeService>();
+            Assert.Equal(AppThemeMode.Light, theme3.CurrentTheme);
+        }
     }
 
     [Fact]
@@ -231,9 +278,10 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.All(dashboardVm.TodayStudyTasks, t => Assert.True(t.IsCompleted));
         Assert.Single(dashboardVm.UpcomingStudyTasks);
 
-        // Settings release version & theme switching stays verified
+        // Settings release version, local storage paths & theme switching stay verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();
         Assert.Equal("1.0.0", settingsVm.AppVersion);
+        Assert.EndsWith(".prefs.json", settingsVm.PreferencesPath, StringComparison.OrdinalIgnoreCase);
         settingsVm.SetDarkThemeCommand.Execute(null);
         Assert.True(settingsVm.IsDarkTheme);
         Assert.Contains("Dark Theme", settingsVm.ActiveThemeLabel);

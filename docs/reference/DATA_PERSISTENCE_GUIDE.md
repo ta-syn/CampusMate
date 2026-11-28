@@ -6,9 +6,9 @@
 
 ## 1. How Data Persists Across Restarts (ডাটা কীভাবে টিকে থাকে)
 
-1. ডাটাবেস ফাইল তৈরি ও সংরক্ষিত হয় প্রোজেক্ট ও বিল্ড ফোল্ডারের বাইরে:
-   `~/Library/Application Support/CampusMate/campusmate.db`
-2. অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs) `IDatabaseInitializer.InitializeAsync()` কল করে, যা কেবল `MigrateAsync()` চালায় — তাই পুরোনো রেকর্ড মুছে যায় না।
+1. ডাটাবেস ও থিম প্রেফারেন্স ফাইল তৈরি এবং সংরক্ষিত হয় প্রোজেক্ট ও বিল্ড ফোল্ডারের বাইরে:
+   `~/Library/Application Support/CampusMate/campusmate.db` এবং `campusmate.db.prefs.json`
+2. অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs) `IDatabaseInitializer.InitializeAsync()` কল করে, যা কেবল `MigrateAsync()` চালায় (`3` migrations) — তাই পুরোনো রেকর্ড মুছে যায় না। পাশাপাশি `ThemeService` `AppPreferencesService`-এর মাধ্যমে শেষ ব্যবহৃত Light/Dark থিম লোড ও সেভ করে।
 3. যখন কোনো সার্ভিস `SaveChangesAsync()` বা `ExecuteInTransactionAsync(...)` চালায়, EF Core পরিবর্তনগুলো SQLite ফাইল + WAL জার্নালে ডিস্কে স্থায়ীভাবে লিখে দেয়।
 4. নতুন `DbContext` খুলে কোয়েরি করলে (এমনকি অ্যাপ রিস্টার্ট করেও) আগের সব রেকর্ড পাওয়া যায় — এটি `DatabaseTests.AllEightEntities_PersistAcrossReopenedDbContext` ও `InitializeAsync_CreatesDatabaseAndAllEightTables_AndIsIdempotent` টেস্টে স্বয়ংক্রিয়ভাবে প্রমাণিত হয়েছে।
 

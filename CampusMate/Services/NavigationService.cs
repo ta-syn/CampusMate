@@ -40,4 +40,11 @@ public sealed class NavigationService : INavigationService
             previousPage?.OnNavigatedFrom();
         }
     }
+
+    public void Reset()
+    {
+        var previousPage = CurrentPage;
+        CurrentPage = null;
+        previousPage?.OnNavigatedFrom();
+    }
 }

@@ -21,6 +21,8 @@ public static class AcademicValidators
     public const int DepartmentMaxLength = 100;
     public const int UniversityMaxLength = 150;
     public const int SemesterMaxLength = 60;
+    public const int PasswordMinLength = 6;
+    public const int PasswordMaxLength = 100;
 
     public const int CourseCodeMaxLength = 24;
     public const int CourseNameMaxLength = 140;
@@ -107,7 +109,7 @@ public static class AcademicValidators
         }
         else if (!IsValidEmail(email))
         {
-            errors[nameof(Student.Email)] = "Enter a valid email address (for example, name@university.edu).";
+            errors[nameof(Student.Email)] = "Enter a valid email address (for example, 23-53919-3@student.aiub.edu).";
         }
 
         var department = (input.Department ?? string.Empty).Trim();
@@ -154,6 +156,74 @@ public static class AcademicValidators
             Department: input.Department.Trim(),
             University: input.University.Trim(),
             Semester: input.Semester.Trim());
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidatePasswordPair(
+        string? password,
+        string? confirmPassword,
+        string passwordKey = "Password",
+        string confirmKey = "ConfirmPassword")
+    {
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rawPassword = password ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(rawPassword))
+        {
+            errors[passwordKey] = "Password is required.";
+        }
+        else if (rawPassword.Length < PasswordMinLength)
+        {
+            errors[passwordKey] = $"Password must be at least {PasswordMinLength} characters.";
+        }
+        else if (rawPassword.Length > PasswordMaxLength)
+        {
+            errors[passwordKey] = $"Password cannot exceed {PasswordMaxLength} characters.";
+        }
+
+        if (!string.Equals(rawPassword, confirmPassword ?? string.Empty, StringComparison.Ordinal))
+        {
+            errors[confirmKey] = "Passwords do not match.";
+        }
+
+        return errors;
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateRegistration(RegisterStudentInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var studentErrors = ValidateStudent(new StudentInput(
+            input.FullName,
+            input.StudentId,
+            input.Email,
+            input.Department,
+            input.University,
+            input.Semester));
+
+        var errors = new Dictionary<string, string>(studentErrors, StringComparer.Ordinal);
+        foreach (var pair in ValidatePasswordPair(input.Password, input.ConfirmPassword))
+        {
+            errors[pair.Key] = pair.Value;
+        }
+
+        return errors;
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateLogin(string? identifier, string? password)
+    {
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            errors["LoginIdentifier"] = "Enter your Student ID or email address.";
+        }
+
+        if (string.IsNullOrEmpty(password))
+        {
+            errors["LoginPassword"] = "Enter your account password.";
+        }
+
+        return errors;
     }
 
     public static IReadOnlyDictionary<string, string> ValidateCourseForm(

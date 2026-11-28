@@ -11,10 +11,10 @@
 | **UI Markup** | Avalonia XAML (`.axaml`, `x:DataType` bindings) | Declarative layout + compiled bindings catch broken ViewModel property names at build time |
 | **MVVM Toolkit** | `CommunityToolkit.Mvvm` `8.4.2` | Official lightweight Microsoft toolkit (`ObservableObject`, `RelayCommand`, `AsyncRelayCommand`) without ReactiveUI learning curve |
 | **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Clean constructor injection matching ASP.NET/.NET industry norms and allowing instant DB path swapping in tests |
-| **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`) |
-| **Local Database** | SQLite (`WAL` mode + `ForeignKeys=True`) | Serverless zero-config single `.db` file ideal for fast, offline personal student storage |
-| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, and Skia PNG captures (`68` passing tests) |
-| **macOS Packaging** | `dotnet publish -r osx-arm64 --self-contained true`, `sips`, `iconutil`, `codesign`, `ditto`, `hdiutil` | Compiles standalone single-file `.app`, portable `.zip`, and verified `.dmg` requiring zero `.NET` setup on evaluator Macs |
+| **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`) |
+| **Local Database & Prefs** | SQLite (`WAL` + `ForeignKeys=True`) + JSON prefs | Serverless single `.db` + salted `PBKDF2-SHA256` local auth + `.prefs.json` theme persistence |
+| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/prefs, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, and `27` Skia PNG captures (`74` passing tests) |
+| **macOS Packaging** | `dotnet publish -r osx-arm64 --self-contained true`, `sips`, `iconutil`, `codesign`, `ditto`, `diskutil`/`hdiutil` | Compiles standalone single-file `.app`, portable `.zip`, and verified `.dmg` requiring zero `.NET` setup on evaluator Macs |
 
 ---
 

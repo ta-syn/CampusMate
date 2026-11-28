@@ -530,7 +530,7 @@
     <Style Selector="ProgressBar.cm-progress">
         <Setter Property="Height" Value="7" />
         <Setter Property="CornerRadius" Value="999" />
-        <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
+        <Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
     </Style>
 

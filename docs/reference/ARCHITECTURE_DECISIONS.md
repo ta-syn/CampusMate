@@ -188,12 +188,12 @@
 - **Decision:** [package-macos.sh](../../scripts/package-macos.sh) স্ক্রিপ্টে `-p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` ব্যবহার করে `CampusMate.app` তৈরি ও ad-hoc `codesign --force --deep --sign -` করা হয়েছে, এবং `.gitignore`-এ `releases/` আলাদা রাখা হয়েছে।
 - **Reason:** Multi-file প্রকাশে `.dll` ফাইলগুলো `Contents/MacOS/`-এ থাকায় strict `codesign --verify --deep --strict` ব্যর্থ হচ্ছিল (`BUG-12`)। Single-file বাইনারি ব্যবহার করায় কোনো pre-installed `.NET 10 SDK` ছাড়াই `CampusMate.app` সরাসরি চলে ও signature verify `Exit 0` দেয়।
 - **Alternatives Considered:** Framework-dependent publish বা multi-file `Contents/MacOS/`.
-- **Benefits:** শূন্য runtime dependency, পরিষ্কার `115 MB` `.app` বান্ডল, `44 MB` `.zip`, ও `50 MB` verified `.dmg`।
+- **Benefits:** শূন্য runtime dependency, পরিষ্কার `115 MB` `.app` বান্ডল, `44 MB` `.zip`, ও `44 MB` verified `.dmg` (created via `diskutil image create from` with HFS+ fallback)।
 - **Trade-offs:** Apple Developer Program সার্টিফিকেট না থাকায় কেবল local ad-hoc signing হয়েছে (`Right-click -> Open` প্রয়োজন); এবং শুধু `osx-arm64` পরীক্ষা করা হয়েছে।
 
 ---
 
-## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Custom Branded Icons & Honest Session-Scoped Theme Scope
-- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, template `avalonia-logo.ico` সরিয়ে কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে, ও [10_KNOWN_LIMITATIONS.md](../phase-10/10_KNOWN_LIMITATIONS.md)-এ session-scoped Light/Dark থিম সৎভাবে উল্লেখ করা হয়েছে।
-- **Reason:** Production `1.0.0` অ্যাপে `"Phase 08 Live"` বা `"All 6 Core Modules"`-এর মতো বিভ্রান্তিকর ডেভ-টেক্সট (`BUG-10`) ও ডিফল্ট Avalonia টেমপ্লেট আইকন (`BUG-11`) থাকা অনুচিত।
-- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` ভার্সন লেবেল, ও শতভাগ সৎ ফিচার বর্ণনা।
+## ADR-22 (Phase 10): `v1.0.0` Release Metadata, Branded Icons, Offline `PBKDF2-SHA256` Auth & Persistent Theme
+- **Decision:** [CampusMate.csproj](../../CampusMate/CampusMate.csproj)-এ `Version 1.0.0` + `RuntimeIdentifiers osx-arm64` সেট করা হয়েছে, কাস্টম `CampusMate.icns` / `campusmate.ico` (`Exclude="Assets\*.icns"`) যুক্ত হয়েছে; এবং ফাইনাল ইউজার-রিভিউয়ে অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন/লগআউট (`AuthService`, `PasswordHasher`, `AuthView`, `20261128185430_AddStudentAuthentication` মাইগ্রেশন) ও `AppPreferencesService` (`campusmate.db.prefs.json` দিয়ে স্থায়ী Light/Dark থিম) যুক্ত করা হয়েছে।
+- **Reason:** Production `1.0.0` অ্যাপে ভুয়া ডেভ-টেক্সট (`BUG-10`), ডিফল্ট আইকন (`BUG-11`), আনলকড সরাসরি ড্যাশবোর্ড ও রিস্টার্টে থিম রিসেট হওয়া UX দুর্বলতা দূর করা জরুরি ছিল।
+- **Benefits:** চূড়ান্ত অ্যাপে ব্র্যান্ডেড আইকন, সঠিক `v1.0.0` লেবেল, ইন্টারনেট ছাড়াই সুরক্ষিত অফলাইন লগইন/লক এবং রিস্টার্টের পরও স্থায়ী Light/Dark থিম পাওয়া যায়।

@@ -15,7 +15,7 @@
    - `FormField` ও Error/Success banner-এ `IconAlertCircle` ও `IconCheckCircle` ভেক্টর আইকনের সাথে লেখা থাকে।
 3. **Keyboard Focus Visibility & Screen Reader Labels:**
    - `Button.nav-item:focus-visible`, `Button.primary-btn:focus-visible`, `Button.secondary-btn:focus-visible`, এবং `TextBox.cm-input:focus` স্পষ্ট রঙিন border focus ring দেখায়।
-   - `MainWindow.axaml` (sidebar buttons), `AppHeader.axaml` (Theme & Profile buttons), `SearchField.axaml`, এবং `SettingsView.axaml`-এ `AutomationProperties.Name` যুক্ত করা হয়েছে।
+   - `MainWindow.axaml` (sidebar & Sign Out buttons), `AuthView.axaml` (Theme toggle, Sign In, Registration, Set Password), `AppHeader.axaml` (Theme & Profile buttons), `SearchField.axaml`, এবং `SettingsView.axaml`-এ `AutomationProperties.Name` যুক্ত করা হয়েছে।
 4. **Readable Typography & Hit Targets:**
    - বডি টেক্সট `14px`, সাপোর্টিং টেক্সট `13px`, ওয়্যারলেস `LineHeight: 21`, আর Sidebar/Header বাটনগুলোতে পর্যাপ্ত padding (`10,8` ও `12,8`) রাখা হয়েছে।
 5. **Logical Navigation Order & Wrapping:**
@@ -29,4 +29,4 @@
 - **Dynamic font scaling:** User-configurable font zoom slider এখনো নেই (ভবিষ্যতে Settings-এ যোগ করা যেতে পারে)।
 - **Keyboard shortcuts:** `Cmd+1..9` বা `Cmd+K`-এর মতো গ্লোবাল shortcut এখনো যোগ করা হয়নি (Tab navigation কাজ করে)।
 
-> **Phase 09 Accessibility Audit Sync:** Phase 09 QA পাসে ৩৮টি `.axaml` ফাইল জুড়ে **`110 / 110` বাটন** accessible (`AutomationProperties.Name` / টেক্সট) হিসেবে যাচাই হয়েছে। সম্পূর্ণ Phase 09 অডিট ফলাফল ও অযাচাইকৃত VoiceOver সীমাবদ্ধতা দেখুন [`09_ACCESSIBILITY_REVIEW.md`](../phase-09/09_ACCESSIBILITY_REVIEW.md)-এ।
+> **Phase 09–10 Accessibility Audit Sync:** চূড়ান্ত অডিট পাসে **`42`টি `.axaml` ফাইল** জুড়ে **`115 / 115` `<Button>` এলিমেন্ট** accessible (`AutomationProperties.Name` / স্পষ্ট টেক্সট) হিসেবে যাচাই হয়েছে। বিস্তারিত অডিট ও অযাচাইকৃত VoiceOver সীমাবদ্ধতা দেখুন [`09_ACCESSIBILITY_REVIEW.md`](../phase-09/09_ACCESSIBILITY_REVIEW.md) ও [`10_FINAL_TEST_REPORT.md`](../phase-10/10_FINAL_TEST_REPORT.md)-এ।

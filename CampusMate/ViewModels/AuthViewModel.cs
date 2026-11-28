@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Data;
+using CampusMate.Models;
+using CampusMate.Services;
+using CommunityToolkit.Mvvm.Input;
+
+namespace CampusMate.ViewModels;
+
+/// <summary>
+/// ViewModel driving CampusMate's offline Registration, Sign In (Login),
+/// and legacy profile password setup screens cleanly with PBKDF2 validation.
+/// </summary>
+public sealed class AuthViewModel : BaseViewModel
+{
+    private readonly IAuthService _authService;
+    private readonly IThemeService _themeService;
+    private readonly IAppInfoService _appInfoService;
+
+    private AuthMode _mode = AuthMode.Register;
+    private Student? _existingStudent;
+    private bool _isBusy;
+
+    private string _loginIdentifier = string.Empty;
+    private string _loginPassword = string.Empty;
+    private string? _loginIdentifierError;
+    private string? _loginPasswordError;
+
+    private string _fullNameInput = string.Empty;
+    private string _studentIdInput = string.Empty;
+    private string _emailInput = string.Empty;
+    private string _departmentInput = string.Empty;
+    private string _universityInput = string.Empty;
+    private string _semesterInput = string.Empty;
+    private string _passwordInput = string.Empty;
+    private string _confirmPasswordInput = string.Empty;
+
+    private string? _fullNameError;
+    private string? _studentIdError;
+    private string? _emailError;
+    private string? _departmentError;
+    private string? _universityError;
+    private string? _semesterError;
+    private string? _passwordError;
+    private string? _confirmPasswordError;
+
+    private string? _errorBannerMessage;
+
+    public AuthViewModel(
+        IAuthService authService,
+        IThemeService themeService,
+        IAppInfoService appInfoService)
+    {
+        ArgumentNullException.ThrowIfNull(authService);
+        ArgumentNullException.ThrowIfNull(themeService);
+        ArgumentNullException.ThrowIfNull(appInfoService);
+
+        _authService = authService;
+        _themeService = themeService;
+        _appInfoService = appInfoService;
+
+        SubmitLoginCommand = new AsyncRelayCommand(() => SubmitLoginAsync(), () => !IsBusy);
+        SubmitRegistrationCommand = new AsyncRelayCommand(() => SubmitRegistrationAsync(), () => !IsBusy);
+        SubmitSetPasswordCommand = new AsyncRelayCommand(() => SubmitSetPasswordAsync(), () => !IsBusy);
+        ToggleThemeCommand = new RelayCommand(() => _themeService.ToggleTheme());
+        DismissErrorCommand = new RelayCommand(() => ErrorBannerMessage = null);
+
+        _themeService.ThemeChanged += OnThemeChanged;
+    }
+
+    public string ApplicationName => _appInfoService.ApplicationName;
+    public string AppVersionLabel => $"v{_appInfoService.Version} · Offline Academic Security";
+
+    public AuthMode Mode
+    {
+        get => _mode;
+        private set
+        {
+            if (SetProperty(ref _mode, value))
+            {
+                OnPropertyChanged(nameof(IsRegisterMode));
+                OnPropertyChanged(nameof(IsLoginMode));
+                OnPropertyChanged(nameof(IsSetPasswordMode));
+                OnPropertyChanged(nameof(HeaderTitle));
+                OnPropertyChanged(nameof(HeaderSubtitle));
+                OnPropertyChanged(nameof(ModeBadgeText));
+            }
+        }
+    }
+
+    public bool IsRegisterMode => Mode == AuthMode.Register;
+    public bool IsLoginMode => Mode == AuthMode.Login;
+    public bool IsSetPasswordMode => Mode == AuthMode.SetPassword;
+
+    public string HeaderTitle => Mode switch
+    {
+        AuthMode.Register => "Create Your CampusMate Account",
+        AuthMode.SetPassword => "Protect Your Existing Profile",
+        _ => "Sign In to CampusMate"
+    };
+
+    public string HeaderSubtitle => Mode switch
+    {
+        AuthMode.Register => "Register once offline in SQLite to secure your courses, routine, attendance, notes, and planner.",
+        AuthMode.SetPassword => _existingStudent is null
+            ? "Add an account password for local sign-in."
+            : $"Profile found for {_existingStudent.FullName} ({_existingStudent.StudentId}). Create a password to continue safely.",
+        _ => _existingStudent is null
+            ? "Sign in locally with your registered Student ID or Email and password."
+            : $"Welcome back, {_existingStudent.FullName} ({_existingStudent.StudentId}). Enter your password to unlock CampusMate."
+    };
+
+    public string ModeBadgeText => Mode switch
+    {
+        AuthMode.Register => "First-Time Offline Setup",
+        AuthMode.SetPassword => "Security Upgrade",
+        _ => "Protected Local Access"
+    };
+
+    public bool IsDarkTheme => _themeService.IsDarkTheme;
+    public string ThemeButtonLabel => IsDarkTheme ? "Light" : "Dark";
+    public string ThemeIconKey => IsDarkTheme ? "IconSun" : "IconMoon";
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+            {
+                SubmitLoginCommand.NotifyCanExecuteChanged();
+                SubmitRegistrationCommand.NotifyCanExecuteChanged();
+                SubmitSetPasswordCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public string LoginIdentifier { get => _loginIdentifier; set => SetProperty(ref _loginIdentifier, value ?? string.Empty); }
+    public string LoginPassword { get => _loginPassword; set => SetProperty(ref _loginPassword, value ?? string.Empty); }
+    public string? LoginIdentifierError { get => _loginIdentifierError; private set => SetProperty(ref _loginIdentifierError, value); }
+    public string? LoginPasswordError { get => _loginPasswordError; private set => SetProperty(ref _loginPasswordError, value); }
+
+    public string FullNameInput { get => _fullNameInput; set => SetProperty(ref _fullNameInput, value ?? string.Empty); }
+    public string StudentIdInput { get => _studentIdInput; set => SetProperty(ref _studentIdInput, value ?? string.Empty); }
+    public string EmailInput { get => _emailInput; set => SetProperty(ref _emailInput, value ?? string.Empty); }
+    public string DepartmentInput { get => _departmentInput; set => SetProperty(ref _departmentInput, value ?? string.Empty); }
+    public string UniversityInput { get => _universityInput; set => SetProperty(ref _universityInput, value ?? string.Empty); }
+    public string SemesterInput { get => _semesterInput; set => SetProperty(ref _semesterInput, value ?? string.Empty); }
+    public string PasswordInput { get => _passwordInput; set => SetProperty(ref _passwordInput, value ?? string.Empty); }
+    public string ConfirmPasswordInput { get => _confirmPasswordInput; set => SetProperty(ref _confirmPasswordInput, value ?? string.Empty); }
+
+    public string? FullNameError { get => _fullNameError; private set => SetProperty(ref _fullNameError, value); }
+    public string? StudentIdError { get => _studentIdError; private set => SetProperty(ref _studentIdError, value); }
+    public string? EmailError { get => _emailError; private set => SetProperty(ref _emailError, value); }
+    public string? DepartmentError { get => _departmentError; private set => SetProperty(ref _departmentError, value); }
+    public string? UniversityError { get => _universityError; private set => SetProperty(ref _universityError, value); }
+    public string? SemesterError { get => _semesterError; private set => SetProperty(ref _semesterError, value); }
+    public string? PasswordError { get => _passwordError; private set => SetProperty(ref _passwordError, value); }
+    public string? ConfirmPasswordError { get => _confirmPasswordError; private set => SetProperty(ref _confirmPasswordError, value); }
+
+    public string? ErrorBannerMessage
+    {
+        get => _errorBannerMessage;
+        private set
+        {
+            if (SetProperty(ref _errorBannerMessage, value))
+            {
+                OnPropertyChanged(nameof(HasErrorBanner));
+            }
+        }
+    }
+
+    public bool HasErrorBanner => !string.IsNullOrWhiteSpace(ErrorBannerMessage);
+
+    public IAsyncRelayCommand SubmitLoginCommand { get; }
+    public IAsyncRelayCommand SubmitRegistrationCommand { get; }
+    public IAsyncRelayCommand SubmitSetPasswordCommand { get; }
+    public IRelayCommand ToggleThemeCommand { get; }
+    public IRelayCommand DismissErrorCommand { get; }
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        ClearErrors();
+        LoginPassword = string.Empty;
+        PasswordInput = string.Empty;
+        ConfirmPasswordInput = string.Empty;
+
+        try
+        {
+            var startup = await _authService.GetStartupStateAsync(cancellationToken);
+            _existingStudent = startup.ExistingStudent;
+            Mode = startup.Mode;
+
+            if (startup.Mode == AuthMode.Login && startup.ExistingStudent is not null)
+            {
+                LoginIdentifier = startup.ExistingStudent.StudentId;
+            }
+            else if (startup.Mode == AuthMode.Register)
+            {
+                LoginIdentifier = string.Empty;
+            }
+
+            OnPropertyChanged(nameof(HeaderTitle));
+            OnPropertyChanged(nameof(HeaderSubtitle));
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ErrorBannerMessage = ex.UserMessage;
+        }
+    }
+
+    public async Task<bool> SubmitRegistrationAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        ClearErrors();
+
+        var input = new RegisterStudentInput(
+            FullNameInput,
+            StudentIdInput,
+            EmailInput,
+            DepartmentInput,
+            UniversityInput,
+            SemesterInput,
+            PasswordInput,
+            ConfirmPasswordInput);
+
+        var validationErrors = AcademicValidators.ValidateRegistration(input);
+        if (validationErrors.Count > 0)
+        {
+            ApplyFieldErrors(validationErrors);
+            ErrorBannerMessage = "Please fix the highlighted registration fields below.";
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _authService.RegisterAsync(input, cancellationToken);
+            PasswordInput = string.Empty;
+            ConfirmPasswordInput = string.Empty;
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> SubmitSetPasswordAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        ClearErrors();
+
+        if (_existingStudent is null)
+        {
+            Mode = AuthMode.Register;
+            ErrorBannerMessage = "Profile could not be found. Please register a new account.";
+            return false;
+        }
+
+        var errors = AcademicValidators.ValidatePasswordPair(PasswordInput, ConfirmPasswordInput);
+        if (errors.Count > 0)
+        {
+            ApplyFieldErrors(errors);
+            ErrorBannerMessage = "Please fix the highlighted password fields.";
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _authService.CompletePasswordSetupAsync(
+                _existingStudent.Id,
+                PasswordInput,
+                ConfirmPasswordInput,
+                cancellationToken);
+            PasswordInput = string.Empty;
+            ConfirmPasswordInput = string.Empty;
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> SubmitLoginAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        ClearErrors();
+
+        var validationErrors = AcademicValidators.ValidateLogin(LoginIdentifier, LoginPassword);
+        if (validationErrors.Count > 0)
+        {
+            ApplyFieldErrors(validationErrors);
+            ErrorBannerMessage = "Please enter your Student ID or email and password.";
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var result = await _authService.LoginAsync(LoginIdentifier, LoginPassword, cancellationToken);
+            if (!result.Succeeded)
+            {
+                LoginPasswordError = "Check your credentials and try again.";
+                ErrorBannerMessage = result.ErrorMessage ?? "Invalid Student ID / email or password.";
+                LoginPassword = string.Empty;
+                return false;
+            }
+
+            LoginPassword = string.Empty;
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        _themeService.ThemeChanged -= OnThemeChanged;
+    }
+
+    private void ClearErrors()
+    {
+        LoginIdentifierError = null;
+        LoginPasswordError = null;
+        FullNameError = null;
+        StudentIdError = null;
+        EmailError = null;
+        DepartmentError = null;
+        UniversityError = null;
+        SemesterError = null;
+        PasswordError = null;
+        ConfirmPasswordError = null;
+        ErrorBannerMessage = null;
+    }
+
+    private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        LoginIdentifierError = GetError(errors, "LoginIdentifier");
+        LoginPasswordError = GetError(errors, "LoginPassword");
+        FullNameError = GetError(errors, nameof(Student.FullName));
+        StudentIdError = GetError(errors, nameof(Student.StudentId));
+        EmailError = GetError(errors, nameof(Student.Email));
+        DepartmentError = GetError(errors, nameof(Student.Department));
+        UniversityError = GetError(errors, nameof(Student.University));
+        SemesterError = GetError(errors, nameof(Student.Semester));
+        PasswordError = GetError(errors, "Password");
+        ConfirmPasswordError = GetError(errors, "ConfirmPassword");
+    }
+
+    private static string? GetError(IReadOnlyDictionary<string, string> errors, string key) =>
+        errors.TryGetValue(key, out var message) ? message : null;
+
+    private void OnThemeChanged(AppThemeMode _)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeButtonLabel));
+        OnPropertyChanged(nameof(ThemeIconKey));
+    }
+}

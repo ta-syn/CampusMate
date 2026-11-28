@@ -5,22 +5,27 @@
 
 ---
 
-## 1. Navigation & Global Header Overview (নেভিগেশন পরিচিতি)
+## 1. Authentication, Lock Screen & Navigation Overview (রেজিস্ট্রেশন, লগইন ও নেভিগেশন)
 
-- **Left Sidebar (`4` Groups, `10` Destinations):**
+- **First-Time Offline Setup & Login Screen (`AuthView`):**
+  - **New Users (`Register`):** On very first launch, CampusMate opens **Create Your CampusMate Account** where you enter Name, Student ID, Email, Department, University, Semester, and a local password (minimum `6` characters, stored with salted `PBKDF2-SHA256`). *(প্রথমবার চালু হলে রেজিস্ট্রেশন করে নিজের অফলাইন অ্যাকাউন্ট তৈরি করুন।)*
+  - **Returning Users (`Sign In`):** Every relaunch asks for your Student ID (or Email) + Password before unlocking your Dashboard. *(অ্যাপ রিস্টার্ট করলে লগইন পর্দা আসে।)*
+  - **Legacy Upgrade:** Existing passwordless `Students` profiles automatically see **Protect Your Existing Profile** once to add a password without losing any saved courses or notes.
+- **Left Sidebar (`4` Groups, `10` Destinations + Footer Lock):**
   - **MAIN:** `Dashboard` (ড্যাশবোর্ড), `Student Profile` (শিক্ষার্থীর প্রোফাইল)
   - **ACADEMICS:** `Courses` (কোর্স), `Class Routine` (রুটিন), `Attendance` (উপস্থিতি)
   - **PRODUCTIVITY:** `Assignments` (অ্যাসাইনমেন্ট), `Exams` (পরীক্ষা), `Notes` (নোটস), `Study Planner` (পড়াশোনার পরিকল্পনা)
   - **SYSTEM:** `Settings` (সেটিংস)
+  - **Sidebar Footer:** Displays signed-in student name/meta plus **`Sign Out / Lock`** to lock the workspace immediately and return to Sign In. *(ফুটারে **`Sign Out / Lock`** বোতাম চেপে তাৎক্ষণিক লক বা লগআউট করা যায়।)*
 - **Top Header Bar:**
-  - Shows active module title/subtitle, **Theme Switcher (`Dark` / `Light`)**, quick **Profile** jump button, and the **`Global search... (Planned)`** indicator pill *(per-module live SQLite search works directly inside Courses, Attendance, Assignments, Exams, Notes, and Study Planner)*.
+  - Shows active module title/subtitle, **Theme Switcher (`Dark` / `Light`)** (saved persistently across restarts in `campusmate.db.prefs.json`), quick **Profile** jump button, and the **`Global search... (Planned)`** indicator pill *(per-module live SQLite search works directly inside Courses, Attendance, Assignments, Exams, Notes, and Study Planner)*.
 
 ---
 
 ## 2. Recommended Step-by-Step Workflow (ধাপে ধাপে ব্যবহারের নিয়ম)
 
-1. **Create Student Profile (`Student Profile`):**  
-   Click **Create Profile** -> fill in Name, Student ID, Email, Department, University, Semester -> click **Save**. Your profile initials and university summary now appear on Dashboard. *(একজন শিক্ষার্থীর একক প্রোফাইল এখানে সেভ থাকে।)*
+1. **Create Account & Manage Student Profile (`Register` -> `Student Profile`):**  
+   Fill in your Name, Student ID (e.g., `23-53919-3`), Email (e.g., `23-53919-3@student.aiub.edu`), Department, University (e.g., `American International University-Bangladesh (AIUB)`), Semester, and password (`6+` chars) on the welcome Registration screen to enter Dashboard immediately, then view, edit, or safely delete your profile anytime inside **Student Profile** (editing keeps your password hash intact; deleting the active profile signs out cleanly back to Registration without erasing Courses). *(প্রথমবার রেজিস্ট্রেশন সম্পন্ন হলেই স্বয়ংক্রিয়ভাবে ড্যাশবোর্ডে প্রবেশ করবেন ও পরে প্রোফাইল তথ্য এডিট বা নিরাপদে ডিলিট করতে পারবেন।)*
 2. **Add Courses (`Courses`):**  
    Click **Add Course** -> enter unique code (`CSE 3101`), title, numeric credit hours (`0.5–10`), instructor, and optional notes. Search by code/name/instructor, filter by credits, or sort anytime. *(কোর্স যোগ করলে অন্য সব মডিউলের ড্রপডাউনে স্বয়ংক্রিয়ভাবে চলে আসে।)*
 3. **Configure Class Routine (`Class Routine`):**  
@@ -34,5 +39,5 @@
    Link notes to a Course or save as **Independent Note**. Toggle **Pin** on exam revision sheets so they stay prioritized cleanly, read inside the inline Reader, and confirm before discarding unsaved edits. *(নোট পিন করা, রিডার ও সেভ ছাড়া বের হওয়ায় সতর্কতা।)*
 7. **Plan Daily & Weekly Tasks (`Study Planner`):**  
    Create dated or undated study tasks, toggle **Complete / Reopen** with one click, inspect Daily sections (`Today`, `Overdue & Upcoming`) and switch Monday–Sunday weeks using `Previous Week` / `This Week` / `Next Week`. *(দৈনিক তালিকা ও সোম–রবিবার সাপ্তাহিক বোর্ড ব্যবহার।)*
-8. **Review Live Dashboard & Switch Themes:**  
-   Return to **Dashboard** (`Refresh Dashboard` if needed) to verify all `8` KPIs and urgent alerts, and switch between **Light** and **Dark** themes seamlessly in Header or **Settings**. *(ড্যাশবোর্ডে ৮টি কার্ড দেখা ও তাৎক্ষণিক লাইট/ডার্ক থিম বদল।)*
+8. **Review Live Dashboard, Persist Theme & Lock Workspace (`Sign Out / Lock`):**  
+   Return to **Dashboard** (`Refresh Dashboard` if needed) to verify all `8` KPIs and urgent alerts, switch between **Light** and **Dark** themes seamlessly in Header or **Settings** (your choice now stays saved across restarts!), and click **`Sign Out / Lock`** in the sidebar footer anytime to return cleanly to Sign In. *(ড্যাশবোর্ডে ৮টি কার্ড দেখা, স্থায়ী থিম বদল এবং ফুটারের `Sign Out / Lock` দিয়ে অ্যাপ লক করা যায়।)*

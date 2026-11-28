@@ -16,4 +16,6 @@ public interface INavigationService
     event Action<AppSection, BaseViewModel>? CurrentPageChanged;
 
     void NavigateTo(AppSection section);
+
+    void Reset();
 }

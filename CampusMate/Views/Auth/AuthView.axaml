@@ -1,0 +1,298 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:infra="using:CampusMate.Infrastructure"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Auth.AuthView"
+             x:DataType="vm:AuthViewModel">
+
+    <UserControl.Resources>
+        <infra:IconResourceConverter x:Key="IconConverter" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid RowDefinitions="Auto,*"
+              Margin="32,24,32,36">
+
+            <!-- Top Auth Bar: Brand & Theme Toggle -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,24">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Border Classes="brand-mark">
+                        <PathIcon Width="18"
+                                  Height="18"
+                                  Foreground="{DynamicResource PrimaryBrush}"
+                                  Data="{StaticResource IconBrandCap}" />
+                    </Border>
+                    <StackPanel Spacing="1" VerticalAlignment="Center">
+                        <TextBlock Classes="card-title"
+                                   FontSize="16"
+                                   Text="{Binding ApplicationName}" />
+                        <TextBlock Classes="meta-text"
+                                   FontSize="11.5"
+                                   Text="{Binding AppVersionLabel}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Button Grid.Column="1"
+                        Classes="secondary-btn"
+                        Command="{Binding ToggleThemeCommand}"
+                        AutomationProperties.Name="Switch Login Theme"
+                        ToolTip.Tip="Switch immediately between Light and Dark themes">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <PathIcon Width="15"
+                                  Height="15"
+                                  Data="{Binding ThemeIconKey, Converter={StaticResource IconConverter}}" />
+                        <TextBlock Text="{Binding ThemeButtonLabel}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- Centered Auth Card -->
+            <Border Grid.Row="1"
+                    Classes="cm-card"
+                    MaxWidth="640"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="28">
+                <StackPanel Spacing="20">
+                    <components:SectionHeader Title="{Binding HeaderTitle}"
+                                              Subtitle="{Binding HeaderSubtitle}"
+                                              BadgeText="{Binding ModeBadgeText}"
+                                              BadgeTone="Primary" />
+
+                    <components:FeedbackBanner Message="{Binding ErrorBannerMessage}"
+                                               Tone="Danger"
+                                               DismissCommand="{Binding DismissErrorCommand}" />
+
+                    <!-- 1. LOGIN MODE -->
+                    <StackPanel Spacing="16" IsVisible="{Binding IsLoginMode}">
+                        <components:FormField Label="Student ID or Email"
+                                              IsRequired="True"
+                                              HelperText="Enter your registered Student ID or academic email address"
+                                              ErrorMessage="{Binding LoginIdentifierError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="1"
+                                     MaxLength="160"
+                                     AutomationProperties.Name="Student ID or Email"
+                                     PlaceholderText="e.g., 23-53919-3 or 23-53919-3@student.aiub.edu"
+                                     Text="{Binding LoginIdentifier, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <components:FormField Label="Password"
+                                              IsRequired="True"
+                                              HelperText="Verified locally using PBKDF2-SHA256 in SQLite"
+                                              ErrorMessage="{Binding LoginPasswordError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="2"
+                                     MaxLength="100"
+                                     PasswordChar="•"
+                                     RevealPassword="False"
+                                     AutomationProperties.Name="Account Password"
+                                     PlaceholderText="Enter your password..."
+                                     Text="{Binding LoginPassword, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <Border Classes="cm-divider" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14"
+                                          Height="14"
+                                          Foreground="{DynamicResource MutedTextBrush}"
+                                          Data="{StaticResource IconLock}" />
+                                <TextBlock Classes="meta-text"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Text="100% offline SQLite storage · zero cloud credentials" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="primary-btn"
+                                    TabIndex="3"
+                                    IsDefault="True"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Sign In to CampusMate"
+                                    Command="{Binding SubmitLoginCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Width="15" Height="15" Data="{StaticResource IconLock}" />
+                                    <TextBlock Text="Sign In" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 2. LEGACY UPGRADE SET PASSWORD MODE -->
+                    <StackPanel Spacing="16" IsVisible="{Binding IsSetPasswordMode}">
+                        <components:FormField Label="New Account Password"
+                                              IsRequired="True"
+                                              HelperText="At least 6 characters (stored as salted PBKDF2 hash)"
+                                              ErrorMessage="{Binding PasswordError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="1"
+                                     MaxLength="100"
+                                     PasswordChar="•"
+                                     AutomationProperties.Name="New Account Password"
+                                     PlaceholderText="Minimum 6 characters..."
+                                     Text="{Binding PasswordInput, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <components:FormField Label="Confirm Password"
+                                              IsRequired="True"
+                                              ErrorMessage="{Binding ConfirmPasswordError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="2"
+                                     MaxLength="100"
+                                     PasswordChar="•"
+                                     AutomationProperties.Name="Confirm Password"
+                                     PlaceholderText="Re-enter password..."
+                                     Text="{Binding ConfirmPasswordInput, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <Border Classes="cm-divider" />
+
+                        <Button HorizontalAlignment="Right"
+                                Classes="primary-btn"
+                                TabIndex="3"
+                                IsDefault="True"
+                                IsEnabled="{Binding !IsBusy}"
+                                AutomationProperties.Name="Save Password and Open Dashboard"
+                                Command="{Binding SubmitSetPasswordCommand}"
+                                Content="Save Password &amp; Continue" />
+                    </StackPanel>
+
+                    <!-- 3. FIRST-TIME REGISTRATION MODE -->
+                    <StackPanel Spacing="16" IsVisible="{Binding IsRegisterMode}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="Full Name"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding FullNameError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="1"
+                                         MaxLength="120"
+                                         AutomationProperties.Name="Registration Full Name"
+                                         PlaceholderText="e.g., Md. Ta-syn Islam Nishan"
+                                         Text="{Binding FullNameInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Student ID"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding StudentIdError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="2"
+                                         MaxLength="40"
+                                         AutomationProperties.Name="Registration Student ID"
+                                         PlaceholderText="e.g., 23-53919-3"
+                                         Text="{Binding StudentIdInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="Email Address"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding EmailError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="3"
+                                         MaxLength="160"
+                                         AutomationProperties.Name="Registration Email Address"
+                                         PlaceholderText="e.g., 23-53919-3@student.aiub.edu"
+                                         Text="{Binding EmailInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Department"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding DepartmentError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="4"
+                                         MaxLength="100"
+                                         AutomationProperties.Name="Registration Department"
+                                         PlaceholderText="e.g., Computer Science &amp; Engineering"
+                                         Text="{Binding DepartmentInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="University"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding UniversityError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="5"
+                                         MaxLength="150"
+                                         AutomationProperties.Name="Registration University"
+                                         PlaceholderText="e.g., American International University-Bangladesh (AIUB)"
+                                         Text="{Binding UniversityInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Current Semester"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding SemesterError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="6"
+                                         MaxLength="60"
+                                         AutomationProperties.Name="Registration Semester"
+                                         PlaceholderText="e.g., Fall 2026"
+                                         Text="{Binding SemesterInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="Password"
+                                                  IsRequired="True"
+                                                  HelperText="Minimum 6 characters"
+                                                  ErrorMessage="{Binding PasswordError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="7"
+                                         MaxLength="100"
+                                         PasswordChar="•"
+                                         AutomationProperties.Name="Registration Password"
+                                         PlaceholderText="Create password..."
+                                         Text="{Binding PasswordInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Confirm Password"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding ConfirmPasswordError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="8"
+                                         MaxLength="100"
+                                         PasswordChar="•"
+                                         AutomationProperties.Name="Confirm Registration Password"
+                                         PlaceholderText="Re-enter password..."
+                                         Text="{Binding ConfirmPasswordInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <Border Classes="cm-divider" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0"
+                                       Classes="meta-text"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Text="Stored securely offline in SQLite with PBKDF2-SHA256." />
+
+                            <Button Grid.Column="1"
+                                    Classes="primary-btn"
+                                    TabIndex="9"
+                                    IsDefault="True"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Create Account and Start CampusMate"
+                                    Command="{Binding SubmitRegistrationCommand}"
+                                    Content="Create Account &amp; Start" />
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+
+</UserControl>

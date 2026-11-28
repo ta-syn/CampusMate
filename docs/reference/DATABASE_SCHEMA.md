@@ -24,6 +24,8 @@ erDiagram
         string Department
         string University
         string Semester
+        string PasswordHash
+        string PasswordSalt
         datetime CreatedAt
         datetime UpdatedAt
     }
@@ -123,6 +125,8 @@ erDiagram
 | `Department` | `string` | `TEXT` | `NOT NULL`, MaxLength `100` | e.g., CSE |
 | `University` | `string` | `TEXT` | `NOT NULL`, MaxLength `150` | University name |
 | `Semester` | `string` | `TEXT` | `NOT NULL`, MaxLength `60` | e.g., Fall 2026 |
+| `PasswordHash` | `string?` | `TEXT` | Nullable, MaxLength `256` | Base64 PBKDF2-SHA256 hash (`AddStudentAuthentication`) |
+| `PasswordSalt` | `string?` | `TEXT` | Nullable, MaxLength `128` | Base64 128-bit random salt (`AddStudentAuthentication`) |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC creation time |
 | `UpdatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC last update time |
 
@@ -213,7 +217,7 @@ erDiagram
 
 ## 4. Bangla Schema Summary (সব ৮টি টেবিলের বাংলা সংক্ষিপ্ত বিবরণ)
 
-1. **`Students` (শিক্ষার্থী প্রোফাইল):** একক ছাত্রের নাম, ইউনিক `StudentId` ও `Email`, ডিপার্টমেন্ট, ইউনিভার্সিটি ও সেমিস্টার রাখে।
+1. **`Students` (শিক্ষার্থী প্রোফাইল):** একক ছাত্রের নাম, ইউনিক `StudentId` ও `Email`, ডিপার্টমেন্ট, ইউনিভার্সিটি, সেমিস্টার এবং অফলাইন `PBKDF2-SHA256` পাসওয়ার্ড হ্যাশ (`PasswordHash`, `PasswordSalt`) রাখে।
 2. **`Courses` (কোর্সসমূহ):** ইউনিক `CourseCode` (বড়-ছোট অক্ষর নির্বিশেষে), নাম ও `0 < CreditHours <= 10` চেকসহ মূল অভিভাবক টেবিল হিসেবে কাজ করে।
 3. **`ClassSchedules` (ক্লাস রুটিন):** `CourseId` (`Restrict`), সপ্তাহের দিন, `StartTime`/`EndTime` (`CHECK EndTime > StartTime`) ও রুম নম্বর সংরক্ষণ করে।
 4. **`Attendances` (উপস্থিতি):** `(CourseId, ClassDate)` কম্পোজিট ইউনিক ইনডেক্সের কারণে একই দিনে দুইবার হাজিরা এন্ট্রি হয় না; `Late` টেক্সট আকারে সংরক্ষিত থাকে।

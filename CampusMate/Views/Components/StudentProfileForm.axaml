@@ -22,7 +22,7 @@
                              TabIndex="1"
                              MaxLength="120"
                              AutomationProperties.Name="Full Name"
-                             PlaceholderText="e.g., Nishan Rahman"
+                             PlaceholderText="e.g., Md. Ta-syn Islam Nishan"
                              Text="{Binding FullNameInput, Mode=TwoWay}" />
                 </components:FormField>
 
@@ -35,7 +35,7 @@
                              TabIndex="2"
                              MaxLength="40"
                              AutomationProperties.Name="Student ID"
-                             PlaceholderText="e.g., 2023-1-60-001"
+                             PlaceholderText="e.g., 23-53919-3"
                              Text="{Binding StudentIdInput, Mode=TwoWay}" />
                 </components:FormField>
             </Grid>
@@ -50,7 +50,7 @@
                              TabIndex="3"
                              MaxLength="160"
                              AutomationProperties.Name="Email Address"
-                             PlaceholderText="e.g., nishan@university.edu"
+                             PlaceholderText="e.g., 23-53919-3@student.aiub.edu"
                              Text="{Binding EmailInput, Mode=TwoWay}" />
                 </components:FormField>
 
@@ -78,7 +78,7 @@
                              TabIndex="5"
                              MaxLength="150"
                              AutomationProperties.Name="University"
-                             PlaceholderText="e.g., East West University"
+                             PlaceholderText="e.g., American International University-Bangladesh (AIUB)"
                              Text="{Binding UniversityInput, Mode=TwoWay}" />
                 </components:FormField>
 

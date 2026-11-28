@@ -8,6 +8,7 @@ using Avalonia.Media;
 using CampusMate.ViewModels;
 using CampusMate.Views.Assignments;
 using CampusMate.Views.Attendance;
+using CampusMate.Views.Auth;
 using CampusMate.Views.Courses;
 using CampusMate.Views.Dashboard;
 using CampusMate.Views.Exams;
@@ -28,6 +29,7 @@ public sealed class ViewLocator : IDataTemplate
     private static readonly IReadOnlyDictionary<Type, (Type ViewType, Func<Control> Factory)> ViewMappings =
         new Dictionary<Type, (Type, Func<Control>)>
         {
+            [typeof(AuthViewModel)] = (typeof(AuthView), static () => new AuthView()),
             [typeof(DashboardViewModel)] = (typeof(DashboardView), static () => new DashboardView()),
             [typeof(ProfileViewModel)] = (typeof(ProfileView), static () => new ProfileView()),
             [typeof(CoursesViewModel)] = (typeof(CoursesView), static () => new CoursesView()),

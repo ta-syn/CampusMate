@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -46,15 +47,44 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public void MainViewModel_InitializesOnDashboard_WithWelcomeGreetingAndAllNavigationItems()
+    public async Task MainViewModel_StartsAtRegistrationGate_UnlocksDashboardAfterAuth_AndRelocksOnLogout()
     {
+        var ct = TestContext.Current.CancellationToken;
         using var provider = CreateTestProvider();
         var mainVm = provider.GetRequiredService<MainViewModel>();
+        await mainVm.AuthInitializationTask;
 
         Assert.Equal("CampusMate", mainVm.WindowTitle);
         Assert.Equal("Your Personal University Life Manager", mainVm.AppSubtitle);
         Assert.Contains("v1.0.0", mainVm.AppVersionLabel);
         Assert.Equal("Release v1.0.0 · Ready", mainVm.PhaseBadge);
+
+        // Fresh empty database requires registration first and blocks workspace routes until signed in
+        Assert.False(mainVm.IsAuthenticated);
+        Assert.True(mainVm.ShowAuthGate);
+        Assert.Equal(AuthMode.Register, mainVm.AuthViewModel.Mode);
+        Assert.Null(mainVm.CurrentPage);
+
+        mainVm.NavigateCommand.Execute(AppSection.Courses);
+        Assert.Null(mainVm.CurrentPage);
+
+        // Register offline account cleanly
+        mainVm.AuthViewModel.FullNameInput = "Nishan Rahman";
+        mainVm.AuthViewModel.StudentIdInput = "2023-1-60-001";
+        mainVm.AuthViewModel.EmailInput = "nishan@university.edu";
+        mainVm.AuthViewModel.DepartmentInput = "CSE";
+        mainVm.AuthViewModel.UniversityInput = "CampusMate University";
+        mainVm.AuthViewModel.SemesterInput = "Fall 2026";
+        mainVm.AuthViewModel.PasswordInput = "Campus@123";
+        mainVm.AuthViewModel.ConfirmPasswordInput = "Campus@123";
+
+        Assert.True(await mainVm.AuthViewModel.SubmitRegistrationAsync(ct));
+
+        Assert.True(mainVm.IsAuthenticated);
+        Assert.False(mainVm.ShowAuthGate);
+        Assert.Equal("Nishan Rahman", mainVm.SignedInStudentName);
+        Assert.Equal("2023-1-60-001 · CSE", mainVm.SignedInStudentMeta);
+
         Assert.Equal(AppSection.Dashboard, mainVm.CurrentSection);
         Assert.Equal("Dashboard", mainVm.CurrentPageTitle);
         Assert.Equal("Active Section: Dashboard", mainVm.StatusMessage);
@@ -72,13 +102,36 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Single(mainVm.NavigationItems, item => item.IsSelected);
         Assert.True(mainVm.NavigationItems.First(item => item.Section == AppSection.Dashboard).IsSelected);
+
+        // Logout returns safely to Login mode and clears workspace state
+        mainVm.LogoutCommand.Execute(null);
+        await mainVm.AuthInitializationTask;
+
+        Assert.False(mainVm.IsAuthenticated);
+        Assert.True(mainVm.ShowAuthGate);
+        Assert.Null(mainVm.CurrentPage);
+        Assert.Equal(AuthMode.Login, mainVm.AuthViewModel.Mode);
+        Assert.DoesNotContain(mainVm.NavigationItems, item => item.IsSelected);
     }
 
     [Fact]
-    public void NavigateCommand_SwitchesEveryDestination_AndNotifiesUiBoundProperties()
+    public async Task NavigateCommand_SwitchesEveryDestination_AndNotifiesUiBoundProperties()
     {
+        var ct = TestContext.Current.CancellationToken;
         using var provider = CreateTestProvider();
+        var authSvc = provider.GetRequiredService<IAuthService>();
+        await authSvc.RegisterAsync(new RegisterStudentInput(
+            "Nishan Rahman",
+            "2023-1-60-001",
+            "nishan@university.edu",
+            "CSE",
+            "CampusMate Uni",
+            "Fall 2026",
+            "Secret123",
+            "Secret123"), ct);
+
         var mainVm = provider.GetRequiredService<MainViewModel>();
+        await mainVm.AuthInitializationTask;
 
         var changedProperties = new HashSet<string?>();
         mainVm.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);

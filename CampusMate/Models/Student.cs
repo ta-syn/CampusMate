@@ -14,6 +14,8 @@ public sealed class Student
     public string Department { get; set; } = string.Empty;
     public string University { get; set; } = string.Empty;
     public string Semester { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }
+    public string? PasswordSalt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -11,7 +11,7 @@
             <Border Classes="cm-card">
                 <StackPanel Spacing="16">
                     <components:SectionHeader Title="Appearance &amp; Theme"
-                                              Subtitle="Instant runtime switching between centralized Dark &amp; Light color tokens"
+                                              Subtitle="Instant runtime switching saved automatically across restarts"
                                               BadgeText="{Binding ActiveThemeLabel}"
                                               BadgeTone="Primary" />
 
@@ -43,7 +43,7 @@
             <Border Classes="cm-card">
                 <StackPanel Spacing="14">
                     <components:SectionHeader Title="System &amp; Architecture Summary"
-                                              Subtitle="Reusable table header &amp; row pattern backed by IAppInfoService"
+                                              Subtitle="Verified release metadata, platform environment &amp; SQLite status"
                                               BadgeText="Verified Live Data"
                                               BadgeTone="Success" />
 
@@ -97,11 +97,18 @@
                                     <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
                                 </Grid>
                             </Border>
-                            <Border Classes="cm-table-row" BorderThickness="0">
+                            <Border Classes="cm-table-row">
                                 <Grid ColumnDefinitions="200,*,Auto">
                                     <TextBlock Grid.Column="0" Classes="supporting-text" Text="SQLite Database" />
                                     <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding DatabasePath}" />
                                     <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row" BorderThickness="0">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Account Security" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AccountSecuritySummary}" />
+                                    <components:StatusBadge Grid.Column="2" Text="Protected" Tone="Success" />
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -109,70 +116,69 @@
                 </StackPanel>
             </Border>
 
-            <!-- 3. Reusable Form, Validation, Loading & Feedback Design Patterns Showcase -->
+            <!-- 3. Local Data Storage, Preferences & Backup Safety -->
             <Border Classes="cm-card">
-                <StackPanel Spacing="18">
-                    <components:SectionHeader Title="Form, State &amp; Feedback Patterns"
-                                              Subtitle="Reusable design-system form, validation &amp; banner primitives powering CampusMate modules (showcase only here)"
-                                              BadgeText="Pattern Showcase"
-                                              BadgeTone="Neutral" />
+                <StackPanel Spacing="16">
+                    <components:SectionHeader Title="Data Storage, Preferences &amp; Backup"
+                                              Subtitle="Per-user local files saved privately outside the application bundle"
+                                              BadgeText="Offline Local Storage"
+                                              BadgeTone="Primary" />
+
+                    <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            ClipToBounds="True">
+                        <StackPanel>
+                            <Border Classes="cm-table-header">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="field-label" Text="ITEM" />
+                                    <TextBlock Grid.Column="1" Classes="field-label" Text="LOCATION / ENGINE" />
+                                    <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
+                                </Grid>
+                            </Border>
+
+                            <Border Classes="cm-table-row">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Theme Preferences" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding PreferencesPath}" />
+                                    <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" />
+                                </Grid>
+                            </Border>
+
+                            <Border Classes="cm-table-row" BorderThickness="0">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="Integrity Engine" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding StorageEngineSummary}" />
+                                    <components:StatusBadge Grid.Column="2" Text="WAL + FK" Tone="Primary" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <components:FormField Grid.Column="0"
-                                              Label="Course Code"
-                                              IsRequired="True"
-                                              HelperText="Example format: CSE 3101">
-                            <TextBox Classes="cm-input"
-                                     IsReadOnly="True"
-                                     PlaceholderText="Enter course code..."
-                                     Text="CSE 3101" />
-                        </components:FormField>
-
-                        <components:FormField Grid.Column="1"
-                                              Label="Target Semester"
-                                              IsRequired="True"
-                                              ErrorMessage="Sample validation: Select an active semester before saving.">
-                            <ComboBox Classes="cm-select"
-                                      ItemsSource="{Binding SemesterPreviewOptions}"
-                                      SelectedIndex="0" />
-                        </components:FormField>
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <Border Grid.Column="0" Classes="cm-banner-success">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Width="16"
-                                          Height="16"
-                                          Foreground="{DynamicResource SuccessBrush}"
-                                          Data="{StaticResource IconCheckCircle}" />
-                                <TextBlock Classes="body-text"
-                                           FontSize="13"
-                                           Text="Success Banner: Course details validated and ready." />
+                        <Border Grid.Column="0" Classes="cm-elevated-card">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="card-title"
+                                           FontSize="13.5"
+                                           Text="Private Per-Mac User Isolation" />
+                                <TextBlock Classes="supporting-text"
+                                           FontSize="12.5"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding IsolationPrivacyNote}" />
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="1" Classes="cm-banner-error">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Width="16"
-                                          Height="16"
-                                          Foreground="{DynamicResource DangerBrush}"
-                                          Data="{StaticResource IconAlertCircle}" />
-                                <TextBlock Classes="body-text"
-                                           FontSize="13"
-                                           Text="Error Banner: Could not save without required fields." />
+                        <Border Grid.Column="1" Classes="cm-elevated-card">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="card-title"
+                                           FontSize="13.5"
+                                           Text="Safe Manual Backup" />
+                                <TextBlock Classes="supporting-text"
+                                           FontSize="12.5"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding ManualBackupCommandHint}" />
                             </StackPanel>
                         </Border>
-                    </Grid>
-
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                        <components:EmptyState Grid.Column="0"
-                                               Title="Empty State Component"
-                                               Description="Shown when a student has no items added in a module yet."
-                                               BadgeText="Reusable Pattern" />
-
-                        <components:LoadingState Grid.Column="1"
-                                                 Title="Loading State Component"
-                                                 Subtitle="Shown during async SQLite queries across CampusMate modules" />
                     </Grid>
                 </StackPanel>
             </Border>

@@ -37,16 +37,40 @@ public class HeadlessUiRenderTests
         {
             provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync().GetAwaiter().GetResult();
 
-            // Seed isolated UI preview records into the temporary test DB only
-            var studentService = provider.GetRequiredService<IStudentService>();
-            studentService.CreateProfileAsync(new StudentInput(
-                "Nishan Rahman",
-                "2023-1-60-001",
-                "nishan@university.edu",
-                "Computer Science & Engineering",
-                "CampusMate University",
-                "Fall 2026 · 6th Semester")).GetAwaiter().GetResult();
+            // 0. Launch MainWindow unauthenticated first to verify & capture Registration UI
+            var themeService = provider.GetRequiredService<IThemeService>();
+            themeService.SetTheme(AppThemeMode.Light);
 
+            var mainVm = provider.GetRequiredService<MainViewModel>();
+            mainVm.AuthInitializationTask.GetAwaiter().GetResult();
+            Assert.False(mainVm.IsAuthenticated);
+            Assert.Equal(AuthMode.Register, mainVm.AuthViewModel.Mode);
+
+            var window = new MainWindow
+            {
+                DataContext = mainVm
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Directory.CreateDirectory(ScreenshotsDir);
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "auth-register-light.png"));
+
+            // Register cleanly via AuthViewModel to unlock the workspace
+            mainVm.AuthViewModel.FullNameInput = "Md. Ta-syn Islam Nishan";
+            mainVm.AuthViewModel.StudentIdInput = "23-53919-3";
+            mainVm.AuthViewModel.EmailInput = "23-53919-3@student.aiub.edu";
+            mainVm.AuthViewModel.DepartmentInput = "Computer Science & Engineering";
+            mainVm.AuthViewModel.UniversityInput = "American International University-Bangladesh (AIUB)";
+            mainVm.AuthViewModel.SemesterInput = "Fall 2026 · 6th Semester";
+            mainVm.AuthViewModel.PasswordInput = "Campus@123";
+            mainVm.AuthViewModel.ConfirmPasswordInput = "Campus@123";
+            Assert.True(mainVm.AuthViewModel.SubmitRegistrationAsync().GetAwaiter().GetResult());
+            Assert.True(mainVm.IsAuthenticated);
+
+            // Seed isolated UI preview records into the temporary test DB only
             var courseService = provider.GetRequiredService<ICourseService>();
             var c1 = courseService.CreateCourseAsync(new CourseInput(
                 "CSE 3101",
@@ -182,24 +206,13 @@ public class HeadlessUiRenderTests
                 TaskPriority.Low,
                 IsCompleted: true)).GetAwaiter().GetResult();
 
-            var mainVm = provider.GetRequiredService<MainViewModel>();
             if (mainVm.CurrentPage is DashboardViewModel dashInitVm)
             {
-                dashInitVm.InitializationTask.GetAwaiter().GetResult();
+                dashInitVm.LoadDashboardAsync().GetAwaiter().GetResult();
             }
-            var themeService = provider.GetRequiredService<IThemeService>();
-            themeService.SetTheme(AppThemeMode.Light);
 
-            var window = new MainWindow
-            {
-                DataContext = mainVm
-            };
-
-            window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-
-            Directory.CreateDirectory(ScreenshotsDir);
 
             // 1. Capture Light Theme Dashboard
             SaveFrame(window, Path.Combine(ScreenshotsDir, "dashboard-light.png"));
@@ -465,6 +478,16 @@ public class HeadlessUiRenderTests
             window.UpdateLayout();
             using var resizedFrame = window.CaptureRenderedFrame();
             Assert.NotNull(resizedFrame);
+
+            // Verify Logout -> Sign In Dark screen capture cleanly
+            themeService.SetTheme(AppThemeMode.Dark);
+            mainVm.LogoutCommand.Execute(null);
+            mainVm.AuthInitializationTask.GetAwaiter().GetResult();
+            Assert.False(mainVm.IsAuthenticated);
+            Assert.Equal(AuthMode.Login, mainVm.AuthViewModel.Mode);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "auth-login-dark.png"));
 
             window.Close();
         }

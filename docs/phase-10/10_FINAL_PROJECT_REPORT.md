@@ -14,8 +14,8 @@
 - **Student / ID / Course / Supervisor / University:** *[আপনার বিশ্ববিদ্যালয়ের নিয়ম অনুযায়ী আপনার নাম, স্টুডেন্ট আইডি, কোর্স কোড, সুপারভাইজারের নাম ও জমা দেওয়ার তারিখ বসান]*
 
 ### 2. Abstract (সারসংক্ষেপ)
-- **English:** CampusMate is an offline-first desktop application engineered in C# and Avalonia UI using strict 4-layer MVVM architecture and local SQLite persistence (`8` relational tables, `2` additive migrations). It enables university students to manage academic profiles, enrolled courses, weekly timetables, attendance analytics, assignment deadlines, exam schedules, lecture notes, and weekly study goals reliably within one unified interface verified by `68` automated tests and standalone macOS packaging (`CampusMate.app`).
-- **বাংলা:** CampusMate হলো একটি সম্পূর্ণ অফলাইন ডেস্কটপ অ্যাপ্লিকেশন যা C#, .NET 10, Avalonia UI, ৪-স্তরের MVVM আর্কিটেকচার এবং SQLite ডাটাবেস (`৮টি` রিলেশনাল টেবিল ও `২টি` অ্যাডিটিভ মাইগ্রেশন) ব্যবহার করে তৈরি। ইন্টারনেট ছাড়াই বিশ্ববিদ্যালয়ের শিক্ষার্থীরা এখানে প্রোফাইল, কোর্স, সাপ্তাহিক ক্লাস রুটিন, ওয়েটেড অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, নোটস এবং সাপ্তাহিক স্টাডি প্ল্যান নিরাপদে পরিচালনা করতে পারেন। প্রজেক্টটি `৬৮টি` অটোমেটেড টেস্ট ও আলাদাভাবে ইনস্টলযোগ্য `CampusMate.app` দিয়ে সম্পূর্ণ প্রমাণিত।
+- **English:** CampusMate is an offline-first desktop application engineered in C# and Avalonia UI using strict 4-layer MVVM architecture and local SQLite persistence (`8` relational tables, `3` additive migrations). Protected by offline salted `PBKDF2-SHA256` registration/login and persistent Light/Dark theming, it enables university students to manage academic profiles, enrolled courses, weekly timetables, attendance analytics, assignment deadlines, exam schedules, lecture notes, and weekly study goals reliably within one unified interface verified by `74` automated tests and standalone macOS packaging (`CampusMate.app`).
+- **বাংলা:** CampusMate হলো একটি সম্পূর্ণ অফলাইন ডেস্কটপ অ্যাপ্লিকেশন যা C#, .NET 10, Avalonia UI, ৪-স্তরের MVVM আর্কিটেকচার এবং SQLite ডাটাবেস (`৮টি` রিলেশনাল টেবিল ও `৩টি` অ্যাডিটিভ মাইগ্রেশন) ব্যবহার করে তৈরি। অফলাইন `PBKDF2-SHA256` রেজিস্ট্রেশন/লগইন ও স্থায়ী লাইট/ডার্ক থিমসহ ইন্টারনেট ছাড়াই বিশ্ববিদ্যালয়ের শিক্ষার্থীরা এখানে প্রোফাইল, কোর্স, সাপ্তাহিক ক্লাস রুটিন, ওয়েটেড অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, নোটস এবং সাপ্তাহিক স্টাডি প্ল্যান নিরাপদে পরিচালনা করতে পারেন। প্রজেক্টটি `৭৪টি` অটোমেটেড টেস্ট ও আলাদাভাবে ইনস্টলযোগ্য `CampusMate.app` দিয়ে সম্পূর্ণ প্রমাণিত।
 
 ### 3. Introduction (ভূমিকা)
 - **English:** Explains the everyday academic coordination problem faced by students juggling class schedules, attendance policies, deadlines, and notes across disconnected files, and introduces CampusMate's integrated desktop design ([10_FINAL_PROJECT_OVERVIEW.md](./10_FINAL_PROJECT_OVERVIEW.md)).
@@ -29,60 +29,60 @@
 1. Enforce clean 4-layer MVVM separation without SQL queries or domain math inside AXAML views.
 2. Persist all academic data offline safely using SQLite (`WAL` mode + `ForeignKeys=True`) outside `/bin/`.
 3. Compute live `Overdue`, weighted `Attendance %`, Exam countdowns, and `Study Progress %` dynamically without fake placeholders.
-4. Deliver verified automated QA (`68/68` passing tests, GC leak proof, `1,095`-row performance) and standalone Apple Silicon packaging (`CampusMate.app`).
+4. Deliver verified automated QA (`74/74` passing tests, GC leak proof, `1,095`-row performance) and standalone Apple Silicon packaging (`CampusMate.app`).
 *(বাংলা লক্ষ্যসমূহ: পরিষ্কার ৪-লেয়ার MVVM বজায় রাখা, `Restrict` ও `SetNull` ফরেন-কি দিয়ে অফলাইন ডাটা রক্ষা করা, নির্ভুল ডায়নামিক ক্যালকুলেশন দেওয়া এবং স্বয়ংক্রিয় টেস্ট ও পোর্টেবল macOS `.app` বিল্ড তৈরি করা।)*
 
 ### 6. Scope (আওতা ও সীমাবদ্ধতা)
-- **English:** Single-student personal local macOS desktop workspace covering `10` modules (`Dashboard` through `Settings`). Explicitly excludes cloud accounts, multi-user authentication, fabricated telemetry, Windows binary packaging on macOS hosts, and unverified third-party platforms ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
-- **বাংলা:** এটি একজন শিক্ষার্থীর ব্যক্তিগত অফলাইন macOS (`osx-arm64`) ডেস্কটপ প্রজেক্ট, যাতে ১০টি পূর্ণাঙ্গ মডিউল রয়েছে। ক্লাউড সিঙ্ক, মাল্টি-ইউজার লগইন বা অন্য অপারেটিং সিস্টেমে (Windows/Linux) বাইনারি বিল্ড এই `v1.0.0` ভার্সনের আওতাভুক্ত নয়।
+- **English:** Single-student personal local macOS desktop workspace with offline salted `PBKDF2-SHA256` authentication (`Register`, `Sign In`, `Sign Out / Lock`), persistent Light/Dark theming, and `10` workspace modules (`Dashboard` through `Settings`). Explicitly excludes cloud sync, external servers, fabricated telemetry, Windows binary packaging on macOS hosts, and unverified third-party platforms ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+- **বাংলা:** এটি একজন শিক্ষার্থীর ব্যক্তিগত অফলাইন macOS (`osx-arm64`) ডেস্কটপ প্রজেক্ট, যাতে অফলাইন রেজিস্ট্রেশন/লগইন, স্থায়ী থিম ও ১০টি পূর্ণাঙ্গ মডিউল রয়েছে। ক্লাউড সিঙ্ক বা অন্য অপারেটিং সিস্টেমে (Windows/Linux) বাইনারি বিল্ড এই `v1.0.0` ভার্সনের আওতাভুক্ত নয়।
 
 ### 7. Requirements Analysis (সিস্টেম চাহিদা বিশ্লেষণ)
-- **English:** Functional requirements cover validated CRUD across all modules, half-open interval routine conflict checks, composite `(CourseId, ClassDate)` attendance uniqueness, `SetNull` note protection, and Monday–Sunday weekly planning. Non-functional requirements guarantee safe startup error translation, Light/Dark dynamic theming, `< 2 s` queries on `1,095+` rows, and `110/110` accessible button labels.
-- **বাংলা:** ফাংশনাল চাহিদায় রয়েছে প্রতিটি মডিউলে নিরাপদ CRUD, ক্লাস টাইম ওভারল্যাপ প্রতিরোধ, ডুপ্লিকেট অ্যাটেনডেন্স রোধ ও সাপ্তাহিক স্টাডি বোর্ড; নন-ফাংশনাল চাহিদায় রয়েছে বাংলা ইউনিকোড সাপোর্ট, থিম সুইচিং, দ্রুত পারফরম্যান্স (`< ২ সেকেন্ড`) ও স্ক্রিন-রিডার এক্সেসিবিলিটি।
+- **English:** Functional requirements cover offline authentication (`PBKDF2-SHA256`), validated CRUD across all modules, half-open interval routine conflict checks, composite `(CourseId, ClassDate)` attendance uniqueness, `SetNull` note protection, and Monday–Sunday weekly planning. Non-functional requirements guarantee safe startup error translation, persistent Light/Dark dynamic theming (`campusmate.db.prefs.json`), `< 2 s` queries on `1,095+` rows, and `115/115` accessible button labels.
+- **বাংলা:** ফাংশনাল চাহিদায় রয়েছে অফলাইন লগইন, প্রতিটি মডিউলে নিরাপদ CRUD, ক্লাস টাইম ওভারল্যাপ প্রতিরোধ, ডুপ্লিকেট অ্যাটেনডেন্স রোধ ও সাপ্তাহিক স্টাডি বোর্ড; নন-ফাংশনাল চাহিদায় রয়েছে বাংলা ইউনিকোড সাপোর্ট, স্থায়ী থিম সুইচিং, দ্রুত পারফরম্যান্স (`< ২ সেকেন্ড`) ও স্ক্রিন-রিডার এক্সেসিবিলিটি।
 
 ### 8. Technology Selection (প্রযুক্তি নির্বাচনের যুক্তি)
 - **English:** Documents concrete trade-off reasons for choosing `.NET 10.0 LTS` (vs EOL `.NET 8`), Avalonia `12.2.0` (native macOS UI vs Windows-only WPF), `CommunityToolkit.Mvvm 8.4.2`, EF Core `10.0.15`, SQLite, and `xunit.v3` ([10_TECHNOLOGY_STACK.md](./10_TECHNOLOGY_STACK.md)).
 - **বাংলা:** WPF বা WinForms শুধু Windows-এ চলে বলে Mac-এ নেটিভ ডেস্কটপ UI বানানোর জন্য Avalonia UI বেছে নেওয়া হয়েছে। লং-টার্ম সাপোর্ট হিসেবে `.NET 10`, স্ট্রং-টাইপড ORM হিসেবে EF Core, অফলাইন এক-ফাইল ডাটাবেস হিসেবে SQLite এবং আধুনিক টেস্ট রানার হিসেবে `xunit.v3` ব্যবহৃত হয়েছে।
 
 ### 9. System Architecture (সিস্টেম আর্কিটেকচার)
-- **English:** Presents the 4-layer dependency diagram (`Views -> ViewModels -> Services -> Data/Models`) from [10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), `Singleton` vs `Transient` DI wiring, explicit `ViewLocator`, and `BaseViewModel.OnNavigatedFrom()` cleanup (`ADR-01`–`22`).
-- **বাংলা:** অ্যাপের ৪টি স্তর পুরোপুরি আলাদা: `Views` শুধু XAML পর্দা দেখায়, `ViewModels` বাটন কমান্ড ও প্রোপার্টি নিয়ন্ত্রণ করে, `Services` লজিক ও গণনা চালায় এবং `Data/Models` SQLite টেবিলের সাথে যোগাযোগ করে। পেজ ছাড়ার সময় মেমোরি ও ইভেন্ট পরিষ্কার করার জন্য `OnNavigatedFrom()` ব্যবহার করা হয়েছে।
+- **English:** Presents the 4-layer dependency diagram (`Views -> ViewModels -> Services -> Data/Models`) from [10_SYSTEM_ARCHITECTURE.md](./10_SYSTEM_ARCHITECTURE.md), `Singleton` vs `Transient` DI wiring, `AuthView` workspace lock gate, explicit `ViewLocator`, and `BaseViewModel.OnNavigatedFrom()` cleanup (`ADR-01`–`22`).
+- **বাংলা:** অ্যাপের ৪টি স্তর পুরোপুরি আলাদা: `Views` শুধু XAML পর্দা দেখায়, `ViewModels` বাটন কমান্ড ও প্রোপার্টি নিয়ন্ত্রণ করে, `Services` লজিক, পাসওয়ার্ড হ্যাশ ও গণনা চালায় এবং `Data/Models` SQLite টেবিলের সাথে যোগাযোগ করে। পেজ ছাড়ার সময় মেমোরি ও ইভেন্ট পরিষ্কার করার জন্য `OnNavigatedFrom()` ব্যবহার করা হয়েছে।
 
 ### 10. Database Design (ডাটাবেস ডিজাইন ও স্কিমা)
-- **English:** Details the `8` SQLite table schemas, database-level constraints (`CreditHours > 0 AND <= 10`, `EndTime > StartTime`), unique indexes, WAL durability mode, and additive migrations (`InitialCreate`, `AddNotePinning`) from [10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md).
-- **বাংলা:** `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, ও `StudyTasks`—এই ৮টি টেবিল, `UNIQUE` ও `CHECK` কনস্ট্রেইন্ট এবং ডাটা না হারিয়ে নতুন কলাম (`IsPinned`) যোগ করার কোড-ফার্স্ট মাইগ্রেশন এখানে বর্ণিত।
+- **English:** Details the `8` SQLite table schemas (including salted `PasswordHash` / `PasswordSalt` columns on `Students`), database-level constraints (`CreditHours > 0 AND <= 10`, `EndTime > StartTime`), unique indexes, WAL durability mode, and `3` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`) from [10_DATABASE_GUIDE.md](./10_DATABASE_GUIDE.md).
+- **বাংলা:** `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, ও `StudyTasks`—এই ৮টি টেবিল, `UNIQUE` ও `CHECK` কনস্ট্রেইন্ট এবং ডাটা না হারিয়ে `IsPinned` ও `PasswordHash`/`PasswordSalt` কলাম যোগ করার কোড-ফার্স্ট মাইগ্রেশন এখানে বর্ণিত।
 
 ### 11. Entity Relationship Explanation (ER ডায়াগ্রাম ও রিলেশনশিপ নীতি)
 - **English:** Explains the relational model where `Courses` enforces `DeleteBehavior.Restrict` across `ClassSchedules`, `Attendances`, `Assignments`, and `Exams` to stop accidental history loss, while configuring `DeleteBehavior.SetNull` on optional `Notes` (`Note.CourseId?`).
 - **বাংলা:** একটি কোর্সের অধীনে ক্লাস রুটিন, উপস্থিতি, অ্যাসাইনমেন্ট বা পরীক্ষা থাকলে `Restrict` নীতি ভুলে কোর্স মোছা আটকে দেয়। কিন্তু নোটস (`Notes`) কোর্সের বাইরেও দরকারি হওয়ায় `SetNull` নীতিতে কোর্স মুছলেও নোট `CourseId = null` হয়ে টিকে থাকে।
 
 ### 12. UI/UX Design (ডিজাইন সিস্টেম ও ভিজ্যুয়াল স্ক্রিনশট)
-- **English:** Details centralized Light/Dark color tokens ([Tokens.axaml](../../CampusMate/Styles/Tokens.axaml)), custom SVG icons, branded `CampusMate.icns` badge, accessible color-blind-safe `StatusBadge` controls, and verified Skia PNG screenshots (`dashboard-light.png`, `dashboard-dark.png`, `courses-dark.png`, `settings-patterns-dark.png`).
-- **বাংলা:** `Tokens.axaml`-এ এক জায়গা থেকে লাইট ও ডার্ক থিম নিয়ন্ত্রিত হয় (`{DynamicResource}`), রঙের পাশাপাশি ডট ও টেক্সট ব্যবহার করে এক্সেসিবল ব্যাজ তৈরি হয়েছে এবং Skia ইঞ্জিন দিয়ে তোলা ২৫টি আসল স্ক্রিনশটে সব UI-এর প্রমাণ রয়েছে।
+- **English:** Details centralized Light/Dark color tokens ([Tokens.axaml](../../CampusMate/Styles/Tokens.axaml)), custom SVG icons, branded `CampusMate.icns` badge, accessible color-blind-safe `StatusBadge` controls, and verified Skia PNG screenshots (`27` captures including `auth-register-light.png`, `auth-login-dark.png`, `dashboard-light.png`, `dashboard-dark.png`, `courses-dark.png`, `settings-patterns-dark.png`).
+- **বাংলা:** `Tokens.axaml`-এ এক জায়গা থেকে লাইট ও ডার্ক থিম নিয়ন্ত্রিত হয় (`{DynamicResource}`), রঙের পাশাপাশি ডট ও টেক্সট ব্যবহার করে এক্সেসিবল ব্যাজ তৈরি হয়েছে এবং Skia ইঞ্জিন দিয়ে তোলা ২৭টি আসল স্ক্রিনশটে সব UI-এর প্রমাণ রয়েছে।
 
-### 13. Module Descriptions (সকল ১০টি মডিউলের সংক্ষিপ্ত বিবরণ)
-- **English:** Summarizes user workflows across all `10` sections ([10_COMPLETE_FEATURE_GUIDE.md](./10_COMPLETE_FEATURE_GUIDE.md)): `Dashboard`, `Student Profile`, `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, `Study Planner`, and `Settings`.
-- **বাংলা:** ড্যাশবোর্ডের ৮টি লাইভ কার্ড থেকে শুরু করে স্টুডেন্ট প্রোফাইল, কোর্স, রুটিন সংঘর্ষ যাচাই, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, পিনযোগ্য নোটস, সাপ্তাহিক স্টাডি বোর্ড এবং থিম/ডিবি সেটিংসের কাজ ব্যাখ্যা করে।
+### 13. Module Descriptions (সকল ১০টি মডিউল ও Auth-এর সংক্ষিপ্ত বিবরণ)
+- **English:** Summarizes user workflows across offline Auth (`Register`, `Sign In`, `Sign Out / Lock`) plus all `10` workspace sections ([10_COMPLETE_FEATURE_GUIDE.md](./10_COMPLETE_FEATURE_GUIDE.md)): `Dashboard`, `Student Profile`, `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, `Study Planner`, and `Settings`.
+- **বাংলা:** অফলাইন রেজিস্ট্রেশন ও লগইন ছাড়াও ড্যাশবোর্ডের ৮টি লাইভ কার্ড থেকে শুরু করে স্টুডেন্ট প্রোফাইল, কোর্স, রুটিন সংঘর্ষ যাচাই, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন, পিনযোগ্য নোটস, সাপ্তাহিক স্টাডি বোর্ড এবং স্থায়ী থিম/ডিবি সেটিংসের কাজ ব্যাখ্যা করে।
 
 ### 14. Implementation Details (গুরুত্বপূর্ণ কোড বাস্তবায়ন)
-- **English:** Explains short-lived `IDbContextFactory` scopes, ViewModel `IsSaving` command locks, pure calculator classes, `AcademicValidators.BuildContainsLikePattern` SQL escaping (`BUG-04`), and `DatabaseErrorTranslator` SQLite error `19` handling.
-- **বাংলা:** প্রতিটি সার্ভিস কলে আলাদা ছোট `DbContext` ব্যবহার, ডাবল-ক্লিক ঠেকাতে `AsyncRelayCommand`, ডাটাবেস-মুক্ত ক্যালকুলেটর ক্লাস এবং সার্চে `%`/`_` ওয়াইল্ডকার্ড এস্কেপিং এখানে তুলে ধরা হয়েছে।
+- **English:** Explains salted `PBKDF2-SHA256` hashing (`PasswordHasher`), atomic `IAppPreferencesService`, short-lived `IDbContextFactory` scopes, ViewModel `IsSaving` command locks, pure calculator classes, `AcademicValidators.BuildContainsLikePattern` SQL escaping (`BUG-04`), and `DatabaseErrorTranslator` SQLite error `19` handling.
+- **বাংলা:** `PBKDF2` পাসওয়ার্ড হ্যাশিং, JSON থিম সেভ, প্রতিটি সার্ভিস কলে আলাদা ছোট `DbContext` ব্যবহার, ডাবল-ক্লিক ঠেকাতে `AsyncRelayCommand`, ডাটাবেস-মুক্ত ক্যালকুলেটর ক্লাস এবং সার্চে `%`/`_` ওয়াইল্ডকার্ড এস্কেপিং এখানে তুলে ধরা হয়েছে।
 
 ### 15. Testing Methodology (৫-স্তরের টেস্টিং কৌশল)
-- **English:** Outlines the 5-tier testing pipeline: Pure Domain Calculators, Isolated Temp SQLite Integration, Skia Headless Visual UI, Regression/GC/Unicode/Scale (`1,095` rows), and Standalone Packaged Launch 1/2 verification.
-- **বাংলা:** শুধু ইউনিট টেস্ট নয়—আসল টেম্প SQLite ফাইলে CRUD, বিদেশি-চাবি (FK) যাচাই, `WeakReference` দিয়ে GC মেমোরি লিক পরীক্ষা, বাংলা ইউনিকোড সার্চ এবং আলাদা ফোল্ডারে `.app` রান করে পরীক্ষা করা হয়েছে।
+- **English:** Outlines the 5-tier testing pipeline: Pure Domain & Crypto Calculators, Isolated Temp SQLite & Preference Integration, Skia Headless Visual UI, Regression/GC/Unicode/Scale (`1,095` rows), and Standalone Packaged Launch 1/2 verification.
+- **বাংলা:** শুধু ইউনিট টেস্ট নয়—`PBKDF2` নিরাপত্তা, আসল টেম্প SQLite ফাইলে CRUD, বিদেশি-চাবি (FK) যাচাই, `WeakReference` দিয়ে GC মেমোরি লিক পরীক্ষা, বাংলা ইউনিকোড সার্চ এবং আলাদা ফোল্ডারে `.app` রান করে পরীক্ষা করা হয়েছে।
 
 ### 16. Testing Results (বাস্তব টেস্টিং ফলাফল)
-- **English:** Documents actual measured outcomes: **`68 / 68` passing tests**, `0` warnings/errors in Debug & Release, `0` vulnerable NuGet packages, `1,095`-row queries well `< 2 s`, `codesign --verify --strict` Exit `0`, and Launch 1/Launch 2 `LOG_BYTES: 0` ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
-- **বাংলা:** সর্বশেষ রানে ৬৮টি টেস্টের সব কটি পাস করেছে, কোনো বিল্ড ওয়ার্নিং বা নিরাপত্তাহীন প্যাকেজ নেই এবং প্যাকেজড অ্যাপ দুবার চালু হয়ে (`0.76 s`-এ দ্বিতীয় লঞ্চ) কোনো লগ-এরর ছাড়াই ডাটা ধরে রেখেছে।
+- **English:** Documents actual measured outcomes: **`74 / 74` passing tests**, `0` warnings/errors in Debug & Release, `0` vulnerable NuGet packages, `1,095`-row queries well `< 2 s`, `codesign --verify --strict` Exit `0`, and Launch 1/Launch 2 `LOG_BYTES: 0` ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
+- **বাংলা:** সর্বশেষ রানে ৭৪টি টেস্টের সব কটি পাস করেছে, কোনো বিল্ড ওয়ার্নিং বা নিরাপত্তাহীন প্যাকেজ নেই এবং প্যাকেজড অ্যাপ দুবার চালু হয়ে (`8` টেবিল, `3` মাইগ্রেশন, স্থায়ী `Dark` থিম প্রিজারভড ও শূন্য লগ এররে) ডাটা ধরে রেখেছে।
 
 ### 17. Limitations (সৎ সীমাবদ্ধতাসমূহ)
-- **English:** Honestly reports session-scoped Light/Dark theme persistence, read-only planned header search pill, local ad-hoc code signing (`Right-click -> Open`), unencrypted offline local SQLite file, macOS arm64-only testing, and pending interactive human walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
-- **বাংলা:** অ্যাপ বন্ধ করলে ডার্ক থিম রিসেট হওয়া, হেডার গ্লোবাল সার্চ পরিকল্পিত অবস্থায় থাকা, পেইড Apple Notarization না থাকা এবং macOS arm64 ছাড়া অন্য OS-এ টেস্ট না করা স্পষ্টভাবে উল্লেখ করা হয়েছে।
+- **English:** Honestly reports read-only planned header search pill, single-account offline storage without cloud/Forgot-Password email reset, local ad-hoc code signing (`Right-click -> Open`), unencrypted non-password SQLite tables on disk, macOS arm64-only testing, and pending interactive human walkthrough ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
+- **বাংলা:** হেডার গ্লোবাল সার্চ পরিকল্পিত অবস্থায় থাকা, একক অফলাইন অ্যাকাউন্ট (ক্লাউড/ইমেইল পাসওয়ার্ড রিসেট ছাড়া), পেইড Apple Notarization না থাকা এবং macOS arm64 ছাড়া অন্য OS-এ টেস্ট না করা স্পষ্টভাবে উল্লেখ করা হয়েছে।
 
 ### 18. Future Improvements (ভবিষ্যৎ উন্নয়ন পরিকল্পনা)
-- **English:** Recommends saving Light/Dark preference via JSON settings, adding one-click SQLite `.backup` export inside Settings, enabling cross-module Header Global Search, targeting Windows `win-x64` / Intel `osx-x64`, and completing live VoiceOver screen-reader review.
-- **বাংলা:** ভবিষ্যতে `settings.json`-এ থিম সেভ করা, অ্যাপের ভেতরেই বাটন চেপে ডাটাবেস ব্যাকআপ/রিস্টোর, গ্লোবাল সার্চ চালু এবং Windows ভার্সন বিল্ড করা সহজ হবে।
+- **English:** Recommends adding in-app SQLite `.backup` export inside Settings, enabling cross-module Header Global Search, supporting optional multi-profile switching, targeting Windows `win-x64` / Intel `osx-x64`, and completing live VoiceOver screen-reader review.
+- **বাংলা:** ভবিষ্যতে অ্যাপের ভেতরেই বাটন চেপে ডাটাবেস ব্যাকআপ/রিস্টোর, গ্লোবাল সার্চ চালু, মাল্টি-ইউজার অ্যাকাউন্ট সুইচার এবং Windows ভার্সন বিল্ড করা সহজ হবে।
 
 ### 19. Conclusion (উপসংহার)
 - **English:** Summarizes clean technical completion across architecture, relational integrity, automated QA verification, Apple Silicon standalone delivery, and comprehensive bilingual learning documentation.
@@ -100,9 +100,9 @@
 
 | Step | What the Professor Sees (প্রফেসর কী দেখবেন?) | Action & Internal Behavior (কী করবেন ও ভেতরে কী ঘটে?) | Concept Proven (প্রমাণিত ধারণা) |
 |---|---|---|---|
-| **01** | Finder launch with branded icon | Open `CampusMate.app` -> `InitializeDatabaseSafely` runs `MigrateAsync` + `WAL` *(ব্র্যান্ডেড আইকনে অ্যাপ ওপেন ও অটো-মাইগ্রেশন)* | Standalone `.NET 10` packaging, safe startup |
-| **02** | Honest empty Dashboard | Point out `Connected · 8 tables · 2 migrations` & `"N/A"` metrics *(শূন্য ভুয়া সংখ্যা ছাড়া পরিষ্কার ড্যাশবোর্ড)* | Zero fake placeholder metrics |
-| **03** | **Student Profile** | Create active profile -> profile card initials render immediately *(নতুন প্রোফাইল তৈরি ও ইনশিয়াল ব্যাজ)* | Single-profile invariant, email/ID uniqueness |
+| **01** | Finder launch with branded icon & Login/Register | Open `CampusMate.app` -> `MigrateAsync` runs (`3` migrations + `WAL`), theme restores cleanly, offline Registration/Login screen appears *(ব্র্যান্ডেড আইকনে অ্যাপ ওপেন ও অফলাইন লগইন/রেজিস্ট্রেশন)* | Standalone `.NET 10` packaging, `PBKDF2-SHA256` auth |
+| **02** | Honest empty Dashboard after Sign In | Unlock via Register/Sign In -> point out `Connected · 8 tables · 3 migrations` & `"N/A"` metrics *(শূন্য ভুয়া সংখ্যা ছাড়া পরিষ্কার ড্যাশবোর্ড)* | Auth gate -> zero fake placeholder metrics |
+| **03** | **Student Profile & Live Header Sync** | Open **Student Profile** -> edit Department/Semester & save; show initials (`MN`), preserved password hash & updated sidebar footer without deleting profile *(প্রোফাইল আপডেট ও সাইডবার ফুটার সিঙ্ক)* | Single-profile invariant, unique email/ID, `SyncAuthenticatedStudent` |
 | **04** | **Courses** | Add `CSE 3101`, `CSE 3205`, empty `CSE 4000`; test `0` credit error vs `"100%"` literal search *(ভ্যালিডেশন ও ওয়াইল্ডকার্ড সেফ সার্চ)* | Draft-preserving validation, `BUG-04` SQL escape |
 | **05** | **Class Routine** | Add `9:00–10:30`; test overlapping `10:00–11:00` (blocked!) then back-to-back `10:30–12:00` *(কনফ্লিক্ট আটকানো বনাম পরপর ক্লাস)* | `newStart < existingEnd && newEnd > existingStart` |
 | **06** | **Attendance** | Mark Present, Absent, Late; reselect same date showing auto-Update *(ওয়েটেড হিসাব ও ডুপ্লিকেট রোধ)* | Composite key `(CourseId, ClassDate)`, weighted `%` |
@@ -111,8 +111,8 @@
 | **09** | **Notes** | Create Pinned course note + Independent note -> open Reader -> dirty cancel guard *(পিন ও সেভ ছাড়া বের হওয়ায় সতর্কতা)* | Optional `CourseId`, `IsPinned`, snapshot guard |
 | **10** | **Study Planner** | Toggle task **Complete**, check Progress Bar %, step Weekly Mon–Sun arrows *(সপ্তাহ পরিবর্তন ও প্রগ্রেস %)* | Zero-safe `(Completed / Total) * 100`, week math |
 | **11** | **Dashboard Overview** | Return to **Dashboard** -> inspect all `8` live KPIs & urgent alerts *(সব মডিউলের লাইভ একত্রিত রূপ)* | Multi-table SQLite `DashboardService` summary |
-| **12** | **Theme Switching** | Toggle top-right **Dark / Light** button live without restarting *(অ্যাপ রিস্টার্ট ছাড়াই লাইভ থিম বদল)* | `{DynamicResource}` `ThemeVariant` live refresh |
+| **12** | **Persistent Theme Switching** | Toggle top-right **Dark / Light** button live without restarting (persisted automatically to `campusmate.db.prefs.json`) *(রিস্টার্ট ছাড়াই লাইভ থিম বদল ও সংরক্ষণ)* | `{DynamicResource}` `ThemeVariant` + `AppPreferencesService` |
 | **13** | **Foreign Key Safety Demo** | Try deleting linked `CSE 3101` (blocked!); delete empty `CSE 4000` (Note remains cleanly!) *(`Restrict` ও `SetNull` লাইভ প্রমাণ)* | `DeleteBehavior.Restrict` vs `SetNull` |
-| **14** | **Settings Inspection** | Open **Settings** -> show `Version 1.0.0`, OS arch, & `~/Library/.../campusmate.db` *(ডাটাবেসের আসল ফাইল পথ প্রদর্শন)* | `IAppInfoService`, `IDatabasePathProvider` |
+| **14** | **Settings & Sign Out / Lock** | Open **Settings** (`Version 1.0.0`, `Account Security -> Protected`, DB path), then click **Sign Out / Lock** in sidebar footer *(সেটিংস দেখা ও লগআউট/লক)* | `IAppInfoService`, `IDatabasePathProvider`, `Logout()` |
 | **15** | **Quit App (`Cmd+Q`)** | Exit cleanly (`desktop.Exit` disposes `ServiceProvider`) *(অ্যাপ সম্পূর্ণ বন্ধ করা)* | Safe lifecycle & WAL durability |
-| **16** | **Reopen to Prove Persistence** | Relaunch `CampusMate.app` -> all records, pins & task completions load cleanly *(আবার চালু করে সব ডাটা ফেরত দেখানো)* | Real local SQLite persistence across restarts |
+| **16** | **Reopen to Prove Auth & Dark Theme** | Relaunch `CampusMate.app` -> opens straight to **Sign In** in saved **Dark** theme; log back in & confirm all records/pins reload cleanly *(সেভ থাকা থিমসহ লগইন ও সব ডাটা ফেরত)* | Persistent SQLite + PBKDF2 Auth + `.prefs.json` |

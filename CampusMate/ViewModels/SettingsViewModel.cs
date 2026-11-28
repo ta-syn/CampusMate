@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -8,8 +7,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Settings ViewModel supporting live Light/Dark theme switching, verified environment and SQLite status,
-/// and design-system component pattern demonstrations for future modules.
+/// Settings ViewModel supporting live persistent Light/Dark theme switching,
+/// verified environment, SQLite storage, backup guidance, and local security status.
 /// </summary>
 public sealed class SettingsViewModel : PageViewModelBase
 {
@@ -24,16 +23,17 @@ public sealed class SettingsViewModel : PageViewModelBase
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Theme switching, verified environment & SQLite status, and UI pattern showcase",
+            subtitle: "Appearance, environment health, local storage & offline security",
             sectionTag: "SETTINGS · RELEASE v1.0.0",
             description:
                 "Switch between Light and Dark themes immediately without restarting and inspect verified " +
-                "environment and local SQLite status.",
+                "environment, storage path, and offline security status.",
             plannedPhase: "v1.0.0 · Release",
             plannedCapabilities:
             [
-                "Selected Light or Dark theme applies immediately during active session (resets to Light on restart)",
-                "Local SQLite backups are supported by copying campusmate.db safely outside the workspace"
+                "Selected Light or Dark theme applies immediately and persists cleanly across app restarts",
+                "Local SQLite backups are supported by copying campusmate.db safely outside the workspace",
+                "Offline registration and PBKDF2-SHA256 login protect local student data across sessions"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -50,6 +50,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         PhaseStatus = appInfoService.PhaseStatus;
         RuntimePlatform = appInfoService.RuntimePlatform;
         DatabasePath = databasePathProvider.DatabaseFilePath;
+        PreferencesPath = AppPreferencesService.GetPreferencesFilePath(databasePathProvider.DatabaseFilePath);
 
         if (databaseInitializer.LastStatus is { } status)
         {
@@ -67,8 +68,6 @@ public sealed class SettingsViewModel : PageViewModelBase
             DatabaseStatusTone = SemanticTone.Primary;
         }
 
-        SemesterPreviewOptions = ["Fall 2026", "Spring 2027", "Summer 2027"];
-
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
 
@@ -82,10 +81,16 @@ public sealed class SettingsViewModel : PageViewModelBase
     public string PhaseStatus { get; }
     public string RuntimePlatform { get; }
     public string DatabasePath { get; }
+    public string PreferencesPath { get; }
     public string DatabaseStatus { get; }
     public SemanticTone DatabaseStatusTone { get; }
-
-    public IReadOnlyList<string> SemesterPreviewOptions { get; }
+    public string AccountSecuritySummary => "Offline Registration & Login (PBKDF2-SHA256)";
+    public string StorageEngineSummary => "SQLite Write-Ahead Logging (WAL) · ForeignKeys=True · Restrict / SetNull";
+    public string IsolationPrivacyNote =>
+        "Every user who installs CampusMate.app gets their own private database inside their local macOS " +
+        "Application Support user folder — no personal student accounts or academic data are bundled inside the installer.";
+    public string ManualBackupCommandHint =>
+        "Quit CampusMate (Cmd + Q) cleanly, then copy campusmate.db or run sqlite3 \".backup\" before updates.";
 
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }

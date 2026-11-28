@@ -8,6 +8,7 @@ using CampusMate.Services;
 using CampusMate.ViewModels;
 using CampusMate.Views.Assignments;
 using CampusMate.Views.Attendance;
+using CampusMate.Views.Auth;
 using CampusMate.Views.Courses;
 using CampusMate.Views.Dashboard;
 using CampusMate.Views.Exams;
@@ -28,6 +29,7 @@ public class ViewLocatorAndDiTests
     }
 
     [Theory]
+    [InlineData(typeof(AuthViewModel), typeof(AuthView))]
     [InlineData(typeof(DashboardViewModel), typeof(DashboardView))]
     [InlineData(typeof(ProfileViewModel), typeof(ProfileView))]
     [InlineData(typeof(CoursesViewModel), typeof(CoursesView))]

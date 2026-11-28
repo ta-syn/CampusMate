@@ -78,16 +78,32 @@ codesign --force --deep --sign - "${APP_BUNDLE}"
 echo "==> Creating portable ZIP archive (${ZIP_ARCHIVE})..."
 ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_ARCHIVE}"
 
-if command -v hdiutil >/dev/null 2>&1; then
-  echo "==> Creating compressed macOS DMG disk image (${DMG_IMAGE})..."
-  DMG_STAGE="$(mktemp -d)"
-  cp -R "${APP_BUNDLE}" "${DMG_STAGE}/"
-  ln -s /Applications "${DMG_STAGE}/Applications"
-  hdiutil create -volname "CampusMate 1.0.0" -srcfolder "${DMG_STAGE}" -ov -format UDZO "${DMG_IMAGE}"
-  rm -rf "${DMG_STAGE}"
+echo "==> Creating compressed macOS DMG disk image (${DMG_IMAGE})..."
+DMG_STAGE="$(mktemp -d)"
+trap 'rm -rf "${DMG_STAGE:-}"' EXIT
+cp -R "${APP_BUNDLE}" "${DMG_STAGE}/"
+ln -s /Applications "${DMG_STAGE}/Applications"
+
+if diskutil image create from --help >/dev/null 2>&1; then
+  diskutil image create from \
+    --format UDZO \
+    --volumeName "CampusMate 1.0.0" \
+    "${DMG_STAGE}" \
+    "${DMG_IMAGE}"
+elif command -v hdiutil >/dev/null 2>&1; then
+  # Fallback for older macOS lacking `diskutil image create from`: pre-size with headroom to avoid tight container ENOSPC
+  STAGE_MB="$(du -sm "${DMG_STAGE}" | awk '{print $1 + 48}')"
+  hdiutil create \
+    -megabytes "${STAGE_MB}" \
+    -fs HFS+ \
+    -volname "CampusMate 1.0.0" \
+    -srcfolder "${DMG_STAGE}" \
+    -ov \
+    -format UDZO \
+    "${DMG_IMAGE}"
 fi
 
-rm -rf "${PUBLISH_DIR}"
+rm -rf "${DMG_STAGE}" "${PUBLISH_DIR}"
 
 echo "==> Packaged artifacts ready inside ${RELEASES_DIR}:"
 ls -lh "${RELEASES_DIR}"

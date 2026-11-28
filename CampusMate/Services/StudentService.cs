@@ -16,11 +16,15 @@ namespace CampusMate.Services;
 public sealed class StudentService : IStudentService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly IAuthService? _authService;
 
-    public StudentService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public StudentService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        IAuthService? authService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _authService = authService;
     }
 
     public async Task<Student?> GetActiveProfileAsync(CancellationToken cancellationToken = default)
@@ -126,6 +130,7 @@ public sealed class StudentService : IStudentService
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
+            _authService?.SyncAuthenticatedStudent(existing);
             return existing;
         }
         catch (InputValidationException)
@@ -151,6 +156,10 @@ public sealed class StudentService : IStudentService
 
             context.Students.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
+            if (_authService?.CurrentStudent?.Id == id)
+            {
+                _authService.Logout();
+            }
             return true;
         }
         catch (Exception ex)
@@ -159,7 +168,7 @@ public sealed class StudentService : IStudentService
         }
     }
 
-    private static async Task EnsureUniqueIdentityAsync(
+    internal static async Task EnsureUniqueIdentityAsync(
         CampusMateDbContext context,
         int? excludeId,
         StudentInput input,

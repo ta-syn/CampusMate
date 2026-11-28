@@ -17,6 +17,8 @@ public sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
         builder.Property(s => s.Department).IsRequired().HasMaxLength(100);
         builder.Property(s => s.University).IsRequired().HasMaxLength(150);
         builder.Property(s => s.Semester).IsRequired().HasMaxLength(60);
+        builder.Property(s => s.PasswordHash).HasMaxLength(256);
+        builder.Property(s => s.PasswordSalt).HasMaxLength(128);
         builder.Property(s => s.CreatedAt).IsRequired();
         builder.Property(s => s.UpdatedAt).IsRequired();
 

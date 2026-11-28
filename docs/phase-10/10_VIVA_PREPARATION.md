@@ -21,13 +21,13 @@ University and college students needing a fast, offline, subscription-free deskt
 `Dashboard`, `Student Profile`, `Courses`, `Class Routine`, `Attendance`, `Assignments`, `Exams`, `Notes`, `Study Planner`, and `Settings` mapped via `AppSection` ([AppSection.cs](../../CampusMate/Models/AppSection.cs)). *(বাংলা: ড্যাশবোর্ড থেকে সেটিংস পর্যন্ত মোট ১০টি মডিউল `AppSection` ইনামে সংজ্ঞায়িত আছে।)*
 
 ### 5. Does CampusMate require an internet connection or cloud account?
-No. Everything runs 100% locally offline on SQLite (`~/Library/Application Support/CampusMate/campusmate.db`). *(বাংলা: না, লগইন বা ইন্টারনেট ছাড়াই সম্পূর্ণ অফলাইনে আপনার ম্যাক-এ ডাটা সেভ থাকে।)*
+No. Everything runs 100% locally offline on SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) with local salted `PBKDF2-SHA256` student registration & sign-in — zero cloud dependency. *(বাংলা: না, ইন্টারনেট বা ক্লাউড ছাড়াই সম্পূর্ণ অফলাইনে আপনার ম্যাক-এ ডাটা ও অফলাইন লগইন পাসওয়ার্ড হ্যাশ সংরক্ষিত থাকে।)*
 
 ### 6. How are the 10 modules grouped in the sidebar?
-Four sidebar groups inside `MainViewModel`: `MAIN` (Dashboard, Student Profile), `ACADEMICS` (Courses, Class Routine, Attendance), `PRODUCTIVITY` (Assignments, Exams, Notes, Study Planner), and `SYSTEM` (Settings). *(বাংলা: ব্যবহারের সুবিধার্থে সাইডবার ৪টি সেকশনে সাজানো—MAIN, ACADEMICS, PRODUCTIVITY ও SYSTEM।)*
+Four sidebar groups inside `MainViewModel`: `MAIN` (Dashboard, Student Profile), `ACADEMICS` (Courses, Class Routine, Attendance), `PRODUCTIVITY` (Assignments, Exams, Notes, Study Planner), and `SYSTEM` (Settings), plus a sidebar footer displaying the signed-in student and `Sign Out / Lock` action. *(বাংলা: সাইডবার ৪টি সেকশনে সাজানো এবং ফুটারে লগইনকৃত ছাত্রের নাম ও লক/লগআউট বোতাম থাকে।)*
 
 ### 7. What happens on first application launch?
-`App.axaml.cs` builds the DI container, runs `DatabaseInitializer.InitializeAsync()` to apply `InitialCreate` & `AddNotePinning`, sets `PRAGMA journal_mode=WAL;`, and opens `MainWindow` on `Dashboard`. *(বাংলা: প্রথমবার চালু হলে অ্যাপ অটোমেটিক ডাটাবেস ফোল্ডার, ৮টি টেবিল, WAL মোড তৈরি করে ড্যাশবোর্ড খুলে দেয়।)*
+`App.axaml.cs` builds the DI container, runs `DatabaseInitializer.InitializeAsync()` to apply `InitialCreate`, `AddNotePinning` & `AddStudentAuthentication`, sets `PRAGMA journal_mode=WAL;`, restores the saved Light/Dark theme from `campusmate.db.prefs.json`, and opens `AuthView` (`Register` on empty DB, `SetPassword` on legacy passwordless DB, or `Login` for existing accounts) before unlocking `Dashboard`. *(বাংলা: প্রথমবার চালু হলে ডাটাবেস ও ৩টি মাইগ্রেশন প্রস্তুত করে `Register` বা `Login` পর্দা খোলে এবং সফল লগইনের পর ড্যাশবোর্ডে ঢুকতে দেয়।)*
 
 ### 8. Why does the empty Dashboard show `N/A` instead of `0%` for Attendance and Study Progress?
 Zero classes or tasks produce an undefined `0 / 0` ratio, not zero performance. Showing `"N/A"` avoids mathematically false percentages ([AttendanceCalculator.cs](../../CampusMate/Services/AttendanceCalculator.cs), [ProductivityCalculator.cs](../../CampusMate/Services/ProductivityCalculator.cs)). *(বাংলা: ০-কে ০ দিয়ে ভাগ করা যায় না, তাই কোনো রেকর্ড না থাকলে মিথ্যা `0%` না দেখিয়ে সৎভাবে `N/A` দেখানো হয়।)*
@@ -80,14 +80,14 @@ Yes! Strict `<` and `>` mean touching boundary minutes (`10:30`) never trigger f
 ### 24. What prevents duplicate attendance records on the same course and date?
 Both SQLite (`IX_Attendances_CourseId_ClassDate` unique index) and `AttendanceViewModel` auto-switching the form into Update mode! *(বাংলা: ডাটাবেসে ইউনিক ইনডেক্স এবং UI ফর্ম আপডেট মোডে চলে গিয়ে ডুপ্লিকেট এন্ট্রি আটকায়।)*
 
-### 25. Why does CampusMate store only one Student Profile?
-It is designed as a single-student personal offline workspace, enforcing single-profile rules while checking unique `StudentId` and `Email`. *(বাংলা: এটি ব্যক্তিগত স্টুডেন্ট অ্যাপ, তাই একবারে একজনের প্রোফাইল রেখেই `StudentId` ও `Email` ভ্যালিডেশন মানা হয়।)*
+### 25. Why does CampusMate store only one Student account?
+It is designed as a single-student personal offline workspace, enforcing single-profile + salted `PBKDF2-SHA256` password protection while checking unique `StudentId` and `Email`. *(বাংলা: এটি ব্যক্তিগত স্টুডেন্ট অ্যাপ, তাই একবারে একজনের অ্যাকাউন্ট রেখেই পাসওয়ার্ড সুরক্ষা, `StudentId` ও `Email` ভ্যালিডেশন মানা হয়।)*
 
 ### 26. Can the user switch between Dark and Light themes without restarting?
 Yes! `ThemeService.SetTheme()` switches `Application.Current.RequestedThemeVariant` immediately across all `{DynamicResource}` styles. *(বাংলা: হ্যাঁ, অ্যাপ বন্ধ না করেই এক ক্লিকে লাইট থেকে ডার্ক বা ডার্ক থেকে লাইটে যাওয়া যায়।)*
 
 ### 27. Does the chosen Light/Dark theme persist after restarting `v1.0.0`?
-Not yet — session-scoped preference resets to Light on launch, documented honestly in [10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md). *(বাংলা: এখনো নয়; `v1.0.0`-এ প্রতিবার চালু করলে লাইট থিমে শুরু হয়, যা সৎভাবে সীমাবদ্ধতায় লেখা আছে।)*
+Yes! `ThemeService` delegates persistence cleanly to `AppPreferencesService`, saving `ThemeMode` inside `campusmate.db.prefs.json` beside `campusmate.db` and restoring it cleanly on startup (defaulting to `Light` safely if missing or corrupt). *(বাংলা: হ্যাঁ, এখন `campusmate.db.prefs.json`-এ থিম পছন্দ সেভ থাকে এবং রিস্টার্ট করলে আপনার পছন্দের ডার্ক বা লাইট থিমেই অ্যাপ খোলে।)*
 
 ### 28. What is the purpose of `Global search...` in the top header?
 Displays an honest `Planned` pill (`IsSearchEnabled="False"`). Full real SQLite search runs inside the 6 data modules (`Courses`..`Study Planner`). *(বাংলা: হেডারের সার্চটি ভবিষ্যতের জন্য `Planned`; আসল ডাটাবেস সার্চ ৬টি মূল মডিউলের ভেতরে কাজ করে।)*
@@ -111,10 +111,10 @@ No. `DatabaseErrorTranslator` translates SQLite exceptions into readable `Databa
 `8` live KPI cards in `UniformGrid Columns="4"` (`Courses`, `Today's Classes`, `Attendance`, `Pending`, `Overdue`, `Upcoming Exams`, `Study Notes`, `Study Progress`). *(বাংলা: ৪ কলাম ও ২ সারিতে ড্যাশবোর্ডে মোট ৮টি লাইভ সূচক কার্ড দেখানো হয়।)*
 
 ### 35. How many automated tests pass?
-**`68`** passing tests (`0` failed, `0` skipped) across `16` test files in `CampusMate.Tests`. *(বাংলা: মোট ৬৮টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
+**`74`** passing tests (`0` failed, `0` skipped) across `17` test suites in `CampusMate.Tests` (covering offline auth, theme persistence, math, SQLite CRUD/FKs, GC leaks, Skia rendering, and 1,095-row performance). *(বাংলা: মোট ৭৪টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
 
 ### 36. How are UI & form visuals tested automatically without manual screenshots?
-`Avalonia.Headless.XUnit` (`12.2.0`) with Skia (`UseHeadlessDrawing = false`) opens real `MainWindow`, verifies all 10 routes across Light/Dark + `920 × 600` resize, and captures `25` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে আসল XAML রেন্ডার করে Light/Dark ও ছোট স্ক্রিনের ২৫টি আসল PNG স্ক্রিনশট অটো-যাচাই হয়।)*
+`Avalonia.Headless.XUnit` (`12.2.0`) with Skia (`UseHeadlessDrawing = false`) opens real `MainWindow`, verifies Auth + all 10 routes across Light/Dark + `920 × 600` resize, and captures `27` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে Auth ও মূল UI-এর Light/Dark এবং ছোট স্ক্রিনের ২৭টি আসল PNG স্ক্রিনশট অটো-যাচাই হয়।)*
 
 ### 37. What major memory leak was caught and fixed during QA?
 `BUG-02` & `BUG-08`: `SettingsViewModel` leaked via `ThemeChanged`, AND implementing `IDisposable` caused root DI `_disposables` to retain transient VMs. Replacing with `BaseViewModel.OnNavigatedFrom()` freed pages cleanly (`WeakReference`). *(বাংলা: `IDisposable` Root DI-তে মেমোরি আটকে রাখছিল—`OnNavigatedFrom()` দিয়ে পেজ ছাড়ামাত্র মেমোরি ফ্রি করা হয়েছে।)*
@@ -153,7 +153,7 @@ No. `.app` and `.dmg` run strictly on Apple Silicon macOS (`osx-arm64`). Buildin
 `IsSaving = true` updates command `CanExecute` (`!IsSaving`) alongside `if (IsSaving) return false;` until `finally`. *(বাংলা: সেভ চলাকালীন `IsSaving` ফ্ল্যাগ বাটন লক করে রাখে যাতে ডাবল-ক্লিক না হয়।)*
 
 ### 49. What accessibility measures are verified across views?
-All `110 / 110` `<Button>` elements across `41` `.axaml` files (`37` views + styles) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, and controls set `:focus-visible` + `TabIndex`. *(বাংলা: ১১০টি বাটনেই নাম/লেবেল আছে এবং রঙের পাশাপাশি টেক্সট ও ডট থাকায় সবাই সহজে বুঝতে পারে।)*
+All `115 / 115` `<Button>` elements across `42` `.axaml` files (`38` views/components + styles/app) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, and controls set `:focus-visible` + `TabIndex`. *(বাংলা: ১১৫টি বাটনেই নাম/লেবেল আছে এবং রঙের পাশাপাশি টেক্সট ও ডট থাকায় সবাই সহজে বুঝতে পারে।)*
 
 ### 50. What still awaits human manual verification after Phase 10?
 Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md)), physical `Cmd+Q` -> reopen check, and live **macOS VoiceOver** testing. *(বাংলা: কোড ও অটোমেশন শেষ—শুধু নিজের হাতে মাউস দিয়ে ক্লিক করে ও VoiceOver চালিয়ে দেখা বাকি।)*
@@ -257,7 +257,7 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 22. **Why keep `.axaml.cs` code-behind nearly empty?** Ensures 100% of navigation and CRUD behaviors stay testable inside ViewModels cleanly! *(বাংলা: কোড-বিহাইন্ডে লজিক থাকলে অটো-টেস্ট করা কঠিন; ViewModel-এ থাকায় সহজে টেস্ট হয়।)*
 23. **How do Skia UI tests capture PNGs without a physical display?** `Avalonia.Headless` sets `UseHeadlessDrawing = false` (Skia engine) and calls `CaptureRenderedFrame()`. *(বাংলা: মনিটরে উইন্ডো না খুলেও Skia গ্রাফিক্স ইঞ্জিনের মাধ্যমে আসল পিক্সেল ছবি তৈরি করে।)*
 24. **Why build custom `ConfirmationDialog` overlays instead of native OS popups?** Uniform Light/Dark theme consistency AND automated testing via `ConfirmDeleteCommand`! *(বাংলা: সব OS-এ একই ডিজাইন থাকে ও টেস্ট কোড দিয়ে বাটন চেক করা যায়।)*
-25. **Why annotate buttons with `AutomationProperties.Name`?** Enables macOS **VoiceOver** narration (`110 / 110` accessible buttons verified). *(বাংলা: দৃষ্টিপ্রতিবন্ধী ও কিবোর্ড ব্যবহারকারীদের স্ক্রিন-রিডারে প্রতিটি বাটনের নাম স্পষ্ট পড়ে শোনাতে।)*
+25. **Why annotate buttons with `AutomationProperties.Name`?** Enables macOS **VoiceOver** narration (`115 / 115` accessible buttons verified). *(বাংলা: দৃষ্টিপ্রতিবন্ধী ও কিবোর্ড ব্যবহারকারীদের স্ক্রিন-রিডারে প্রতিটি বাটনের নাম স্পষ্ট পড়ে শোনাতে।)*
 
 ---
 
@@ -273,7 +273,7 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 6. **Where is `campusmate.db` saved and why NOT in `bin/`?** `~/Library/Application Support/CampusMate/campusmate.db`, preventing accidental deletion during `dotnet clean` or git updates. *(বাংলা: `bin/` ফোল্ডার ডিলিট হলে বা কোড আপডেট করলে যেন শিক্ষার্থীর ডাটা মুছে না যায়।)*
 7. **Why enable `ForeignKeys = true` in `SqliteConnectionStringBuilder`?** SQLite disables FK checks unless turned on explicitly per connection! *(বাংলা: SQLite-এ ফরেন-কি সুরক্ষা ডিফল্টভাবে বন্ধ থাকে, তাই কানেকশনে চালু করে নিতে হয়।)*
 8. **Why enable `PRAGMA journal_mode=WAL;`?** Write-Ahead Logging protects crash durability and allows concurrent reads cleanly. *(বাংলা: হঠাৎ অ্যাপ বন্ধ হলেও ডাটাবেস নষ্ট হওয়া আটকায় ও স্পিড বাড়ায়।)*
-9. **What are `InitialCreate` and `AddNotePinning`?** Two Code-First migrations tracked in `__EFMigrationsHistory` building all 8 tables (`v1`) and adding `Notes.IsPinned` (`v2`). *(বাংলা: টেবিল তৈরি ও পরে ডেটা না হারিয়ে পিনিং কলাম যোগ করার ২টি মাইগ্রেশন।)*
+9. **What are `InitialCreate`, `AddNotePinning`, and `AddStudentAuthentication`?** Three Code-First migrations tracked in `__EFMigrationsHistory` building all `8` tables (`v1`), adding `Notes.IsPinned` (`v2`), and adding `Students.PasswordHash`/`PasswordSalt` (`v3`). *(বাংলা: টেবিল তৈরি ও ডেটা না হারিয়ে পিনিং এবং অফলাইন লগইন কলাম যোগ করার ৩টি মাইগ্রেশন।)*
 10. **`MigrateAsync()` vs `EnsureCreated()` vs `EnsureDeleted()`?** `EnsureCreated` skips migration history; `EnsureDeleted` destroys data; **`MigrateAsync()`** upgrades existing populated user DBs safely! *(বাংলা: `MigrateAsync()` আগের সেভ করা ডাটা না মুছে নিরাপদভাবে নতুন কলাম যোগ করে।)*
 11. **Course deletion rules (`Restrict` vs `SetNull`)?** Linked Schedules, Attendance, Assignments, Exams block deletion (`Restrict`); optional `Notes` retain content with `CourseId = null` (`SetNull`). *(বাংলা: একাডেমিক রেকর্ড থাকলে ডিলিট আটকায়, আর শুধু নোট থাকলে তা আলাদা নোট হিসেবে বেঁচে থাকে।)*
 12. **Which `UNIQUE` constraints guard data?** `Students.StudentId`, `Students.Email`, `Courses.CourseCode` (`COLLATE NOCASE`), and `Attendances.(CourseId, ClassDate)`. *(বাংলা: একই আইডি, ইমেইল, কোর্স কোড বা একই তারিখে দুইবার উপস্থিতি ঢুকতে দেয় না।)*
@@ -299,9 +299,9 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 
 1. **Why test thoroughly when compilation succeeds with 0 warnings?** Compilers verify syntax, NOT division-by-zero (`2 / 8`), memory leaks (`BUG-08`), SQL wildcards (`BUG-04`), concurrent deletes (`BUG-03`), or macOS `codesign` errors (`BUG-12`). *(বাংলা: কম্পাইলার সিনট্যাক্স দেখে—গাণিতিক ভুল, মেমোরি লিক বা UI কেটে যাওয়া কম্পাইলার ধরতে পারে না।)*
 2. **QA vs QC/Testing?** **QA** prevents bugs through clean architecture/formatting gates; **QC** detects defects via test runs and screenshot reviews. *(বাংলা: QA বাগ হতে না দেওয়ার নিয়ম, আর QC হলো চালিয়ে পরীক্ষা করে বাগ ধরা।)*
-3. **What is Unit Testing?** Fast DB-free verification of pure static methods (`AttendanceCalculator`, `ProductivityCalculator`, `AcademicValidators`). *(বাংলা: ডাটাবেস বা পর্দা ছাড়াই একক ফাংশনের হিসাব দ্রুত যাচাই করা।)*
+3. **What is Unit Testing?** Fast DB-free verification of pure static methods (`AttendanceCalculator`, `ProductivityCalculator`, `AcademicValidators`, `PasswordHasher`). *(বাংলা: ডাটাবেস বা পর্দা ছাড়াই একক ফাংশনের হিসাব দ্রুত যাচাই করা।)*
 4. **What is Integration Testing?** Exercising `ViewModel -> Service -> EF Core -> Temp SQLite` layers working together end-to-end. *(বাংলা: সব স্তর একসাথে আসল টেম্প ডাটাবেসসহ ঠিকমতো কাজ করছে কি না দেখা।)*
-5. **What is Regression Testing?** Re-running all `68` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ৬৮টি ফিচারই অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
+5. **What is Regression Testing?** Re-running all `74` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ৭৪টি ফিচারই অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
 6. **What is E2E Testing?** Executing full student workflows -> container teardown -> Session 2 cold restart verifying persistence (`QualityAssuranceTests`). *(বাংলা: অ্যাপ শুরু থেকে ডাটা সেভ, বন্ধ এবং পুনরায় চালিয়ে সব ডেটা ফেরত আসা পর্যন্ত পূর্ণ পরীক্ষা।)*
 7. **What is an Assertion?** Executable verification (`Assert.Equal`, `Assert.ThrowsAsync`, `Assert.False`) proving behavior matches expectation. *(বাংলা: বাস্তব ফলাফল প্রত্যাশার সাথে মিলল কি না তা কোডে নিশ্চিত করার যাচাই।)*
 8. **What is Boundary Value Analysis (BVA)?** Testing exact edge limits: `CreditHours` (`0` vs `0.5` vs `10` vs `10.1`), `Note.Title` (`160` vs `161`), Mon–Sun week end (`Dec 28..Jan 3`). *(বাংলা: সর্বোচ্চ বা সর্বনিম্ন সীমার ঠিক ভেতরের ও ঠিক বাইরের মান দিয়ে পরীক্ষা করা।)*

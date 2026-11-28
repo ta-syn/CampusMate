@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CampusMate.ViewModels"
         xmlns:infra="using:CampusMate.Infrastructure"
+        xmlns:auth="using:CampusMate.Views.Auth"
         xmlns:components="using:CampusMate.Views.Components"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,88 +23,121 @@
         <infra:IconResourceConverter x:Key="IconConverter" />
     </Window.Resources>
 
-    <Grid ColumnDefinitions="252,*">
-        <!-- Left Grouped Sidebar -->
-        <Border Grid.Column="0" Classes="sidebar-panel">
-            <Grid RowDefinitions="Auto,*,Auto" Margin="14,16">
-                <!-- Sidebar Brand Header -->
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="11" Margin="6,4,6,12">
-                    <Border Grid.Column="0" Classes="brand-mark">
-                        <PathIcon Width="18"
-                                  Height="18"
-                                  Foreground="{DynamicResource PrimaryBrush}"
-                                  Data="{StaticResource IconBrandCap}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                        <TextBlock Classes="card-title"
-                                   FontSize="16"
-                                   Text="{Binding WindowTitle}" />
-                        <TextBlock Classes="meta-text"
-                                   FontSize="11"
-                                   Text="Student Life Manager" />
-                    </StackPanel>
-                </Grid>
+    <Grid>
+        <!-- Offline Registration & Login Lock Gate -->
+        <Grid IsVisible="{Binding ShowAuthGate}">
+            <auth:AuthView DataContext="{Binding AuthViewModel}" />
+        </Grid>
 
-                <!-- Grouped Navigation List -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding NavigationGroups}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:NavigationGroupViewModel">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Classes="group-label"
-                                               Text="{Binding GroupTitle}" />
-                                    <ItemsControl ItemsSource="{Binding Items}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:NavigationItemViewModel">
-                                                <Button Classes="nav-item"
-                                                        Classes.active="{Binding IsSelected}"
-                                                        AutomationProperties.Name="{Binding Title}"
-                                                        Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand}"
-                                                        CommandParameter="{Binding Section}">
-                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                                        <PathIcon Grid.Column="0"
-                                                                  Width="16"
-                                                                  Height="16"
-                                                                  VerticalAlignment="Center"
-                                                                  Data="{Binding IconKey, Converter={StaticResource IconConverter}}" />
-                                                        <TextBlock Grid.Column="1"
-                                                                   Classes="nav-title"
-                                                                   Text="{Binding Title}" />
-                                                    </Grid>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+        <!-- Authenticated Main Workspace -->
+        <Grid ColumnDefinitions="252,*" IsVisible="{Binding IsAuthenticated}">
+            <!-- Left Grouped Sidebar -->
+            <Border Grid.Column="0" Classes="sidebar-panel">
+                <Grid RowDefinitions="Auto,*,Auto" Margin="14,16">
+                    <!-- Sidebar Brand Header -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="11" Margin="6,4,6,12">
+                        <Border Grid.Column="0" Classes="brand-mark">
+                            <PathIcon Width="18"
+                                      Height="18"
+                                      Foreground="{DynamicResource PrimaryBrush}"
+                                      Data="{StaticResource IconBrandCap}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Classes="card-title"
+                                       FontSize="16"
+                                       Text="{Binding WindowTitle}" />
+                            <TextBlock Classes="meta-text"
+                                       FontSize="11"
+                                       Text="Student Life Manager" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Grouped Navigation List -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding NavigationGroups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NavigationGroupViewModel">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="group-label"
+                                                   Text="{Binding GroupTitle}" />
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:NavigationItemViewModel">
+                                                    <Button Classes="nav-item"
+                                                            Classes.active="{Binding IsSelected}"
+                                                            AutomationProperties.Name="{Binding Title}"
+                                                            Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand}"
+                                                            CommandParameter="{Binding Section}">
+                                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                            <PathIcon Grid.Column="0"
+                                                                      Width="16"
+                                                                      Height="16"
+                                                                      VerticalAlignment="Center"
+                                                                      Data="{Binding IconKey, Converter={StaticResource IconConverter}}" />
+                                                            <TextBlock Grid.Column="1"
+                                                                       Classes="nav-title"
+                                                                       Text="{Binding Title}" />
+                                                        </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Sidebar Footer: Signed-In Student + Lock/Sign Out + Release Info -->
+                    <Border Grid.Row="2" Classes="sidebar-footer" Margin="4,12,4,0">
+                        <StackPanel Spacing="8">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="field-label"
+                                           FontSize="12"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding SignedInStudentName}" />
+                                <TextBlock Classes="meta-text"
+                                           FontSize="11"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding SignedInStudentMeta}" />
+                            </StackPanel>
+
+                            <Button Classes="secondary-btn"
+                                    HorizontalAlignment="Stretch"
+                                    Padding="10,7"
+                                    Command="{Binding LogoutCommand}"
+                                    AutomationProperties.Name="Lock or Sign Out of CampusMate"
+                                    ToolTip.Tip="Lock workspace and return to Sign In screen">
+                                <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconLogout}" />
+                                    <TextBlock Text="Sign Out / Lock" FontSize="12" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                            </Button>
 
-                <!-- Sidebar Footer -->
-                <Border Grid.Row="2" Classes="sidebar-footer" Margin="4,12,4,0">
-                    <StackPanel Spacing="3">
-                        <TextBlock Classes="field-label"
-                                   FontSize="11.5"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding PhaseBadge}" />
-                        <TextBlock Classes="meta-text"
-                                   FontSize="11"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding AppVersionLabel}" />
-                    </StackPanel>
-                </Border>
+                            <StackPanel Spacing="1">
+                                <TextBlock Classes="meta-text"
+                                           FontSize="10.5"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding PhaseBadge}" />
+                                <TextBlock Classes="meta-text"
+                                           FontSize="10.5"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding AppVersionLabel}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Right Main Workspace -->
+            <Grid Grid.Column="1" RowDefinitions="Auto,*">
+                <!-- Reusable Header Component -->
+                <components:AppHeader Grid.Row="0" />
+
+                <!-- Active Page Content -->
+                <ContentControl Grid.Row="1"
+                                Content="{Binding CurrentPage}" />
             </Grid>
-        </Border>
-
-        <!-- Right Main Workspace -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*">
-            <!-- Reusable Header Component -->
-            <components:AppHeader Grid.Row="0" />
-
-            <!-- Active Page Content -->
-            <ContentControl Grid.Row="1"
-                            Content="{Binding CurrentPage}" />
         </Grid>
     </Grid>
 
