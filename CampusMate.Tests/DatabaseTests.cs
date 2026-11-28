@@ -1,0 +1,431 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using CampusMate.Data;
+using CampusMate.Infrastructure;
+using CampusMate.Models;
+using CampusMate.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CampusMate.Tests;
+
+public sealed class DatabaseTests : IDisposable
+{
+    private readonly string _tempDbPath;
+    private readonly ServiceProvider _provider;
+
+    public DatabaseTests()
+    {
+        _tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"campusmate_test_{Guid.NewGuid():N}.db");
+
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services, _tempDbPath);
+        _provider = services.BuildServiceProvider();
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        var dir = Path.GetDirectoryName(_tempDbPath);
+        if (dir is not null && Directory.Exists(dir))
+        {
+            foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(_tempDbPath)}*"))
+            {
+                try { File.Delete(file); } catch { /* ignore temp cleanup races */ }
+            }
+        }
+    }
+
+    [Fact]
+    public void DefaultDatabasePath_PointsToApplicationDataOutsideSourceAndBuildFolders()
+    {
+        var defaultPath = DatabasePathProvider.GetDefaultDatabaseFilePath();
+
+        Assert.EndsWith(Path.Combine("CampusMate", "campusmate.db"), defaultPath);
+        Assert.DoesNotContain("/bin/", defaultPath);
+        Assert.DoesNotContain("/obj/", defaultPath);
+        if (OperatingSystem.IsMacOS())
+        {
+            Assert.Contains(Path.Combine("Library", "Application Support", "CampusMate"), defaultPath);
+        }
+    }
+
+    [Fact]
+    public async Task InitializeAsync_CreatesDatabaseAndAllEightTables_AndIsIdempotent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var initializer = _provider.GetRequiredService<IDatabaseInitializer>();
+        var dbService = _provider.GetRequiredService<IDatabaseService>();
+
+        var status = await initializer.InitializeAsync(ct);
+        var tables = await dbService.GetTableNamesAsync(ct);
+
+        Assert.True(status.IsConnected);
+        Assert.True(status.DatabaseFileExists);
+        Assert.Equal(_tempDbPath, status.DatabasePath);
+        Assert.Equal(8, status.TableCount);
+        Assert.Equal(0, status.PendingMigrationsCount);
+        Assert.True(status.AppliedMigrationsCount >= 1);
+
+        Assert.Equal(
+            ["Assignments", "Attendances", "ClassSchedules", "Courses", "Exams", "Notes", "Students", "StudyTasks"],
+            tables);
+
+        // Insert a record, then verify running InitializeAsync again preserves existing data
+        await dbService.ExecuteInTransactionAsync(ctx =>
+        {
+            ctx.StudyTasks.Add(new StudyTask { Title = "Keep Across Startup" });
+            return Task.CompletedTask;
+        }, ct);
+
+        var secondStatus = await initializer.InitializeAsync(ct);
+        Assert.Equal(8, secondStatus.TableCount);
+
+        var factory = _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
+        await using var verifyCtx = await factory.CreateDbContextAsync(ct);
+        Assert.Single(await verifyCtx.StudyTasks.ToListAsync(ct));
+    }
+
+    [Fact]
+    public async Task AllEightEntities_PersistAcrossReopenedDbContext()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var initializer = _provider.GetRequiredService<IDatabaseInitializer>();
+        await initializer.InitializeAsync(ct);
+
+        var factory = _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
+
+        await using (var writeCtx = await factory.CreateDbContextAsync(ct))
+        {
+            var student = new Student
+            {
+                FullName = "Nishan",
+                StudentId = "2023-1-60-001",
+                Email = "nishan@university.edu",
+                Department = "CSE",
+                University = "CampusMate University",
+                Semester = "Fall 2026"
+            };
+
+            var course = new Course
+            {
+                CourseCode = "CSE 3101",
+                CourseName = "Software Engineering",
+                CreditHours = 3.0,
+                InstructorName = "Dr. Rahman",
+                Description = "MVVM & desktop software architecture"
+            };
+
+            writeCtx.Students.Add(student);
+            writeCtx.Courses.Add(course);
+            await writeCtx.SaveChangesAsync(ct);
+
+            writeCtx.ClassSchedules.Add(new ClassSchedule
+            {
+                CourseId = course.Id,
+                DayOfWeek = DayOfWeek.Monday,
+                StartTime = new TimeOnly(9, 0),
+                EndTime = new TimeOnly(10, 20),
+                Room = "Room 402"
+            });
+
+            writeCtx.Attendances.Add(new Attendance
+            {
+                CourseId = course.Id,
+                ClassDate = new DateOnly(2026, 11, 28),
+                Status = AttendanceStatus.Present,
+                Remarks = "On time"
+            });
+
+            writeCtx.Assignments.Add(new Assignment
+            {
+                CourseId = course.Id,
+                Title = "Database Schema ER Diagram",
+                DueDate = DateTime.UtcNow.AddDays(3),
+                Status = AssignmentStatus.InProgress,
+                Priority = TaskPriority.High
+            });
+
+            writeCtx.Exams.Add(new Exam
+            {
+                CourseId = course.Id,
+                Title = "Midterm Examination",
+                ExamDate = DateTime.UtcNow.AddDays(14),
+                ExamType = ExamType.Midterm,
+                Location = "Main Hall"
+            });
+
+            writeCtx.Notes.AddRange(
+                new Note
+                {
+                    CourseId = course.Id,
+                    Title = "EF Core Migrations Notes",
+                    Content = "Use dotnet ef migrations add..."
+                },
+                new Note
+                {
+                    CourseId = null,
+                    Title = "Standalone Semester Goal",
+                    Content = "Maintain >= 90% attendance"
+                });
+
+            writeCtx.StudyTasks.Add(new StudyTask
+            {
+                Title = "Review Foreign Key Constraints",
+                Priority = TaskPriority.High,
+                IsCompleted = false
+            });
+
+            await writeCtx.SaveChangesAsync(ct);
+        }
+
+        // Reopen a fresh DbContext and verify everything persisted
+        await using var readCtx = await factory.CreateDbContextAsync(ct);
+
+        var loadedStudent = await readCtx.Students.SingleAsync(ct);
+        Assert.Equal("2023-1-60-001", loadedStudent.StudentId);
+
+        var loadedCourse = await readCtx.Courses
+            .Include(c => c.ClassSchedules)
+            .Include(c => c.Attendances)
+            .Include(c => c.Assignments)
+            .Include(c => c.Exams)
+            .Include(c => c.Notes)
+            .SingleAsync(ct);
+
+        Assert.Equal("CSE 3101", loadedCourse.CourseCode);
+        Assert.Single(loadedCourse.ClassSchedules);
+        Assert.Equal(DayOfWeek.Monday, loadedCourse.ClassSchedules.First().DayOfWeek);
+        Assert.Single(loadedCourse.Attendances);
+        Assert.Equal(AttendanceStatus.Present, loadedCourse.Attendances.First().Status);
+        Assert.Single(loadedCourse.Assignments);
+        Assert.Equal(TaskPriority.High, loadedCourse.Assignments.First().Priority);
+        Assert.Single(loadedCourse.Exams);
+        Assert.Equal(ExamType.Midterm, loadedCourse.Exams.First().ExamType);
+        Assert.Single(loadedCourse.Notes);
+
+        var allNotes = await readCtx.Notes.ToListAsync(ct);
+        Assert.Equal(2, allNotes.Count);
+        Assert.Contains(allNotes, n => n.CourseId is null && n.Title == "Standalone Semester Goal");
+        Assert.Single(await readCtx.StudyTasks.ToListAsync(ct));
+    }
+
+    [Fact]
+    public async Task UniqueAndCheckConstraints_RejectInvalidOrDuplicateDataWithFriendlyExceptions()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+        var dbService = _provider.GetRequiredService<IDatabaseService>();
+
+        await dbService.ExecuteInTransactionAsync(ctx =>
+        {
+            ctx.Students.Add(new Student
+            {
+                FullName = "Student A",
+                StudentId = "S-100",
+                Email = "a@uni.edu",
+                Department = "CSE",
+                University = "Uni",
+                Semester = "Fall 2026"
+            });
+            ctx.Courses.Add(new Course
+            {
+                CourseCode = "CSE 101",
+                CourseName = "Intro to CS",
+                CreditHours = 3.0
+            });
+            return Task.CompletedTask;
+        }, ct);
+
+        // Duplicate StudentId
+        var dupStudentEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(ctx =>
+            {
+                ctx.Students.Add(new Student
+                {
+                    FullName = "Student B",
+                    StudentId = "S-100",
+                    Email = "b@uni.edu",
+                    Department = "CSE",
+                    University = "Uni",
+                    Semester = "Fall 2026"
+                });
+                return Task.CompletedTask;
+            }, ct));
+        Assert.Equal(DatabaseErrorKind.DuplicateRecord, dupStudentEx.ErrorKind);
+
+        // Duplicate Attendance for same Course + ClassDate
+        var factory = _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
+        int courseId;
+        await using (var ctx = await factory.CreateDbContextAsync(ct))
+        {
+            courseId = (await ctx.Courses.SingleAsync(ct)).Id;
+        }
+
+        await dbService.ExecuteInTransactionAsync(ctx =>
+        {
+            ctx.Attendances.Add(new Attendance
+            {
+                CourseId = courseId,
+                ClassDate = new DateOnly(2026, 11, 28),
+                Status = AttendanceStatus.Present
+            });
+            return Task.CompletedTask;
+        }, ct);
+
+        var dupAttendanceEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(ctx =>
+            {
+                ctx.Attendances.Add(new Attendance
+                {
+                    CourseId = courseId,
+                    ClassDate = new DateOnly(2026, 11, 28),
+                    Status = AttendanceStatus.Absent
+                });
+                return Task.CompletedTask;
+            }, ct));
+        Assert.Equal(DatabaseErrorKind.DuplicateRecord, dupAttendanceEx.ErrorKind);
+
+        // Check constraint: CreditHours <= 0 rejected
+        var invalidCreditEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(ctx =>
+            {
+                ctx.Courses.Add(new Course
+                {
+                    CourseCode = "CSE 102",
+                    CourseName = "Invalid Credits",
+                    CreditHours = 0
+                });
+                return Task.CompletedTask;
+            }, ct));
+        Assert.Equal(DatabaseErrorKind.ConstraintViolation, invalidCreditEx.ErrorKind);
+
+        // Check constraint: ClassSchedule EndTime <= StartTime rejected
+        var invalidTimeEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(ctx =>
+            {
+                ctx.ClassSchedules.Add(new ClassSchedule
+                {
+                    CourseId = courseId,
+                    DayOfWeek = DayOfWeek.Tuesday,
+                    StartTime = new TimeOnly(11, 0),
+                    EndTime = new TimeOnly(10, 0),
+                    Room = "Room 101"
+                });
+                return Task.CompletedTask;
+            }, ct));
+        Assert.Equal(DatabaseErrorKind.ConstraintViolation, invalidTimeEx.ErrorKind);
+    }
+
+    [Fact]
+    public async Task DeleteBehaviorsAndTransactions_EnforceReferentialIntegrityAndRollback()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+        var dbService = _provider.GetRequiredService<IDatabaseService>();
+        var factory = _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
+
+        int protectedCourseId = 0;
+        int noteOnlyCourseId = 0;
+
+        await dbService.ExecuteInTransactionAsync(async ctx =>
+        {
+            var protectedCourse = new Course { CourseCode = "CSE 201", CourseName = "Data Structures", CreditHours = 3.0 };
+            var noteCourse = new Course { CourseCode = "ENG 101", CourseName = "Technical Writing", CreditHours = 2.0 };
+            ctx.Courses.AddRange(protectedCourse, noteCourse);
+            await ctx.SaveChangesAsync(ct);
+
+            protectedCourseId = protectedCourse.Id;
+            noteOnlyCourseId = noteCourse.Id;
+
+            ctx.Assignments.Add(new Assignment
+            {
+                CourseId = protectedCourse.Id,
+                Title = "Linked List Lab",
+                DueDate = DateTime.UtcNow.AddDays(2)
+            });
+
+            ctx.Notes.Add(new Note
+            {
+                CourseId = noteCourse.Id,
+                Title = "Essay Structure Tips",
+                Content = "Clear thesis statement."
+            });
+        }, ct);
+
+        // 1. DeleteBehavior.Restrict prevents deleting a course with assignments
+        var restrictEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(async ctx =>
+            {
+                var course = await ctx.Courses.FindAsync([protectedCourseId], ct);
+                ctx.Courses.Remove(course!);
+            }, ct));
+        Assert.Equal(DatabaseErrorKind.ForeignKeyConstraint, restrictEx.ErrorKind);
+
+        // 2. DeleteBehavior.SetNull allows deleting course while preserving linked Note
+        await dbService.ExecuteInTransactionAsync(async ctx =>
+        {
+            var course = await ctx.Courses.FindAsync([noteOnlyCourseId], ct);
+            ctx.Courses.Remove(course!);
+        }, ct);
+
+        await using (var verifyCtx = await factory.CreateDbContextAsync(ct))
+        {
+            var preservedNote = await verifyCtx.Notes.SingleAsync(ct);
+            Assert.Null(preservedNote.CourseId);
+            Assert.Equal("Essay Structure Tips", preservedNote.Title);
+        }
+
+        // 3. Transaction rollback prevents partial saves on error
+        await Assert.ThrowsAsync<DatabaseOperationException>(() =>
+            dbService.ExecuteInTransactionAsync(async ctx =>
+            {
+                ctx.StudyTasks.Add(new StudyTask { Title = "Should Roll Back" });
+                await ctx.SaveChangesAsync(ct);
+
+                // Force a foreign key error using an invalid CourseId
+                ctx.Exams.Add(new Exam
+                {
+                    CourseId = 99999,
+                    Title = "Orphan Exam",
+                    ExamDate = DateTime.UtcNow.AddDays(5)
+                });
+            }, ct));
+
+        await using (var verifyCtx = await factory.CreateDbContextAsync(ct))
+        {
+            Assert.Empty(await verifyCtx.StudyTasks.ToListAsync(ct));
+        }
+    }
+
+    [Fact]
+    public async Task InvalidDatabasePath_ThrowsUserFriendlyDatabaseOperationException()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var services = new ServiceCollection();
+        var blockingFile = Path.GetTempFileName();
+        try
+        {
+            var impossibleDbPath = Path.Combine(blockingFile, "nested", "campusmate.db");
+            ServiceRegistration.ConfigureServices(services, impossibleDbPath);
+            using var badProvider = services.BuildServiceProvider();
+
+            var initializer = badProvider.GetRequiredService<IDatabaseInitializer>();
+            var ex = await Assert.ThrowsAsync<DatabaseOperationException>(() => initializer.InitializeAsync(ct));
+
+            Assert.True(
+                ex.ErrorKind is DatabaseErrorKind.FileUnavailable or DatabaseErrorKind.InvalidPath or DatabaseErrorKind.MigrationFailed);
+            Assert.False(string.IsNullOrWhiteSpace(initializer.LastErrorMessage));
+            Assert.DoesNotContain("Exception", ex.UserMessage);
+        }
+        finally
+        {
+            File.Delete(blockingFile);
+        }
+    }
+}

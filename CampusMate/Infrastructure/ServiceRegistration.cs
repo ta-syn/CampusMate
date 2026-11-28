@@ -1,19 +1,38 @@
 using System;
+using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
 using CampusMate.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Infrastructure;
 
 /// <summary>
-/// Centralizes Dependency Injection registrations for services and ViewModels.
+/// Centralizes Dependency Injection registrations for services, EF Core SQLite, and ViewModels.
 /// </summary>
 public static class ServiceRegistration
 {
-    public static IServiceCollection ConfigureServices(IServiceCollection services)
+    public static IServiceCollection ConfigureServices(
+        IServiceCollection services,
+        string? customDatabaseFilePath = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Database path & EF Core SQLite DbContext factory
+        services.AddSingleton<IDatabasePathProvider>(_ =>
+            string.IsNullOrWhiteSpace(customDatabaseFilePath)
+                ? new DatabasePathProvider()
+                : new DatabasePathProvider(customDatabaseFilePath));
+
+        services.AddDbContextFactory<CampusMateDbContext>((provider, options) =>
+        {
+            var pathProvider = provider.GetRequiredService<IDatabasePathProvider>();
+            options.UseSqlite(pathProvider.GetConnectionString());
+        });
+
+        services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<IDatabaseService, DatabaseService>();
 
         // Shared application services (single shared instance per app lifetime)
         services.AddSingleton<IAppInfoService, AppInfoService>();

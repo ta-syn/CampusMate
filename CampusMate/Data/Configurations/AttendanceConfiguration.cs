@@ -1,0 +1,32 @@
+using CampusMate.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace CampusMate.Data.Configurations;
+
+public sealed class AttendanceConfiguration : IEntityTypeConfiguration<Attendance>
+{
+    public void Configure(EntityTypeBuilder<Attendance> builder)
+    {
+        builder.ToTable("Attendances");
+        builder.HasKey(a => a.Id);
+
+        builder.Property(a => a.ClassDate).IsRequired();
+        builder.Property(a => a.Status)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(16);
+
+        builder.Property(a => a.Remarks).HasMaxLength(300);
+        builder.Property(a => a.CreatedAt).IsRequired();
+
+        // Enforce at most one attendance entry per course per calendar date
+        builder.HasIndex(a => new { a.CourseId, a.ClassDate }).IsUnique();
+
+        builder.HasOne(a => a.Course)
+            .WithMany(c => c.Attendances)
+            .HasForeignKey(a => a.CourseId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}

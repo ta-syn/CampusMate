@@ -2,9 +2,13 @@
 
 **CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
 
-> **Current Status:** **Phase 03 — Premium UI/UX & Design System (Completed)**  
-> CampusMate features a centralized Light & Dark Design System (`Tokens.axaml`, `Icons.axaml`, `AppStyles.axaml`), instant runtime theme switching (`IThemeService`), a grouped sidebar shell (`MAIN`, `ACADEMICS`, `PRODUCTIVITY`, `SYSTEM`), reusable UI components (`SummaryCard`, `SectionHeader`, `StatusBadge`, `SearchField`, `EmptyState`, `LoadingState`, `PageContainer`, `FormField`, `AppHeader`), a structured Dashboard preview using clearly labeled sample data, and **31 passing tests** including Skia-rendered headless UI verification.  
-> **Note:** SQLite + Entity Framework Core persistence and live module CRUD (Profile, Courses, Routine, Attendance, Assignments, Exams, Notes, Study Planner) belong to **Phase 04+** and are **not implemented yet**.
+> **Current Status:** **Phase 04 — SQLite & Entity Framework Core 10 Database Engineering (Completed)**  
+> CampusMate now combines the Phase 03 Light & Dark Design System (`Tokens.axaml`, `Icons.axaml`, `AppStyles.axaml`, instant `IThemeService` switching, grouped sidebar, 10 destinations, and reusable UI kit) with a complete **local SQLite + Entity Framework Core `10.0.15` database foundation**:
+> - **8 Relational Entities + Fluent API Configurations:** `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, and `StudyTasks` configured via `IEntityTypeConfiguration<T>`.
+> - **Safe macOS Local Storage (`DatabasePathProvider`):** Stored outside source & build folders at `~/Library/Application Support/CampusMate/campusmate.db` with `ForeignKeys=True` and `PRAGMA journal_mode=WAL;`.
+> - **Safe Migrations & Error Handling:** Initial `InitialCreate` migration, idempotent startup `MigrateAsync()` via `IDatabaseInitializer` (never calling `EnsureDeleted()`), explicit transactions (`IDatabaseService`), and user-safe error translation (`DatabaseErrorTranslator` -> `DatabaseOperationException`).
+> - **37 Passing Automated Tests:** 31 UI/MVVM/DI/Headless tests + 6 isolated SQLite persistence, constraint, delete-behavior, rollback, and error-translation tests.  
+> **Note:** Full interactive CRUD UI workflows (Profile, Courses, Routine, Attendance, Assignments, Exams, Notes, Study Planner) remain reserved for **Phase 05+**; Phase 04 exposes live SQLite path & connection health cleanly inside **Settings**.
 
 ---
 
@@ -28,8 +32,8 @@
 | **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
 | **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests + Skia headless UI & theme verification (31 tests) |
-| **Database (Planned)** | SQLite + Entity Framework Core 10 | Reserved for **Phase 04+** |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (37 tests) |
+| **Database** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite` `10.0.15` (+ `Design` `10.0.15` & `dotnet-ef` `10.0.15`) | Local relational persistence (`~/Library/Application Support/CampusMate/campusmate.db`), WAL mode, Code-First migrations |
 
 ---
 
@@ -53,11 +57,14 @@ dotnet restore CampusMate.sln
 # Build the entire solution (App + Tests)
 dotnet build CampusMate.sln
 
-# Run all unit & headless UI tests (31 tests)
+# Run all unit, headless UI, and database tests (37 tests)
 dotnet test CampusMate.sln
 
 # Launch the macOS desktop application
 dotnet run --project CampusMate/CampusMate.csproj
+
+# Check applied/pending EF Core database migrations
+dotnet ef migrations list --project CampusMate/CampusMate.csproj --startup-project CampusMate/CampusMate.csproj
 ```
 
 ---
@@ -81,15 +88,26 @@ All guides live inside [`docs/`](docs/) and are written in an accessible **Engli
 | [`docs/NAVIGATION_SYSTEM.md`](docs/NAVIGATION_SYSTEM.md) | `NavigationService`, `ViewLocator`, sidebar navigation, adding new pages |
 | [`docs/DEPENDENCY_INJECTION_GUIDE.md`](docs/DEPENDENCY_INJECTION_GUIDE.md) | Service registration, Singleton vs Transient lifetimes, constructor injection |
 | [`docs/CODE_EXPLANATION.md`](docs/CODE_EXPLANATION.md) | Code walkthroughs & C# concept summaries across Phases 02–03 |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) with alternatives & trade-offs |
+| [`docs/04_DATABASE_ARCHITECTURE.md`](docs/04_DATABASE_ARCHITECTURE.md) | Phase 04 database layers, `IDbContextFactory`, startup lifecycle & DI wiring |
+| [`docs/04_SQLITE_SETUP.md`](docs/04_SQLITE_SETUP.md) | SQLite selection, macOS `Application Support` path, WAL mode & `sqlite3` CLI |
+| [`docs/04_EF_CORE_EXPLAINED.md`](docs/04_EF_CORE_EXPLAINED.md) | ORM concepts, `DbContext`, `DbSet<T>`, Fluent API, enums & parameterized LINQ |
+| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Complete 8-table schema blueprint, column types, constraints & ER diagram |
+| [`docs/DATABASE_RELATIONSHIPS.md`](docs/DATABASE_RELATIONSHIPS.md) | Foreign keys, `Restrict` vs `SetNull` rules, unique/check constraints & indexes |
+| [`docs/MIGRATIONS_GUIDE.md`](docs/MIGRATIONS_GUIDE.md) | `InitialCreate`, `__EFMigrationsHistory`, `MigrateAsync` & adding new migrations |
+| [`docs/DATA_PERSISTENCE_GUIDE.md`](docs/DATA_PERSISTENCE_GUIDE.md) | Persistence across restarts, UTC timestamps, transactions, backups & reset |
+| [`docs/DATABASE_ERROR_HANDLING.md`](docs/DATABASE_ERROR_HANDLING.md) | `DatabaseErrorTranslator`, `DatabaseOperationException` & safe startup handling |
+| [`docs/DATABASE_TESTING_GUIDE.md`](docs/DATABASE_TESTING_GUIDE.md) | Isolated temp SQLite tests, constraint/rollback checks & `xunit.v3` tips |
+| [`docs/04_CODE_EXPLANATION.md`](docs/04_CODE_EXPLANATION.md) | Section-by-section Phase 04 code walkthrough & impact analysis |
+| [`docs/04_LEARNING_NOTES.md`](docs/04_LEARNING_NOTES.md) | 18 foundational database concepts with CampusMate examples (`English + বাংলা`) |
+| [`docs/04_VIVA_QUESTIONS.md`](docs/04_VIVA_QUESTIONS.md) | 20+ DB viva Q&As (`English + বাংলা`), SQL/LINQ examples & common mistakes |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) across Phases 02–04 |
 | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
-| [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite |
-| [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands, arguments, expected outputs, and troubleshooting |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Full learning guide: 15 Q&As, 10 UI exercises, mistakes, and 12 Viva Q&As |
+| [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite & EF Core |
+| [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands (`dotnet`, `dotnet ef`, `sqlite3`) and troubleshooting |
+| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–03 UI/MVVM learning guide: Q&As, exercises, mistakes & Viva Q&As |
 
 ---
 
 ## Future Project Phases (Planned — Not Yet Implemented)
 
-- **Phase 04:** SQLite + Entity Framework Core 10 integration (`Data/`), database schema & migrations
-- **Module Phases:** Live Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and persistent Theme Settings
+- **Module CRUD Phases (Phase 05+):** Live Student Profile, Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and persistent Theme Settings backed by the Phase 04 SQLite database.

@@ -1,6 +1,6 @@
 # Architecture Decisions (ADR Log) — CampusMate
 
-**Phase 02**-তে নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
+**Phase 02–04**-এ নেওয়া প্রতিটি গুরুত্বপূর্ণ কারিগরি সিদ্ধান্ত, কেন নেওয়া হয়েছে, বিকল্প কী ছিল, এর সুবিধা (Benefits) এবং সীমাবদ্ধতা (Trade-offs) **English + বাংলা**-তে নিচে লিপিবদ্ধ করা হলো।
 
 ---
 
@@ -64,3 +64,30 @@
 - **Alternatives Considered:** কোনো automated test না রাখা, অথবা ভারী headless UI test harness বসানো।
 - **Benefits:** মাত্র `~0.12s`-এ ২৭টি test পাস হয়, কোনো বাড়তি UI test dependency লাগে না, এবং প্রতিটি commit-এর আগে regression ধরা পড়ে।
 - **Trade-offs:** UI-র আসল visual rendering ও mouse click যাচাই করতে `dotnet run` দিয়ে ডেস্কটপ অ্যাপ চালিয়ে দেখতে হয়।
+
+---
+
+## ADR-08 (Phase 04): Local SQLite + EF Core `10.0.15` With `IDbContextFactory`
+- **Decision:** সার্ভারলেস লোকাল স্টোরেজের জন্য **SQLite** + `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) ব্যবহার, এবং দীর্ঘস্থায়ী desktop অ্যাপে `AddDbContext` না দিয়ে `AddDbContextFactory<CampusMateDbContext>` রেজিস্টার করা।
+- **Reason:** ডেস্কটপ অ্যাপ দীর্ঘ সময় খোলা থাকে; single long-lived `DbContext` রাখলে ChangeTracker bloated হয় এবং concurrent async calls-এ threading conflict হয়।
+- **Alternatives Considered:** Scoped `DbContext` বা ভারী `IRepository<T>` + `IUnitOfWork` wrapper লেখা।
+- **Benefits:** প্রতিটি সার্ভিস অপারেশনে short-lived, thread-safe `DbContext` মেলে ও `await using`-এ সাথে সাথে `DisposeAsync()` হয়; পাশাপাশি `DbSet<T>` দিয়ে কোড সহজ থাকে।
+- **Trade-offs:** প্রতিটি সার্ভিস মেথডে `_contextFactory.CreateDbContextAsync(ct)` কল করতে হয়।
+
+---
+
+## ADR-09 (Phase 04): Explicit macOS Application Support Path & `ForeignKeys = True` + WAL Mode
+- **Decision:** `DatabasePathProvider` `OperatingSystem.IsMacOS()` চেক করে `~/Library/Application Support/CampusMate/campusmate.db` পাথ নেয়, `ForeignKeys = true` সেট করে, এবং `DatabaseInitializer` শুধু `MigrateAsync()` + `PRAGMA journal_mode=WAL;` চালায় (**কখনোই** `EnsureDeleted()` নয়)।
+- **Reason:** macOS-এ `.NET` `SpecialFolder.ApplicationData` ডিফল্ট `~/.config` রিটার্ন করে; আর SQLite-এ ডিফল্টভাবে foreign keys বন্ধ থাকে।
+- **Alternatives Considered:** প্রজেক্ট ফোল্ডার বা `bin/`-এ `.db` রাখা, অথবা `EnsureCreated()`/`EnsureDeleted()` ব্যবহার করা।
+- **Benefits:** Rebuild বা `dotnet clean` করলেও স্টুডেন্ট ডাটা হারায় না, `MigrateAsync()` ধাপে ধাপে স্কিমা আপগ্রেড করে, এবং WAL মোডে দ্রুত concurrent read/write হয়।
+- **Trade-offs:** ব্যাকআপ নেওয়ার সময় `-wal` ও `-shm` ফাইলগুলোর কথা মাথায় রেখে অ্যাপ বন্ধ করে কপি করা নিরাপদ।
+
+---
+
+## ADR-10 (Phase 04): `DeleteBehavior.Restrict` for Academic Records vs `DeleteBehavior.SetNull` for `Notes`
+- **Decision:** `ClassSchedules`, `Attendances`, `Assignments`, ও `Exams`-এ `DeleteBehavior.Restrict`, কিন্তু ঐচ্ছিক `Notes.CourseId`-তে `DeleteBehavior.SetNull`।
+- **Reason:** কোনো কোর্সে হাজিরা, রুটিন, অ্যাসাইনমেন্ট বা পরীক্ষা থাকলে ভুলবশত `Course` ডিলিট করে দিলে সব ইতিহাস হারানো আটকাতে হবে; তবে `Notes` কোর্স মুছলেও রেখে দেওয়া ভালো।
+- **Alternatives Considered:** সর্বত্র `Cascade` delete দেওয়া।
+- **Benefits:** শক্তিশালী ডাটা সুরক্ষা ও স্পষ্ট user error (`DatabaseErrorKind.ForeignKeyConstraint`)।
+- **Trade-offs:** যে কোর্সে অ্যাসাইনমেন্ট/অ্যাটেনডেন্স আছে, সেটিকে সরাসরি ডিলিট করার আগে ভবিষ্যতের CRUD UI-তে linked রেকর্ড সরানো বা confirm প্রবাহ দেখাতে হবে।

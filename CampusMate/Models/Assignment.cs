@@ -1,0 +1,21 @@
+using System;
+
+namespace CampusMate.Models;
+
+/// <summary>
+/// Represents a homework, lab report, or project deliverable tied to a course.
+/// </summary>
+public sealed class Assignment
+{
+    public int Id { get; set; }
+    public int CourseId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public DateTime DueDate { get; set; }
+    public AssignmentStatus Status { get; set; } = AssignmentStatus.Pending;
+    public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public Course Course { get; set; } = null!;
+}

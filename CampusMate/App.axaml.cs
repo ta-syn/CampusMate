@@ -1,7 +1,11 @@
+using System;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using CampusMate.Data;
 using CampusMate.Infrastructure;
+using CampusMate.Services;
 using CampusMate.ViewModels;
 using CampusMate.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +32,8 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            InitializeDatabaseSafely(_serviceProvider);
+
             var mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
 
             desktop.MainWindow = new MainWindow
@@ -39,5 +45,20 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void InitializeDatabaseSafely(IServiceProvider serviceProvider)
+    {
+        try
+        {
+            var initializer = serviceProvider.GetRequiredService<IDatabaseInitializer>();
+            initializer.InitializeAsync().GetAwaiter().GetResult();
+        }
+        catch (DatabaseOperationException ex)
+        {
+            // DatabaseInitializer already recorded LastErrorMessage for UI visibility;
+            // trace technical details without crashing the shell window unexpectedly.
+            Trace.TraceError($"Database startup initialization failed: {ex.TechnicalDetails}");
+        }
     }
 }

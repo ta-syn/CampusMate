@@ -70,5 +70,5 @@ public SettingsViewModel(IAppInfoService appInfoService) : base(...)
 ## 5. Why This Approach Is Maintainable (সুবিধা)
 
 - **কোনো static global Service Locator (`App.Services`) নেই:** প্রতিটি ক্লাসের dependency constructor-এই স্পষ্ট দেখা যায়।
-- **সহজ Testing:** `CampusMate.Tests`-এ সরাসরি `ServiceRegistration.ConfigureServices(...)` কল করে আসল DI wiring পরীক্ষা করা যায়।
-- **Phase 03+ SQLite-এর জন্য প্রস্তুত:** পরের Phase-এ `CampusMateDbContext` বা `CourseService` যোগ হলে শুধু `ServiceRegistration.cs`-এ ২ লাইন যোগ করলেই যথেষ্ট।
+- **সহজ Testing:** `CampusMate.Tests`-এ সরাসরি `ServiceRegistration.ConfigureServices(...)` কল করে আসল DI wiring পরীক্ষা করা যায় (এবং Phase 04 থেকে `customDatabaseFilePath` দিয়ে isolated temp SQLite ডাটাবেস পাস করা যায়)।
+- **Phase 04 SQLite Wired:** `Infrastructure/ServiceRegistration.cs`-এ `IDatabasePathProvider` (Singleton), `AddDbContextFactory<CampusMateDbContext>`, `IDatabaseInitializer` (Singleton), এবং `IDatabaseService` (Singleton) রেজিস্টার করা হয়েছে। পরের Phase 05+-এ feature CRUD সার্ভিসগুলো সহজেই এগুলোর ওপর যুক্ত হবে।

@@ -4,20 +4,21 @@
 
 ---
 
-## Stack Summary (Phase 02 Verified)
+## Stack Summary (Phase 04 Verified)
 
 | Layer | Technology | Verified Version | Status |
 |---|---|---|---|
 | Programming Language | C# (`Nullable` enabled) | .NET 10 SDK (`10.0.404`) | Active |
 | Application Platform | .NET 10 LTS | SDK `10.0.404` / Runtime `10.0.15` | Active |
-| Desktop UI Framework | Avalonia UI | `12.2.0` | Active |
+| Desktop UI Framework | Avalonia UI (`Desktop`, `Fluent2`, `Fonts.Inter`) | `12.2.0` | Active |
 | UI Markup Language | Avalonia XAML (`.axaml`) | `12.2.0` | Active |
 | Architecture Pattern | MVVM (`CommunityToolkit.Mvvm`) | `8.4.2` | Active |
 | Dependency Injection | `Microsoft.Extensions.DependencyInjection` | `10.0.15` | Active |
-| Unit Testing | xUnit (`CampusMate.Tests`) | `2.9.3` | Active |
+| ORM & Migrations | EF Core (`Sqlite`, `Design`, `dotnet-ef`) | `10.0.15` | Active |
+| Local Database | SQLite (macOS system `sqlite3` `3.54.0`, WAL mode) | `3.54.0` | Active |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (37 tests) |
 | Package Manager | NuGet (integrated into `dotnet`) | Built-in | Active |
 | Version Control | Git | `2.56.0` | Active |
-| Local Database (Planned) | SQLite + Entity Framework Core 10 | Reserved for future phase | Planned |
 
 ---
 
@@ -46,14 +47,14 @@
 - **কী:** Official .NET DI container।
 - **ভূমিকা:** `ServiceRegistration.cs`-এ `Singleton` সার্ভিস (`INavigationService`, `IAppInfoService`, `MainViewModel`) এবং `Transient` পেজ ViewModels রেজিস্টার ও ইনজেক্ট করা।
 
-## 7. xUnit (`2.9.3`)
-- **কী:** .NET-এর জনপ্রিয় ও হালকা unit testing framework।
-- **ভূমিকা:** `CampusMate.Tests`-এ ২৭টি test-এর মাধ্যমে Navigation, DI lifetimes, ViewLocator এবং `BaseViewModel` যাচাই করা।
+## 7. xUnit v3 (`3.2.2`) & Avalonia Headless Testing (`12.2.0`)
+- **কী:** আধুনিক .NET unit testing, Skia headless UI rendering এবং SQLite persistence testing framework।
+- **ভূমিকা:** `CampusMate.Tests`-এ মোট **৩৭টি টেস্ট**-এর মাধ্যমে Navigation, DI lifetimes, `ViewLocator`, Theme switching, UI screenshots এবং isolated SQLite schema/constraints/transactions যাচাই করা।
 
 ## 8. NuGet & Git (`2.56.0`)
-- **NuGet:** `Avalonia`, `CommunityToolkit.Mvvm` এবং DI packages ডাউনলোড করে `~/.nuget/packages`-এ রাখে।
-- **Git:** প্রতিটি Phase-এর কাজ checkpoint হিসেবে commit করে রাখে (`bin/` ও `obj/` `.gitignore` দিয়ে বাদ রেখে)।
+- **NuGet:** `Avalonia`, `CommunityToolkit.Mvvm`, `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) ও DI packages ডাউনলোড করে `~/.nuget/packages`-এ রাখে।
+- **Git:** প্রতিটি Phase-এর কাজ checkpoint হিসেবে commit করে রাখে (`bin/`, `obj/` ও লোকাল `.db` ফাইল আলাদা রেখে)।
 
-## 9. Future SQLite + EF Core 10 Integration (Planned)
-- **কী:** Serverless এক-ফাইলের লোকাল রিলেশনাল ডাটাবেস (**SQLite**) + C# ORM (**Entity Framework Core 10**)।
-- **ভূমিকা:** **Phase 01 ও Phase 02-তে এখনো যুক্ত করা হয়নি।** পরবর্তী ডাটাবেস Phase-এ `Data/` ও `Services/`-এর মাধ্যমে যুক্ত হবে।
+## 9. SQLite + EF Core 10 Integration (Phase 04 Active)
+- **কী:** Serverless এক-ফাইলের লোকাল রিলেশনাল ডাটাবেস (**SQLite**, WAL মোড ও `ForeignKeys=True`) + C# ORM (`Microsoft.EntityFrameworkCore.Sqlite` `10.0.15`)।
+- **ভূমিকা:** Phase 04-এ ৮টি টেবিল, Fluent API configurations, `InitialCreate` migration, `DatabaseInitializer`, `DatabaseService`, ও `DatabaseErrorTranslator` যুক্ত করা হয়েছে (`~/Library/Application Support/CampusMate/campusmate.db`)। পরের Phase 05+-এ এই ভিত্তির ওপর মডিউলগুলোর পূর্ণ CRUD UI যুক্ত হবে।

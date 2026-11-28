@@ -45,5 +45,5 @@
 
 ---
 
-## 4. Phase 04-এ কীভাবে এটি আসল SQLite-এ বদলাবে?
-Phase 04-এ `DashboardView.axaml`-এ প্রায় কোনো পরিবর্তনই করতে হবে না! শুধু `IDashboardPreviewService`-এর জায়গায় (বা পাশে) SQLite `DbContext` থেকে আসা `IDashboardService` DI-তে রেজিস্টার করলেই আসল শিক্ষার্থীর ডাটা চলে আসবে।
+## 4. Phase 04 ও Phase 05+-এ কীভাবে এটি আসল SQLite-এ বদলাবে?
+Phase 04-এ SQLite স্কিমা, `CampusMateDbContext`, `DatabaseInitializer` ও `DatabaseService` সম্পন্ন হয়েছে (এবং `Settings` পেজে লাইভ SQLite স্ট্যাটাস প্রদর্শিত হচ্ছে)। **Phase 05+** থেকে module CRUD যুক্ত হলে `DashboardView.axaml`-এ প্রায় কোনো পরিবর্তন ছাড়াই `IDashboardPreviewService`-এর বদলে SQLite-চালিত query সার্ভিস বসানো যাবে।

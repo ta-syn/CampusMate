@@ -83,11 +83,18 @@
                                     <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" />
                                 </Grid>
                             </Border>
-                            <Border Classes="cm-table-row" BorderThickness="0">
+                            <Border Classes="cm-table-row">
                                 <Grid ColumnDefinitions="200,*,Auto">
                                     <TextBlock Grid.Column="0" Classes="supporting-text" Text="Runtime Platform" />
                                     <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding RuntimePlatform}" />
                                     <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
+                                </Grid>
+                            </Border>
+                            <Border Classes="cm-table-row" BorderThickness="0">
+                                <Grid ColumnDefinitions="200,*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="supporting-text" Text="SQLite Database" />
+                                    <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding DatabasePath}" />
+                                    <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" />
                                 </Grid>
                             </Border>
                         </StackPanel>

@@ -1,10 +1,10 @@
 # Project Structure — CampusMate
 
-এই ডকুমেন্টে **Phase 03 (Premium UI/UX & Design System)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
+এই ডকুমেন্টে **Phase 04 (Database Engineering)** পর্যন্ত `/Users/nishan/CampusMate`-এর প্রতিটি ফোল্ডার ও ফাইলের অবস্থান, কাজ ও status **English + বাংলা**-তে দেওয়া হয়েছে।
 
 ---
 
-## Directory Tree (Phase 03)
+## Directory Tree (Phase 04)
 
 ```text
 CampusMate/                                 # Workspace & Git Root (/Users/nishan/CampusMate)
@@ -18,12 +18,25 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── 02_MVVM_EXPLAINED.md
 │   ├── 03_UI_UX_DESIGN_SYSTEM.md
 │   ├── 03_XAML_GUIDE.md
+│   ├── 04_CODE_EXPLANATION.md
+│   ├── 04_DATABASE_ARCHITECTURE.md
+│   ├── 04_EF_CORE_EXPLAINED.md
+│   ├── 04_LEARNING_NOTES.md
+│   ├── 04_SQLITE_SETUP.md
+│   ├── 04_VIVA_QUESTIONS.md
 │   ├── ACCESSIBILITY_GUIDE.md
 │   ├── ARCHITECTURE_DECISIONS.md
 │   ├── CODE_EXPLANATION.md
 │   ├── COMMAND_REFERENCE.md
+│   ├── DASHBOARD_EXPLAINED.md
+│   ├── DATA_PERSISTENCE_GUIDE.md
+│   ├── DATABASE_ERROR_HANDLING.md
+│   ├── DATABASE_RELATIONSHIPS.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── DATABASE_TESTING_GUIDE.md
 │   ├── DEPENDENCY_INJECTION_GUIDE.md
 │   ├── LEARNING_NOTES.md
+│   ├── MIGRATIONS_GUIDE.md
 │   ├── NAVIGATION_SYSTEM.md
 │   ├── PROJECT_STRUCTURE.md
 │   ├── REUSABLE_COMPONENTS.md
@@ -38,21 +51,53 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── CampusMate.csproj
 │   ├── Program.cs
 │   ├── App.axaml                           # Tokens, Icons, Fluent2Theme, AppStyles & ViewLocator
-│   ├── App.axaml.cs                        # DI Composition Root
+│   ├── App.axaml.cs                        # DI Composition Root + Safe DB Startup Init
 │   ├── app.manifest
 │   ├── Assets/avalonia-logo.ico
+│   ├── Data/                               # EF Core + SQLite Infrastructure (Phase 04)
+│   │   ├── CampusMateDbContext.cs
+│   │   ├── CampusMateDbContextFactory.cs
+│   │   ├── DatabaseErrorTranslator.cs
+│   │   ├── DatabaseException.cs
+│   │   ├── DatabasePathProvider.cs
+│   │   ├── IDatabasePathProvider.cs
+│   │   ├── Configurations/                 # ৮টি Fluent API IEntityTypeConfiguration<T>
+│   │   │   ├── AssignmentConfiguration.cs
+│   │   │   ├── AttendanceConfiguration.cs
+│   │   │   ├── ClassScheduleConfiguration.cs
+│   │   │   ├── CourseConfiguration.cs
+│   │   │   ├── ExamConfiguration.cs
+│   │   │   ├── NoteConfiguration.cs
+│   │   │   ├── StudentConfiguration.cs
+│   │   │   └── StudyTaskConfiguration.cs
+│   │   └── Migrations/                     # EF Core Code-First Migrations
+│   │       ├── 20261128153532_InitialCreate.cs
+│   │       ├── 20261128153532_InitialCreate.Designer.cs
+│   │       └── CampusMateDbContextModelSnapshot.cs
 │   ├── Infrastructure/
 │   │   ├── IconResourceConverter.cs        # IconKey -> StreamGeometry IValueConverter
-│   │   ├── ServiceRegistration.cs          # DI container registration
+│   │   ├── ServiceRegistration.cs          # DI + AddDbContextFactory registration
 │   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver
 │   ├── Models/
 │   │   ├── AppSection.cs                   # ১০টি navigation section enum
 │   │   ├── AppThemeMode.cs                 # Light / Dark enum
+│   │   ├── Assignment.cs                   # Course assignment entity
+│   │   ├── Attendance.cs                   # Class attendance entity
+│   │   ├── ClassSchedule.cs                # Weekly routine slot entity
+│   │   ├── Course.cs                       # Course root entity
 │   │   ├── DashboardPreviewModels.cs       # Sample preview records (Phase 03)
-│   │   └── SemanticTone.cs                 # Neutral / Primary / Accent / Success / Warning / Danger
+│   │   ├── DatabaseEnums.cs                # AttendanceStatus, AssignmentStatus, TaskPriority, ExamType
+│   │   ├── DatabaseHealthStatus.cs         # DB health & migration summary record
+│   │   ├── Exam.cs                         # Course exam entity
+│   │   ├── Note.cs                         # Optional course-linked note entity
+│   │   ├── SemanticTone.cs                 # Neutral / Primary / Accent / Success / Warning / Danger
+│   │   ├── Student.cs                      # Student profile entity
+│   │   └── StudyTask.cs                    # Personal study task entity
 │   ├── Services/
 │   │   ├── IAppInfoService.cs & AppInfoService.cs
 │   │   ├── IDashboardPreviewService.cs & DashboardPreviewService.cs
+│   │   ├── IDatabaseInitializer.cs & DatabaseInitializer.cs
+│   │   ├── IDatabaseService.cs & DatabaseService.cs
 │   │   ├── INavigationService.cs & NavigationService.cs
 │   │   └── IThemeService.cs & ThemeService.cs
 │   ├── Styles/
@@ -66,7 +111,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── NavigationItemViewModel.cs      # Section, Title, IconKey, IsSelected
 │   │   ├── MainViewModel.cs                # Shell, Theme toggle, Profile shortcut, Navigation
 │   │   ├── DashboardViewModel.cs           # Sample Dashboard data + Welcome greeting
-│   │   ├── SettingsViewModel.cs            # Live theme switching, system info & UI patterns
+│   │   ├── SettingsViewModel.cs            # Live theme switching, SQLite DB status & UI patterns
 │   │   └── (Profile..StudyPlanner)ViewModel.cs
 │   └── Views/
 │       ├── MainWindow.axaml(.cs)           # Grouped sidebar + AppHeader + ContentControl
@@ -82,7 +127,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   └── SummaryCard.axaml(.cs)
 │       ├── Shared/PageShellControl.axaml(.cs)
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৩১টি test)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (৩৭টি test)
     ├── CampusMate.Tests.csproj
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
     ├── BaseViewModelTests.cs
@@ -90,10 +135,11 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
     ├── MainViewModelTests.cs
     ├── ViewLocatorAndDiTests.cs
     ├── ThemeAndDashboardTests.cs
-    └── HeadlessUiRenderTests.cs            # Render, theme switch, resize & PNG capture tests
+    ├── HeadlessUiRenderTests.cs            # Render, theme switch, resize & PNG capture tests
+    └── DatabaseTests.cs                    # Isolated SQLite persistence, constraints & error tests
 ```
 
 ---
 
-## Reserved Folder (এখনো তৈরি করা হয়নি)
-- **`CampusMate/Data/`:** **Master Prompt 04**-এ SQLite + Entity Framework Core `DbContext` ও migrations-এর জন্য সংরক্ষিত।
+## Runtime Database Location (Outside Git Repository)
+- **macOS Local SQLite File:** `~/Library/Application Support/CampusMate/campusmate.db` (created and migrated safely at runtime / via `dotnet ef database update`, never committed to source control).

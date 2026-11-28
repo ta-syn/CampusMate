@@ -1,6 +1,6 @@
-# Command Reference — Phases 01 & 02
+# Command Reference — Phases 01 to 04
 
-**Phase 01** ও **Phase 02**-তে ব্যবহৃত প্রতিটি গুরুত্বপূর্ণ terminal কমান্ড, তার উদ্দেশ্য, arguments, expected result, এবং common error ও সমাধান সহজ **English + বাংলা**-তে নিচে দেওয়া হলো।
+**Phase 01–04**-এ ব্যবহৃত প্রতিটি গুরুত্বপূর্ণ terminal কমান্ড (`dotnet`, `dotnet ef`, `sqlite3`, Git ও টেস্ট), তার উদ্দেশ্য, arguments, expected result, এবং common error ও সমাধান সহজ **English + বাংলা**-তে নিচে দেওয়া হলো।
 
 ---
 
@@ -52,5 +52,18 @@
 |---|---|---|---|
 | `dotnet restore CampusMate.sln` | NuGet packages ডাউনলোড ও `obj/` মেটাডাটা তৈরি | `All projects are up-to-date` বা `Restored` | `NU1101` / network timeout এলে ইন্টারনেট ও `nuget.org` source চেক করো |
 | `dotnet build CampusMate.sln` | পুরো solution compile করা (`--no-restore` দিয়ে দ্রুত build করা যায়) | `Build succeeded. 0 Warning(s) 0 Error(s)` | `CSxxxx` বা `AVLNxxxx` এলে error লাইন নম্বর পড়ে ঠিক করো |
-| `dotnet test CampusMate.sln` | সব xUnit unit test চালানো (`--verbosity normal` বিস্তারিত দেখায়) | `Passed: 27, Failed: 0` | Root ফোল্ডারের বাইরে চালালে `.sln` পায় না (`cd /Users/nishan/CampusMate`) |
-| `dotnet run --project CampusMate/CampusMate.csproj` | ডেস্কটপ অ্যাপ রান করা (`--project` দিয়ে startup প্রজেক্ট বলা হয়) | `1120 × 720` macOS window খোলে | Root ফোল্ডারে `--project` ছাড়া চালালে `Couldn't find a project to run` দেখায় |
+| `dotnet test CampusMate.sln` | সব xUnit + Headless + DB টেস্ট চালানো (`--verbosity normal` বিস্তারিত দেখায়) | `Passed: 37, Failed: 0` | Root ফোল্ডারের বাইরে চালালে `.sln` পায় না (`cd /Users/nishan/CampusMate`) |
+| `dotnet run --project CampusMate/CampusMate.csproj` | ডেস্কটপ অ্যাপ রান করা (`--project` দিয়ে startup প্রজেক্ট বলা হয়) | `1120 × 720` macOS window খোলে এবং SQLite চালু হয় | Root ফোল্ডারে `--project` ছাড়া চালালে `Couldn't find a project to run` দেখায় |
+
+---
+
+## 5. EF Core Migrations & SQLite CLI Commands (Phase 04)
+
+| Command | Purpose & Important Arguments | Expected Result | Common Errors & Troubleshooting |
+|---|---|---|---|
+| `dotnet tool update --global dotnet-ef --version 10.0.15` | EF Core প্যাকেজ (`10.0.15`) ও CLI টুল ভার্সন মেলানো | `Tool 'dotnet-ef' was successfully updated to version '10.0.15'` | `PATH`-এ `~/.dotnet/tools` না থাকলে `dotnet ef` পাওয়া যাবে না |
+| `dotnet ef migrations add InitialCreate --project CampusMate/CampusMate.csproj --startup-project CampusMate/CampusMate.csproj --output-dir Data/Migrations` | `Data/Migrations/`-এ নতুন migration তৈরি | `Done. To undo this action, use 'ef migrations remove'` | Package version ও `dotnet-ef` version না মিললে বা build fail থাকলে migration তৈরি হয় না |
+| `dotnet ef database update --project CampusMate/CampusMate.csproj --startup-project CampusMate/CampusMate.csproj` | পেন্ডিং migration-গুলো SQLite ফাইলে প্রয়োগ করা | `Applying migration '20261128153532_InitialCreate'. Done.` | `CampusMateDbContextFactory` বা ফোল্ডার পারমিশন না থাকলে error দেয় |
+| `dotnet ef migrations list --project CampusMate/CampusMate.csproj --startup-project CampusMate/CampusMate.csproj` | Applied বনাম Pending migration দেখা | `20261128153532_InitialCreate` (পেন্ডিং নয়) | Build ফেলিওর হলে `--no-build` ছাড়া আগে build করে |
+| `sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" ".tables"` | macOS SQLite ফাইলের সব টেবিল দেখা | ৮টি user tables + `__EFMigrationsHistory` | অ্যাপ প্রথমবার না চললে বা `database update` না দিলে ফাইল থাকবে না |
+| `sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" "PRAGMA journal_mode;"` | WAL মোড যাচাই করা | `wal` | অন্য প্রসেস এক্সক্লুসিভ লক রাখলে সাময়িক wait হতে পারে |

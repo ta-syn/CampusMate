@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -7,31 +8,37 @@ using CommunityToolkit.Mvvm.Input;
 namespace CampusMate.ViewModels;
 
 /// <summary>
-/// Settings ViewModel supporting live Light/Dark theme switching, verified environment metadata,
+/// Settings ViewModel supporting live Light/Dark theme switching, verified environment and SQLite status,
 /// and design-system component pattern demonstrations for future modules.
 /// </summary>
 public sealed class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _themeService;
 
-    public SettingsViewModel(IAppInfoService appInfoService, IThemeService themeService)
+    public SettingsViewModel(
+        IAppInfoService appInfoService,
+        IThemeService themeService,
+        IDatabasePathProvider databasePathProvider,
+        IDatabaseInitializer databaseInitializer)
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Theme switching, verified environment table, and reusable UI pattern foundation",
-            sectionTag: "SETTINGS · THEME ACTIVE",
+            subtitle: "Theme switching, verified environment & SQLite status, and UI pattern foundation",
+            sectionTag: "SETTINGS · DATABASE READY",
             description:
                 "Switch between Light and Dark themes immediately without restarting, inspect verified " +
-                "environment details, and preview reusable form, table, and feedback patterns.",
-            plannedPhase: "Phase 04+",
+                "environment and local SQLite status, and preview reusable UI patterns.",
+            plannedPhase: "Phase 05+",
             plannedCapabilities:
             [
                 "Persist user theme and attendance threshold settings in SQLite",
-                "Local database backup and export utilities"
+                "Local database backup and restore utilities"
             ])
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
+        ArgumentNullException.ThrowIfNull(databasePathProvider);
+        ArgumentNullException.ThrowIfNull(databaseInitializer);
 
         _themeService = themeService;
 
@@ -41,6 +48,23 @@ public sealed class SettingsViewModel : PageViewModelBase
         UiFramework = appInfoService.UiFramework;
         PhaseStatus = appInfoService.PhaseStatus;
         RuntimePlatform = appInfoService.RuntimePlatform;
+        DatabasePath = databasePathProvider.DatabaseFilePath;
+
+        if (databaseInitializer.LastStatus is { } status)
+        {
+            DatabaseStatus = status.StatusMessage;
+            DatabaseStatusTone = status.IsConnected ? SemanticTone.Success : SemanticTone.Warning;
+        }
+        else if (!string.IsNullOrWhiteSpace(databaseInitializer.LastErrorMessage))
+        {
+            DatabaseStatus = databaseInitializer.LastErrorMessage;
+            DatabaseStatusTone = SemanticTone.Danger;
+        }
+        else
+        {
+            DatabaseStatus = "Configured (SQLite)";
+            DatabaseStatusTone = SemanticTone.Primary;
+        }
 
         SemesterPreviewOptions = ["Fall 2026", "Spring 2027", "Summer 2027"];
 
@@ -56,6 +80,9 @@ public sealed class SettingsViewModel : PageViewModelBase
     public string UiFramework { get; }
     public string PhaseStatus { get; }
     public string RuntimePlatform { get; }
+    public string DatabasePath { get; }
+    public string DatabaseStatus { get; }
+    public SemanticTone DatabaseStatusTone { get; }
 
     public IReadOnlyList<string> SemesterPreviewOptions { get; }
 
