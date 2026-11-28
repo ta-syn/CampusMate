@@ -13,13 +13,16 @@ public enum AttendanceStatus
 
 /// <summary>
 /// Workflow status for a course assignment.
+/// Phase 07 persists Pending, InProgress, or Submitted cleanly as strings while computing
+/// Overdue dynamically from DueDate; Completed/Overdue remain here for Phase 04 schema compatibility.
 /// </summary>
 public enum AssignmentStatus
 {
     Pending = 1,
     InProgress = 2,
     Completed = 3,
-    Overdue = 4
+    Overdue = 4,
+    Submitted = 5
 }
 
 /// <summary>
@@ -42,5 +45,7 @@ public enum ExamType
     Final = 3,
     LabTest = 4,
     Presentation = 5,
-    Other = 6
+    Other = 6,
+    ClassTest = 7,
+    Practical = 8
 }

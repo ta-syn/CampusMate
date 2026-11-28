@@ -52,8 +52,8 @@ public sealed class MainViewModel : BaseViewModel
 
         var productivityGroup = new NavigationGroupViewModel("PRODUCTIVITY",
         [
-            new(AppSection.Assignments, "Assignments", "IconAssignments", "Deadlines & submission status"),
-            new(AppSection.Exams, "Exams", "IconExams", "Upcoming exams & checklists"),
+            new(AppSection.Assignments, "Assignments", "IconAssignments", "Deadlines, priorities & overdue alerts"),
+            new(AppSection.Exams, "Exams", "IconExams", "Exam schedules, types & countdowns"),
             new(AppSection.Notes, "Notes", "IconNotes", "Lecture notes & summaries"),
             new(AppSection.StudyPlanner, "Study Planner", "IconStudyPlanner", "Daily goals & focus blocks")
         ]);

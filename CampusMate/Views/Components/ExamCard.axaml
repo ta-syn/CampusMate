@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.ExamCard">
+
+    <Border Classes="cm-card" Padding="18,15">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <!-- Left: Course badge + Title + Type/Countdown/Room -->
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <components:StatusBadge Grid.Column="0"
+                                                Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Tone="Primary"
+                                                ShowDot="False" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="card-title"
+                                   FontSize="15"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=components:ExamCard}}" />
+                    </Grid>
+
+                    <TextBlock Classes="meta-text"
+                               FontSize="12.5">
+                        <Run Text="{Binding CourseName, RelativeSource={RelativeSource AncestorType=components:ExamCard}}" />
+                        <Run Text="  ·  Location: " />
+                        <Run Text="{Binding LocationDisplay, RelativeSource={RelativeSource AncestorType=components:ExamCard}}" />
+                    </TextBlock>
+
+                    <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding ExamTypeLabel, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Tone="{Binding ExamTypeTone, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding CountdownLabel, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Tone="{Binding CountdownTone, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                ShowDot="True" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- Right: Exam Date + Actions -->
+                <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Spacing="2" HorizontalAlignment="Right">
+                        <TextBlock Classes="meta-text"
+                                   FontSize="11.5"
+                                   HorizontalAlignment="Right"
+                                   Text="EXAM DATE" />
+                        <TextBlock Classes="field-label"
+                                   FontSize="13"
+                                   HorizontalAlignment="Right"
+                                   Text="{Binding ExamDateDisplay, RelativeSource={RelativeSource AncestorType=components:ExamCard}}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Spacing="8"
+                                IsVisible="{Binding ShowActions, RelativeSource={RelativeSource AncestorType=components:ExamCard}}">
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="View exam details"
+                                Command="{Binding ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                Content="Details" />
+
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Edit exam"
+                                Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:ExamCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconEdit}" />
+                                <TextBlock Text="Edit" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="danger-btn compact-btn"
+                                AutomationProperties.Name="Delete exam"
+                                Command="{Binding DeleteCommand, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:ExamCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconTrash}" />
+                                <TextBlock Text="Delete" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="supporting-text"
+                       FontSize="12.5"
+                       IsVisible="{Binding HasNotes, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                       Text="{Binding Notes, RelativeSource={RelativeSource AncestorType=components:ExamCard}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

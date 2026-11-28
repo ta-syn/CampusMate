@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.AssignmentCard">
+
+    <Border Classes="cm-card" Padding="18,15">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <!-- Left: Course badge + Title + Badges -->
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <components:StatusBadge Grid.Column="0"
+                                                Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="Primary"
+                                                ShowDot="False" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="card-title"
+                                   FontSize="15"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Title, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}" />
+                    </Grid>
+
+                    <TextBlock Classes="meta-text"
+                               FontSize="12.5"
+                               Text="{Binding CourseName, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}" />
+
+                    <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding DeadlineLabel, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="{Binding DeadlineTone, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                ShowDot="True" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding StoredStatusLabel, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="{Binding StoredStatusTone, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                Text="{Binding PriorityLabel, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="{Binding PriorityTone, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                ShowDot="True" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- Right: Due Date + Actions -->
+                <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Spacing="2" HorizontalAlignment="Right">
+                        <TextBlock Classes="meta-text"
+                                   FontSize="11.5"
+                                   HorizontalAlignment="Right"
+                                   Text="DUE DATE" />
+                        <TextBlock Classes="field-label"
+                                   FontSize="13"
+                                   HorizontalAlignment="Right"
+                                   Text="{Binding DueDateDisplay, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Spacing="8"
+                                IsVisible="{Binding ShowActions, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}">
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="View assignment details"
+                                Command="{Binding ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                Content="Details" />
+
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Edit assignment"
+                                Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconEdit}" />
+                                <TextBlock Text="Edit" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="danger-btn compact-btn"
+                                AutomationProperties.Name="Delete assignment"
+                                Command="{Binding DeleteCommand, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="12" Height="12" Data="{StaticResource IconTrash}" />
+                                <TextBlock Text="Delete" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="supporting-text"
+                       FontSize="12.5"
+                       IsVisible="{Binding HasDescription, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                       Text="{Binding Description, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}" />
+
+            <TextBlock Classes="meta-text"
+                       FontSize="11.5"
+                       IsVisible="{Binding ShowActions, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                       Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}" />
+        </StackPanel>
+    </Border>
+
+</UserControl>

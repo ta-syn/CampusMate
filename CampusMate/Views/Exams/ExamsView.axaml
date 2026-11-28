@@ -1,10 +1,335 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="ExamsRoot"
              x:Class="CampusMate.Views.Exams.ExamsView"
              x:DataType="vm:ExamsViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Exams" />
+                                <components:StatusBadge Text="{Binding ExamCountBadgeText}"
+                                                        Tone="Accent"
+                                                        ShowDot="False" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Schedule quizzes, class tests, midterms, finals, and practicals with live calendar-day countdowns." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh exams"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding HasCourses}"
+                                    AutomationProperties.Name="Schedule Exam"
+                                    Command="{Binding BeginAddExamCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Schedule Exam" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Exam Schedule"
+                                         Subtitle="Calculating upcoming countdowns and completed exam history from SQLite..." />
+
+                <!-- No Courses Available Warning -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoCoursesWarning}">
+                    <components:EmptyState IconKey="IconCourses"
+                                           Title="Add Courses Before Scheduling Exams"
+                                           Description="Each exam belongs to a course via CourseId. Add your courses on the Courses page first."
+                                           BadgeText="Courses Required" />
+                </Border>
+
+                <!-- Exam Summary Cards -->
+                <UniformGrid Columns="4"
+                             ColumnSpacing="14"
+                             IsVisible="{Binding ShowDiscoveryBar}">
+                    <components:SummaryCard Title="Total Exams"
+                                            Value="{Binding TotalCountDisplay}"
+                                            Caption="All recorded course exams"
+                                            IconKey="IconExams"
+                                            Tone="Primary" />
+
+                    <components:SummaryCard Title="Upcoming"
+                                            Value="{Binding UpcomingCountDisplay}"
+                                            Caption="Today or future exam dates"
+                                            IconKey="IconRoutine"
+                                            Tone="Accent" />
+
+                    <components:SummaryCard Title="Completed Dates"
+                                            Value="{Binding CompletedCountDisplay}"
+                                            Caption="Date passed (no pass/fail inferred)"
+                                            IconKey="IconCheckCircle"
+                                            Tone="Neutral" />
+
+                    <components:SummaryCard Title="Next Exam"
+                                            Value="{Binding NextExamCountdownDisplay}"
+                                            Caption="{Binding NextExamCaptionDisplay}"
+                                            IconKey="IconWarning"
+                                            Tone="{Binding NextExamTone}" />
+                </UniformGrid>
+
+                <!-- Urgent Exam Today/Tomorrow In-App Alert -->
+                <components:DeadlineAlertBanner Title="Upcoming Exam Alerts"
+                                                Subtitle="Exams happening today or tomorrow based on local calendar dates"
+                                                Alerts="{Binding DeadlineAlerts}" />
+
+                <!-- Add / Edit Exam Form -->
+                <components:ExamForm IsVisible="{Binding IsFormOpen}" />
+
+                <!-- Search, Filter & Sort Controls -->
+                <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowDiscoveryBar}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                            <components:SearchField Grid.Column="0"
+                                                    Placeholder="Search exam title, course code, course name, location, or notes..."
+                                                    Text="{Binding SearchText, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Sort exams"
+                                      ItemsSource="{Binding SortOptions}"
+                                      SelectedItem="{Binding SelectedSortOption, Mode=TwoWay}" />
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding HasActiveFilters}"
+                                    AutomationProperties.Name="Clear exam filters"
+                                    Command="{Binding ClearFiltersCommand}"
+                                    Content="Clear" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                            <ComboBox Grid.Column="0"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter exams by upcoming or completed"
+                                      ItemsSource="{Binding StatusFilterOptions}"
+                                      SelectedItem="{Binding SelectedStatusFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter exams by type"
+                                      ItemsSource="{Binding ExamTypeFilterOptions}"
+                                      SelectedItem="{Binding SelectedExamTypeFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="2"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter exams by course"
+                                      ItemsSource="{Binding FilterCourseOptions}"
+                                      SelectedItem="{Binding SelectedCourseFilter, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Inline Exam Details Card -->
+                <Border Classes="cm-card"
+                        IsVisible="{Binding IsDetailOpen}">
+                    <StackPanel Spacing="12"
+                                DataContext="{Binding SelectedExamDetail}"
+                                x:DataType="models:ExamListItem">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Classes="meta-text" Text="{Binding CourseDisplay}" />
+                                <TextBlock Classes="section-title" Text="{Binding Title}" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="secondary-btn compact-btn"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.Name="Close exam details"
+                                    Command="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).CloseDetailsCommand}"
+                                    Content="Close Details" />
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal">
+                            <components:StatusBadge Margin="0,0,8,4" Text="{Binding ExamTypeLabel}" Tone="{Binding ExamTypeTone}" ShowDot="False" />
+                            <components:StatusBadge Margin="0,0,8,4" Text="{Binding CountdownLabel}" Tone="{Binding CountdownTone}" />
+                        </WrapPanel>
+
+                        <Border Classes="cm-elevated-card" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="Syllabus &amp; Exam Notes" />
+                                <TextBlock Classes="body-text" IsVisible="{Binding HasNotes}" Text="{Binding Notes}" />
+                                <TextBlock Classes="meta-text" IsVisible="{Binding !HasNotes}" Text="No syllabus or room notes recorded for this exam." />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Exam Date" />
+                                    <TextBlock Classes="field-label" Text="{Binding ExamDateDisplay}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Location" />
+                                    <TextBlock Classes="field-label" Text="{Binding LocationDisplay}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Recorded On" />
+                                    <TextBlock Classes="field-label" Text="{Binding CreatedAtDisplay}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty State (no exams at all) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyExamsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconExams"
+                                               Title="No Exams Scheduled Yet"
+                                               Description="Add upcoming quizzes, class tests, midterms, finals, or practicals to track exam rooms and calendar countdowns."
+                                               BadgeText="SQLite Ready" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Schedule First Exam"
+                                Command="{Binding BeginAddExamCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Schedule First Exam" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- No Matching Filter Results -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoMatchingResultsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconSearch"
+                                               Title="No Matching Exams Found"
+                                               Description="No exams match your active search text, status, exam type, or course filter."
+                                               BadgeText="Filter Active" />
+
+                        <Button Classes="secondary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Clear exam filters"
+                                Command="{Binding ClearFiltersCommand}"
+                                Content="Clear Search &amp; Filters" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Upcoming Exams Section -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowUpcomingSection}">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Upcoming Exams"
+                                                  Subtitle="Chronological countdowns calculated by local calendar days"
+                                                  BadgeText="{Binding UpcomingCountDisplay}"
+                                                  BadgeTone="Accent" />
+
+                        <ItemsControl ItemsSource="{Binding UpcomingExams}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="10" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ExamListItem">
+                                    <components:ExamCard CourseCode="{Binding CourseCode}"
+                                                         CourseName="{Binding CourseName}"
+                                                         Title="{Binding Title}"
+                                                         ExamTypeLabel="{Binding ExamTypeLabel}"
+                                                         ExamTypeTone="{Binding ExamTypeTone}"
+                                                         ExamDateDisplay="{Binding ExamDateDisplay}"
+                                                         CountdownLabel="{Binding CountdownLabel}"
+                                                         CountdownTone="{Binding CountdownTone}"
+                                                         LocationDisplay="{Binding LocationDisplay}"
+                                                         Notes="{Binding Notes}"
+                                                         HasNotes="{Binding HasNotes}"
+                                                         CommandItem="{Binding}"
+                                                         ViewDetailsCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).ViewDetailsCommand}"
+                                                         EditCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).BeginEditExamCommand}"
+                                                         DeleteCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).RequestDeleteExamCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Completed Exams Historical Section -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowCompletedSection}">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Completed Exam Dates (History)"
+                                                  Subtitle="Past exam dates kept for academic reference — no grades or pass/fail status assumed"
+                                                  BadgeText="{Binding CompletedCountDisplay}"
+                                                  BadgeTone="Neutral" />
+
+                        <ItemsControl ItemsSource="{Binding CompletedExams}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="10" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ExamListItem">
+                                    <components:ExamCard CourseCode="{Binding CourseCode}"
+                                                         CourseName="{Binding CourseName}"
+                                                         Title="{Binding Title}"
+                                                         ExamTypeLabel="{Binding ExamTypeLabel}"
+                                                         ExamTypeTone="{Binding ExamTypeTone}"
+                                                         ExamDateDisplay="{Binding ExamDateDisplay}"
+                                                         CountdownLabel="{Binding CountdownLabel}"
+                                                         CountdownTone="{Binding CountdownTone}"
+                                                         LocationDisplay="{Binding LocationDisplay}"
+                                                         Notes="{Binding Notes}"
+                                                         HasNotes="{Binding HasNotes}"
+                                                         CommandItem="{Binding}"
+                                                         ViewDetailsCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).ViewDetailsCommand}"
+                                                         EditCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).BeginEditExamCommand}"
+                                                         DeleteCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).RequestDeleteExamCommand}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Confirmation Dialog Overlay -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Exam"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this exam entry will be removed from SQLite. The parent course remains untouched."
+                                       ConfirmText="Delete Exam"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

@@ -45,5 +45,5 @@
 
 ---
 
-## 4. Phase 04–06 বাস্তবায়ন আপডেট (Live SQLite Dashboard)
-Phase 06 থেকে **Dashboard আর নমুনা preview service ব্যবহার করে না**! `DashboardViewModel` এখন `IDashboardService`-এর মাধ্যমে সরাসরি SQLite থেকে আসল `Students`, `Courses`, **Today's Class Routine**, এবং **Weighted Attendance Overview** লোড করে। বিস্তারিত দেখুন [`06_DASHBOARD_INTEGRATION.md`](./06_DASHBOARD_INTEGRATION.md)-এ।
+## 4. Phase 04–07 বাস্তবায়ন আপডেট (Live SQLite Dashboard)
+Phase 06 থেকে **Dashboard আর নমুনা preview service ব্যবহার করে না**! Phase 07 পর্যন্ত `DashboardViewModel` এখন `IDashboardService`-এর মাধ্যমে সরাসরি SQLite থেকে ৬টি লাইভ KPI কার্ড, `Students`, `Courses`, **Today's Class Routine**, **Weighted Attendance**, **Pending/Overdue Assignments**, **Upcoming Exams**, এবং অ-পরিবর্তনশীল **Deadline Reminders** লোড করে। বিস্তারিত দেখুন [`06_DASHBOARD_INTEGRATION.md`](./06_DASHBOARD_INTEGRATION.md) এবং [`07_DASHBOARD_INTEGRATION.md`](./07_DASHBOARD_INTEGRATION.md)-এ।

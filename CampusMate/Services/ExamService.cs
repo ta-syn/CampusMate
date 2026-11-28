@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Data;
+using CampusMate.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusMate.Services;
+
+/// <summary>
+/// Entity Framework Core SQLite implementation of <see cref="IExamService"/>
+/// enforcing validation, parent Course referential integrity, calendar countdowns, and sorting.
+/// </summary>
+public sealed class ExamService : IExamService
+{
+    private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+
+    public ExamService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    {
+        ArgumentNullException.ThrowIfNull(contextFactory);
+        _contextFactory = contextFactory;
+    }
+
+    public async Task<IReadOnlyList<ExamListItem>> GetExamsAsync(
+        string? searchText = null,
+        ExamStatusFilter statusFilter = ExamStatusFilter.All,
+        ExamType? examTypeFilter = null,
+        int? courseId = null,
+        ExamSortOption sortBy = ExamSortOption.NearestFirst,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            IQueryable<Exam> query = context.Exams
+                .AsNoTracking()
+                .Include(e => e.Course);
+
+            if (courseId.HasValue && courseId.Value > 0)
+            {
+                query = query.Where(e => e.CourseId == courseId.Value);
+            }
+
+            if (examTypeFilter.HasValue)
+            {
+                query = query.Where(e => e.ExamType == examTypeFilter.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = $"%{searchText.Trim()}%";
+                query = query.Where(e =>
+                    EF.Functions.Like(e.Title, pattern) ||
+                    (e.Location != null && EF.Functions.Like(e.Location, pattern)) ||
+                    (e.Notes != null && EF.Functions.Like(e.Notes, pattern)) ||
+                    (e.Course != null && EF.Functions.Like(e.Course.CourseCode, pattern)) ||
+                    (e.Course != null && EF.Functions.Like(e.Course.CourseName, pattern)));
+            }
+
+            var entities = await query.ToListAsync(cancellationToken);
+            var projected = entities
+                .Select(e => AcademicDeadlinesCalculator.ToExamListItem(e, todayLocal));
+
+            projected = statusFilter switch
+            {
+                ExamStatusFilter.Upcoming => projected.Where(e => e.IsUpcoming),
+                ExamStatusFilter.Completed => projected.Where(e => e.IsCompleted),
+                _ => projected
+            };
+
+            return SortExams(projected, sortBy).ToList();
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.GetExamsAsync");
+        }
+    }
+
+    public async Task<ExamListItem?> GetExamByIdAsync(
+        int id,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var entity = await context.Exams
+                .AsNoTracking()
+                .Include(e => e.Course)
+                .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+
+            return entity is null
+                ? null
+                : AcademicDeadlinesCalculator.ToExamListItem(entity, todayLocal);
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.GetExamByIdAsync");
+        }
+    }
+
+    public async Task<(ExamSummaryMetrics Summary, IReadOnlyList<ExamListItem> AllItems)> GetExamOverviewAsync(
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var entities = await context.Exams
+                .AsNoTracking()
+                .Include(e => e.Course)
+                .ToListAsync(cancellationToken);
+
+            var allItems = SortExams(
+                entities.Select(e => AcademicDeadlinesCalculator.ToExamListItem(e, todayLocal)),
+                ExamSortOption.NearestFirst).ToList();
+
+            var summary = AcademicDeadlinesCalculator.SummarizeExams(allItems);
+            return (summary, allItems);
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.GetExamOverviewAsync");
+        }
+    }
+
+    public async Task<Exam> CreateExamAsync(
+        ExamInput input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = AcademicValidators.ValidateExam(input);
+        if (errors.Count > 0)
+        {
+            throw InputValidationException.FromErrors(errors);
+        }
+
+        var normalized = AcademicValidators.NormalizeExam(input);
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await EnsureCourseExistsAsync(context, normalized.CourseId, cancellationToken);
+
+            var entity = new Exam
+            {
+                CourseId = normalized.CourseId,
+                Title = normalized.Title,
+                ExamDate = normalized.ExamDate.ToDateTime(TimeOnly.MinValue),
+                ExamType = normalized.ExamType,
+                Location = normalized.Location,
+                Notes = normalized.Notes,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            context.Exams.Add(entity);
+            await context.SaveChangesAsync(cancellationToken);
+            return entity;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.CreateExamAsync");
+        }
+    }
+
+    public async Task<Exam> UpdateExamAsync(
+        int id,
+        ExamInput input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = AcademicValidators.ValidateExam(input);
+        if (errors.Count > 0)
+        {
+            throw InputValidationException.FromErrors(errors);
+        }
+
+        var normalized = AcademicValidators.NormalizeExam(input);
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var existing = await context.Exams.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                throw new InputValidationException("The selected exam could not be found. It may have been deleted.");
+            }
+
+            await EnsureCourseExistsAsync(context, normalized.CourseId, cancellationToken);
+
+            existing.CourseId = normalized.CourseId;
+            existing.Title = normalized.Title;
+            existing.ExamType = normalized.ExamType;
+            existing.ExamDate = normalized.ExamDate.ToDateTime(TimeOnly.MinValue);
+            existing.Location = normalized.Location;
+            existing.Notes = normalized.Notes;
+
+            await context.SaveChangesAsync(cancellationToken);
+            return existing;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.UpdateExamAsync");
+        }
+    }
+
+    public async Task<bool> DeleteExamAsync(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Exams.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+            if (existing is null)
+            {
+                return false;
+            }
+
+            context.Exams.Remove(existing);
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "ExamService.DeleteExamAsync");
+        }
+    }
+
+    private static async Task EnsureCourseExistsAsync(
+        CampusMateDbContext context,
+        int courseId,
+        CancellationToken cancellationToken)
+    {
+        var courseExists = await context.Courses.AnyAsync(c => c.Id == courseId, cancellationToken);
+        if (!courseExists)
+        {
+            throw new InputValidationException(
+                "The selected course does not exist. Please add or select a valid course.",
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    [nameof(Exam.CourseId)] = "Selected course was not found in the database."
+                });
+        }
+    }
+
+    private static IEnumerable<ExamListItem> SortExams(
+        IEnumerable<ExamListItem> items,
+        ExamSortOption sortBy) => sortBy switch
+    {
+        ExamSortOption.LatestFirst => items
+            .OrderByDescending(e => e.ExamDate)
+            .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase),
+        ExamSortOption.RecentlyAdded => items
+            .OrderByDescending(e => e.SourceExam.CreatedAt)
+            .ThenByDescending(e => e.Id),
+        ExamSortOption.Title => items
+            .OrderBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(e => e.ExamDate),
+        _ => items
+            .OrderBy(e => e.IsCompleted)
+            .ThenBy(e => e.IsCompleted ? -e.ExamDate.DayNumber : e.ExamDate.DayNumber)
+            .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
+    };
+}

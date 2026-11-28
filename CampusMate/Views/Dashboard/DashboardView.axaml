@@ -51,11 +51,11 @@
                 </Grid>
             </Border>
 
-            <!-- B. 4 Live Summary KPI Cards -->
+            <!-- B. 6 Live Summary KPI Cards (2 rows x 3 cols) -->
             <ItemsControl ItemsSource="{Binding SummaryMetrics}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="4" ColumnSpacing="14" />
+                        <UniformGrid Columns="3" ColumnSpacing="14" RowSpacing="14" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -68,6 +68,11 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- B2. Live Non-Mutating In-App Deadline Reminders -->
+            <components:DeadlineAlertBanner Title="Deadline &amp; Exam Reminders"
+                                            Subtitle="Urgent assignments (overdue, due today/tomorrow) and exams (today/tomorrow)"
+                                            Alerts="{Binding DeadlineReminders}" />
 
             <!-- C & D. Live Today's Schedule + Live Attendance Overview -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
@@ -176,6 +181,131 @@
                 </Border>
             </Grid>
 
+            <!-- D2. Live Upcoming Assignments + Upcoming Exams -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <!-- Upcoming Assignments Card -->
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Upcoming &amp; Active Assignments"
+                                                  Subtitle="{Binding AssignmentSummarySubtitle}"
+                                                  BadgeText="{Binding AssignmentSummaryBadgeText}"
+                                                  BadgeTone="{Binding AssignmentSummaryBadgeTone}" />
+
+                        <ItemsControl IsVisible="{Binding HasUpcomingAssignments}"
+                                      ItemsSource="{Binding UpcomingAssignments}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AssignmentListItem">
+                                    <Border Classes="cm-elevated-card" Padding="14,12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0"
+                                                               Classes="field-label"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               Text="{Binding CourseCode}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Classes="card-title"
+                                                               FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                </Grid>
+                                                <TextBlock Classes="meta-text" Text="{Binding DueDateDisplay}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        ShowDot="True"
+                                                                        Tone="{Binding DeadlineTone}"
+                                                                        Text="{Binding DeadlineLabel}" />
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        ShowDot="False"
+                                                                        Tone="{Binding PriorityTone}"
+                                                                        Text="{Binding PriorityLabel}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <components:EmptyState IsVisible="{Binding HasNoUpcomingAssignments}"
+                                               IconKey="IconAssignments"
+                                               Title="No Pending Assignments"
+                                               Description="All tracked assignments are submitted or none have been created yet."
+                                               BadgeText="Assignments" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Upcoming Exams Card -->
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Upcoming Exams"
+                                                  Subtitle="{Binding ExamSummarySubtitle}"
+                                                  BadgeText="{Binding ExamSummaryBadgeText}"
+                                                  BadgeTone="{Binding ExamSummaryBadgeTone}" />
+
+                        <ItemsControl IsVisible="{Binding HasUpcomingExams}"
+                                      ItemsSource="{Binding UpcomingExams}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ExamListItem">
+                                    <Border Classes="cm-elevated-card" Padding="14,12">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0"
+                                                               Classes="field-label"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               Text="{Binding CourseCode}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Classes="card-title"
+                                                               FontSize="14"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                </Grid>
+                                                <TextBlock Classes="meta-text">
+                                                    <Run Text="{Binding ExamTypeLabel}" />
+                                                    <Run Text=" · " />
+                                                    <Run Text="{Binding ExamDateDisplay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4">
+                                                <components:StatusBadge HorizontalAlignment="Right"
+                                                                        ShowDot="True"
+                                                                        Tone="{Binding CountdownTone}"
+                                                                        Text="{Binding CountdownLabel}" />
+                                                <TextBlock Classes="meta-text"
+                                                           FontSize="11.5"
+                                                           HorizontalAlignment="Right"
+                                                           Text="{Binding LocationDisplay}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <components:EmptyState IsVisible="{Binding HasNoUpcomingExams}"
+                                               IconKey="IconExams"
+                                               Title="No Upcoming Exams"
+                                               Description="Past exam dates are excluded here; schedule upcoming quizzes, midterms, or finals in Exams."
+                                               BadgeText="Exam Countdown" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
             <!-- E & F. Enrolled Courses Snapshot + Upcoming Modules Scope -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                 <Border Grid.Column="0" Classes="cm-card">
@@ -223,20 +353,20 @@
                     <StackPanel Spacing="14">
                         <components:SectionHeader Title="Upcoming Productivity Modules"
                                                   Subtitle="Planned roadmap — zero demo placeholders shown"
-                                                  BadgeText="Phase 07+"
+                                                  BadgeText="Phase 08"
                                                   BadgeTone="Neutral" />
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Assignments &amp; Exams (Phase 07)" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Assignment deadlines and exam schedules will integrate with Courses and Dashboard in Phase 07." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="Notes &amp; Study Planner (Phase 08)" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Markdown lecture notes and daily focus study tasks will integrate with SQLite and Courses in Phase 08." />
                             </StackPanel>
                         </Border>
 
                         <Border Classes="cm-elevated-card" Padding="14,12">
                             <StackPanel Spacing="4">
-                                <TextBlock Classes="card-title" FontSize="14" Text="Notes &amp; Study Planner (Phase 08+)" />
-                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Markdown study notes and daily focus tasks will connect to SQLite in subsequent phases." />
+                                <TextBlock Classes="card-title" FontSize="14" Text="Active Academic Modules (Phases 05–07)" />
+                                <TextBlock Classes="supporting-text" FontSize="12.5" Text="Student Profile, Courses, Class Routine, Attendance, Assignments, and Exams are all connected to local SQLite." />
                             </StackPanel>
                         </Border>
                     </StackPanel>

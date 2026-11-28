@@ -118,3 +118,6 @@ Phase 05 থেকে `ProfileViewModel` ও `CoursesViewModel` কেবল ন
 
 ## 7. Phase 06 Academic Management Update (`ClassRoutineService`, `AttendanceService` & `DashboardService`)
 Phase 06 থেকে `RoutineViewModel`, `AttendanceViewModel` ও `DashboardViewModel`-ও একই MVVM + DI প্যাটার্নে SQLite-এর সাথে যুক্ত হয়েছে। রুটিন সংঘর্ষ (conflict) যাচাই, ৭-দিনের সাপ্তাহিক গ্রুপ, অ্যাটেনডেন্সের ওয়েটেড শতকরা হিসাব (`AttendanceCalculator`) এবং লাইভ ড্যাশবোর্ড ডেটা ফ্লো বিস্তারিত দেখুন: [`docs/06_MVVM_DATA_FLOW.md`](./06_MVVM_DATA_FLOW.md)।
+
+## 8. Phase 07 Assignments & Exams Update (`AssignmentService`, `ExamService` & `AcademicDeadlinesCalculator`)
+Phase 07 থেকে `AssignmentsViewModel`, `ExamsViewModel` ও ৬-KPI `DashboardViewModel` একক-উৎস `AcademicDeadlinesCalculator` ব্যবহার করে live Overdue স্ট্যাটাস, ক্যালেন্ডার-দিন Exam countdown এবং ইন-অ্যাপ রিমাইন্ডার পরিচালনা করে। বিস্তারিত দেখুন: [`docs/07_MVVM_DATA_FLOW.md`](./07_MVVM_DATA_FLOW.md)।

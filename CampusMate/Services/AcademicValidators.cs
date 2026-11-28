@@ -32,6 +32,12 @@ public static class AcademicValidators
     public const int ScheduleRoomMaxLength = 80;
     public const int AttendanceRemarksMaxLength = 300;
 
+    public const int AssignmentTitleMaxLength = 160;
+    public const int AssignmentDescriptionMaxLength = 2000;
+    public const int ExamTitleMaxLength = 160;
+    public const int ExamLocationMaxLength = 120;
+    public const int ExamNotesMaxLength = 1500;
+
     public static IReadOnlyDictionary<string, string> ValidateStudent(StudentInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -409,6 +415,134 @@ public static class AcademicValidators
             ClassDate: input.ClassDate,
             Status: input.Status,
             Remarks: string.IsNullOrEmpty(trimmedRemarks) ? null : trimmedRemarks);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateAssignment(AssignmentInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (input.CourseId <= 0)
+        {
+            errors[nameof(Assignment.CourseId)] = "Select a course for this assignment.";
+        }
+
+        var title = (input.Title ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            errors[nameof(Assignment.Title)] = "Assignment title is required.";
+        }
+        else if (title.Length > AssignmentTitleMaxLength)
+        {
+            errors[nameof(Assignment.Title)] = $"Title cannot exceed {AssignmentTitleMaxLength} characters.";
+        }
+
+        var description = input.Description?.Trim();
+        if (!string.IsNullOrEmpty(description) && description.Length > AssignmentDescriptionMaxLength)
+        {
+            errors[nameof(Assignment.Description)] =
+                $"Description cannot exceed {AssignmentDescriptionMaxLength} characters.";
+        }
+
+        var maxAllowedDate = DateOnly.FromDateTime(DateTime.Today).AddYears(10);
+        if (input.DueDate == default || input.DueDate.Year < 2000 || input.DueDate > maxAllowedDate)
+        {
+            errors[nameof(Assignment.DueDate)] = "Select a valid due date (from year 2000 up to 10 years ahead).";
+        }
+
+        if (!Enum.IsDefined(input.Priority))
+        {
+            errors[nameof(Assignment.Priority)] = "Select a valid assignment priority (Low, Medium, or High).";
+        }
+
+        if (input.Status is not (AssignmentStatus.Pending or AssignmentStatus.InProgress or AssignmentStatus.Submitted or AssignmentStatus.Completed))
+        {
+            errors[nameof(Assignment.Status)] = "Select Pending, In Progress, or Submitted (Overdue is calculated automatically).";
+        }
+
+        return errors;
+    }
+
+    public static AssignmentInput NormalizeAssignment(AssignmentInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var trimmedDescription = input.Description?.Trim();
+        var normalizedStatus = input.Status == AssignmentStatus.Completed
+            ? AssignmentStatus.Submitted
+            : input.Status;
+
+        return new AssignmentInput(
+            CourseId: input.CourseId,
+            Title: input.Title.Trim(),
+            Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
+            DueDate: input.DueDate,
+            Priority: input.Priority,
+            Status: normalizedStatus);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateExam(ExamInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        if (input.CourseId <= 0)
+        {
+            errors[nameof(Exam.CourseId)] = "Select a course for this exam.";
+        }
+
+        var title = (input.Title ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(title))
+        {
+            errors[nameof(Exam.Title)] = "Exam title is required.";
+        }
+        else if (title.Length > ExamTitleMaxLength)
+        {
+            errors[nameof(Exam.Title)] = $"Exam title cannot exceed {ExamTitleMaxLength} characters.";
+        }
+
+        if (!Enum.IsDefined(input.ExamType))
+        {
+            errors[nameof(Exam.ExamType)] = "Select a valid exam type.";
+        }
+
+        var maxAllowedDate = DateOnly.FromDateTime(DateTime.Today).AddYears(10);
+        if (input.ExamDate == default || input.ExamDate.Year < 2000 || input.ExamDate > maxAllowedDate)
+        {
+            errors[nameof(Exam.ExamDate)] = "Select a valid exam date (from year 2000 up to 10 years ahead).";
+        }
+
+        var location = input.Location?.Trim();
+        if (!string.IsNullOrEmpty(location) && location.Length > ExamLocationMaxLength)
+        {
+            errors[nameof(Exam.Location)] = $"Location cannot exceed {ExamLocationMaxLength} characters.";
+        }
+
+        var notes = input.Notes?.Trim();
+        if (!string.IsNullOrEmpty(notes) && notes.Length > ExamNotesMaxLength)
+        {
+            errors[nameof(Exam.Notes)] = $"Notes cannot exceed {ExamNotesMaxLength} characters.";
+        }
+
+        return errors;
+    }
+
+    public static ExamInput NormalizeExam(ExamInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var trimmedLocation = input.Location?.Trim();
+        var trimmedNotes = input.Notes?.Trim();
+
+        return new ExamInput(
+            CourseId: input.CourseId,
+            Title: input.Title.Trim(),
+            ExamType: input.ExamType,
+            ExamDate: input.ExamDate,
+            Location: string.IsNullOrEmpty(trimmedLocation) ? null : trimmedLocation,
+            Notes: string.IsNullOrEmpty(trimmedNotes) ? null : trimmedNotes);
     }
 
     private static TimeSpan NormalizeMinutePrecision(TimeSpan raw)

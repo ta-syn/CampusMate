@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +12,8 @@ namespace CampusMate.ViewModels;
 
 /// <summary>
 /// Live SQLite-backed Dashboard ViewModel displaying real student identity, course counts,
-/// today's class timetable, course-wise and overall weighted attendance, and honest empty states.
+/// today's class timetable, weighted attendance, upcoming assignments/overdue alerts,
+/// upcoming exams countdowns, and honest empty states.
 /// </summary>
 public sealed class DashboardViewModel : PageViewModelBase
 {
@@ -30,6 +32,16 @@ public sealed class DashboardViewModel : PageViewModelBase
     private SemanticTone _overallAttendanceBadgeTone = SemanticTone.Neutral;
     private string _overallAttendanceCaption = "No attendance records logged yet";
 
+    private string _assignmentSummarySubtitle = "No assignments scheduled";
+    private string _assignmentSummaryBadgeText = "0 Active";
+    private SemanticTone _assignmentSummaryBadgeTone = SemanticTone.Neutral;
+
+    private string _examSummarySubtitle = "No exams scheduled";
+    private string _examSummaryBadgeText = "0 Upcoming";
+    private SemanticTone _examSummaryBadgeTone = SemanticTone.Neutral;
+
+    private IReadOnlyList<DeadlineAlertItem> _deadlineReminders = [];
+
     public DashboardViewModel(
         IAppInfoService appInfoService,
         IDashboardService dashboardService,
@@ -40,11 +52,10 @@ public sealed class DashboardViewModel : PageViewModelBase
             subtitle: appInfoService.Subtitle,
             sectionTag: "LIVE SQLITE OVERVIEW",
             description:
-                "Live summary of your student profile, enrolled courses, today's schedule, and weighted attendance.",
-            plannedPhase: "Phase 06 · Active",
+                "Live summary of student profile, enrolled courses, today's routine, attendance, assignments, and exams.",
+            plannedPhase: "Phase 07 · Active",
             plannedCapabilities:
             [
-                "Assignments & Exam deadlines will connect in Phase 07",
                 "Notes & Study Planner aggregations arrive in Phase 08"
             ])
     {
@@ -62,6 +73,8 @@ public sealed class DashboardViewModel : PageViewModelBase
         TodaysSchedule = [];
         AttendanceOverview = [];
         EnrolledCourses = [];
+        UpcomingAssignments = [];
+        UpcomingExams = [];
 
         RefreshCommand = new AsyncRelayCommand(() => LoadDashboardAsync());
         InitializationTask = LoadDashboardAsync();
@@ -89,17 +102,37 @@ public sealed class DashboardViewModel : PageViewModelBase
     public SemanticTone OverallAttendanceBadgeTone { get => _overallAttendanceBadgeTone; private set => SetProperty(ref _overallAttendanceBadgeTone, value); }
     public string OverallAttendanceCaption { get => _overallAttendanceCaption; private set => SetProperty(ref _overallAttendanceCaption, value); }
 
+    public string AssignmentSummarySubtitle { get => _assignmentSummarySubtitle; private set => SetProperty(ref _assignmentSummarySubtitle, value); }
+    public string AssignmentSummaryBadgeText { get => _assignmentSummaryBadgeText; private set => SetProperty(ref _assignmentSummaryBadgeText, value); }
+    public SemanticTone AssignmentSummaryBadgeTone { get => _assignmentSummaryBadgeTone; private set => SetProperty(ref _assignmentSummaryBadgeTone, value); }
+
+    public string ExamSummarySubtitle { get => _examSummarySubtitle; private set => SetProperty(ref _examSummarySubtitle, value); }
+    public string ExamSummaryBadgeText { get => _examSummaryBadgeText; private set => SetProperty(ref _examSummaryBadgeText, value); }
+    public SemanticTone ExamSummaryBadgeTone { get => _examSummaryBadgeTone; private set => SetProperty(ref _examSummaryBadgeTone, value); }
+
+    public IReadOnlyList<DeadlineAlertItem> DeadlineReminders
+    {
+        get => _deadlineReminders;
+        private set => SetProperty(ref _deadlineReminders, value);
+    }
+
     public bool HasClassesToday => TodaysSchedule.Count > 0;
     public bool HasNoClassesToday => !HasClassesToday;
     public bool HasAttendanceOverview => AttendanceOverview.Count > 0;
     public bool HasNoAttendanceData => !HasAttendanceOverview;
     public bool HasEnrolledCourses => EnrolledCourses.Count > 0;
     public bool HasNoEnrolledCourses => !HasEnrolledCourses;
+    public bool HasUpcomingAssignments => UpcomingAssignments.Count > 0;
+    public bool HasNoUpcomingAssignments => !HasUpcomingAssignments;
+    public bool HasUpcomingExams => UpcomingExams.Count > 0;
+    public bool HasNoUpcomingExams => !HasUpcomingExams;
 
     public ObservableCollection<DashboardMetric> SummaryMetrics { get; }
     public ObservableCollection<ClassScheduleItem> TodaysSchedule { get; }
     public ObservableCollection<CourseAttendanceSummary> AttendanceOverview { get; }
     public ObservableCollection<CourseListItem> EnrolledCourses { get; }
+    public ObservableCollection<AssignmentListItem> UpcomingAssignments { get; }
+    public ObservableCollection<ExamListItem> UpcomingExams { get; }
 
     public IAsyncRelayCommand RefreshCommand { get; }
 
@@ -149,12 +182,47 @@ public sealed class DashboardViewModel : PageViewModelBase
                 EnrolledCourses.Add(new CourseListItem(course));
             }
 
+            UpcomingAssignments.Clear();
+            foreach (var assignment in snapshot.UpcomingAssignments)
+            {
+                UpcomingAssignments.Add(assignment);
+            }
+
+            var aSummary = snapshot.AssignmentSummary;
+            var activeCount = aSummary.PendingCount + aSummary.InProgressCount;
+            AssignmentSummarySubtitle = aSummary.TotalCount == 0
+                ? "No assignments added yet"
+                : $"{aSummary.TotalCount} total · {aSummary.PendingCount} pending · {aSummary.InProgressCount} in progress · {aSummary.SubmittedCount} submitted";
+            AssignmentSummaryBadgeText = aSummary.OverdueCount > 0
+                ? $"{aSummary.OverdueCount} Overdue"
+                : $"{activeCount} Active";
+            AssignmentSummaryBadgeTone = aSummary.OverdueCount > 0
+                ? SemanticTone.Danger
+                : activeCount > 0 ? SemanticTone.Primary : SemanticTone.Success;
+
+            UpcomingExams.Clear();
+            foreach (var exam in snapshot.UpcomingExams)
+            {
+                UpcomingExams.Add(exam);
+            }
+
+            var eSummary = snapshot.ExamSummary;
+            ExamSummarySubtitle = eSummary.NextExamSummary;
+            ExamSummaryBadgeText = eSummary.NextExam?.CountdownLabel ?? "None";
+            ExamSummaryBadgeTone = eSummary.NextExam?.CountdownTone ?? SemanticTone.Neutral;
+
+            DeadlineReminders = snapshot.DeadlineReminders;
+
             OnPropertyChanged(nameof(HasClassesToday));
             OnPropertyChanged(nameof(HasNoClassesToday));
             OnPropertyChanged(nameof(HasAttendanceOverview));
             OnPropertyChanged(nameof(HasNoAttendanceData));
             OnPropertyChanged(nameof(HasEnrolledCourses));
             OnPropertyChanged(nameof(HasNoEnrolledCourses));
+            OnPropertyChanged(nameof(HasUpcomingAssignments));
+            OnPropertyChanged(nameof(HasNoUpcomingAssignments));
+            OnPropertyChanged(nameof(HasUpcomingExams));
+            OnPropertyChanged(nameof(HasNoUpcomingExams));
         }
         catch (DatabaseOperationException ex)
         {

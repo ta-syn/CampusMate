@@ -2,25 +2,27 @@
 
 **CampusMate** is a cross-platform C# desktop application designed to help university students manage their academic life in one calm, organized workspace.
 
-> **Current Status:** **Phase 06 — Academic Management: Class Routine, Attendance & Live Dashboard (Completed)**  
-> CampusMate now connects **Student Profile**, **Courses**, **Class Routine**, **Attendance Tracking**, and the **Live Dashboard** directly to local SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) using EF Core `10.0.15`:
+> **Current Status:** **Phase 07 — Assignment & Exam Management + Live Deadlines Dashboard (Completed)**  
+> CampusMate now connects **Student Profile**, **Courses**, **Class Routine**, **Attendance Tracking**, **Assignments**, **Exams**, and the **Live Dashboard** directly to local SQLite (`~/Library/Application Support/CampusMate/campusmate.db`) using EF Core `10.0.15`:
 > - **Class Routine (`RoutineView` / `RoutineViewModel` / `IClassRoutineService`):** Weekly Saturday–Friday grouped timetable sorted chronologically (`TimeOnly`), Today's running/upcoming/completed tracking, and exact overlap conflict detection (`newStart < existingEnd && newEnd > existingStart`).
 > - **Attendance (`AttendanceView` / `AttendanceViewModel` / `IAttendanceService`):** Mark `Present`, `Absent`, or `Late`, auto-detect existing `(Course, ClassDate)` records into Update mode cleanly, filter & search history, calculate course-wise & **weighted overall percentage** (`AttendanceCalculator`), and protect parent courses.
-> - **Live SQLite Dashboard (`DashboardView` / `IDashboardService`):** Displays real enrolled courses, today's classes, weighted overall attendance (`80%` threshold status), recorded session counts, and honest empty states with zero hardcoded demo data.
-> - **51 Passing Automated Tests:** Includes DB foundation tests, Student/Course CRUD tests, Conflict/Attendance/Weighted-formula tests, and Skia-rendered Light & Dark visual UI checks.
-> **Note:** Assignments & Exams (**Phase 07**) and Notes & Study Planner (**Phase 08+**) remain cleanly scoped for upcoming phases.
+> - **Assignments (`AssignmentsView` / `AssignmentsViewModel` / `IAssignmentService`):** Full CRUD, `Pending` / `In Progress` / `Submitted` workflow statuses, automatic local calendar-date `Overdue` calculation (never stored blindly & never marking submitted tasks overdue), search, multi-filtering, sorting, inline details, and non-mutating reminders.
+> - **Exams (`ExamsView` / `ExamsViewModel` / `IExamService`):** Full CRUD across 7 categories (`Quiz`, `Class Test`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`), chronological upcoming vs historical completed separation without inferring pass/fail, and exact calendar-day countdowns (`Exam today`, `Exam tomorrow`, `Exam in X days`, `Exam date passed`).
+> - **Live SQLite Dashboard (`DashboardView` / `IDashboardService`):** 6 live KPI cards, Today's classes, weighted overall attendance (`80%` threshold status), active/overdue assignment & upcoming exam lists, non-mutating deadline alerts, and honest empty states with zero hardcoded demo data.
+> - **57 Passing Automated Tests:** Includes DB foundation, Student/Course CRUD, Conflict/Weighted-Attendance, Assignment Overdue/Filter/Sort, Exam Countdown/Schedule, and Skia-rendered Light & Dark visual UI checks.
+> **Note:** Notes & Study Planner (**Phase 08**) remain cleanly scoped for the next phase.
 
 ---
 
 ## Visual Previews (Captured via Avalonia Headless Skia)
 
-### Light & Dark Theme — Live Dashboard, Class Routine & Attendance Previews
+### Light & Dark Theme — Live Dashboard, Routine, Attendance, Assignments & Exams Previews
 ![CampusMate Dashboard Light Theme](docs/screenshots/dashboard-light.png)
 ![CampusMate Dashboard Dark Theme](docs/screenshots/dashboard-dark.png)
+![CampusMate Assignments Light Theme](docs/screenshots/assignments-light.png)
+![CampusMate Exams Dark Theme](docs/screenshots/exams-dark.png)
 ![CampusMate Class Routine Light Theme](docs/screenshots/routine-light.png)
 ![CampusMate Attendance Dark Theme](docs/screenshots/attendance-dark.png)
-![CampusMate Courses Light Theme](docs/screenshots/courses-light.png)
-![CampusMate Student Profile Light Theme](docs/screenshots/profile-light.png)
 
 ---
 
@@ -34,7 +36,7 @@
 | **UI Markup** | XAML (`.axaml`) | Centralized Design Tokens, ControlTemplates, compiled bindings |
 | **MVVM** | `CommunityToolkit.Mvvm` `8.4.2` | `ObservableObject`, `INotifyPropertyChanged`, `RelayCommand` |
 | **Dependency Injection** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Composition Root wiring (`Singleton` & `Transient`) |
-| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (51 tests) |
+| **Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` | Unit tests, Skia headless UI verification, and isolated SQLite integration tests (57 tests) |
 | **Database** | SQLite + `Microsoft.EntityFrameworkCore.Sqlite` `10.0.15` (+ `Design` `10.0.15` & `dotnet-ef` `10.0.15`) | Local relational persistence (`~/Library/Application Support/CampusMate/campusmate.db`), WAL mode, Code-First migrations |
 
 ---
@@ -59,7 +61,7 @@ dotnet restore CampusMate.sln
 # Build the entire solution (App + Tests)
 dotnet build CampusMate.sln
 
-# Run all unit, headless UI, database, CRUD, routine, and attendance tests (51 tests)
+# Run all unit, headless UI, database, CRUD, routine, attendance, assignment, and exam tests (57 tests)
 dotnet test CampusMate.sln
 
 # Launch the macOS desktop application
@@ -126,14 +128,27 @@ All guides live inside [`docs/`](docs/) and are written in an accessible **Engli
 | [`docs/06_LEARNING_NOTES.md`](docs/06_LEARNING_NOTES.md) | All Phase 06 Routine, Attendance & LINQ concepts (`English + বাংলা`) |
 | [`docs/06_TESTING_REPORT.md`](docs/06_TESTING_REPORT.md) | Automated (51 tests), formula proofs & headless visual UI report |
 | [`docs/06_VIVA_QUESTIONS.md`](docs/06_VIVA_QUESTIONS.md) | 30 Viva Q&As, 10 practicals, 10 code explanations & 8 debugging cases |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) across Phases 02–06 |
+| [`docs/07_ASSIGNMENT_MANAGEMENT.md`](docs/07_ASSIGNMENT_MANAGEMENT.md) | Assignment CRUD, SQLite `Courses` FK integration, details panel & workflow |
+| [`docs/07_EXAM_MANAGEMENT.md`](docs/07_EXAM_MANAGEMENT.md) | Exam CRUD, 7 categories, calendar dates & upcoming/completed tracking |
+| [`docs/07_ASSIGNMENT_STATUS_SYSTEM.md`](docs/07_ASSIGNMENT_STATUS_SYSTEM.md) | Stored workflow (`Pending`/`InProgress`/`Submitted`) vs calculated `Overdue` |
+| [`docs/07_DEADLINE_TRACKING.md`](docs/07_DEADLINE_TRACKING.md) | Local date normalization, `Due Today`/`Tomorrow`/`Soon` & non-mutating alerts |
+| [`docs/07_EXAM_SCHEDULING.md`](docs/07_EXAM_SCHEDULING.md) | Calendar-day exam countdowns (`DayNumber`) & chronological sorting |
+| [`docs/07_DASHBOARD_INTEGRATION.md`](docs/07_DASHBOARD_INTEGRATION.md) | 6 live KPIs, single-pass overview queries & automatic refresh |
+| [`docs/07_MVVM_DATA_FLOW.md`](docs/07_MVVM_DATA_FLOW.md) | End-to-end Phase 07 UI -> ViewModel -> Validator -> Service -> SQLite flow |
+| [`docs/07_DATABASE_INTEGRATION.md`](docs/07_DATABASE_INTEGRATION.md) | Phase 04 schema reuse, enum conversions, `LIKE` search & error safety |
+| [`docs/07_UI_COMPONENTS_EXPLAINED.md`](docs/07_UI_COMPONENTS_EXPLAINED.md) | `DeadlineAlertBanner`, `AssignmentCard`/`Form`, `ExamCard`/`Form` |
+| [`docs/07_CODE_EXPLANATION.md`](docs/07_CODE_EXPLANATION.md) | Complete per-file Phase 07 reference & Viva takeaways |
+| [`docs/07_LEARNING_NOTES.md`](docs/07_LEARNING_NOTES.md) | All Phase 07 Assignment, Exam, LINQ & EF Core concepts (`English + বাংলা`) |
+| [`docs/07_TESTING_REPORT.md`](docs/07_TESTING_REPORT.md) | Automated (`57` tests), Skia screenshot audit & Section 19 status |
+| [`docs/07_VIVA_QUESTIONS.md`](docs/07_VIVA_QUESTIONS.md) | 30 Viva Q&As, 10 practicals, 10 code explanations & 8 debugging cases |
+| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | Architectural Decision Records (ADRs) across Phases 02–07 |
 | [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md) | Complete folder and file map across `CampusMate/`, `CampusMate.Tests/`, `docs/` |
 | [`docs/TECHNOLOGY_STACK.md`](docs/TECHNOLOGY_STACK.md) | Beginner explanations of C#, .NET, Avalonia, XAML, MVVM, DI, xUnit, SQLite & EF Core |
 | [`docs/COMMAND_REFERENCE.md`](docs/COMMAND_REFERENCE.md) | Exact terminal commands (`dotnet`, `dotnet ef`, `sqlite3`) and troubleshooting |
-| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–03 UI/MVVM learning guide: Q&As, exercises, mistakes & Viva Q&As |
+| [`docs/LEARNING_NOTES.md`](docs/LEARNING_NOTES.md) | Phase 01–07 learning guide index: Q&As, exercises, mistakes & Viva Q&As |
 
 ---
 
 ## Future Project Phases (Planned — Not Yet Implemented)
 
-- **Upcoming Academic & Productivity Phases (Phase 07+):** Assignment & Exam Management (Phase 07), Notes & Study Planner (Phase 08+), and persistent Theme Settings.
+- **Upcoming Productivity Phase (Phase 08):** Notes & Study Planner Management (`NotesView` & `StudyPlannerView` connected to SQLite `Notes` & `StudyTasks`).

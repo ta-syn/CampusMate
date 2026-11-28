@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.ExamForm"
+             x:DataType="vm:ExamsViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Countdowns are computed accurately from calendar dates without assuming exam start times"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course"
+                                      IsRequired="True"
+                                      HelperText="Select course for this exam"
+                                      ErrorMessage="{Binding CourseError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="1"
+                              AutomationProperties.Name="Exam Course"
+                              ItemsSource="{Binding CourseOptions}"
+                              SelectedItem="{Binding SelectedFormCourse, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Exam Type"
+                                      IsRequired="True"
+                                      HelperText="Quiz, Class Test, Midterm, Final, etc."
+                                      ErrorMessage="{Binding ExamTypeError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="2"
+                              AutomationProperties.Name="Exam Type"
+                              ItemsSource="{Binding ExamTypeOptions}"
+                              SelectedItem="{Binding SelectedExamTypeOption, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Exam Date"
+                                      IsRequired="True"
+                                      HelperText="Calendar date of exam"
+                                      ErrorMessage="{Binding ExamDateError}">
+                    <CalendarDatePicker Classes="cm-date"
+                                        TabIndex="3"
+                                        AutomationProperties.Name="Exam Date"
+                                        SelectedDate="{Binding ExamDateInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="1.5*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Exam Title"
+                                      IsRequired="True"
+                                      HelperText="e.g., Midterm Examination or Quiz 02 (max 160 chars)"
+                                      ErrorMessage="{Binding TitleError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="4"
+                             MaxLength="160"
+                             AutomationProperties.Name="Exam Title"
+                             PlaceholderText="e.g., Midterm Examination — Chapters 1 to 4"
+                             Text="{Binding TitleInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Location / Room"
+                                      IsRequired="False"
+                                      HelperText="Optional hall, building, or lab room (max 120 chars)"
+                                      ErrorMessage="{Binding LocationError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="5"
+                             MaxLength="120"
+                             AutomationProperties.Name="Exam Location"
+                             PlaceholderText="e.g., Main Hall B · Seat 14"
+                             Text="{Binding LocationInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <components:FormField Label="Syllabus &amp; Exam Notes"
+                                  IsRequired="False"
+                                  HelperText="Optional chapters, format (written/practical), or allowed materials (max 1500 chars)"
+                                  ErrorMessage="{Binding NotesError}">
+                <TextBox Classes="cm-input multiline"
+                         TabIndex="6"
+                         MaxLength="1500"
+                         AutomationProperties.Name="Exam Notes"
+                         PlaceholderText="Syllabus coverage, closed-book rules, or lab tools..."
+                         Text="{Binding NotesInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="8"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel exam form"
+                        Command="{Binding CancelFormCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="7"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Save exam"
+                        Command="{Binding SaveExamCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

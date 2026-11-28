@@ -1,10 +1,309 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
-             xmlns:shared="using:CampusMate.Views.Shared"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="AssignmentsRoot"
              x:Class="CampusMate.Views.Assignments.AssignmentsView"
              x:DataType="vm:AssignmentsViewModel">
 
-    <shared:PageShellControl />
+    <Grid>
+        <components:PageContainer>
+            <StackPanel Spacing="20">
+                <!-- Header Card -->
+                <Border Classes="cm-card">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="page-title"
+                                           FontSize="22"
+                                           Text="Assignments" />
+                                <components:StatusBadge Text="{Binding AssignmentCountBadgeText}"
+                                                        Tone="Primary"
+                                                        ShowDot="False" />
+                            </StackPanel>
+                            <TextBlock Classes="supporting-text"
+                                       Text="Track coursework, priorities, due dates, and dynamic overdue alerts connected directly to SQLite." />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Refresh assignments"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding HasCourses}"
+                                    AutomationProperties.Name="Add Assignment"
+                                    Command="{Binding BeginAddAssignmentCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Add Assignment" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Feedback Banner -->
+                <components:FeedbackBanner Message="{Binding FeedbackMessage}"
+                                           Tone="{Binding FeedbackTone}"
+                                           DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- Loading State -->
+                <components:LoadingState IsVisible="{Binding IsLoading}"
+                                         Title="Loading Assignments"
+                                         Subtitle="Checking due dates, workflow statuses, and overdue items from SQLite..." />
+
+                <!-- No Courses Available Warning -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoCoursesWarning}">
+                    <components:EmptyState IconKey="IconCourses"
+                                           Title="Add Courses Before Creating Assignments"
+                                           Description="Every assignment links to a course via CourseId. Add your courses on the Courses page first."
+                                           BadgeText="Courses Required" />
+                </Border>
+
+                <!-- Live Assignment Summary Cards -->
+                <UniformGrid Columns="5"
+                             ColumnSpacing="12"
+                             IsVisible="{Binding ShowDiscoveryBar}">
+                    <components:SummaryCard Title="Total"
+                                            Value="{Binding TotalCountDisplay}"
+                                            Caption="{Binding NearestDeadlineSummary}"
+                                            IconKey="IconAssignments"
+                                            Tone="Primary" />
+
+                    <components:SummaryCard Title="Pending"
+                                            Value="{Binding PendingCountDisplay}"
+                                            Caption="Not yet started"
+                                            IconKey="IconInfo"
+                                            Tone="Warning" />
+
+                    <components:SummaryCard Title="In Progress"
+                                            Value="{Binding InProgressCountDisplay}"
+                                            Caption="Currently active"
+                                            IconKey="IconStudyPlanner"
+                                            Tone="Accent" />
+
+                    <components:SummaryCard Title="Submitted"
+                                            Value="{Binding SubmittedCountDisplay}"
+                                            Caption="Never marked overdue"
+                                            IconKey="IconCheckCircle"
+                                            Tone="Success" />
+
+                    <components:SummaryCard Title="Overdue"
+                                            Value="{Binding OverdueCountDisplay}"
+                                            Caption="Past due &amp; unsubmitted"
+                                            IconKey="IconWarning"
+                                            Tone="{Binding OverdueSummaryTone}" />
+                </UniformGrid>
+
+                <!-- Urgent In-App Reminders (only shown when overdue/due today/tomorrow items exist) -->
+                <components:DeadlineAlertBanner Title="Assignment Deadline Reminders"
+                                                Subtitle="Calculated live without modifying stored workflow statuses"
+                                                Alerts="{Binding DeadlineAlerts}" />
+
+                <!-- Add / Edit Assignment Form -->
+                <components:AssignmentForm IsVisible="{Binding IsFormOpen}" />
+
+                <!-- Search, Filter & Sort Controls -->
+                <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowDiscoveryBar}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                            <components:SearchField Grid.Column="0"
+                                                    Placeholder="Search assignment title, course code, course name, or notes..."
+                                                    Text="{Binding SearchText, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Sort assignments"
+                                      ItemsSource="{Binding SortOptions}"
+                                      SelectedItem="{Binding SelectedSortOption, Mode=TwoWay}" />
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding HasActiveFilters}"
+                                    AutomationProperties.Name="Clear assignment filters"
+                                    Command="{Binding ClearFiltersCommand}"
+                                    Content="Clear" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                            <ComboBox Grid.Column="0"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter assignments by status"
+                                      ItemsSource="{Binding StatusFilterOptions}"
+                                      SelectedItem="{Binding SelectedStatusFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="1"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter assignments by priority"
+                                      ItemsSource="{Binding PriorityFilterOptions}"
+                                      SelectedItem="{Binding SelectedPriorityFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="2"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter assignments by course"
+                                      ItemsSource="{Binding FilterCourseOptions}"
+                                      SelectedItem="{Binding SelectedCourseFilter, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Inline Detail Inspection Card -->
+                <Border Classes="cm-card"
+                        IsVisible="{Binding IsDetailOpen}">
+                    <StackPanel Spacing="12"
+                                DataContext="{Binding SelectedAssignmentDetail}"
+                                x:DataType="models:AssignmentListItem">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <TextBlock Classes="meta-text" Text="{Binding CourseDisplay}" />
+                                <TextBlock Classes="section-title" Text="{Binding Title}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                <Button Classes="primary-btn compact-btn"
+                                        IsVisible="{Binding !IsSubmitted}"
+                                        AutomationProperties.Name="Quick mark assignment submitted"
+                                        Command="{Binding #AssignmentsRoot.((vm:AssignmentsViewModel)DataContext).QuickMarkSubmittedCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="Mark Submitted" />
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Close assignment details"
+                                        Command="{Binding #AssignmentsRoot.((vm:AssignmentsViewModel)DataContext).CloseDetailsCommand}"
+                                        Content="Close Details" />
+                            </StackPanel>
+                        </Grid>
+
+                        <WrapPanel Orientation="Horizontal">
+                            <components:StatusBadge Margin="0,0,8,4" Text="{Binding DeadlineLabel}" Tone="{Binding DeadlineTone}" />
+                            <components:StatusBadge Margin="0,0,8,4" Text="{Binding StoredStatusLabel}" Tone="{Binding StoredStatusTone}" ShowDot="False" />
+                            <components:StatusBadge Margin="0,0,8,4" Text="{Binding PriorityLabel}" Tone="{Binding PriorityTone}" />
+                        </WrapPanel>
+
+                        <Border Classes="cm-elevated-card" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="field-label" Text="Description &amp; Instructions" />
+                                <TextBlock Classes="body-text"
+                                           IsVisible="{Binding HasDescription}"
+                                           Text="{Binding Description}" />
+                                <TextBlock Classes="meta-text"
+                                           IsVisible="{Binding !HasDescription}"
+                                           Text="No description provided for this assignment." />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Due Date" />
+                                    <TextBlock Classes="field-label" Text="{Binding DueDateDisplay}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Created" />
+                                    <TextBlock Classes="field-label" Text="{Binding CreatedAtDisplay}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="cm-elevated-card" Padding="12,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="meta-text" Text="Last Updated" />
+                                    <TextBlock Classes="field-label" Text="{Binding UpdatedAtDisplay}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Empty Assignments State -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowEmptyAssignmentsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconAssignments"
+                                               Title="No Assignments Tracked Yet"
+                                               Description="Add lab reports, homework tasks, or semester project deadlines with due dates and priority tags."
+                                               BadgeText="SQLite Ready" />
+
+                        <Button Classes="primary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Add First Assignment"
+                                Command="{Binding BeginAddAssignmentCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                <TextBlock Text="Add First Assignment" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- No Matching Search/Filter Results -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowNoMatchingResultsState}">
+                    <StackPanel Spacing="16" HorizontalAlignment="Center">
+                        <components:EmptyState IconKey="IconSearch"
+                                               Title="No Matching Assignments Found"
+                                               Description="No assignments match your current search text, status, priority, or course filter."
+                                               BadgeText="Filter Active" />
+
+                        <Button Classes="secondary-btn"
+                                HorizontalAlignment="Center"
+                                AutomationProperties.Name="Clear assignment filters"
+                                Command="{Binding ClearFiltersCommand}"
+                                Content="Clear Search &amp; Filters" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Assignment Cards List -->
+                <ItemsControl IsVisible="{Binding ShowAssignmentsList}"
+                              ItemsSource="{Binding FilteredAssignments}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:AssignmentListItem">
+                            <components:AssignmentCard CourseCode="{Binding CourseCode}"
+                                                       CourseName="{Binding CourseName}"
+                                                       Title="{Binding Title}"
+                                                       Description="{Binding Description}"
+                                                       HasDescription="{Binding HasDescription}"
+                                                       DueDateDisplay="{Binding DueDateDisplay}"
+                                                       PriorityLabel="{Binding PriorityLabel}"
+                                                       PriorityTone="{Binding PriorityTone}"
+                                                       StoredStatusLabel="{Binding StoredStatusLabel}"
+                                                       StoredStatusTone="{Binding StoredStatusTone}"
+                                                       DeadlineLabel="{Binding DeadlineLabel}"
+                                                       DeadlineTone="{Binding DeadlineTone}"
+                                                       TimestampsSummary="{Binding TimestampsSummary}"
+                                                       CommandItem="{Binding}"
+                                                       ViewDetailsCommand="{Binding #AssignmentsRoot.((vm:AssignmentsViewModel)DataContext).ViewDetailsCommand}"
+                                                       EditCommand="{Binding #AssignmentsRoot.((vm:AssignmentsViewModel)DataContext).BeginEditAssignmentCommand}"
+                                                       DeleteCommand="{Binding #AssignmentsRoot.((vm:AssignmentsViewModel)DataContext).RequestDeleteAssignmentCommand}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </components:PageContainer>
+
+        <!-- Confirmation Dialog Overlay -->
+        <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
+                                       IsBusy="{Binding IsSaving}"
+                                       Title="Delete Assignment"
+                                       Message="{Binding DeleteConfirmMessage}"
+                                       WarningNote="Only this assignment record will be removed from SQLite. The parent course remains untouched."
+                                       ConfirmText="Delete Assignment"
+                                       CancelText="Cancel"
+                                       ConfirmCommand="{Binding ConfirmDeleteCommand}"
+                                       CancelCommand="{Binding CancelDeleteCommand}" />
+    </Grid>
 
 </UserControl>

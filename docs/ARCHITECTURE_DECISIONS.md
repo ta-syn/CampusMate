@@ -127,3 +127,21 @@
 - **Alternatives Considered:** Fixed `7×12` timetable matrix বা শুধু duplicate error দেখিয়ে ব্যবহারকারীকে আবার ফর্ম বন্ধ করতে বলা।
 - **Benefits:** অনেক ভালো desktop readability, চমৎকার UX এবং composite unique index `IX_Attendances_CourseId_ClassDate`-এর সাথে নিখুঁত সামঞ্জস্য।
 - **Trade-offs:** সপ্তাহের পুরো ৭ দিনের টেবিল স্ক্রল করে দেখতে হয় (আজকের ক্লাস কার্ড সবার ওপরে থাকায় তা কোনো অসুবিধা করে না)।
+
+---
+
+## ADR-15 (Phase 07): Computed Dynamic `Overdue` Status vs Stored Workflow Status (`Pending` / `InProgress` / `Submitted`)
+- **Decision:** `Assignments.Status` শুধুমাত্র প্রকৃত কাজের ধাপ (`Pending`, `InProgress`, `Submitted`) সংরক্ষণ করে; `Overdue`, `Due Today`, `Due Tomorrow`, এবং `Due Soon` (`AcademicDeadlinesCalculator`) দিয়ে লোকাল ক্যালেন্ডার তারিখ (`DateOnly.DayNumber`) থেকে তাৎক্ষণিকভাবে হিসাব করা হয়।
+- **Reason:** সময় পার হওয়ার সাথে সাথে কোনো ডাটাবেস আপডেট ছাড়াই সঠিক Overdue অবস্থা দেখানো যায়, পূর্বের workflow (`Pending` vs `InProgress`) হারিয়ে যায় না, এবং একবার `Submitted` হলে কখনোই Overdue হিসেবে গণ্য হয় না।
+- **Alternatives Considered:** ডাটাবেসে `Overdue` স্ট্রিং সেভ করা অথবা স্টার্টআপে batch `UPDATE` চালানো।
+- **Benefits:** Zero stale DB states, backward compatibility with Phase 04 `AssignmentStatus`, and deterministic local/UTC date comparison.
+- **Trade-offs:** ফিল্টারিং (`AssignmentFilterOption.Overdue`) সার্ভিস লেভেলে তারিখ তুলনা করে প্রয়োগ হয়।
+
+---
+
+## ADR-16 (Phase 07): Calendar-Day Exam Countdown Without Speculative Exam Clock Times
+- **Decision:** বিদ্যমান Phase 04 `Exams` টেবিলে কোনো নতুন কলাম ও মাইগ্রেশন না বাড়িয়ে `Exam.ExamDate` কে লোকাল ক্যালেন্ডার তারিখ হিসেবে সংরক্ষণ করা হয়েছে এবং `AcademicDeadlinesCalculator` `"Exam today"`, `"Exam tomorrow"`, `"Exam in X days"`, ও `"Exam date passed"` হিসাব করে।
+- **Reason:** বর্তমান স্কিমায় পরীক্ষা শুরুর ঘণ্টা/মিনিট কলাম নেই; ক্যালেন্ডার দিনের ভিত্তিতে Countdown নির্ভুল ও সৎ থাকে এবং কোনো অতীত পরীক্ষার জন্য পাস/ফেল বা নম্বর অনুমান করা হয় না।
+- **Alternatives Considered:** অতিরিক্ত migration চালিয়ে `ExamTime` কলাম যোগ করা বা অনুমান করে `09:00 AM` ধরে নেওয়া।
+- **Benefits:** শূন্য ঝুঁকিপূর্ণ স্কিমা পরিবর্তন, বিদ্যমান user DB-র পূর্ণ নিরাপত্তা, এবং clean calendar-day testing।
+- **Trade-offs:** নির্দিষ্ট ঘণ্টার পরীক্ষা সময় (`hh:mm tt`) ভবিষ্যতে চাইলে পরের ফেজে একটি nullable `ExamTime` যোগ করা যাবে।

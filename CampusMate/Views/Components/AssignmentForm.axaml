@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.AssignmentForm"
+             x:DataType="vm:AssignmentsViewModel">
+
+    <Border Classes="cm-card">
+        <StackPanel Spacing="18">
+            <components:SectionHeader Title="{Binding FormTitle}"
+                                      Subtitle="Overdue status is computed automatically from Due Date when an assignment is not Submitted"
+                                      BadgeText="{Binding FormModeBadge}"
+                                      BadgeTone="Primary" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course"
+                                      IsRequired="True"
+                                      HelperText="Select the enrolled course for this assignment"
+                                      ErrorMessage="{Binding CourseError}">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="1"
+                              AutomationProperties.Name="Assignment Course"
+                              ItemsSource="{Binding CourseOptions}"
+                              SelectedItem="{Binding SelectedFormCourse, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Due Date"
+                                      IsRequired="True"
+                                      HelperText="Past due dates are allowed for late or prior work"
+                                      ErrorMessage="{Binding DueDateError}">
+                    <CalendarDatePicker Classes="cm-date"
+                                        TabIndex="2"
+                                        AutomationProperties.Name="Assignment Due Date"
+                                        SelectedDate="{Binding DueDateInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <components:FormField Label="Assignment Title"
+                                  IsRequired="True"
+                                  HelperText="Clear task or lab title (max 160 characters)"
+                                  ErrorMessage="{Binding TitleError}">
+                <TextBox Classes="cm-input"
+                         TabIndex="3"
+                         MaxLength="160"
+                         AutomationProperties.Name="Assignment Title"
+                         PlaceholderText="e.g., Lab Report 03 — ER Modeling &amp; Normalization"
+                         Text="{Binding TitleInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Priority"
+                                      IsRequired="True"
+                                      HelperText="Choose urgency level"
+                                      ErrorMessage="{Binding PriorityError}">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Classes="cm-choice-btn"
+                                Classes.active-primary="{Binding IsLowPrioritySelected}"
+                                TabIndex="4"
+                                AutomationProperties.Name="Priority Low"
+                                Command="{Binding SelectLowPriorityCommand}"
+                                Content="Low" />
+
+                        <Button Grid.Column="1"
+                                Classes="cm-choice-btn"
+                                Classes.active-warning="{Binding IsMediumPrioritySelected}"
+                                TabIndex="5"
+                                AutomationProperties.Name="Priority Medium"
+                                Command="{Binding SelectMediumPriorityCommand}"
+                                Content="Medium" />
+
+                        <Button Grid.Column="2"
+                                Classes="cm-choice-btn"
+                                Classes.active-danger="{Binding IsHighPrioritySelected}"
+                                TabIndex="6"
+                                AutomationProperties.Name="Priority High"
+                                Command="{Binding SelectHighPriorityCommand}"
+                                Content="High" />
+                    </Grid>
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Workflow Status"
+                                      IsRequired="True"
+                                      HelperText="Track real submission progress"
+                                      ErrorMessage="{Binding StatusError}">
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Classes="cm-choice-btn"
+                                Classes.active-warning="{Binding IsPendingStatusSelected}"
+                                TabIndex="7"
+                                AutomationProperties.Name="Status Pending"
+                                Command="{Binding SelectPendingStatusCommand}"
+                                Content="Pending" />
+
+                        <Button Grid.Column="1"
+                                Classes="cm-choice-btn"
+                                Classes.active-primary="{Binding IsInProgressStatusSelected}"
+                                TabIndex="8"
+                                AutomationProperties.Name="Status In Progress"
+                                Command="{Binding SelectInProgressStatusCommand}"
+                                Content="In Progress" />
+
+                        <Button Grid.Column="2"
+                                Classes="cm-choice-btn"
+                                Classes.active-success="{Binding IsSubmittedStatusSelected}"
+                                TabIndex="9"
+                                AutomationProperties.Name="Status Submitted"
+                                Command="{Binding SelectSubmittedStatusCommand}"
+                                Content="Submitted" />
+                    </Grid>
+                </components:FormField>
+            </Grid>
+
+            <components:FormField Label="Description"
+                                  IsRequired="False"
+                                  HelperText="Optional instructions, deliverables, or rubric checklist (max 2000 characters)"
+                                  ErrorMessage="{Binding DescriptionError}">
+                <TextBox Classes="cm-input multiline"
+                         TabIndex="10"
+                         MaxLength="2000"
+                         AutomationProperties.Name="Assignment Description"
+                         PlaceholderText="Deliverables, submission portal link, or grading notes..."
+                         Text="{Binding DescriptionInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-divider" />
+
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="10">
+                <Button Classes="secondary-btn"
+                        TabIndex="12"
+                        IsEnabled="{Binding !IsSaving}"
+                        AutomationProperties.Name="Cancel assignment form"
+                        Command="{Binding CancelFormCommand}"
+                        Content="Cancel" />
+
+                <Button Classes="primary-btn"
+                        TabIndex="11"
+                        IsEnabled="{Binding !IsSaving}"
+                         AutomationProperties.Name="Save assignment"
+                        Command="{Binding SaveAssignmentCommand}"
+                        Content="{Binding SaveButtonLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</UserControl>

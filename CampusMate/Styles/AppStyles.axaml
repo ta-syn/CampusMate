@@ -557,6 +557,13 @@
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
+    <Style Selector="Button.cm-choice-btn.active-primary">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
     <Style Selector="Button.cm-choice-btn.active-success">
         <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />

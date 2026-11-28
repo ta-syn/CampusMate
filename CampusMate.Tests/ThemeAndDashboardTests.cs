@@ -122,38 +122,75 @@ public sealed class ThemeAndDashboardTests : IDisposable
         var courseSvc = provider.GetRequiredService<ICourseService>();
         var routineSvc = provider.GetRequiredService<IClassRoutineService>();
         var attendanceSvc = provider.GetRequiredService<IAttendanceService>();
+        var assignmentSvc = provider.GetRequiredService<IAssignmentService>();
+        var examSvc = provider.GetRequiredService<IExamService>();
 
         var dashboardVm = provider.GetRequiredService<DashboardViewModel>();
         await dashboardVm.InitializationTask;
 
         // 1. Empty SQLite database exposes honest empty states (no hardcoded mock data)
         Assert.Equal("Welcome to CampusMate", dashboardVm.GreetingHeading);
-        Assert.Equal(4, dashboardVm.SummaryMetrics.Count);
+        Assert.Equal(6, dashboardVm.SummaryMetrics.Count);
         Assert.Equal("0", dashboardVm.SummaryMetrics[0].Value);
+        Assert.Equal("0", dashboardVm.SummaryMetrics[3].Value); // Pending Assignments
+        Assert.Equal("0", dashboardVm.SummaryMetrics[4].Value); // Overdue Assignments
+        Assert.Equal("0", dashboardVm.SummaryMetrics[5].Value); // Upcoming Exams
         Assert.Equal("N/A", dashboardVm.OverallAttendanceBadgeText);
         Assert.True(dashboardVm.HasNoClassesToday);
         Assert.True(dashboardVm.HasNoAttendanceData);
+        Assert.True(dashboardVm.HasNoUpcomingAssignments);
+        Assert.True(dashboardVm.HasNoUpcomingExams);
 
-        // 2. Seed real records and refresh Dashboard
+        // 2. Seed real records across all modules and refresh Dashboard
         await studentSvc.CreateProfileAsync(
             new StudentInput("Nishan", "2023-1", "nishan@uni.edu", "CSE", "Uni", "Fall 2026"), ct);
         var c1 = await courseSvc.CreateCourseAsync(
             new CourseInput("CSE 3101", "Software Engineering", 3.0, "Dr. Rahman", null), ct);
 
         var simulatedToday = new DateTime(2026, 11, 28, 10, 0, 0); // Saturday 10:00 AM
+        var todayDate = DateOnly.FromDateTime(simulatedToday);
+
         await routineSvc.CreateScheduleAsync(
             new ClassScheduleInput(c1.Id, DayOfWeek.Saturday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room 402"), ct);
         await attendanceSvc.CreateAttendanceAsync(
-            new AttendanceInput(c1.Id, new DateOnly(2026, 11, 28), AttendanceStatus.Present, null), ct);
+            new AttendanceInput(c1.Id, todayDate, AttendanceStatus.Present, null), ct);
+
+        // Overdue Pending assignment + Submitted past-due assignment (must be excluded from Overdue count) + upcoming assignment
+        await assignmentSvc.CreateAssignmentAsync(
+            new AssignmentInput(c1.Id, "Overdue ER Diagram", null, todayDate.AddDays(-1), TaskPriority.High, AssignmentStatus.Pending), ct);
+        await assignmentSvc.CreateAssignmentAsync(
+            new AssignmentInput(c1.Id, "Old Submitted Proposal", null, todayDate.AddDays(-3), TaskPriority.Low, AssignmentStatus.Submitted), ct);
+        var upcomingAssignment = await assignmentSvc.CreateAssignmentAsync(
+            new AssignmentInput(c1.Id, "UI Prototype", null, todayDate.AddDays(2), TaskPriority.Medium, AssignmentStatus.InProgress), ct);
+
+        // Upcoming Midterm (+3 days) + Past Class Test (-2 days, must be excluded from UpcomingExams)
+        await examSvc.CreateExamAsync(
+            new ExamInput(c1.Id, "Midterm Exam", ExamType.Midterm, todayDate.AddDays(3), "Hall B", null), ct);
+        await examSvc.CreateExamAsync(
+            new ExamInput(c1.Id, "Past Quiz", ExamType.Quiz, todayDate.AddDays(-2), "Room 101", null), ct);
 
         await dashboardVm.LoadDashboardAsync(simulatedToday, ct);
 
         Assert.Contains("Nishan", dashboardVm.StudentContextLabel);
         Assert.Equal("1", dashboardVm.SummaryMetrics[0].Value); // 1 course
         Assert.Equal("1", dashboardVm.SummaryMetrics[1].Value); // 1 class today
+        Assert.Equal("2", dashboardVm.SummaryMetrics[3].Value); // 2 active assignments (Pending + InProgress)
+        Assert.Equal("1", dashboardVm.SummaryMetrics[4].Value); // 1 Overdue (Submitted excluded!)
+        Assert.Equal("1", dashboardVm.SummaryMetrics[5].Value); // 1 Upcoming exam (Past Quiz excluded!)
         Assert.Equal("100%", dashboardVm.OverallAttendanceBadgeText);
         Assert.True(dashboardVm.HasClassesToday);
         Assert.True(dashboardVm.HasAttendanceOverview);
+        Assert.True(dashboardVm.HasUpcomingAssignments);
+        Assert.True(dashboardVm.HasUpcomingExams);
+        Assert.Equal(2, dashboardVm.UpcomingAssignments.Count);
+        Assert.Single(dashboardVm.UpcomingExams);
+        Assert.Single(dashboardVm.DeadlineReminders); // 1 Overdue assignment reminder
+
+        // Delete an active assignment and verify Dashboard refreshes accurately
+        Assert.True(await assignmentSvc.DeleteAssignmentAsync(upcomingAssignment.Id, ct));
+        await dashboardVm.LoadDashboardAsync(simulatedToday, ct);
+        Assert.Equal("1", dashboardVm.SummaryMetrics[3].Value);
+        Assert.Single(dashboardVm.UpcomingAssignments);
 
         // Settings theme switching stays verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();

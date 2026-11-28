@@ -16,6 +16,7 @@
                            FontSize="12.5"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
+                           TextWrapping="Wrap"
                            Text="{Binding Title, RelativeSource={RelativeSource AncestorType=local:SummaryCard}}" />
 
                 <Border x:Name="IconContainer"

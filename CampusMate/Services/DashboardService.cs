@@ -17,22 +17,30 @@ public sealed class DashboardService : IDashboardService
     private readonly ICourseService _courseService;
     private readonly IClassRoutineService _routineService;
     private readonly IAttendanceService _attendanceService;
+    private readonly IAssignmentService _assignmentService;
+    private readonly IExamService _examService;
 
     public DashboardService(
         IStudentService studentService,
         ICourseService courseService,
         IClassRoutineService routineService,
-        IAttendanceService attendanceService)
+        IAttendanceService attendanceService,
+        IAssignmentService assignmentService,
+        IExamService examService)
     {
         ArgumentNullException.ThrowIfNull(studentService);
         ArgumentNullException.ThrowIfNull(courseService);
         ArgumentNullException.ThrowIfNull(routineService);
         ArgumentNullException.ThrowIfNull(attendanceService);
+        ArgumentNullException.ThrowIfNull(assignmentService);
+        ArgumentNullException.ThrowIfNull(examService);
 
         _studentService = studentService;
         _courseService = courseService;
         _routineService = routineService;
         _attendanceService = attendanceService;
+        _assignmentService = assignmentService;
+        _examService = examService;
     }
 
     public async Task<DashboardSummarySnapshot> GetDashboardSnapshotAsync(
@@ -47,6 +55,8 @@ public sealed class DashboardService : IDashboardService
         IReadOnlyList<ClassScheduleItem> todaysClasses =
             weeklyRoutine.FirstOrDefault(day => day.IsToday)?.Classes ?? [];
         var (courseAttendance, overallAttendance) = await _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
+        var (assignmentSummary, allAssignments) = await _assignmentService.GetAssignmentOverviewAsync(now, cancellationToken);
+        var (examSummary, allExams) = await _examService.GetExamOverviewAsync(now, cancellationToken);
 
         var totalCredits = courses.Sum(c => c.CreditHours);
         var totalWeeklySlots = weeklyRoutine.Sum(d => d.Classes.Count);
@@ -83,6 +93,23 @@ public sealed class DashboardService : IDashboardService
             todayBadgeTone = SemanticTone.Success;
         }
 
+        var upcomingAssignments = allAssignments
+            .Where(a => !a.IsSubmitted)
+            .OrderBy(a => a.DueDate)
+            .ThenByDescending(a => a.Priority)
+            .Take(5)
+            .ToList();
+
+        var upcomingExams = allExams
+            .Where(e => e.IsUpcoming)
+            .OrderBy(e => e.ExamDate)
+            .ThenBy(e => e.Title, StringComparer.OrdinalIgnoreCase)
+            .Take(5)
+            .ToList();
+
+        var reminders = AcademicDeadlinesCalculator.BuildInAppReminders(allAssignments, allExams, maxCount: 6);
+        var activeAssignmentsCount = assignmentSummary.PendingCount + assignmentSummary.InProgressCount;
+
         var metrics = new List<DashboardMetric>
         {
             new(
@@ -104,15 +131,29 @@ public sealed class DashboardService : IDashboardService
                 "IconAttendance",
                 overallAttendance.TotalRecordedClasses == 0 ? SemanticTone.Neutral : overallAttendance.StatusTone),
             new(
-                "Recorded Sessions",
-                overallAttendance.TotalRecordedClasses.ToString(),
-                totalWeeklySlots == 0
-                    ? "Weekly timetable not set yet"
-                    : $"{totalWeeklySlots} weekly class slot(s) configured",
-                "IconInfo",
-                totalWeeklySlots == 0 && overallAttendance.TotalRecordedClasses == 0
+                "Pending Assignments",
+                activeAssignmentsCount.ToString(),
+                assignmentSummary.TotalCount == 0
+                    ? "No assignments scheduled yet"
+                    : assignmentSummary.NearestDeadlineSummary,
+                "IconAssignments",
+                activeAssignmentsCount == 0 ? SemanticTone.Success : SemanticTone.Primary),
+            new(
+                "Overdue Assignments",
+                assignmentSummary.OverdueCount.ToString(),
+                assignmentSummary.TotalCount == 0
+                    ? "No deadlines tracked yet"
+                    : $"{assignmentSummary.SubmittedCount} submitted of {assignmentSummary.TotalCount} total",
+                "IconWarning",
+                assignmentSummary.OverdueCount > 0 ? SemanticTone.Danger : SemanticTone.Success),
+            new(
+                "Upcoming Exams",
+                examSummary.UpcomingCount.ToString(),
+                examSummary.NextExamSummary,
+                "IconExams",
+                examSummary.UpcomingCount == 0
                     ? SemanticTone.Neutral
-                    : SemanticTone.Success)
+                    : (examSummary.NextExam?.DaysUntilExam <= 1 ? SemanticTone.Warning : SemanticTone.Accent))
         };
 
         var studentContext = student is null
@@ -132,6 +173,11 @@ public sealed class DashboardService : IDashboardService
             TodayScheduleBadgeTone: todayBadgeTone,
             CourseAttendanceOverview: courseAttendance,
             OverallAttendance: overallAttendance,
-            EnrolledCourses: courses);
+            EnrolledCourses: courses,
+            AssignmentSummary: assignmentSummary,
+            UpcomingAssignments: upcomingAssignments,
+            ExamSummary: examSummary,
+            UpcomingExams: upcomingExams,
+            DeadlineReminders: reminders);
     }
 }

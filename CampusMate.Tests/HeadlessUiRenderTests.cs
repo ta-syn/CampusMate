@@ -79,6 +79,59 @@ public class HeadlessUiRenderTests
             attendanceService.CreateAttendanceAsync(new AttendanceInput(c2.Id, baseDate.AddDays(-2), AttendanceStatus.Present, "ER modeling")).GetAwaiter().GetResult();
             attendanceService.CreateAttendanceAsync(new AttendanceInput(c2.Id, baseDate.AddDays(-1), AttendanceStatus.Absent, "Medical leave")).GetAwaiter().GetResult();
 
+            var assignmentService = provider.GetRequiredService<IAssignmentService>();
+            assignmentService.CreateAssignmentAsync(new AssignmentInput(
+                c1.Id,
+                "Domain & MVVM Architecture Proposal",
+                "Draw layer flowcharts and document ViewModel state transitions.",
+                baseDate.AddDays(-1),
+                TaskPriority.High,
+                AssignmentStatus.InProgress)).GetAwaiter().GetResult();
+            assignmentService.CreateAssignmentAsync(new AssignmentInput(
+                c2.Id,
+                "Relational Normalization & BCNF Lab",
+                "Submit 3NF/BCNF decomposition tables before midnight.",
+                baseDate,
+                TaskPriority.High,
+                AssignmentStatus.Pending)).GetAwaiter().GetResult();
+            assignmentService.CreateAssignmentAsync(new AssignmentInput(
+                c2.Id,
+                "SQL Indexing & Query Plan Report",
+                "Benchmark clustered vs composite indexes in SQLite.",
+                baseDate.AddDays(4),
+                TaskPriority.Medium,
+                AssignmentStatus.Pending)).GetAwaiter().GetResult();
+            assignmentService.CreateAssignmentAsync(new AssignmentInput(
+                c1.Id,
+                "UI Wireframes Milestone 1",
+                "Submitted initial light/dark layout prototypes.",
+                baseDate.AddDays(-3),
+                TaskPriority.Low,
+                AssignmentStatus.Submitted)).GetAwaiter().GetResult();
+
+            var examService = provider.GetRequiredService<IExamService>();
+            examService.CreateExamAsync(new ExamInput(
+                c1.Id,
+                "Design Patterns & MVVM Quiz 02",
+                ExamType.Quiz,
+                baseDate.AddDays(1),
+                "Room 402 · Bldg A",
+                "Covers ObservableObject, RelayCommand, and DI lifetimes.")).GetAwaiter().GetResult();
+            examService.CreateExamAsync(new ExamInput(
+                c2.Id,
+                "Midterm Examination — Normalization & SQL",
+                ExamType.Midterm,
+                baseDate.AddDays(5),
+                "Main Hall B · Seat 14",
+                "Chapters 1–5; closed-book written test.")).GetAwaiter().GetResult();
+            examService.CreateExamAsync(new ExamInput(
+                c1.Id,
+                "Software Process Class Test 01",
+                ExamType.ClassTest,
+                baseDate.AddDays(-4),
+                "Room 305",
+                "Historical session recorded for reference.")).GetAwaiter().GetResult();
+
             var mainVm = provider.GetRequiredService<MainViewModel>();
             if (mainVm.CurrentPage is DashboardViewModel dashInitVm)
             {
@@ -144,6 +197,47 @@ public class HeadlessUiRenderTests
             window.UpdateLayout();
             SaveFrame(window, Path.Combine(ScreenshotsDir, "attendance-light.png"));
 
+            // 1c-2. Navigate to Light Theme Assignments & Exams + capture forms
+            mainVm.NavigateCommand.Execute(AppSection.Assignments);
+            if (mainVm.CurrentPage is AssignmentsViewModel assignmentsLightVm)
+            {
+                assignmentsLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "assignments-light.png"));
+
+            if (mainVm.CurrentPage is AssignmentsViewModel assignmentFormVm)
+            {
+                assignmentFormVm.BeginAddAssignment();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                SaveFrame(window, Path.Combine(ScreenshotsDir, "assignment-form-light.png"));
+                assignmentFormVm.CancelForm();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            mainVm.NavigateCommand.Execute(AppSection.Exams);
+            if (mainVm.CurrentPage is ExamsViewModel examsLightVm)
+            {
+                examsLightVm.InitializationTask.GetAwaiter().GetResult();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "exams-light.png"));
+
+            if (mainVm.CurrentPage is ExamsViewModel examFormVm)
+            {
+                examFormVm.BeginAddExam();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                SaveFrame(window, Path.Combine(ScreenshotsDir, "exam-form-light.png"));
+                examFormVm.CancelForm();
+                Dispatcher.UIThread.RunJobs();
+            }
+
             // 1d. Navigate to Light Theme Student Profile with active DB record
             mainVm.NavigateCommand.Execute(AppSection.Profile);
             if (mainVm.CurrentPage is ProfileViewModel profileLightVm)
@@ -187,6 +281,14 @@ public class HeadlessUiRenderTests
                 {
                     aVm.InitializationTask.GetAwaiter().GetResult();
                 }
+                else if (mainVm.CurrentPage is AssignmentsViewModel asgnVm)
+                {
+                    asgnVm.InitializationTask.GetAwaiter().GetResult();
+                }
+                else if (mainVm.CurrentPage is ExamsViewModel exVm)
+                {
+                    exVm.InitializationTask.GetAwaiter().GetResult();
+                }
                 else if (mainVm.CurrentPage is DashboardViewModel dVm)
                 {
                     dVm.InitializationTask.GetAwaiter().GetResult();
@@ -204,6 +306,14 @@ public class HeadlessUiRenderTests
                 else if (section == AppSection.Attendance)
                 {
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "attendance-dark.png"));
+                }
+                else if (section == AppSection.Assignments)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "assignments-dark.png"));
+                }
+                else if (section == AppSection.Exams)
+                {
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "exams-dark.png"));
                 }
                 else if (section == AppSection.Courses)
                 {

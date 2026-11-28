@@ -167,7 +167,7 @@ erDiagram
 | `Title` | `string` | `TEXT` | `NOT NULL`, MaxLength `160` | Assignment title |
 | `Description` | `string?` | `TEXT` | Nullable, MaxLength `2000` | Instructions |
 | `DueDate` | `DateTime` | `TEXT` | `NOT NULL` | UTC deadline |
-| `Status` | `AssignmentStatus` | `TEXT` | `NOT NULL`, MaxLength `20` | `Pending`/`InProgress`/`Completed`/`Overdue` |
+| `Status` | `AssignmentStatus` | `TEXT` | `NOT NULL`, MaxLength `20` | `Pending`/`InProgress`/`Submitted` (legacy `Completed`/`Overdue` supported) |
 | `Priority` | `TaskPriority` | `TEXT` | `NOT NULL`, MaxLength `16` | `Low`/`Medium`/`High` |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
 | `UpdatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |
@@ -179,7 +179,7 @@ erDiagram
 | `CourseId` | `int` | `INTEGER` | `NOT NULL`, `FK -> Courses.Id (Restrict)` | Parent course |
 | `Title` | `string` | `TEXT` | `NOT NULL`, MaxLength `160` | Exam name |
 | `ExamDate` | `DateTime` | `TEXT` | `NOT NULL` | UTC exam date/time |
-| `ExamType` | `ExamType` | `TEXT` | `NOT NULL`, MaxLength `24` | `Quiz`/`Midterm`/`Final`/`LabTest`/`Presentation`/`Other` |
+| `ExamType` | `ExamType` | `TEXT` | `NOT NULL`, MaxLength `24` | `Quiz`/`ClassTest`/`Midterm`/`Final`/`Practical`/`Presentation`/`Other` (legacy `LabTest` supported) |
 | `Location` | `string?` | `TEXT` | Nullable, MaxLength `120` | Exam hall/room |
 | `Notes` | `string?` | `TEXT` | Nullable, MaxLength `1500` | Syllabus notes |
 | `CreatedAt` | `DateTime` | `TEXT` | `NOT NULL` | UTC timestamp |

@@ -200,4 +200,9 @@ public sealed record DashboardSummarySnapshot(
     SemanticTone TodayScheduleBadgeTone,
     IReadOnlyList<CourseAttendanceSummary> CourseAttendanceOverview,
     OverallAttendanceSummary OverallAttendance,
-    IReadOnlyList<Course> EnrolledCourses);
+    IReadOnlyList<Course> EnrolledCourses,
+    AssignmentSummaryMetrics AssignmentSummary,
+    IReadOnlyList<AssignmentListItem> UpcomingAssignments,
+    ExamSummaryMetrics ExamSummary,
+    IReadOnlyList<ExamListItem> UpcomingExams,
+    IReadOnlyList<DeadlineAlertItem> DeadlineReminders);
