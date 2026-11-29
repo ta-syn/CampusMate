@@ -27,7 +27,7 @@
                         </StackPanel>
 
                         <Button Grid.Column="1"
-                                Classes="secondary-btn"
+                                Classes="secondary-btn refresh-btn"
                                 VerticalAlignment="Center"
                                 IsEnabled="{Binding !IsLoading}"
                                 AutomationProperties.Name="Refresh attendance"

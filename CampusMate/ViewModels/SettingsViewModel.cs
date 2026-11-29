@@ -295,10 +295,14 @@ public sealed class SettingsViewModel : PageViewModelBase
         {
             if (SetProperty(ref _isCheckingForUpdates, value))
             {
+                OnPropertyChanged(nameof(CheckForUpdatesButtonLabel));
                 CheckForUpdatesCommand.NotifyCanExecuteChanged();
             }
         }
     }
+
+    public string CheckForUpdatesButtonLabel =>
+        IsCheckingForUpdates ? "Checking..." : "Check for Updates";
 
     public bool IsUpdateAvailable => CurrentUpdateState.IsUpdateAvailable;
 

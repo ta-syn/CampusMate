@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="using:CampusMate.Infrastructure">
 
     <!-- Sidebar Navigation Item -->
     <Style Selector="Button.nav-item">
@@ -101,9 +102,12 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -119,6 +123,10 @@
 
     <Style Selector="Button.cm-seg-btn:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.cm-seg-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
     </Style>
 
     <Style Selector="Button.cm-seg-btn:pressed /template/ ContentPresenter">
@@ -172,10 +180,13 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -201,6 +212,7 @@
 
     <Style Selector="Button.primary-btn:pressed">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+        <Setter Property="RenderTransform" Value="scale(0.972)" />
     </Style>
 
     <Style Selector="Button.primary-btn:disabled">
@@ -223,10 +235,13 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -246,6 +261,14 @@
     <Style Selector="Button.secondary-btn:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.secondary-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.972)" />
+    </Style>
+
+    <Style Selector="Button.refresh-btn">
+        <Setter Property="infra:RefreshSpinBehavior.EnableOnClick" Value="True" />
     </Style>
 
     <Style Selector="Button.secondary-btn:pressed /template/ ContentPresenter">
@@ -273,10 +296,13 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -294,6 +320,10 @@
     <Style Selector="Button.danger-btn:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource DestructiveHoverBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource DestructiveForegroundBrush}" />
+    </Style>
+
+    <Style Selector="Button.danger-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.972)" />
     </Style>
 
     <Style Selector="Button.danger-btn:pressed /template/ ContentPresenter">
@@ -324,10 +354,13 @@
         <Setter Property="Padding" Value="6,4" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -344,6 +377,10 @@
     <Style Selector="Button.ghost-btn:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.ghost-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.96)" />
     </Style>
 
     <Style Selector="Button.ghost-btn:pressed /template/ ContentPresenter">
@@ -374,10 +411,13 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
                 <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
     </Style>
@@ -401,6 +441,7 @@
 
     <Style Selector="Button.cm-choice-btn:pressed">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="RenderTransform" Value="scale(0.98)" />
     </Style>
 
     <Style Selector="Button.cm-choice-btn:pressed /template/ ContentPresenter">

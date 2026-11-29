@@ -1043,6 +1043,44 @@ public class HeadlessUiRenderTests
             Assert.NotNull(autoCheckBox);
             Assert.True(downloadBtn.IsVisible);
             Assert.True(autoCheckBox.IsChecked);
+            Assert.True(RefreshSpinBehavior.GetEnableOnClick(checkBtn));
+
+            // Switch to Dashboard and verify Refresh spin trigger + Synced timestamp update
+            mainVm.NavigateCommand.Execute(AppSection.Dashboard);
+            var dashboardVm = Assert.IsType<DashboardViewModel>(mainVm.CurrentPage);
+            await dashboardVm.InitializationTask;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.StartsWith("Synced ·", dashboardVm.LastRefreshedText, StringComparison.Ordinal);
+
+            var dashRefreshBtn = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Refresh dashboard");
+            Assert.NotNull(dashRefreshBtn);
+            Assert.True(RefreshSpinBehavior.GetEnableOnClick(dashRefreshBtn));
+            var beforeSpins = RefreshSpinBehavior.GetSpinCount(dashRefreshBtn);
+
+            dashRefreshBtn.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(beforeSpins + 1, RefreshSpinBehavior.GetSpinCount(dashRefreshBtn));
+            var dashIcon = dashRefreshBtn.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault();
+            Assert.NotNull(dashIcon);
+            Assert.IsType<RotateTransform>(dashIcon.RenderTransform);
+
+            // Toggling KeepSpinning spins continuously and clears cleanly when turned off / window closes
+            mainVm.OpenUpdatesSettingsCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var settingsRefreshBtn = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Check for CampusMate Updates");
+            Assert.NotNull(settingsRefreshBtn);
+            var settingsSpinsBefore = RefreshSpinBehavior.GetSpinCount(settingsRefreshBtn);
+            RefreshSpinBehavior.SetKeepSpinning(settingsRefreshBtn, true);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(settingsSpinsBefore + 1, RefreshSpinBehavior.GetSpinCount(settingsRefreshBtn));
+            RefreshSpinBehavior.SetKeepSpinning(settingsRefreshBtn, false);
+            Dispatcher.UIThread.RunJobs();
 
             window.Close();
         }

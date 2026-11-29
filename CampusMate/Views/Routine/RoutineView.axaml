@@ -30,7 +30,7 @@
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">
-                            <Button Classes="secondary-btn"
+                            <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Refresh class routine"
                                     Command="{Binding RefreshCommand}">

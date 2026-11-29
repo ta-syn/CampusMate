@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:CampusMate.ViewModels"
+             xmlns:infra="using:CampusMate.Infrastructure"
              xmlns:components="using:CampusMate.Views.Components"
              x:Class="CampusMate.Views.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
@@ -152,14 +153,15 @@
                             </StackPanel>
 
                             <Button Grid.Column="1"
-                                    Classes="secondary-btn"
+                                    Classes="secondary-btn refresh-btn"
                                     VerticalAlignment="Center"
+                                    infra:RefreshSpinBehavior.KeepSpinning="{Binding IsCheckingForUpdates}"
                                     AutomationProperties.Name="Check for CampusMate Updates"
                                     ToolTip.Tip="Check official GitHub Releases (ta-syn/CampusMate) for a newer version"
                                     Command="{Binding CheckForUpdatesCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
-                                    <TextBlock Text="Check for Updates" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding CheckForUpdatesButtonLabel}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </Grid>

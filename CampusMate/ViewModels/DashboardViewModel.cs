@@ -24,6 +24,7 @@ public sealed class DashboardViewModel : PageViewModelBase
     private string _currentDateLabel = DateTime.Now.ToString("dddd, MMMM d, yyyy");
     private string _studentContextLabel = "Local SQLite Active";
     private string _databaseStatusLine = "Connected (SQLite)";
+    private string _lastRefreshedText = "Syncing...";
     private string _todayScheduleSubtitle = "Loading today's classes...";
     private string _todayScheduleBadgeText = "Loading";
     private SemanticTone _todayScheduleBadgeTone = SemanticTone.Neutral;
@@ -100,6 +101,7 @@ public sealed class DashboardViewModel : PageViewModelBase
 
     public string StudentContextLabel { get => _studentContextLabel; private set => SetProperty(ref _studentContextLabel, value); }
     public string DatabaseStatusLine { get => _databaseStatusLine; private set => SetProperty(ref _databaseStatusLine, value); }
+    public string LastRefreshedText { get => _lastRefreshedText; private set => SetProperty(ref _lastRefreshedText, value); }
     public string TodayScheduleSubtitle { get => _todayScheduleSubtitle; private set => SetProperty(ref _todayScheduleSubtitle, value); }
     public string TodayScheduleBadgeText { get => _todayScheduleBadgeText; private set => SetProperty(ref _todayScheduleBadgeText, value); }
     public SemanticTone TodayScheduleBadgeTone { get => _todayScheduleBadgeTone; private set => SetProperty(ref _todayScheduleBadgeTone, value); }
@@ -163,7 +165,8 @@ public sealed class DashboardViewModel : PageViewModelBase
         IsLoading = true;
         try
         {
-            CurrentDateLabel = (nowOverride ?? DateTime.Now).ToString("dddd, MMMM d, yyyy");
+            var currentTimestamp = nowOverride ?? DateTime.Now;
+            CurrentDateLabel = currentTimestamp.ToString("dddd, MMMM d, yyyy");
             var snapshot = await _dashboardService.GetDashboardSnapshotAsync(nowOverride, cancellationToken);
 
             StudentContextLabel = snapshot.ActiveStudentName is null
@@ -171,6 +174,7 @@ public sealed class DashboardViewModel : PageViewModelBase
                 : $"{snapshot.ActiveStudentName} · {snapshot.ActiveStudentContext}";
 
             DatabaseStatusLine = _databaseInitializer.LastStatus?.StatusMessage ?? "SQLite Connected";
+            LastRefreshedText = $"Synced · {currentTimestamp:h:mm:ss tt}";
 
             SummaryMetrics.Clear();
             foreach (var metric in snapshot.SummaryMetrics)

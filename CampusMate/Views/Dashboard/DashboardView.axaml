@@ -34,16 +34,19 @@
                             <StackPanel Spacing="2">
                                 <TextBlock Classes="field-label" Text="Database Status" />
                                 <TextBlock Classes="meta-text" Text="{Binding DatabaseStatusLine}" />
+                                <TextBlock Classes="meta-text cm-mono"
+                                           FontSize="11.5"
+                                           Text="{Binding LastRefreshedText}" />
                             </StackPanel>
                         </Border>
 
-                        <Button Classes="secondary-btn compact-btn"
+                        <Button Classes="secondary-btn compact-btn refresh-btn"
                                 HorizontalAlignment="Right"
                                 IsEnabled="{Binding !IsLoading}"
                                 AutomationProperties.Name="Refresh dashboard"
                                 Command="{Binding RefreshCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <PathIcon Width="13" Height="13" Data="{StaticResource IconRefresh}" />
+                                <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
                                 <TextBlock Text="Refresh Dashboard" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
