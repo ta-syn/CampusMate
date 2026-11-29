@@ -72,7 +72,7 @@
 - **বাংলা:** শুধু ইউনিট টেস্ট নয়—`PBKDF2` নিরাপত্তা, আসল টেম্প SQLite ফাইলে CRUD, বিদেশি-চাবি (FK) যাচাই, `WeakReference` দিয়ে GC মেমোরি লিক পরীক্ষা, বাংলা ইউনিকোড সার্চ এবং আলাদা ফোল্ডারে `.app` রান করে পরীক্ষা করা হয়েছে।
 
 ### 16. Testing Results (বাস্তব টেস্টিং ফলাফল)
-- **English:** Documents actual measured outcomes: **`108 / 108` passing tests**, `0` warnings/errors in Debug & Release, `0` vulnerable NuGet packages (`v1.2.0`), `1,095`-row queries well `< 2 s`, `codesign --verify --strict` Exit `0`, Launch 1/Launch 2 `LOG_BYTES=0`, `48.6 MB` `.dmg` (`123.1 MB` `.app`), and clean `win-x64` `CampusMate.exe` (`114.3 MB`) + `.zip` (`48.1 MB`) publish ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
+- **English:** Documents actual measured outcomes: **`108 / 108` passing tests**, `0` warnings/errors in Debug & Release, `0` vulnerable NuGet packages (`v1.2.0`), `1,095`-row queries well `< 2 s`, `codesign --verify --strict` Exit `0`, Launch 1/Launch 2 `LOG_BYTES=0`, `48.6 MB` `.dmg` (`123.1 MB` `.app`), and CI-published `win-x64` `-setup.exe` (`37.0 MB`) + `.zip` (`49.7 MB`) (`114.3 MB` `CampusMate.exe`) ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
 - **বাংলা:** সর্বশেষ রানে ১০৮টি টেস্টের সব কটি পাস করেছে, কোনো বিল্ড ওয়ার্নিং বা নিরাপত্তাহীন প্যাকেজ নেই এবং প্যাকেজড অ্যাপ দুবার চালু হয়ে (`8` টেবিল, `4` মাইগ্রেশন ও শূন্য লগ এররে) ডাটা ধরে রেখেছে ও Windows `win-x64` পাবলিশ সফল হয়েছে।
 
 ### 17. Limitations (সৎ সীমাবদ্ধতাসমূহ)

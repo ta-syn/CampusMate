@@ -12,7 +12,7 @@
 |---|---|---|
 | **Framework-Dependent** | Tiny (~few MB), **requires `.NET 10` pre-installed** | Rejected — fails immediately if the user's Mac or PC lacks `.NET 10` Runtime. |
 | **Self-Contained Multi-File** | ~`116 MB`, scatters `100+` loose `.dll`/`.dylib` files | Rejected (`BUG-12`) — loose binaries inside `Contents/MacOS/` fail Apple `codesign --verify --strict` and clutter portable folders. |
-| **Self-Contained Single-File** | macOS `123.1 MB` (`117.4 MiB`) `.app` (`48.6 MB` `.dmg` / `48.3 MB` `.zip`) · Windows `114.3 MB` (`109.0 MiB`) `CampusMate.exe` (`48.1 MB` `.zip`) | **Selected (`v1.2.0` across `osx-arm64` & `win-x64`)** — merges managed `.NET` assemblies & native libs into one executable (`PublishSingleFile=true`, `IncludeNativeLibrariesForSelfExtract=true`) with zero `.NET` runtime prerequisites! |
+| **Self-Contained Single-File** | macOS `123.1 MB` (`117.4 MiB`) `.app` (`48.6 MB` `.dmg` / `48.3 MB` `.zip`) · Windows `114.3 MB` `CampusMate.exe` (`37.0 MB` `-setup.exe` / `49.7 MB` `.zip` CI) | **Selected (`v1.2.0` across `osx-arm64` & `win-x64`)** — merges managed `.NET` assemblies & native libs into one executable (`PublishSingleFile=true`, `IncludeNativeLibrariesForSelfExtract=true`) with zero `.NET` runtime prerequisites! |
 
 ---
 
@@ -28,8 +28,8 @@
 
 ### B. Windows Pipeline ([package-windows.ps1](../../scripts/package-windows.ps1) & [installer-windows.iss](../../scripts/installer-windows.iss))
 1. **Self-Contained `win-x64` Publish:** Runs `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false` (`CampusMate.exe` = **`114.3 MB` / `109.0 MiB`**, `114,290,108` bytes, `Assets\campusmate.ico` & `app.manifest` PerMonitorV2 DPI; strips `libSkiaSharp.pdb`/`libHarfBuzzSharp.pdb` & any `.db*`).
-2. **Portable ZIP:** Compresses `CampusMate.exe` into **`CampusMate-1.2.0-win-x64.zip`** (`48.1 MB` / `45.8 MiB`, `48,071,137` bytes verified in dry-run).
-3. **Inno Setup 6 Wizard (`-setup.exe`):** Compiles `installer-windows.iss` via `ISCC.exe` into `releases/CampusMate-1.2.0-win-x64-setup.exe` (`PrivilegesRequired=lowest`, installs cleanly into `%LocalAppData%\Programs\CampusMate\`, Start Menu + optional Desktop icon, MIT license screen, Add/Remove Programs uninstaller, completely separate from `%LocalAppData%\CampusMate\campusmate.db`).
+2. **Portable ZIP:** Compresses `CampusMate.exe` into **`CampusMate-1.2.0-win-x64.zip`** (`49.7 MB` / `47.4 MiB`, `49,656,385` bytes published by Windows CI).
+3. **Inno Setup 6 Wizard (`-setup.exe`):** Compiles `installer-windows.iss` via `ISCC.exe` into **`CampusMate-1.2.0-win-x64-setup.exe`** (**`37.0 MB` / `35.3 MiB`**, `36,986,071` bytes published by Windows CI; `PrivilegesRequired=lowest`, installs cleanly into `%LocalAppData%\Programs\CampusMate\`, Start Menu + optional Desktop icon, MIT license screen, Add/Remove Programs uninstaller, completely separate from `%LocalAppData%\CampusMate\campusmate.db`).
 4. **Unified Multi-Platform GitHub Release (`.github/workflows/release.yml`):** Builds macOS (`build-macos` on `macos-latest`) and Windows (`build-windows` on `windows-latest`) in parallel, then publishes all 4 assets + combined `SHA256SUMS.txt` on every `v*` release tag.
 
 ---
@@ -37,7 +37,7 @@
 ## 3. Standalone Verification & Honest Signing Disclosure (নিরাপদ যাচাই ও সীমাবদ্ধতা)
 
 - **macOS Clean Outside-Repo Verification (Launch 1 & Launch 2 on `v1.2.0`):** Verified `v1.2.0` `CampusMate.app` inside isolated `/private/tmp/cm_v120_verify_*/` (`LAUNCH1_RUNNING=1`, `LAUNCH1_LOG_BYTES=0`, `LAUNCH2_RUNNING=1`, `LAUNCH2_LOG_BYTES=0`, `ISO_MIGRATIONS=4`, `ISO_TABLES=11`, zero real DB leakage).
-- **Windows Verification Status:** Cross-compiled `v1.2.0` `win-x64` single-file `CampusMate.exe` (`114.3 MB`) and portable `.zip` (`48.1 MB`) cleanly from macOS host and configured full build/tests/packaging CI on `windows-latest` (`build-test-windows`); interactive live mouse click-through on a physical Windows desktop relies on running CI/release `.exe` artifacts on Windows.
+- **Windows Verification Status:** Compiled and packaged `v1.2.0` on GitHub Actions `windows-latest` (`build-test-windows` + `release.yml`), producing **`CampusMate-1.2.0-win-x64-setup.exe`** (`37.0 MB`) and **`CampusMate-1.2.0-win-x64.zip`** (`49.7 MB`, containing `114.3 MB` `CampusMate.exe`); interactive live mouse click-through on a physical Windows desktop relies on running these published artifacts on Windows.
 - **Honest Signing Disclosure:**
   - **macOS:** Local ad-hoc signature (`codesign --sign -`), requiring **`Done` -> System Settings -> Privacy & Security -> `Open Anyway`** once on macOS 15+.
   - **Windows:** Unsigned open-source `.exe`/installer (no paid Authenticode certificate), requiring SmartScreen **`More info -> Run anyway`** once on first launch.

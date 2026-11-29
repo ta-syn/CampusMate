@@ -26,8 +26,8 @@
    *(বাংলা: `.dmg` খুলে `CampusMate.app` টেনে `Applications` ফোল্ডারে ছাড়ুন এবং ডিস্ক ইজেক্ট করুন।)*
 
 ### B. Windows 10/11 (`win-x64`) — Setup Wizard (`-setup.exe`) or Portable `.zip`
-1. **Option 1 (`-setup.exe` — Recommended):** Double-click **`CampusMate-1.2.0-win-x64-setup.exe`**, accept the MIT license, optionally add a Desktop icon, and click **Install**. Installs per-user cleanly (`%LocalAppData%\Programs\CampusMate\`) without requiring Administrator permissions and includes an **Apps & Features** uninstaller.
-2. **Option 2 (Portable `.zip`):** Extract **`CampusMate-1.2.0-win-x64.zip`** (`48.1 MB` / `45.8 MiB`) into any folder and double-click **`CampusMate.exe`** (`114.3 MB` / `109.0 MiB`).
+1. **Option 1 (`-setup.exe` — Recommended):** Double-click **`CampusMate-1.2.0-win-x64-setup.exe`** (`37.0 MB` / `35.3 MiB`), accept the MIT license, optionally add a Desktop icon, and click **Install**. Installs per-user cleanly (`%LocalAppData%\Programs\CampusMate\`) without requiring Administrator permissions and includes an **Apps & Features** uninstaller.
+2. **Option 2 (Portable `.zip`):** Extract **`CampusMate-1.2.0-win-x64.zip`** (`49.7 MB` / `47.4 MiB`) into any folder and double-click **`CampusMate.exe`** (`114.3 MB` / `109.0 MiB`).
    *(বাংলা: Windows-এ `-setup.exe` ডাবল-ক্লিক করে ইনস্টলার উইজার্ড দিয়ে ইনস্টল করুন অথবা পোর্টেবল `.zip` এক্সট্র্যাক্ট করে `CampusMate.exe` চালান।)*
 
 ---

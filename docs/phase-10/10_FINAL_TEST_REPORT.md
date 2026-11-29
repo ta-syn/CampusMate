@@ -1,7 +1,7 @@
 # 10 — Final Build, Testing & Verification Report (`v1.2.0` — English + বাংলা)
 
 > **সম্পূর্ণ বিল্ড, টেস্ট, স্কিয়া ভিজ্যুয়াল ও প্যাকেজ ভেরিফিকেশন রিপোর্ট**  
-> Documents **actual measured command outputs** verified for **CampusMate `v1.2.0`** across code formatting, Debug/Release compilation, `108` automated xUnit + Skia headless tests (`19` test suites), cross-platform `win-x64` single-file `CampusMate.exe` (`114.3 MB`) + `.zip` (`48.1 MB`), transitive NuGet vulnerability scans (`0` vulnerabilities), `129 / 129` accessible `<Button>` audits across `50` `.axaml` files, and isolated `/private/tmp` standalone `v1.2.0` `CampusMate.app` launch cycles (`Launch 1` and `Launch 2`).  
+> Documents **actual measured command outputs** verified for **CampusMate `v1.2.0`** across code formatting, Debug/Release compilation, `108` automated xUnit + Skia headless tests (`19` test suites), cross-platform `win-x64` single-file `CampusMate.exe` (`114.3 MB`) + CI-published `-setup.exe` (`37.0 MB`) / `.zip` (`49.7 MB`), transitive NuGet vulnerability scans (`0` vulnerabilities), `129 / 129` accessible `<Button>` audits across `50` `.axaml` files, and isolated `/private/tmp` standalone `v1.2.0` `CampusMate.app` launch cycles (`Launch 1` and `Launch 2`).  
 > *(বাংলা সারসংক্ষেপ: এখানে কোনো অনুমান বা বানানো সংখ্যা নেই — প্রতিটি বিল্ড, `১০৮/১০৮` অটোমেটেড টেস্ট, `win-x64` পাবলিশ, `২৮` অবসিডিয়ান Skia স্ক্রিনশট, `.app`/`.zip`/`.dmg` যাচাই এবং ম্যানুয়াল টেস্টিংয়ের সীমা স্পষ্টভাবে আলাদা করে দেখানো হয়েছে।)*
 
 ---
@@ -14,7 +14,7 @@
 | **Formatting Gate (`BUG-06`)** | `dotnet format CampusMate.sln --verify-no-changes` | **Exited `0`** (`0` style/whitespace diffs) | পুরো কোডে ফরম্যাটিং একদম পরিষ্কার |
 | **Debug Build** | `dotnet build CampusMate.sln -c Debug --no-restore` | **Succeeded (`0 Warning(s), 0 Error(s)`)** | কোনো ওয়ার্নিং বা এরর ছাড়াই ডিবাগ বিল্ড সফল |
 | **Release Build** | `dotnet build CampusMate.sln -c Release --no-restore --no-incremental` | **Succeeded (`0 Warning(s), 0 Error(s)`)** | ফুল রিলিজ অপ্টিমাইজড বিল্ডও ০ এররে সম্পন্ন |
-| **Windows Single-File Dry-Run** | `dotnet publish CampusMate/CampusMate.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true ...` | **Succeeded** (`CampusMate.exe` = **`114.3 MB`** / `109.0 MiB`; portable `.zip` = **`48.1 MB`** / `45.8 MiB`) | Windows `win-x64` সিঙ্গেল-ফাইল ও `.zip` যাচাই সফল |
+| **Windows Release CI (`windows-latest`)** | `release.yml` (`package-windows.ps1 -RequireInstaller`) | **Succeeded** (`CampusMate.exe` = **`114.3 MB`**, `-setup.exe` = **`37.0 MB`**, `.zip` = **`49.7 MB`** CI) | Windows `win-x64` ইনস্টলার ও `.zip` GitHub Release-এ সফল |
 | **Vulnerability Scan** | `dotnet list CampusMate.sln package --vulnerable --include-transitive` | **`0` vulnerable packages** (`v1.2.0`) | ট্রানজিটিভসহ কোনো নিরাপত্তাহীন প্যাকেজ নেই |
 | **Automated Suite (`xunit.v3` + Skia)** | `dotnet test CampusMate.sln -c Debug --no-build` | **`Passed: 108, Failed: 0, Skipped: 0, Total: 108`** | ১০৮টির মধ্যে ১০৮টি টেস্টই সবুজ (`০`টি ফেইল) |
 
@@ -42,7 +42,7 @@ Tested by executing the packaged `v1.2.0` `CampusMate.app/Contents/MacOS/CampusM
 - **Archive & Disk Image Verification (`v1.2.0` Measured Sizes):**
   - `CampusMate-1.2.0-osx-arm64.zip`: **`48.3 MB` (`46.0 MiB` / `48,260,165` bytes)**, `unzip -tqq` clean (`SHA-256: aa6ff2123d919c91a7d640a2ab5316d25a3ee2ca8e473fe34579fe976b5ba588`).
   - `CampusMate-1.2.0-osx-arm64.dmg`: **`48.6 MB` (`46.4 MiB` / `48,620,544` bytes)**, `hdiutil verify` VALID (`SHA-256: 78c996fa9d309be65d0f5d5daaa6167d44a9742a83eec21d74eaedc89a2c76ff`).
-  - `CampusMate.exe` (`win-x64`): **`114.3 MB` (`109.0 MiB` / `114,290,108` bytes)**; `CampusMate-1.2.0-win-x64.zip`: **`48.1 MB` (`45.8 MiB` / `48,071,137` bytes)**.
+  - `CampusMate.exe` (`win-x64`): **`114.3 MB` (`109.0 MiB` / `114,290,108` bytes)**; GitHub Release CI **`CampusMate-1.2.0-win-x64-setup.exe`**: **`37.0 MB` (`35.3 MiB` / `36,986,071` bytes)**; **`CampusMate-1.2.0-win-x64.zip`**: **`49.7 MB` (`47.4 MiB` / `49,656,385` bytes)**.
 - **Launch 1 & Launch 2 (`v1.2.0` Isolated `/private/tmp` Verification):** Verified alive cleanly (`LAUNCH1_RUNNING=1`, `LAUNCH2_RUNNING=1`), zero error logs (**`LOG_BYTES=0`** on both runs), `ISO_DB_EXISTS=True`, SQLite DB initialized cleanly with `4` migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`) and `11` SQLite tables (`8` entity tables + EF/sequence tables).
 
 ---

@@ -38,7 +38,7 @@ University students often split timetables across PDFs, attendance across spread
 - **Local-First Privacy (Zero Cloud Accounts):** Runs completely locally with no required internet, telemetry, or cloud sync — only an optional read-only GitHub Releases version check (configurable on/off inside Settings).
 - **No `.NET` Runtime Needed for End Users (`v1.2.0` Self-Contained Sizes):**
   - **macOS (`osx-arm64`):** `CampusMate.app` = **`123.1 MB` (`117.4 MiB`)** · `.dmg` installer = **`48.6 MB` (`46.4 MiB`)** · portable `.zip` = **`48.3 MB` (`46.0 MiB`)**
-  - **Windows (`win-x64`):** single-file `CampusMate.exe` = **`114.3 MB` (`109.0 MiB`)** · portable `.zip` = **`48.1 MB` (`45.8 MiB`)** · Inno Setup `-setup.exe` wizard (`lzma2/max` compressed on GitHub Actions)
+  - **Windows (`win-x64`):** Inno Setup `-setup.exe` wizard = **`37.0 MB` (`35.3 MiB`)** · portable `.zip` = **`49.7 MB` (`47.4 MiB`)** (`CampusMate.exe` installed = **`114.3 MB` / `109.0 MiB`**)
 - **Obsidian Design System:** High-contrast Light (`#F7F7F8`) & Dark (`#09090B`) themes with live OS (`Auto`) sync, **2-second** Obsidian startup splash (`App.InitializeDesktopShellAsync`), tactile clockwise circular spin feedback on refresh actions (`RefreshSpinBehavior`), platform-aware **GitHub Release Update Checker** (`AppHeader` + **Settings**), `Cmd+K` / `Ctrl+K` Global Search, in-Settings Change Password, and WAL-safe `.db` Backup & Validated Restore.
 
 ### What's New in `v1.2.0`
@@ -59,18 +59,18 @@ University students often split timetables across PDFs, attendance across spread
 | **Hardware** | Apple Silicon (**M1, M2, M3, M4**) | **64-bit x64** PC / Laptop | নিজ নিজ প্ল্যাটফর্মের নেটিভ self-contained বিল্ড |
 | **Operating System** | **macOS 12.0 Monterey** or newer | **Windows 10 / 11 (64-bit)** | GitHub `macos-latest` ও `windows-latest` CI দ্বারা পরীক্ষিত |
 | **Installed App Size** | `CampusMate.app` = **`123.1 MB`** (`117.4 MiB`) | `CampusMate.exe` = **`114.3 MB`** (`109.0 MiB`) | আলাদা `.NET` রানটাইম ইনস্টল করতে হবে না |
-| **Download Archive Size** | `.dmg` = **`48.6 MB`** (`46.4 MiB`) · `.zip` = **`48.3 MB`** (`46.0 MiB`) | Portable `.zip` = **`48.1 MB`** (`45.8 MiB`) · `-setup.exe` (LZMA2 via CI) | প্রায় ~`48 MB` কমপ্রেসড ডাউনলোড সাইজ |
+| **Download Archive Size** | `.dmg` = **`48.6 MB`** (`46.4 MiB`) · `.zip` = **`48.3 MB`** (`46.0 MiB`) | `-setup.exe` = **`37.0 MB`** (`35.3 MiB`) · `.zip` = **`49.7 MB`** (`47.4 MiB`) | `37–50 MB` কমপ্রেসড ডাউনলোড সাইজ |
 | **User Data Location** | `~/Library/Application Support/CampusMate/` | `%LocalAppData%\CampusMate\` | শতভাগ অফলাইন লোকাল SQLite ডাটাবেস (`campusmate.db`) |
 
 ### 2. Download `v1.2.0` Installers (`macOS` & `Windows`)
 
-| Package Format | Platform | Measured Size | Direct Download Link |
+| Package Format | Platform | Published Size (`v1.2.0`) | Direct Download Link |
 |---|---|---|---|
-| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | **`48.6 MB`** (`46.4 MiB`, `48,620,544` B) | [**Download `v1.2.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.dmg) |
-| **macOS Portable `.zip`** | macOS (`osx-arm64`) | **`48.3 MB`** (`46.0 MiB`, `48,260,165` B) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.zip) |
-| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | *LZMA2 compressed installer (via `release.yml` CI)* | [**Download `v1.2.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64-setup.exe) |
-| **Windows Portable `.zip`** | Windows (`win-x64`) | **`48.1 MB`** (`45.8 MiB`, `48,071,137` B; contains `114.3 MB` `CampusMate.exe`) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64.zip) |
-| **Verification Checksums** | All | SHA-256 checksum manifest | [**View `v1.2.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/SHA256SUMS.txt) |
+| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | **`48.6 MB`** (`46.4 MiB`, `48,624,128` B CI) | [**Download `v1.2.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.dmg) |
+| **macOS Portable `.zip`** | macOS (`osx-arm64`) | **`48.3 MB`** (`46.0 MiB`, `48,257,372` B CI) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.zip) |
+| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | **`37.0 MB`** (`35.3 MiB`, `36,986,071` B CI) | [**Download `v1.2.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64-setup.exe) |
+| **Windows Portable `.zip`** | Windows (`win-x64`) | **`49.7 MB`** (`47.4 MiB`, `49,656,385` B CI; `114.3 MB` `.exe`) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64.zip) |
+| **Verification Checksums** | All | `390` B SHA-256 manifest | [**View `v1.2.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/SHA256SUMS.txt) |
 
 All release files and release notes are listed on [**GitHub Releases (`v1.2.0`)**](https://github.com/ta-syn/CampusMate/releases/tag/v1.2.0).
 
@@ -296,7 +296,7 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 
 ## Honest Limitations
 
-- **macOS (`osx-arm64`) & Windows (`win-x64`) Support:** Prebuilt `v1.2.0` macOS `.dmg`/`.zip` bundles are verified cleanly locally (Launch 1/2, `codesign`, `hdiutil`) and `win-x64` single-file `CampusMate.exe` (`114.3 MB`) + portable `.zip` (`48.1 MB`) are verified via cross-platform publish and automated GitHub Actions (`windows-latest`), while hands-on mouse/keyboard walkthrough on a physical Windows PC remains for your final desktop check.
+- **macOS (`osx-arm64`) & Windows (`win-x64`) Support:** Prebuilt `v1.2.0` macOS `.dmg` (`48.6 MB`) / `.zip` (`48.3 MB`) and Windows `-setup.exe` (`37.0 MB`) / `.zip` (`49.7 MB`) bundles are published live on GitHub Releases and verified via automated CI (`macos-latest` + `windows-latest`) plus local Launch 1/2 (`CampusMate.app`), while hands-on mouse/keyboard walkthrough on a physical Windows PC remains for your final desktop check.
 - Release installers are unsigned/ad-hoc open-source builds (`codesign --sign -` on macOS requiring **`Done` -> `System Settings -> Privacy & Security -> Open Anyway`** once; Windows SmartScreen requiring **`More info -> Run anyway`** once).
 - Single local offline account per SQLite database (`PBKDF2-SHA256` hashed passwords; non-password tables rely on OS per-user directory ACLs rather than SQLCipher).
 - Automated `108/108` tests & `28` Skia renders pass cleanly, while interactive mouse dragging and live macOS **VoiceOver** / Windows **Narrator** audio traversal remain for manual walkthrough ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)).
