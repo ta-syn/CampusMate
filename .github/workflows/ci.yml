@@ -134,11 +134,12 @@ jobs:
 
       - name: Build & verify macOS single-file .app, .zip and .dmg
         run: |
-          bash ./scripts/package-macos.sh
+          APP_VERSION="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' CampusMate/CampusMate.csproj | head -n 1 | tr -d '[:space:]')"
+          bash ./scripts/package-macos.sh "${APP_VERSION}"
           codesign --verify --deep --strict --verbose=2 releases/CampusMate.app
-          unzip -tqq releases/CampusMate-1.0.0-osx-arm64.zip
-          hdiutil verify releases/CampusMate-1.0.0-osx-arm64.dmg
-          shasum -a 256 releases/CampusMate-1.0.0-osx-arm64.zip releases/CampusMate-1.0.0-osx-arm64.dmg > releases/SHA256SUMS.txt
+          unzip -tqq "releases/CampusMate-${APP_VERSION}-osx-arm64.zip"
+          hdiutil verify "releases/CampusMate-${APP_VERSION}-osx-arm64.dmg"
+          shasum -a 256 "releases/CampusMate-${APP_VERSION}-osx-arm64.zip" "releases/CampusMate-${APP_VERSION}-osx-arm64.dmg" > releases/SHA256SUMS.txt
           cat releases/SHA256SUMS.txt
 
       - name: Upload macOS build & installer artifacts
@@ -146,7 +147,7 @@ jobs:
         with:
           name: CampusMate-macos-arm64
           path: |
-            releases/CampusMate-1.0.0-osx-arm64.zip
-            releases/CampusMate-1.0.0-osx-arm64.dmg
+            releases/CampusMate-*-osx-arm64.zip
+            releases/CampusMate-*-osx-arm64.dmg
             releases/SHA256SUMS.txt
           retention-days: 14

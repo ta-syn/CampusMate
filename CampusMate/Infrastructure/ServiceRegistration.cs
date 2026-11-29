@@ -49,6 +49,8 @@ public static class ServiceRegistration
         // Shared application services (single shared instance per app lifetime)
         services.AddSingleton<IAppInfoService, AppInfoService>();
         services.AddSingleton<IAppPreferencesService, AppPreferencesService>();
+        services.AddSingleton<IAppUpdateService, AppUpdateService>();
+        services.AddSingleton<IExternalLauncherService, ExternalLauncherService>();
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<INavigationService, NavigationService>();

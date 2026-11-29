@@ -16,7 +16,7 @@
 | Dependency Injection | `Microsoft.Extensions.DependencyInjection` | `10.0.15` | Active |
 | ORM & Migrations | EF Core (`Sqlite`, `Design`, `dotnet-ef`) | `10.0.15` | Active (`4` migrations) |
 | Local Database | SQLite (macOS system `sqlite3` `3.54.0`, WAL mode) + `PBKDF2-SHA256` Auth | `3.54.0` | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (`88` tests across `18` suites) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (`106` tests across `19` suites) |
 | Packaging & Signing | `dotnet publish -r osx-arm64`, `sips`, `iconutil`, `codesign`, `ditto`, `hdiutil` | macOS `27.2.1` | Active (`v1.0.0` bundle) |
 | Package Manager | NuGet (integrated into `dotnet`) | Built-in | Active |
 | Version Control | Git | `2.56.0` | Active |
@@ -50,7 +50,7 @@
 
 ## 7. xUnit v3 (`3.2.2`) & Avalonia Headless Testing (`12.2.0`)
 - **কী:** আধুনিক .NET unit testing, Skia headless UI rendering এবং SQLite persistence testing framework।
-- **ভূমিকা:** `CampusMate.Tests`-এ মোট **৮৮টি টেস্ট**-এর মাধ্যমে Offline PBKDF2 Auth & Change Password, WAL-safe SQLite Backup & Verified Restore (`DatabaseBackupService`), Hardened Anti-Dummy Validation, Cross-Module `Cmd+K` Global Search (`GlobalSearchTests`), Study Planner Keyboard Strip & Async Splash Startup (`HeadlessUiRenderTests`), Persistent Theme Preferences, Navigation, DI lifetimes, `ViewLocator`, UI screenshots, isolated SQLite persistence, CRUD, E2E restart, Unicode/Bengali, memory/GC cleanup, এবং 1,095-row performance যাচাই করা (প্যাকেজ vulnerability scan: `0` vulnerable packages)।
+- **ভূমিকা:** `CampusMate.Tests`-এ মোট **১০৬টি টেস্ট**-এর মাধ্যমে Offline PBKDF2 Auth & Change Password, WAL-safe SQLite Backup & Verified Restore (`DatabaseBackupService`), Hardened Anti-Dummy Validation, In-App GitHub Release Update Checker & SemVer/URL security (`AppUpdateTests`), Cross-Module `Cmd+K` Global Search (`GlobalSearchTests`), Study Planner Keyboard Strip & `2s` Async Splash Startup (`HeadlessUiRenderTests`), Persistent Theme & Update Preferences, Navigation, DI lifetimes, `ViewLocator`, UI screenshots, isolated SQLite persistence, CRUD, E2E restart, Unicode/Bengali, memory/GC cleanup, এবং 1,095-row performance যাচাই করা (প্যাকেজ vulnerability scan: `0` vulnerable packages)।
 
 ## 8. NuGet & Git (`2.56.0`)
 - **NuGet:** `Avalonia`, `CommunityToolkit.Mvvm`, `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.15`) ও DI packages ডাউনলোড করে `~/.nuget/packages`-এ রাখে।

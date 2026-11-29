@@ -36,9 +36,9 @@
 3. **Edit-While-Delete State Bug (`CoursesViewModel` & `RoutineViewModel`):** If a user opened Edit for item `A`, then triggered Delete on `A` and confirmed, `_editingCourseId` / `_editingScheduleId` stayed open on the deleted ID until Save failed later. Both `ConfirmDeleteAsync` flows now close & reset the edit form cleanly whenever deleting the actively edited record.
 
 ### Remaining Non-Critical Notes & Post-Audit Hardening Resolved (`#1`–`#4`)
-- **Resolved Async Non-Blocking Startup (`App.axaml.cs` + `MainWindow.axaml`):** Replaced startup `.GetAwaiter().GetResult()` with async `App.InitializeDesktopShellAsync`, running `IDatabaseInitializer.InitializeAsync` off-thread (`Task.Run`) while showing the Obsidian `StartupLoadingPanel` cleanly (`DataContext == null`), still catching `DatabaseOperationException` gracefully and keeping pre-window `IThemeService` loading for zero flash.
+- **Resolved Async Non-Blocking Startup (`App.axaml.cs` + `MainWindow.axaml`):** Replaced startup `.GetAwaiter().GetResult()` with async `App.InitializeDesktopShellAsync` (including a `2`-second minimum splash window `DefaultMinimumStartupSplashDuration` running concurrently with DB/Auth init), running `IDatabaseInitializer.InitializeAsync` off-thread (`Task.Run`) while showing the Obsidian `StartupLoadingPanel` cleanly (`DataContext == null`), still catching `DatabaseOperationException` gracefully and keeping pre-window `IThemeService` loading for zero flash.
 - **Font Bundling Note:** Uses `Avalonia.Fonts.Inter` + platform fallbacks (`SF Pro Text`, `SF Mono`) rather than bundling standalone `Geist` TTF files inside `Assets/`.
-- **Accessibility & Keyboard Verification:** `125 / 125` `<Button>` elements across `50` `.axaml` files expose readable labels or `AutomationProperties.Name`, `Cmd+K`/`Ctrl+K` Global Search and Study Planner arrow-key day navigation are verified by automated headless tests, while live macOS **VoiceOver** audio traversal still awaits manual human check.
+- **Accessibility & Keyboard Verification:** `129 / 129` `<Button>` elements across `50` `.axaml` files expose readable labels or `AutomationProperties.Name`, `Cmd+K`/`Ctrl+K` Global Search and Study Planner arrow-key day navigation are verified by automated headless tests, while live macOS **VoiceOver** audio traversal still awaits manual human check.
 
 ---
 

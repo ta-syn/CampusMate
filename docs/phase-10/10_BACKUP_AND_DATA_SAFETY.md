@@ -16,7 +16,7 @@
 3. **Clean Release Packaging ([package-macos.sh](../../scripts/package-macos.sh)):**
    - **English:** Strips any accidental `*.db*` / `*.pdb` files before bundling `CampusMate.app`, proving `LEAKED_DB_OR_PDB: []`.
 4. **Isolated Test Execution:**
-   - **English:** All `88` automated tests point DI to unique temp GUID `.db` files (with matching `.prefs.json` temp files) inside `Path.GetTempPath()/CampusMateTests/` and clean up in `Dispose()`, keeping `~/Library/Application Support/CampusMate/` untouched (`0` test rows).
+   - **English:** All `106` automated tests point DI to unique temp GUID `.db` files (with matching `.prefs.json` temp files) inside `Path.GetTempPath()/CampusMateTests/` and clean up in `Dispose()`, keeping `~/Library/Application Support/CampusMate/` untouched (`0` test rows).
 
 ---
 

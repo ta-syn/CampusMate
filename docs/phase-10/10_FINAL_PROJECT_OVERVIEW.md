@@ -1,4 +1,4 @@
-# 10 — Final Project Overview (CampusMate v1.0.0)
+# 10 — Final Project Overview (CampusMate v1.1.0)
 
 > **English + বাংলা দ্বিভাষিক প্রজেক্ট পরিচিতি**  
 > **CampusMate — Student Life Manager** is an offline-first, cross-platform C# desktop application built across **10 structured engineering phases** on **macOS Apple Silicon (`osx-arm64`)** using **.NET `10.0` LTS**, **Avalonia UI `12.2.0`**, **MVVM (`CommunityToolkit.Mvvm 8.4.2`)**, **Entity Framework Core `10.0.15`**, and **SQLite (`WAL` mode + `ForeignKeys=True`)**.
@@ -21,15 +21,15 @@ CampusMate হলো বিশ্ববিদ্যালয়ের শিক্�
 | **Phase 07** | Assignment Management (dynamic `Overdue`), Exam Countdowns & non-mutating Deadline Alerts | অ্যাসাইনমেন্ট ডেডলাইন, পরীক্ষার কাউন্টডাউন ও ইন-অ্যাপ রিমাইন্ডার |
 | **Phase 08** | Notes (`IsPinned`, `SetNull`, dirty guard), Study Planner (`Mon–Sun` board, `N/A`-safe `%`), `AddNotePinning` migration & 8-KPI Dashboard | নোটস পিনিং, সোম–রবিবার স্টাডি প্ল্যানার ও ৮-KPI লাইভ ড্যাশবোর্ড |
 | **Phase 09** | Deep QA audit fixing `BUG-01`–`BUG-09` (GC `WeakReference`, connection lifecycle, SQL `LIKE` escape, concurrency delete) + regression suite | গভীর QA পরীক্ষা, মেমোরি লিক ও SQL ওয়াইল্ডকার্ড বাগ সমাধান |
-| **Phase 10** | Release `1.0.0` metadata, custom icons, offline PBKDF2-SHA256 Auth gate + Settings Change Password, WAL-safe Backup & Validated Restore, async non-blocking startup splash, `Cmd+K` Global Search + Study Planner keyboard arrows, modular `AcademicValidators.*.cs` & `Styles/Sections/*.axaml`, **Obsidian** Light/Dark/System design system (`campusmate.db.prefs.json` + zero-flash startup + OS sync + `:pointerover` contrast), device profile avatar upload (`AddStudentAvatar`), `2s` success auto-dismiss, `BUG-10`–`BUG-12`, `88`-test verification & single-file `osx-arm64` packaging | ভার্সন `1.0.0` রিলিজ, অবসিডিয়ান থিম সিস্টেম, সেটিংসে পাসওয়ার্ড বদল ও WAL ব্যাকআপ/রিস্টোর, ডিভাইস ছবি আপলোড, ২-সেকেন্ড অটো-হাইড নোটিফিকেশন, `Cmd+K` গ্লোবাল সার্চ, কীবোর্ড স্ট্রিপ, ৮৮টি টেস্ট ও Mac `.app`/`.dmg` তৈরি |
+| **Phase 10** | Release `1.0.0` metadata, custom icons, offline PBKDF2-SHA256 Auth gate + Settings Change Password, WAL-safe Backup & Validated Restore, **`2s` minimum async startup splash** (`DefaultMinimumStartupSplashDuration`), **GitHub Release Update Checker** (`AppUpdateService` + `AppHeader` pill + Settings **`App Updates & Version`** card, dynamic tag packaging), `Cmd+K` Global Search + Study Planner keyboard arrows, modular `AcademicValidators.*.cs` & `Styles/Sections/*.axaml`, **Obsidian** Light/Dark/System design system (`campusmate.db.prefs.json` + zero-flash startup + OS sync + `:pointerover` contrast), device profile avatar upload (`AddStudentAvatar`), `2s` success auto-dismiss, `BUG-10`–`BUG-12`, **`106`-test verification** & single-file `osx-arm64` packaging | ভার্সন `1.0.0` রিলিজ, ২-সেকেন্ড স্টার্টআপ স্প্ল্যাশ, GitHub রিলিজ আপডেট চেকার, অবসিডিয়ান থিম সিস্টেম, সেটিংসে পাসওয়ার্ড বদল ও WAL ব্যাকআপ/রিস্টোর, ডিভাইস ছবি আপলোড, ২-সেকেন্ড অটো-হাইড নোটিফিকেশন, `Cmd+K` গ্লোবাল সার্চ, কীবোর্ড স্ট্রিপ, ১০৬টি টেস্ট ও Mac `.app`/`.dmg` তৈরি |
 
 ---
 
 ## 2. Core Engineering Pillars (কেন এই ডিজাইনটি পেশাদার?)
 
-1. **Offline-First Security & Privacy (সম্পূর্ণ অফলাইন নিরাপত্তা ও গোপনীয়তা):**  
-   - **English:** Zero telemetry, zero HTTP calls, zero cloud dependencies. Local student sign-in is protected using salted `PBKDF2-SHA256` (`100,000` iterations) inside `~/Library/Application Support/CampusMate/campusmate.db`, with Obsidian Light/Dark/System theme preferences saved cleanly alongside it in `campusmate.db.prefs.json`.  
-   - **বাংলা:** ইন্টারনেট বা ক্লাউড ছাড়াই আপনার সব একাডেমিক ডাটা ও পাসওয়ার্ড হ্যাশ সরাসরি ম্যাকের লোকাল ফোল্ডারে নিরাপদে সংরক্ষিত থাকে।
+1. **Local-First Security & Scoped Update Privacy (সম্পূর্ণ অফলাইন ডাটা ও প্রাইভেসি-নিরাপদ আপডেট চেক):**  
+   - **English:** Zero telemetry, zero analytics, and zero cloud accounts. Local student sign-in is protected using salted `PBKDF2-SHA256` (`100,000` iterations) inside `~/Library/Application Support/CampusMate/campusmate.db`, with Light/Dark/System theme & `AutoCheckUpdates` preferences saved cleanly alongside it in `campusmate.db.prefs.json`. Only an optional read-only anonymous HTTPS `GET` to GitHub Releases checks whether a newer `.dmg` exists ([10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)).  
+   - **বাংলা:** ইন্টারনেট বা ক্লাউড ছাড়াই আপনার সব একাডেমিক ডাটা ও পাসওয়ার্ড হ্যাশ সরাসরি ম্যাকের লোকাল ফোল্ডারে নিরাপদে সংরক্ষিত থাকে; কেবল ঐচ্ছিক প্রাইভেসি-নিরাপদ GitHub Releases চেক নতুন ভার্সনের খবর দেয়।
 2. **Honest Derived Calculations (সৎ ও নির্ভুল গণনা — কোনো নকল সংখ্যা নয়):**  
    - **English:** `Attendance %`, `Study Progress %`, `Overdue` flags, and Exam countdowns are computed live from real rows using deterministic pure calculators; `0` items yield `"N/A"` rather than false `0%`.  
    - **বাংলা:** অ্যাটেনডেন্স, পড়াশোনার অগ্রগতি বা Overdue অবস্থা ডাটাবেসে নকল ফ্ল্যাগ হিসেবে সেভ না করে প্রতিবার আসল রেকর্ড থেকে হিসাব করা হয়; ক্লাস না থাকলে মিথ্যা `0%` না দেখিয়ে `N/A` দেখায়।

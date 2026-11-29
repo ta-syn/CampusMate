@@ -1,0 +1,502 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using CampusMate.Models;
+
+namespace CampusMate.Services;
+
+/// <summary>
+/// Privacy-preserving GitHub Releases update checker for CampusMate.
+/// Sends only a read-only anonymous HTTPS GET to the official ta-syn/CampusMate releases endpoint.
+/// </summary>
+public sealed class AppUpdateService : IAppUpdateService, IDisposable
+{
+    public const string RepositoryOwner = "ta-syn";
+    public const string RepositoryName = "CampusMate";
+    public const string LatestReleaseApiUrl = $"https://api.github.com/repos/{RepositoryOwner}/{RepositoryName}/releases/latest";
+    public const string ReleasesFallbackWebUrl = $"https://github.com/{RepositoryOwner}/{RepositoryName}/releases";
+
+    private static readonly Uri LatestReleaseApiUri = new(LatestReleaseApiUrl);
+    private static readonly Uri ReleasesFallbackUri = new(ReleasesFallbackWebUrl);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(8);
+    private const int MaxResponseBytes = 512 * 1024;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly IAppInfoService _appInfoService;
+    private readonly HttpClient _httpClient;
+    private readonly SemaphoreSlim _checkGate = new(1, 1);
+    private readonly object _stateLock = new();
+    private AppUpdateCheckResult _currentState;
+    private bool _disposed;
+
+    public AppUpdateService(IAppInfoService appInfoService, HttpMessageHandler? httpMessageHandler = null)
+    {
+        ArgumentNullException.ThrowIfNull(appInfoService);
+        _appInfoService = appInfoService;
+
+        _httpClient = httpMessageHandler is null
+            ? new HttpClient()
+            : new HttpClient(httpMessageHandler, disposeHandler: false);
+
+        _httpClient.Timeout = Timeout.InfiniteTimeSpan;
+        _httpClient.DefaultRequestHeaders.Accept.Clear();
+        _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        _httpClient.DefaultRequestHeaders.UserAgent.Clear();
+        _httpClient.DefaultRequestHeaders.UserAgent.Add(
+            new ProductInfoHeaderValue("CampusMate", NormalizeUserAgentVersion(_appInfoService.Version)));
+        _httpClient.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
+
+        var currentVersion = AppUpdateVersionComparer.NormalizeVersionTag(_appInfoService.Version) ?? _appInfoService.Version;
+        _currentState = new AppUpdateCheckResult(
+            Status: AppUpdateStatus.NotChecked,
+            CurrentVersion: currentVersion,
+            LatestVersion: null,
+            ReleaseTitle: null,
+            ReleaseNotesSummary: null,
+            ReleasePageUri: ReleasesFallbackUri,
+            DownloadUri: ReleasesFallbackUri,
+            DownloadAssetName: null,
+            CheckedAtUtc: null,
+            StatusMessage: "Automatic update check runs on launch.");
+    }
+
+    public event Action<AppUpdateCheckResult>? UpdateStateChanged;
+
+    public AppUpdateCheckResult CurrentState
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _currentState;
+            }
+        }
+    }
+
+    public async Task<AppUpdateCheckResult> CheckForUpdatesAsync(
+        bool isUserInitiated = false,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        await _checkGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            var currentVersion = AppUpdateVersionComparer.NormalizeVersionTag(_appInfoService.Version) ?? _appInfoService.Version;
+            var checkingState = CurrentState with
+            {
+                Status = AppUpdateStatus.Checking,
+                CurrentVersion = currentVersion,
+                StatusMessage = "Checking GitHub Releases for updates..."
+            };
+            PublishState(checkingState);
+
+            try
+            {
+                using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeoutCts.CancelAfter(RequestTimeout);
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, LatestReleaseApiUri);
+                using var response = await _httpClient
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                    .ConfigureAwait(false);
+
+                if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    var noReleaseResult = new AppUpdateCheckResult(
+                        Status: AppUpdateStatus.UpToDate,
+                        CurrentVersion: currentVersion,
+                        LatestVersion: currentVersion,
+                        ReleaseTitle: null,
+                        ReleaseNotesSummary: null,
+                        ReleasePageUri: ReleasesFallbackUri,
+                        DownloadUri: ReleasesFallbackUri,
+                        DownloadAssetName: null,
+                        CheckedAtUtc: DateTimeOffset.UtcNow,
+                        StatusMessage: $"You are on CampusMate v{currentVersion}. No newer GitHub release is published yet.");
+                    PublishState(noReleaseResult);
+                    return noReleaseResult;
+                }
+
+                response.EnsureSuccessStatusCode();
+
+                var payloadJson = await ReadBoundedUtf8Async(response.Content, timeoutCts.Token).ConfigureAwait(false);
+                var release = JsonSerializer.Deserialize<GitHubReleaseDto>(payloadJson, JsonOptions);
+                var result = EvaluateRelease(release, currentVersion);
+                PublishState(result);
+                return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                var errorMessage = isUserInitiated
+                    ? "Could not reach GitHub Releases right now. Check your internet connection and try again."
+                    : "Automatic check skipped while offline or unreachable.";
+
+                var offlineResult = CurrentState with
+                {
+                    Status = AppUpdateStatus.OfflineOrError,
+                    CurrentVersion = currentVersion,
+                    CheckedAtUtc = DateTimeOffset.UtcNow,
+                    StatusMessage = errorMessage
+                };
+                PublishState(offlineResult);
+                return offlineResult;
+            }
+        }
+        finally
+        {
+            if (!_disposed)
+            {
+                _checkGate.Release();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Restricts navigable update and download URLs strictly to HTTPS endpoints belonging to ta-syn/CampusMate.
+    /// </summary>
+    public static bool IsTrustedGitHubReleaseUri(Uri? uri)
+    {
+        if (uri is null || !uri.IsAbsoluteUri)
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(uri.UserInfo) || (uri.Port != 443 && !uri.IsDefaultPort))
+        {
+            return false;
+        }
+
+        if (!string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var expectedPrefix = $"/{RepositoryOwner}/{RepositoryName}/";
+        var releasesRoot = $"/{RepositoryOwner}/{RepositoryName}/releases";
+        return uri.AbsolutePath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase) &&
+               uri.AbsolutePath.StartsWith(releasesRoot, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string SummarizeReleaseNotes(string? rawNotes, int maxLength = 320)
+    {
+        if (string.IsNullOrWhiteSpace(rawNotes))
+        {
+            return "See the official GitHub Release page for full changelog details.";
+        }
+
+        var lines = rawNotes
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var builder = new StringBuilder();
+        foreach (var rawLine in lines)
+        {
+            var cleaned = rawLine.TrimStart('#', '*', '-', ' ', '\t').Trim();
+            if (string.IsNullOrWhiteSpace(cleaned))
+            {
+                continue;
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append(" · ");
+            }
+
+            builder.Append(cleaned);
+            if (builder.Length >= maxLength)
+            {
+                break;
+            }
+        }
+
+        var result = builder.ToString().Trim();
+        if (string.IsNullOrEmpty(result))
+        {
+            return "See the official GitHub Release page for full changelog details.";
+        }
+
+        if (result.Length > maxLength)
+        {
+            return $"{result[..(maxLength - 1)].TrimEnd()}…";
+        }
+
+        return result;
+    }
+
+    private static AppUpdateCheckResult EvaluateRelease(GitHubReleaseDto? release, string currentVersion)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        if (release is null || release.Draft)
+        {
+            return new AppUpdateCheckResult(
+                Status: AppUpdateStatus.UpToDate,
+                CurrentVersion: currentVersion,
+                LatestVersion: currentVersion,
+                ReleaseTitle: null,
+                ReleaseNotesSummary: null,
+                ReleasePageUri: ReleasesFallbackUri,
+                DownloadUri: ReleasesFallbackUri,
+                DownloadAssetName: null,
+                CheckedAtUtc: now,
+                StatusMessage: $"You are up to date on CampusMate v{currentVersion}.");
+        }
+
+        var normalizedLatest = AppUpdateVersionComparer.NormalizeVersionTag(release.TagName);
+        if (string.IsNullOrWhiteSpace(normalizedLatest))
+        {
+            return new AppUpdateCheckResult(
+                Status: AppUpdateStatus.OfflineOrError,
+                CurrentVersion: currentVersion,
+                LatestVersion: null,
+                ReleaseTitle: null,
+                ReleaseNotesSummary: null,
+                ReleasePageUri: ReleasesFallbackUri,
+                DownloadUri: ReleasesFallbackUri,
+                DownloadAssetName: null,
+                CheckedAtUtc: now,
+                StatusMessage: "Received an unrecognized release tag from GitHub.");
+        }
+
+        var releasePageUri = Uri.TryCreate(release.HtmlUrl, UriKind.Absolute, out var parsedHtmlUri) &&
+                             IsTrustedGitHubReleaseUri(parsedHtmlUri)
+            ? parsedHtmlUri
+            : ReleasesFallbackUri;
+
+        var (downloadUri, assetName) = SelectPreferredMacAsset(release.Assets, releasePageUri);
+        var title = string.IsNullOrWhiteSpace(release.Name) ? $"CampusMate v{normalizedLatest}" : release.Name.Trim();
+        var summary = SummarizeReleaseNotes(release.Body);
+
+        if (AppUpdateVersionComparer.IsNewerVersion(normalizedLatest, currentVersion))
+        {
+            return new AppUpdateCheckResult(
+                Status: AppUpdateStatus.UpdateAvailable,
+                CurrentVersion: currentVersion,
+                LatestVersion: normalizedLatest,
+                ReleaseTitle: title,
+                ReleaseNotesSummary: summary,
+                ReleasePageUri: releasePageUri,
+                DownloadUri: downloadUri,
+                DownloadAssetName: assetName,
+                CheckedAtUtc: now,
+                StatusMessage: $"CampusMate v{normalizedLatest} is available (installed: v{currentVersion}).");
+        }
+
+        return new AppUpdateCheckResult(
+            Status: AppUpdateStatus.UpToDate,
+            CurrentVersion: currentVersion,
+            LatestVersion: normalizedLatest,
+            ReleaseTitle: title,
+            ReleaseNotesSummary: summary,
+            ReleasePageUri: releasePageUri,
+            DownloadUri: downloadUri,
+            DownloadAssetName: assetName,
+            CheckedAtUtc: now,
+            StatusMessage: $"You are up to date (v{currentVersion}).");
+    }
+
+    private static (Uri DownloadUri, string? AssetName) SelectPreferredMacAsset(
+        IReadOnlyList<GitHubReleaseAssetDto>? assets,
+        Uri fallbackReleaseUri)
+    {
+        if (assets is null || assets.Count == 0)
+        {
+            return (fallbackReleaseUri, null);
+        }
+
+        var trustedAssets = new List<(GitHubReleaseAssetDto Asset, Uri Uri, int Priority)>();
+        foreach (var asset in assets)
+        {
+            if (asset is null || string.IsNullOrWhiteSpace(asset.Name) || string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(asset.State) &&
+                !string.Equals(asset.State, "uploaded", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!Uri.TryCreate(asset.BrowserDownloadUrl, UriKind.Absolute, out var assetUri) ||
+                !IsTrustedGitHubReleaseUri(assetUri))
+            {
+                continue;
+            }
+
+            var priority = ScoreAssetPriority(asset.Name);
+            if (priority > 0)
+            {
+                trustedAssets.Add((asset, assetUri, priority));
+            }
+        }
+
+        var best = trustedAssets
+            .OrderByDescending(entry => entry.Priority)
+            .FirstOrDefault();
+
+        return best.Asset is null
+            ? (fallbackReleaseUri, null)
+            : (best.Uri, best.Asset.Name!.Trim());
+    }
+
+    private static int ScoreAssetPriority(string assetName)
+    {
+        var lower = assetName.Trim().ToLowerInvariant();
+        var archBoost = lower.Contains("arm64", StringComparison.Ordinal) ||
+                        lower.Contains("apple-silicon", StringComparison.Ordinal) ||
+                        lower.Contains("osx", StringComparison.Ordinal) ||
+                        lower.Contains("mac", StringComparison.Ordinal)
+            ? 10
+            : 0;
+
+        if (lower.EndsWith(".dmg", StringComparison.Ordinal))
+        {
+            return 100 + archBoost;
+        }
+
+        if (lower.EndsWith(".pkg", StringComparison.Ordinal))
+        {
+            return 80 + archBoost;
+        }
+
+        if (lower.EndsWith(".zip", StringComparison.Ordinal))
+        {
+            return 50 + archBoost;
+        }
+
+        return 0;
+    }
+
+    private static async Task<string> ReadBoundedUtf8Async(HttpContent content, CancellationToken cancellationToken)
+    {
+        if (content.Headers.ContentLength is > MaxResponseBytes)
+        {
+            throw new InvalidOperationException("GitHub release metadata response exceeded size limit.");
+        }
+
+        await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        var buffer = new byte[8192];
+        using var memory = new System.IO.MemoryStream();
+
+        while (true)
+        {
+            var read = await stream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            if (read == 0)
+            {
+                break;
+            }
+
+            if (memory.Length + read > MaxResponseBytes)
+            {
+                throw new InvalidOperationException("GitHub release metadata response exceeded size limit.");
+            }
+
+            memory.Write(buffer, 0, read);
+        }
+
+        return Encoding.UTF8.GetString(memory.GetBuffer(), 0, (int)memory.Length);
+    }
+
+    private static string NormalizeUserAgentVersion(string rawVersion)
+    {
+        var normalized = AppUpdateVersionComparer.NormalizeVersionTag(rawVersion);
+        return string.IsNullOrWhiteSpace(normalized) ? "1.0.0" : normalized;
+    }
+
+    private void PublishState(AppUpdateCheckResult nextState)
+    {
+        lock (_stateLock)
+        {
+            _currentState = nextState;
+        }
+
+        var handler = UpdateStateChanged;
+        if (handler is null)
+        {
+            return;
+        }
+
+        if (Avalonia.Application.Current is not null &&
+            !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed)
+                {
+                    handler.Invoke(CurrentState);
+                }
+            });
+            return;
+        }
+
+        handler.Invoke(nextState);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _httpClient.Dispose();
+        _checkGate.Dispose();
+    }
+
+    private sealed class GitHubReleaseDto
+    {
+        [JsonPropertyName("tag_name")]
+        public string? TagName { get; set; }
+
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("body")]
+        public string? Body { get; set; }
+
+        [JsonPropertyName("html_url")]
+        public string? HtmlUrl { get; set; }
+
+        [JsonPropertyName("draft")]
+        public bool Draft { get; set; }
+
+        [JsonPropertyName("assets")]
+        public List<GitHubReleaseAssetDto>? Assets { get; set; }
+    }
+
+    private sealed class GitHubReleaseAssetDto
+    {
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
+
+        [JsonPropertyName("browser_download_url")]
+        public string? BrowserDownloadUrl { get; set; }
+
+        [JsonPropertyName("state")]
+        public string? State { get; set; }
+    }
+}

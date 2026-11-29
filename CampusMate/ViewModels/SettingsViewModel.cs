@@ -21,9 +21,14 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly IAuthService _authService;
     private readonly IDatabaseBackupService _backupService;
     private readonly IDatabaseFilePicker? _databaseFilePicker;
+    private readonly IAppPreferencesService? _preferencesService;
+    private readonly IAppUpdateService? _appUpdateService;
+    private readonly IExternalLauncherService? _externalLauncherService;
 
     private bool _cleanedUp;
     private bool _isBusy;
+    private bool _isCheckingForUpdates;
+    private bool _autoCheckForUpdates;
     private bool _isPasswordFormOpen;
     private bool _isRestoreConfirmVisible;
     private string? _pendingRestoreSourcePath;
@@ -48,14 +53,17 @@ public sealed class SettingsViewModel : PageViewModelBase
         IDatabaseInitializer databaseInitializer,
         IAuthService authService,
         IDatabaseBackupService backupService,
-        IDatabaseFilePicker? databaseFilePicker = null)
+        IDatabaseFilePicker? databaseFilePicker = null,
+        IAppPreferencesService? preferencesService = null,
+        IAppUpdateService? appUpdateService = null,
+        IExternalLauncherService? externalLauncherService = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Appearance, account password, SQLite backup/restore & environment health",
+            subtitle: "Appearance, account password, app updates, SQLite backup/restore & environment health",
             description:
                 "Switch between Obsidian Light, Dark, and System themes live, update your local account password, " +
-                "and export or restore verified SQLite backups cleanly.")
+                "check GitHub Releases for app updates, and export or restore verified SQLite backups cleanly.")
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
@@ -69,6 +77,10 @@ public sealed class SettingsViewModel : PageViewModelBase
         _authService = authService;
         _backupService = backupService;
         _databaseFilePicker = databaseFilePicker;
+        _preferencesService = preferencesService;
+        _appUpdateService = appUpdateService;
+        _externalLauncherService = externalLauncherService;
+        _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
 
         ApplicationName = appInfoService.ApplicationName;
         AppVersion = appInfoService.Version;
@@ -89,6 +101,16 @@ public sealed class SettingsViewModel : PageViewModelBase
         CancelPasswordFormCommand = new RelayCommand(CancelPasswordForm, () => !IsBusy);
         SubmitChangePasswordCommand = new AsyncRelayCommand(() => SubmitChangePasswordAsync(), () => !IsBusy);
 
+        CheckForUpdatesCommand = new AsyncRelayCommand(
+            () => CheckForUpdatesAsync(),
+            () => !IsCheckingForUpdates && _appUpdateService is not null);
+        DownloadUpdateCommand = new AsyncRelayCommand(
+            DownloadUpdateAsync,
+            () => CanDownloadOrViewRelease);
+        OpenReleaseNotesCommand = new AsyncRelayCommand(
+            OpenReleaseNotesAsync,
+            () => CanViewReleaseNotes);
+
         ExportBackupCommand = new AsyncRelayCommand(() => ExportBackupInteractiveAsync(), () => !IsBusy);
         BrowseRestoreBackupCommand = new AsyncRelayCommand(() => BrowseRestoreBackupAsync(), () => !IsBusy);
         ConfirmRestoreCommand = new AsyncRelayCommand(() => ConfirmRestoreAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(_pendingRestoreSourcePath));
@@ -98,6 +120,10 @@ public sealed class SettingsViewModel : PageViewModelBase
 
         _themeService.ThemeChanged += OnThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
+        if (_appUpdateService is not null)
+        {
+            _appUpdateService.UpdateStateChanged += OnUpdateStateChanged;
+        }
     }
 
     public string ApplicationName { get; }
@@ -241,11 +267,101 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand OpenPasswordFormCommand { get; }
     public IRelayCommand CancelPasswordFormCommand { get; }
     public IRelayCommand SubmitChangePasswordCommand { get; }
+    public IAsyncRelayCommand CheckForUpdatesCommand { get; }
+    public IAsyncRelayCommand DownloadUpdateCommand { get; }
+    public IAsyncRelayCommand OpenReleaseNotesCommand { get; }
     public IRelayCommand ExportBackupCommand { get; }
     public IRelayCommand BrowseRestoreBackupCommand { get; }
     public IRelayCommand ConfirmRestoreCommand { get; }
     public IRelayCommand CancelRestoreCommand { get; }
     public IRelayCommand DismissFeedbackCommand { get; }
+
+    public bool AutoCheckForUpdates
+    {
+        get => _autoCheckForUpdates;
+        set
+        {
+            if (SetProperty(ref _autoCheckForUpdates, value))
+            {
+                _preferencesService?.SaveAutoCheckUpdates(value);
+            }
+        }
+    }
+
+    public bool IsCheckingForUpdates
+    {
+        get => _isCheckingForUpdates;
+        private set
+        {
+            if (SetProperty(ref _isCheckingForUpdates, value))
+            {
+                CheckForUpdatesCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool IsUpdateAvailable => CurrentUpdateState.IsUpdateAvailable;
+
+    public bool CanDownloadOrViewRelease =>
+        IsUpdateAvailable &&
+        _externalLauncherService is not null &&
+        (CurrentUpdateState.DownloadUri is not null || CurrentUpdateState.ReleasePageUri is not null);
+
+    public bool CanViewReleaseNotes =>
+        _externalLauncherService is not null &&
+        CurrentUpdateState.ReleasePageUri is not null;
+
+    public string UpdateInstalledVersionText => $"Installed v{AppVersion}";
+
+    public string UpdateStatusBadgeText => CurrentUpdateState.Status switch
+    {
+        AppUpdateStatus.Checking => "Checking...",
+        AppUpdateStatus.UpdateAvailable => $"v{CurrentUpdateState.LatestVersion} Ready",
+        AppUpdateStatus.UpToDate => "Up to Date",
+        AppUpdateStatus.OfflineOrError => "Offline",
+        _ => $"v{AppVersion}"
+    };
+
+    public SemanticTone UpdateStatusTone => CurrentUpdateState.Status switch
+    {
+        AppUpdateStatus.UpdateAvailable => SemanticTone.Success,
+        AppUpdateStatus.Checking => SemanticTone.Accent,
+        AppUpdateStatus.OfflineOrError => SemanticTone.Warning,
+        AppUpdateStatus.UpToDate => SemanticTone.Success,
+        _ => SemanticTone.Primary
+    };
+
+    public string UpdateStatusMessage => CurrentUpdateState.StatusMessage;
+
+    public string UpdateReleaseHeadline => CurrentUpdateState.ReleaseTitle
+        ?? $"CampusMate v{CurrentUpdateState.LatestVersion ?? AppVersion}";
+
+    public string UpdateReleaseNotesSummary => CurrentUpdateState.ReleaseNotesSummary
+        ?? "See GitHub Releases for changelog highlights and installer downloads.";
+
+    public string UpdateDownloadButtonLabel => string.IsNullOrWhiteSpace(CurrentUpdateState.DownloadAssetName)
+        ? "Download Update"
+        : $"Download {CurrentUpdateState.DownloadAssetName}";
+
+    public string UpdateLastCheckedText => CurrentUpdateState.CheckedAtUtc is { } checkedAt
+        ? $"Last checked {checkedAt.ToLocalTime():MMM d, yyyy · h:mm tt}"
+        : "Not checked in this session yet";
+
+    public string UpdatePreserveDataNote =>
+        "Installing a newer release in /Applications preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db.";
+
+    private AppUpdateCheckResult CurrentUpdateState =>
+        _appUpdateService?.CurrentState ?? new AppUpdateCheckResult(
+            Status: AppUpdateStatus.NotChecked,
+            CurrentVersion: AppVersion,
+            LatestVersion: null,
+            ReleaseTitle: null,
+            ReleaseNotesSummary: null,
+            ReleasePageUri: new Uri(AppUpdateService.ReleasesFallbackWebUrl),
+            DownloadUri: new Uri(AppUpdateService.ReleasesFallbackWebUrl),
+            DownloadAssetName: null,
+            CheckedAtUtc: null,
+            StatusMessage: "Automatic update check runs on launch.");
 
     public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
     public bool IsLightTheme => !_themeService.IsDarkTheme;
@@ -531,7 +647,88 @@ public sealed class SettingsViewModel : PageViewModelBase
         ClearPasswordSecretsSilently();
         _themeService.ThemeChanged -= OnThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
+        if (_appUpdateService is not null)
+        {
+            _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
+        }
+
         _cleanedUp = true;
+    }
+
+    public async Task CheckForUpdatesAsync(CancellationToken cancellationToken = default)
+    {
+        if (_appUpdateService is null || IsCheckingForUpdates)
+        {
+            return;
+        }
+
+        IsCheckingForUpdates = true;
+        try
+        {
+            var result = await _appUpdateService.CheckForUpdatesAsync(isUserInitiated: true, cancellationToken);
+            if (_cleanedUp)
+            {
+                return;
+            }
+
+            if (result.Status == AppUpdateStatus.UpdateAvailable)
+            {
+                ShowSuccess($"CampusMate v{result.LatestVersion} is available to download.");
+            }
+            else if (result.Status == AppUpdateStatus.UpToDate)
+            {
+                ShowSuccess(result.StatusMessage);
+            }
+            else if (result.Status == AppUpdateStatus.OfflineOrError)
+            {
+                ShowError(result.StatusMessage);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore explicit cancellation during navigation or shutdown.
+        }
+        finally
+        {
+            IsCheckingForUpdates = false;
+        }
+    }
+
+    public Task DownloadUpdateAsync()
+    {
+        var targetUri = CurrentUpdateState.DownloadUri ?? CurrentUpdateState.ReleasePageUri;
+        return OpenReleaseDestinationAsync(
+            targetUri,
+            "Opened the GitHub update download in your browser.",
+            "Could not open the GitHub download link in your browser.");
+    }
+
+    public Task OpenReleaseNotesAsync()
+    {
+        var targetUri = CurrentUpdateState.ReleasePageUri ?? CurrentUpdateState.DownloadUri;
+        return OpenReleaseDestinationAsync(
+            targetUri,
+            "Opened CampusMate release notes in your browser.",
+            "Could not open the GitHub Release page in your browser.");
+    }
+
+    private async Task OpenReleaseDestinationAsync(Uri? uri, string successMessage, string errorMessage)
+    {
+        if (uri is null || _externalLauncherService is null)
+        {
+            ShowError(errorMessage);
+            return;
+        }
+
+        var opened = await _externalLauncherService.OpenTrustedReleaseUriAsync(uri);
+        if (opened)
+        {
+            ShowSuccess(successMessage);
+        }
+        else
+        {
+            ShowError(errorMessage);
+        }
     }
 
     private void ClearPasswordSecretsSilently()
@@ -594,5 +791,21 @@ public sealed class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(AccountOwnerSummary));
         OnPropertyChanged(nameof(CanOpenPasswordForm));
         OpenPasswordFormCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnUpdateStateChanged(AppUpdateCheckResult _)
+    {
+        OnPropertyChanged(nameof(IsUpdateAvailable));
+        OnPropertyChanged(nameof(CanDownloadOrViewRelease));
+        OnPropertyChanged(nameof(CanViewReleaseNotes));
+        OnPropertyChanged(nameof(UpdateStatusBadgeText));
+        OnPropertyChanged(nameof(UpdateStatusTone));
+        OnPropertyChanged(nameof(UpdateStatusMessage));
+        OnPropertyChanged(nameof(UpdateReleaseHeadline));
+        OnPropertyChanged(nameof(UpdateReleaseNotesSummary));
+        OnPropertyChanged(nameof(UpdateDownloadButtonLabel));
+        OnPropertyChanged(nameof(UpdateLastCheckedText));
+        DownloadUpdateCommand.NotifyCanExecuteChanged();
+        OpenReleaseNotesCommand.NotifyCanExecuteChanged();
     }
 }

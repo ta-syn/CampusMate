@@ -1,26 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds and packages CampusMate v1.0.0 as a self-contained macOS Apple Silicon (osx-arm64) .app bundle + ZIP + optional DMG.
+# Builds and packages CampusMate as a self-contained macOS Apple Silicon (osx-arm64) .app bundle + ZIP + optional DMG.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 PROJECT_FILE="${ROOT_DIR}/CampusMate/CampusMate.csproj"
+CSPROJ_VERSION="$(sed -n 's:.*<Version>\([^<]*\)</Version>.*:\1:p' "${PROJECT_FILE}" | head -n 1 | tr -d '[:space:]')"
+APP_VERSION="${1:-${CSPROJ_VERSION:-1.0.0}}"
+APP_VERSION="${APP_VERSION#v}"
+ASSEMBLY_CORE="$(printf '%s' "${APP_VERSION%%-*}" | awk -F. '{ printf "%d.%d.%d.0", ($1+0), ($2+0), ($3+0) }')"
+
 RELEASES_DIR="${ROOT_DIR}/releases"
 PUBLISH_DIR="${RELEASES_DIR}/publish-osx-arm64"
 APP_BUNDLE="${RELEASES_DIR}/CampusMate.app"
-ZIP_ARCHIVE="${RELEASES_DIR}/CampusMate-1.0.0-osx-arm64.zip"
-DMG_IMAGE="${RELEASES_DIR}/CampusMate-1.0.0-osx-arm64.dmg"
+ZIP_ARCHIVE="${RELEASES_DIR}/CampusMate-${APP_VERSION}-osx-arm64.zip"
+DMG_IMAGE="${RELEASES_DIR}/CampusMate-${APP_VERSION}-osx-arm64.dmg"
 ICON_ICNS="${ROOT_DIR}/CampusMate/Assets/CampusMate.icns"
 
 echo "==> Cleaning previous release staging directories..."
 rm -rf "${PUBLISH_DIR}" "${APP_BUNDLE}" "${ZIP_ARCHIVE}" "${DMG_IMAGE}"
 mkdir -p "${RELEASES_DIR}"
 
-echo "==> Publishing self-contained single-file Release build for osx-arm64..."
+echo "==> Publishing CampusMate ${APP_VERSION} self-contained single-file Release build for osx-arm64..."
 dotnet publish "${PROJECT_FILE}" \
   -c Release \
   -r osx-arm64 \
   --self-contained true \
+  -p:Version="${APP_VERSION}" \
+  -p:AssemblyVersion="${ASSEMBLY_CORE}" \
+  -p:FileVersion="${ASSEMBLY_CORE}" \
   -p:PublishSingleFile=true \
   -p:IncludeNativeLibrariesForSelfExtract=true \
   -p:DebugType=None \
@@ -36,7 +44,7 @@ cp -R "${PUBLISH_DIR}/." "${APP_BUNDLE}/Contents/MacOS/"
 chmod +x "${APP_BUNDLE}/Contents/MacOS/CampusMate"
 cp "${ICON_ICNS}" "${APP_BUNDLE}/Contents/Resources/CampusMate.icns"
 
-cat > "${APP_BUNDLE}/Contents/Info.plist" <<'EOF'
+cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -58,9 +66,9 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1.0.0</string>
+    <string>${APP_VERSION}</string>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>NSHighResolutionCapable</key>
@@ -87,16 +95,16 @@ ln -s /Applications "${DMG_STAGE}/Applications"
 if diskutil image create from --help >/dev/null 2>&1; then
   diskutil image create from \
     --format UDZO \
-    --volumeName "CampusMate 1.0.0" \
+    --volumeName "CampusMate ${APP_VERSION}" \
     "${DMG_STAGE}" \
     "${DMG_IMAGE}"
 elif command -v hdiutil >/dev/null 2>&1; then
-  # Fallback for older macOS lacking `diskutil image create from`: pre-size with headroom to avoid tight container ENOSPC
+  # Fallback for older macOS lacking \`diskutil image create from\`: pre-size with headroom to avoid tight container ENOSPC
   STAGE_MB="$(du -sm "${DMG_STAGE}" | awk '{print $1 + 48}')"
   hdiutil create \
     -megabytes "${STAGE_MB}" \
     -fs HFS+ \
-    -volname "CampusMate 1.0.0" \
+    -volname "CampusMate ${APP_VERSION}" \
     -srcfolder "${DMG_STAGE}" \
     -ov \
     -format UDZO \

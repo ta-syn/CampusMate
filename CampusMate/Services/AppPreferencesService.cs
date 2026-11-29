@@ -19,6 +19,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
     };
 
     private readonly string _preferencesFilePath;
+    private readonly object _syncLock = new();
 
     public AppPreferencesService(IDatabasePathProvider databasePathProvider)
     {
@@ -36,31 +37,69 @@ public sealed class AppPreferencesService : IAppPreferencesService
 
     public AppThemeMode LoadThemeMode()
     {
-        try
+        lock (_syncLock)
         {
-            if (!File.Exists(_preferencesFilePath))
-            {
-                return AppThemeMode.System;
-            }
-
-            var json = File.ReadAllText(_preferencesFilePath);
-            var payload = JsonSerializer.Deserialize<PreferencesPayload>(json);
+            var payload = ReadPayloadUnsafe();
             if (payload is not null &&
                 Enum.TryParse<AppThemeMode>(payload.ThemeMode, ignoreCase: true, out var parsed) &&
                 Enum.IsDefined(parsed))
             {
                 return parsed;
             }
+
+            return AppThemeMode.System;
+        }
+    }
+
+    public void SaveThemeMode(AppThemeMode mode)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.ThemeMode = mode.ToString();
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public bool LoadAutoCheckUpdates()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            return payload?.AutoCheckUpdates ?? true;
+        }
+    }
+
+    public void SaveAutoCheckUpdates(bool enabled)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.AutoCheckUpdates = enabled;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    private PreferencesPayload? ReadPayloadUnsafe()
+    {
+        try
+        {
+            if (!File.Exists(_preferencesFilePath))
+            {
+                return null;
+            }
+
+            var json = File.ReadAllText(_preferencesFilePath);
+            return JsonSerializer.Deserialize<PreferencesPayload>(json);
         }
         catch (Exception ex)
         {
             Trace.TraceWarning($"Could not read preferences file '{_preferencesFilePath}': {ex.Message}");
+            return null;
         }
-
-        return AppThemeMode.System;
     }
 
-    public void SaveThemeMode(AppThemeMode mode)
+    private void WritePayloadUnsafe(PreferencesPayload payload)
     {
         try
         {
@@ -70,7 +109,6 @@ public sealed class AppPreferencesService : IAppPreferencesService
                 Directory.CreateDirectory(directory);
             }
 
-            var payload = new PreferencesPayload { ThemeMode = mode.ToString() };
             var json = JsonSerializer.Serialize(payload, JsonOptions);
             File.WriteAllText(_preferencesFilePath, json);
         }
@@ -83,5 +121,6 @@ public sealed class AppPreferencesService : IAppPreferencesService
     private sealed class PreferencesPayload
     {
         public string? ThemeMode { get; set; }
+        public bool? AutoCheckUpdates { get; set; }
     }
 }

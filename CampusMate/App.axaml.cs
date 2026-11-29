@@ -22,6 +22,8 @@ namespace CampusMate;
 /// </summary>
 public partial class App : Application
 {
+    public static readonly TimeSpan DefaultMinimumStartupSplashDuration = TimeSpan.FromSeconds(2);
+
     private ServiceProvider? _serviceProvider;
     private CancellationTokenSource? _startupCts;
 
@@ -62,15 +64,30 @@ public partial class App : Application
 
     /// <summary>
     /// Initializes SQLite storage asynchronously off the UI thread, awaits initial auth state discovery,
+    /// holds the startup splash for at least <paramref name="minimumSplashDuration"/> (default 2s),
     /// and binds MainViewModel onto the open MainWindow cleanly without UI freezes.
     /// </summary>
     public static async Task InitializeDesktopShellAsync(
         Window mainWindow,
         IServiceProvider serviceProvider,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        TimeSpan? minimumSplashDuration = null,
+        bool checkUpdatesOnLaunch = true)
     {
         ArgumentNullException.ThrowIfNull(mainWindow);
         ArgumentNullException.ThrowIfNull(serviceProvider);
+
+        var targetSplashDuration = minimumSplashDuration ?? DefaultMinimumStartupSplashDuration;
+        if (targetSplashDuration < TimeSpan.Zero)
+        {
+            targetSplashDuration = TimeSpan.Zero;
+        }
+
+        // Start minimum display timer alongside DB initialization so total splash equals
+        // ~2s (never adding 2s on top of already-slow disk initialization).
+        var minimumDisplayTask = targetSplashDuration > TimeSpan.Zero
+            ? Task.Delay(targetSplashDuration, cancellationToken)
+            : Task.CompletedTask;
 
         try
         {
@@ -106,10 +123,16 @@ public partial class App : Application
         {
             var mainViewModel = serviceProvider.GetRequiredService<MainViewModel>();
             await mainViewModel.AuthInitializationTask.ConfigureAwait(true);
+            await minimumDisplayTask.ConfigureAwait(true);
 
             if (!cancellationToken.IsCancellationRequested)
             {
                 mainWindow.DataContext = mainViewModel;
+
+                if (checkUpdatesOnLaunch)
+                {
+                    _ = mainViewModel.CheckStartupUpdatesIfEnabledAsync(cancellationToken);
+                }
             }
         }
         catch (OperationCanceledException)

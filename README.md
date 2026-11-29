@@ -2,16 +2,16 @@
 
 <img src="CampusMate/Assets/brand-mark.png" alt="CampusMate Titanium Obsidian Logo" width="112" />
 
-# CampusMate — Student Life Manager (`v1.0.0`)
+# CampusMate — Student Life Manager (`v1.1.0`)
 
 **Offline-first macOS desktop workspace built with C#, .NET 10.0 LTS, Avalonia UI 12.2, MVVM, EF Core 10, and SQLite (WAL).**  
 *বিশ্ববিদ্যালয়ের শিক্ষার্থীদের প্রোফাইল, কোর্স, রুটিন, উপস্থিতি, অ্যাসাইনমেন্ট, পরীক্ষা, নোট ও সাপ্তাহিক পড়াশোনার সম্পূর্ণ অফলাইন ডেস্কটপ অ্যাপ।*
 
 [![CampusMate CI](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml/badge.svg)](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml)
-[![Release v1.0.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.0.0)
+[![Release v1.1.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.1.0)
 ![Platform](https://img.shields.io/badge/macOS-Apple%20Silicon%20arm64-18181B?style=flat-square&logo=apple&logoColor=white)
 ![DotNet](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-88%20Passing-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-106%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
 [**Download & Install**](#download--install) ·
@@ -33,9 +33,9 @@
 
 University students often split timetables across PDFs, attendance across spreadsheets, deadlines across sticky notes, and revision sheets across folders. **CampusMate** unifies all academic tracking into a fast, zero-subscription desktop app stored **100% locally** inside a relational SQLite database (`WAL` mode + `ForeignKeys=True`) protected by salted **`PBKDF2-SHA256`** authentication.
 
-- **Zero Internet & Zero Cloud Required:** Runs locally without external servers, APIs, or telemetry.
-- **No `.NET` Runtime Needed for End Users:** Prebuilt releases bundle everything into a single self-contained `117 MB` macOS `.app`.
-- **Obsidian Design System:** High-contrast Light (`#F7F7F8`) & Dark (`#09090B`) themes with live OS (`Auto`) sync, non-blocking async splash startup, `Cmd+K` Global Search, in-Settings Change Password, and WAL-safe `.db` Backup & Validated Restore.
+- **Local-First Privacy (Zero Cloud Accounts):** Runs completely locally with no required internet, telemetry, or cloud sync — only an optional read-only GitHub Releases version check (configurable on/off inside Settings).
+- **No `.NET` Runtime Needed for End Users:** Prebuilt releases bundle everything into a single self-contained `117 MiB` (`123.1 MB` Finder) macOS `.app` (`48.6 MB` `.dmg`).
+- **Obsidian Design System:** High-contrast Light (`#F7F7F8`) & Dark (`#09090B`) themes with live OS (`Auto`) sync, **2-second** Obsidian startup splash (`App.InitializeDesktopShellAsync`), in-app **GitHub Release Update Checker** (`AppHeader` + **Settings**), `Cmd+K` Global Search, in-Settings Change Password, and WAL-safe `.db` Backup & Validated Restore.
 
 ---
 
@@ -50,27 +50,27 @@ University students often split timetables across PDFs, attendance across spread
 | **Target Users** | University & college students | একজন শিক্ষার্থীর ব্যক্তিগত অফলাইন একাডেমিক অ্যাকাউন্ট |
 | **Mac Hardware** | Apple Silicon (**M1, M2, M3, M4**) | `osx-arm64` native single-file binary |
 | **Operating System** | **macOS 12.0 Monterey** or newer | Verified locally & on GitHub `macos-latest` CI |
-| **Disk Space** | ~`150 MB` free (`CampusMate.app` = `117 MB`) | কোন আলাদা `.NET` ইনস্টল করতে হবে না |
-| **Internet** | **Not required** after download | শতভাগ অফলাইন — সব ডাটা Mac-এ লোকাল SQLite-এ থাকে |
+| **Disk Space** | ~`150 MB` free (`CampusMate.app` = `117 MiB` / `123.1 MB` Finder) | কোন আলাদা `.NET` ইনস্টল করতে হবে না |
+| **Internet** | **Not required** after download | শতভাগ অফলাইন — সব ডাটা Mac-এ লোকাল SQLite-এ থাকে (ঐচ্ছিক আপডেট চেক ছাড়া) |
 
 *(Note: Prebuilt installers are compiled exclusively for **Apple Silicon macOS (`osx-arm64`)**. Developers on other platforms can run from source via [Developer Setup](#developer-setup).)*
 
-### 2. Download `v1.0.0` Installer
+### 2. Download `v1.1.0` Installer
 
-| Package Format | File Size | Best For | Direct Link |
+| Package Format | Verified Size | Best For | Direct Link |
 |---|---|---|---|
-| **macOS Disk Image (Recommended)** | `~46 MB` | Drag-and-drop install to `/Applications` | [**Download `.dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.0.0/CampusMate-1.0.0-osx-arm64.dmg) |
-| **Portable ZIP Archive** | `~46 MB` | Quick extraction anywhere | [**Download `.zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.0.0/CampusMate-1.0.0-osx-arm64.zip) |
-| **Verification Checksums** | `194 B` | Verifying SHA-256 download integrity | [**View `SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.0.0/SHA256SUMS.txt) |
+| **macOS Disk Image (Recommended)** | `48.6 MB` (`46.4 MiB`) | Drag-and-drop install to `/Applications` | [**Download `.dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.1.0/CampusMate-1.1.0-osx-arm64.dmg) |
+| **Portable ZIP Archive** | `48.3 MB` (`46.0 MiB`) | Quick extraction anywhere | [**Download `.zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.1.0/CampusMate-1.1.0-osx-arm64.zip) |
+| **Verification Checksums** | `~194 B` | Verifying SHA-256 download integrity | [**View `SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.1.0/SHA256SUMS.txt) |
 
-All release files are also listed on [**GitHub Releases (`v1.0.0`)**](https://github.com/ta-syn/CampusMate/releases/tag/v1.0.0).
+All release files are also listed on [**GitHub Releases (`v1.1.0`)**](https://github.com/ta-syn/CampusMate/releases/tag/v1.1.0).
 
 ### 3. Install & First Launch on macOS
 
-1. **Install the App:**
-   - **From `.dmg`:** Double-click **`CampusMate-1.0.0-osx-arm64.dmg`**, drag **CampusMate** onto the **`Applications`** shortcut inside the installer window, then eject `CampusMate 1.0.0`.
-   - **From `.zip`:** Double-click **`CampusMate-1.0.0-osx-arm64.zip`** to extract **`CampusMate.app`** and move it into **`/Applications`**.
-   - *(বাংলা: `.dmg` খুলে **CampusMate** আইকনটি টেনে **`Applications`** ফোল্ডারে ছাড়ুন।)*
+1. **Install or Upgrade the App (`v1.0.0 -> v1.1.0`):**
+   - **From `.dmg`:** Double-click **`CampusMate-1.1.0-osx-arm64.dmg`**, drag **CampusMate** onto the **`Applications`** shortcut inside the installer window (click **Replace** if upgrading from `v1.0.0` — your `campusmate.db` stays 100% preserved!), then eject `CampusMate 1.1.0`.
+   - **From `.zip`:** Double-click **`CampusMate-1.1.0-osx-arm64.zip`** to extract **`CampusMate.app`** and move it into **`/Applications`**.
+   - *(বাংলা: `.dmg` খুলে **CampusMate** আইকনটি টেনে **`Applications`** ফোল্ডারে ছাড়ুন — আগে `v1.0.0` থাকলে **Replace** করুন, আপনার সব ডাটা অক্ষত থাকবে।)*
 
 2. **First Launch on macOS (Gatekeeper One-Time Approval):**
    > [!IMPORTANT]
@@ -88,7 +88,7 @@ All release files are also listed on [**GitHub Releases (`v1.0.0`)**](https://gi
    1. **Register Offline:** Create your student profile with Student ID (e.g., `23-53919-3`), valid email, academic details & a `6+` character alphanumeric password.
    2. **Customize Profile & Courses:** Upload a profile photo under **Student Profile -> Edit Profile**, then add your semester courses under **Courses**.
    3. **Track Daily:** Build clash-free **Class Routine** slots, mark **Attendance**, track **Assignments** (`Overdue` auto-detected) & **Exams**, pin **Notes**, step weeks in **Study Planner** with **`Left`/`Right`/`Home`/`End`**, or press **`Cmd + K`** anytime for instant search across all modules.
-   4. **Backups & Security:** Change your password, switch **Light / Dark / Auto** themes, or use **Settings -> Export Backup... / Restore Backup...** anytime (database saved cleanly at `~/Library/Application Support/CampusMate/campusmate.db`).
+   4. **Updates, Backups & Security:** CampusMate silently checks GitHub Releases on launch (toggleable in Settings) and notifies you with an **`Update vX.Y.Z`** pill whenever a newer `.dmg` ships — replacing `/Applications/CampusMate.app` preserves `~/Library/Application Support/CampusMate/campusmate.db` safely. You can also change your password, switch **Light / Dark / Auto** themes, or use **Settings -> Export Backup... / Restore Backup...** anytime.
 
 ---
 
@@ -112,7 +112,7 @@ dotnet format CampusMate.sln --verify-no-changes
 dotnet build CampusMate.sln -c Debug --no-restore
 dotnet build CampusMate.sln -c Release --no-restore --no-incremental
 
-# 3. Run all 88 unit, SQLite & headless Skia UI tests (isolated temp DBs only)
+# 3. Run all 106 unit, SQLite & headless Skia UI tests (isolated temp DBs only)
 dotnet test CampusMate.sln -c Debug --no-build
 
 # 4. Launch the desktop app locally from source
@@ -126,9 +126,9 @@ dotnet run --project CampusMate/CampusMate.csproj
 ```
 
 Outputs are generated inside git-ignored `releases/` and verified cleanly with:
-- `codesign --verify --deep --strict --verbose=2 releases/CampusMate.app`
-- `unzip -tqq releases/CampusMate-1.0.0-osx-arm64.zip`
-- `hdiutil verify releases/CampusMate-1.0.0-osx-arm64.dmg`
+- `codesign --verify --deep --strict --verbose=2 releases/CampusMate.app` (`117 MiB` / `123.1 MB` Finder)
+- `unzip -tqq releases/CampusMate-1.1.0-osx-arm64.zip` (`48.3 MB` / `46.0 MiB`)
+- `hdiutil verify releases/CampusMate-1.1.0-osx-arm64.dmg` (`48.6 MB` / `46.4 MiB`)
 
 ---
 
@@ -238,23 +238,23 @@ flowchart LR
 | **UI Framework** | `Avalonia UI 12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Native macOS desktop UI & compiled `x:DataType` bindings |
 | **MVVM & DI** | `CommunityToolkit.Mvvm 8.4.2` · `Microsoft.Extensions.DependencyInjection 10.0.15` | Observable commands, Singletons vs Transient pages |
 | **Database** | `Entity Framework Core 10.0.15` + `SQLite` (`WAL`, `ForeignKeys=True`) | `8` relational tables, `4` additive migrations, online `BackupDatabase` |
-| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | `88 / 88` passing tests (`macos-latest` + Skia pixel verification) |
+| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | `106 / 106` passing tests (`macos-latest` + Skia pixel verification) |
 
 ```text
 CampusMate/
-├── .github/workflows/                # ci.yml (Docs/Build/88 Tests/Package) & release.yml (Tag Release)
-├── CampusMate/                       # Main Avalonia desktop app (v1.0.0)
+├── .github/workflows/                # ci.yml (Docs/Build/Tests/Package) & release.yml (Tag Release)
+├── CampusMate/                       # Main Avalonia desktop app (v1.1.0)
 │   ├── Assets/                       # CampusMate.icns, campusmate.ico & brand-mark.png
 │   ├── Data/                         # DbContext, 8 Entity Configs, 4 Migrations, Error Translator
 │   ├── Infrastructure/               # ServiceRegistration, ViewLocator, TopLevelResolver, IconResourceConverter
-│   ├── Models/                       # Entities, AuthModels, DatabaseBackupModels, GlobalSearchModels, DTOs
-│   ├── Services/                     # Auth, GlobalSearch, WAL Backup/Restore, 4 Partial Validators & Calculators
+│   ├── Models/                       # Entities, Auth, AppUpdate, DatabaseBackup, GlobalSearch, DTOs (23 files)
+│   ├── Services/                     # Auth, AppUpdateService, GlobalSearch, WAL Backup, Validators & Calculators (54 files)
 │   ├── Styles/                       # Tokens.axaml, Themes/ObsidianLight & Dark, Icons.axaml, AppStyles + Sections/
-│   ├── ViewModels/                   # BaseViewModel, MainViewModel, AuthViewModel & 10 Page ViewModels
-│   └── Views/                        # MainWindow (+ Search & Splash), AuthView, UI Kit & 10 Page Views
-├── CampusMate.Tests/                 # 18 test suites (88 passing unit, SQLite, Skia, GC & perf tests)
-├── docs/                             # 128 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
-├── scripts/package-macos.sh          # Self-contained osx-arm64 .app, .zip & .dmg packager
+│   ├── ViewModels/                   # BaseViewModel, MainViewModel, AuthViewModel & 10 Page ViewModels (16 files)
+│   └── Views/                        # MainWindow (+ Search & 2s Splash), AuthView, UI Kit & 10 Page Views
+├── CampusMate.Tests/                 # 19 test suites (106 passing unit, SQLite, Skia, GC & perf tests)
+├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
+├── scripts/package-macos.sh          # Dynamic-version osx-arm64 .app, .zip & .dmg packager
 ├── LICENSE / CONTRIBUTING.md / SECURITY.md
 └── README.md
 ```
@@ -269,13 +269,14 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 
 | Document | Focus |
 |---|---|
-| [`docs/README.md`](docs/README.md) | **Master Hub** across all `128` guides in `docs/` (`phase-01..10/`, `reference/`, `audit/`) |
+| [`docs/README.md`](docs/README.md) | **Master Hub** across all `129` guides in `docs/` (`phase-01..10/`, `reference/`, `audit/`) |
 | [`docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md`](docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md) | **Complete Engineering Audit & Honest Evaluation (`9.6 / 10`)** |
+| [`docs/phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md`](docs/phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md) | **2-Second Splash & In-App GitHub Release Update Checker Guide** |
 | [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md) | Detailed macOS `.dmg` / `.zip` install & Gatekeeper guide (EN + বাংলা) |
 | [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) | Complete student user manual across all modules |
 | [`docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md`](docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md) | In-app WAL backup/restore & manual recovery commands |
 | [`docs/phase-10/10_TROUBLESHOOTING.md`](docs/phase-10/10_TROUBLESHOOTING.md) | Common Gatekeeper, build, DB lock & validation fixes |
-| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build, `88`-test suite, security & cold Launch 1/2 proof |
+| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build, `106`-test suite, security & cold Launch 1/2 proof |
 | [`docs/phase-10/10_SYSTEM_ARCHITECTURE.md`](docs/phase-10/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM design, DI lifetimes & `OnNavigatedFrom()` |
 | [`docs/phase-10/10_VIVA_PREPARATION.md`](docs/phase-10/10_VIVA_PREPARATION.md) | `220` categorized Viva Q&As & practical debugging scenarios |
 | [`docs/phase-10/10_FINAL_PROJECT_REPORT.md`](docs/phase-10/10_FINAL_PROJECT_REPORT.md) | `20`-section academic report template + `16`-step live demo script |
@@ -289,7 +290,7 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 - Compiled & verified exclusively for **macOS Apple Silicon (`osx-arm64`)** — no prebuilt Windows `.exe` or Intel binary is shipped here.
 - `.app` bundle uses local **ad-hoc** signing (`codesign --sign -`), not Apple Developer ID notarization (requires **`Done` -> `System Settings -> Privacy & Security -> Open Anyway`** once on first launch).
 - Single local offline account per SQLite database (`PBKDF2-SHA256` hashed passwords; non-password tables rely on macOS directory ACLs rather than SQLCipher).
-- Automated `88/88` tests & `28` Skia renders pass cleanly, while interactive mouse dragging and live macOS **VoiceOver** audio traversal remain for manual walkthrough ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)).
+- Automated `106/106` tests & `28` Skia renders pass cleanly, while interactive mouse dragging and live macOS **VoiceOver** audio traversal remain for manual walkthrough ([`09_MANUAL_TEST_CHECKLIST.md`](docs/phase-09/09_MANUAL_TEST_CHECKLIST.md)).
 
 ---
 

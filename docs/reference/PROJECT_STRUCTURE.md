@@ -105,7 +105,8 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── 09_UI_TESTING_GUIDE.md
 │   │   ├── 09_UNIT_TESTING_GUIDE.md
 │   │   └── 09_VIVA_QUESTIONS.md
-│   ├── phase-10/                           # ২০টি ফাইল (v1.0.0 Release, Global Search Guide, 220 Viva QAs & Report)
+│   ├── phase-10/                           # ২১টি ফাইল (v1.0.0 Release, Startup/Updates Guide, Search Guide, 220 Viva QAs & Report)
+│   │   ├── 10_APP_UPDATES_AND_STARTUP_GUIDE.md
 │   │   ├── 10_BACKUP_AND_DATA_SAFETY.md
 │   │   ├── 10_BUILD_AND_RUN_GUIDE.md
 │   │   ├── 10_CODE_EXPLANATION.md
@@ -218,6 +219,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   ├── Models/
 │   │   ├── AppSection.cs                   # ১০টি navigation section enum
 │   │   ├── AppThemeMode.cs                 # Light / Dark / System enum
+│   │   ├── AppUpdateModels.cs              # AppUpdateStatus, AppUpdateCheckResult & SemVer comparer
 │   │   ├── AuthModels.cs                   # AuthMode, RegisterStudentInput, AuthStartupState, LoginResult
 │   │   ├── AcademicInputs.cs               # StudentInput, CourseInput, Filters, Sort (Phase 05)
 │   │   ├── AcademicScheduleModels.cs       # Routine/Attendance/Dashboard SQLite models (Phase 06–08)
@@ -251,6 +253,8 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── IDatabaseFilePicker.cs & DatabaseFilePickerService.cs  # Native Save/Open .db file picker via StorageProvider
 │   │   ├── IAppInfoService.cs & AppInfoService.cs
 │   │   ├── IAppPreferencesService.cs & AppPreferencesService.cs
+│   │   ├── IAppUpdateService.cs & AppUpdateService.cs               # GitHub Releases API check & SemVer matcher
+│   │   ├── IExternalLauncherService.cs & ExternalLauncherService.cs # Trusted HTTPS release link launcher
 │   │   ├── IAssignmentService.cs & AssignmentService.cs
 │   │   ├── IAttendanceService.cs & AttendanceService.cs
 │   │   ├── IAuthService.cs & AuthService.cs
@@ -332,10 +336,11 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   ├── SummaryCard.axaml(.cs)
 │       │   └── ThemeSwitcher.axaml(.cs)      # Shared Obsidian Light | Dark | Auto segmented control
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (88 passing tests)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (106 passing tests)
     ├── CampusMate.Tests.csproj
     ├── AvaloniaUiStateCollection.cs        # Serializes global Application.Current tests
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
+    ├── AppUpdateTests.cs                   # SemVer 2.0, mocked GitHub HTTP, URL allow-list & update VM tests
     ├── AuthAndPreferencesTests.cs          # PBKDF2 hashing, auth lifecycle, legacy upgrade & prefs tests
     ├── BaseViewModelTests.cs
     ├── NavigationServiceTests.cs
@@ -374,10 +379,10 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 | **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns` for macOS Finder, `campusmate.ico` for app windows & Titanium Obsidian `brand-mark.png` inside Sidebar/Auth views). *(নিজস্ব ব্র্যান্ডেড আইকন অ্যাসেট।)* |
 | **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, SQLite path provider, error translator, 8 Fluent entity configurations, and `4` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`). *(ডাটাবেস সংযোগ, সুরক্ষা নিয়ম ও মাইগ্রেশন স্তর।)* |
 | **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, shared `TopLevelResolver.cs`, and SVG icon converters (`4` files). *(কোন ক্লাস কখন তৈরি হবে, কোন ভিউ কোন মডেলের সাথে বসবে ও TopLevel সমাধান করে।)* |
-| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), Auth models, `DatabaseBackupModels`, `GlobalSearchModels`, immutable input DTOs (`record`), enums, and display projections (`22` files). *(টেবিলের মডেল ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
-| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), `PasswordHasher`, 4 partial `AcademicValidators.*.cs` files, WAL `DatabaseBackupService`, native `DatabaseFilePickerService`, and async domain/auth/search/preferences services (`50` files). *(ব্যবসার আসল হিসাব, পাসওয়ার্ড হ্যাশিং, ব্যাকআপ/রিস্টোর, ভ্যালিডেশন ও SQLite সেবা।)* |
+| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), Auth models, `AppUpdateModels`, `DatabaseBackupModels`, `GlobalSearchModels`, immutable input DTOs (`record`), enums, and display projections (`23` files). *(টেবিলের মডেল, আপডেট ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
+| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), `PasswordHasher`, `AppUpdateService`, `ExternalLauncherService`, 4 partial `AcademicValidators.*.cs` files, WAL `DatabaseBackupService`, native `DatabaseFilePickerService`, and async domain/auth/search/preferences services (`54` files). *(ব্যবসার আসল হিসাব, পাসওয়ার্ড হ্যাশিং, রিলিজ আপডেট, ব্যাকআপ/রিস্টোর, ভ্যালিডেশন ও SQLite সেবা।)* |
 | **`CampusMate/ViewModels/`** | `BaseViewModel`, `PageViewModelBase`, `AuthViewModel`, `MainViewModel`, and all 10 page ViewModels holding state, commands, and `OnNavigatedFrom()` cleanup (`16` files). *(UI-এর বাটন অ্যাকশন ও প্রোপার্টি নিয়ন্ত্রণ।)* |
 | **`CampusMate/Views/`** | Declarative `.axaml` UI screens (`MainWindow`, `AuthView`, 10 Page Views) plus reusable components (`Views/Components/`) consuming `Tokens.axaml` & modular `Styles/Sections/*.axaml` (`82` files). *(লাইট ও ডার্ক থিমে সাজানো পর্দার ডিজাইন।)* |
-| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`88` passing tests across `18` suites using temp GUID SQLite DBs & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ৮৮টি স্বয়ংক্রিয় পরীক্ষা।)* |
-| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `122` docs + `audit/` engineering reports + `28` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড, অডিট রিপোর্ট ও স্ক্রিনশট।)* |
-| **`scripts/` & `releases/`** | Deterministic macOS packaging pipeline (`package-macos.sh`) producing self-contained single-file `CampusMate.app`, `.zip`, & `.dmg` inside git-ignored `releases/`. *(পোর্টেবল macOS রিলিজ বান্ডল স্ক্রিপ্ট।)* |
+| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`106` passing tests across `19` suites using temp GUID SQLite DBs, mocked HTTP & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ১০৬টি স্বয়ংক্রিয় পরীক্ষা।)* |
+| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `123` docs + `audit/` engineering reports = `129` guides in `docs/` + `28` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড, অডিট রিপোর্ট ও স্ক্রিনশট।)* |
+| **`scripts/` & `releases/`** | Dynamic SemVer macOS packaging pipeline (`package-macos.sh`) producing self-contained single-file `CampusMate.app`, `.zip`, & `.dmg` inside git-ignored `releases/`. *(পোর্টেবল macOS রিলিজ বান্ডল স্ক্রিপ্ট।)* |

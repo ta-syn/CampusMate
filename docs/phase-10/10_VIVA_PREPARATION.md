@@ -111,7 +111,7 @@ No. `DatabaseErrorTranslator` translates SQLite exceptions into readable `Databa
 `8` live KPI cards in `UniformGrid Columns="4"` (`Courses`, `Today's Classes`, `Attendance`, `Pending`, `Overdue`, `Upcoming Exams`, `Study Notes`, `Study Progress`). *(বাংলা: ৪ কলাম ও ২ সারিতে ড্যাশবোর্ডে মোট ৮টি লাইভ সূচক কার্ড দেখানো হয়।)*
 
 ### 35. How many automated tests pass?
-**`88`** passing tests (`0` failed, `0` skipped) across `18` test suites in `CampusMate.Tests` (covering offline auth, in-Settings Change Password, WAL-safe Backup & validated Restore, `Cmd+K` Global Search, Study Planner keyboard navigation, async startup splash, device avatar upload, Obsidian hover contrast, `FeedbackBanner` auto-dismiss & theme listener, hardened anti-dummy rules, theme persistence, math, SQLite CRUD/FKs, cancellation propagation, GC leaks, Skia rendering, and 1,095-row performance). *(বাংলা: মোট ৮৮টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
+**`106`** passing tests (`0` failed, `0` skipped) across `19` test suites in `CampusMate.Tests` (covering offline auth, in-Settings Change Password, WAL-safe Backup & validated Restore, In-App GitHub Release Update Checker, `Cmd+K` Global Search, Study Planner keyboard navigation, `2s` async startup splash, device avatar upload, Obsidian hover contrast, `FeedbackBanner` auto-dismiss & theme listener, hardened anti-dummy rules, theme & update preferences persistence, math, SQLite CRUD/FKs, cancellation propagation, GC leaks, Skia rendering, and 1,095-row performance). *(বাংলা: মোট ১০৬টি অটোমেটেড টেস্টের সবগুলোই কোনো স্কিপ ছাড়াই পাস করে।)*
 
 ### 36. How are UI & form visuals tested automatically without manual screenshots?
 `Avalonia.Headless.XUnit` (`12.2.0`) with Skia (`UseHeadlessDrawing = false`) opens real `MainWindow`, verifies Auth, Global Search overlay, and all 10 routes across Light/Dark + `920 × 600` resize, and captures `28` PNGs. *(বাংলা: Skia ইঞ্জিন দিয়ে Auth, Global Search ও মূল UI-এর Light/Dark এবং ছোট স্ক্রিনের ২৮টি আসল PNG স্ক্রিনশট অটো-যাচাই হয়।)*
@@ -153,7 +153,7 @@ No. `.app` and `.dmg` run strictly on Apple Silicon macOS (`osx-arm64`). Buildin
 `IsSaving = true` updates command `CanExecute` (`!IsSaving`) alongside `if (IsSaving) return false;` until `finally`. *(বাংলা: সেভ চলাকালীন `IsSaving` ফ্ল্যাগ বাটন লক করে রাখে যাতে ডাবল-ক্লিক না হয়।)*
 
 ### 49. What accessibility measures are verified across views?
-All `125 / 125` `<Button>` elements across `50` `.axaml` files (`Views`, `Components` & styles) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, `Cmd+K`/`Ctrl+K` focuses Global Search, `Left`/`Right`/`Home`/`End` navigate the Study Planner weekly strip, and controls set `2px` `FocusRingBrush` `:focus-visible` + `TabIndex`. *(বাংলা: ১২৫টি বাটনেই নাম/লেবেল আছে, `২px` ফোকাস রিং, `Cmd+K` এবং অ্যারো-কি নেভিগেশন রয়েছে।)*
+All `129 / 129` `<Button>` elements across `50` `.axaml` files (`Views`, `Components` & styles) expose text or `AutomationProperties.Name`, `StatusBadge` pairs color + dots + labels, `Cmd+K`/`Ctrl+K` focuses Global Search, `Left`/`Right`/`Home`/`End` navigate the Study Planner weekly strip, and controls set `2px` `FocusRingBrush` `:focus-visible` + `TabIndex`. *(বাংলা: ১২৯টি বাটনেই নাম/লেবেল আছে, `২px` ফোকাস রিং, `Cmd+K` এবং অ্যারো-কি নেভিগেশন রয়েছে।)*
 
 ### 50. What still awaits human manual verification after Phase 10?
 Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md)), physical `Cmd+Q` -> reopen check, and live **macOS VoiceOver** testing. *(বাংলা: কোড ও অটোমেশন শেষ—শুধু নিজের হাতে মাউস দিয়ে ক্লিক করে ও VoiceOver চালিয়ে দেখা বাকি।)*
@@ -257,7 +257,7 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 22. **Why keep `.axaml.cs` code-behind nearly empty?** Ensures 100% of navigation and CRUD behaviors stay testable inside ViewModels cleanly! *(বাংলা: কোড-বিহাইন্ডে লজিক থাকলে অটো-টেস্ট করা কঠিন; ViewModel-এ থাকায় সহজে টেস্ট হয়।)*
 23. **How do Skia UI tests capture PNGs without a physical display?** `Avalonia.Headless` sets `UseHeadlessDrawing = false` (Skia engine) and calls `CaptureRenderedFrame()`. *(বাংলা: মনিটরে উইন্ডো না খুলেও Skia গ্রাফিক্স ইঞ্জিনের মাধ্যমে আসল পিক্সেল ছবি তৈরি করে।)*
 24. **Why build custom `ConfirmationDialog` overlays instead of native OS popups?** Uniform Light/Dark theme consistency AND automated testing via `ConfirmDeleteCommand`! *(বাংলা: সব OS-এ একই ডিজাইন থাকে ও টেস্ট কোড দিয়ে বাটন চেক করা যায়।)*
-25. **Why annotate buttons with `AutomationProperties.Name`?** Enables macOS **VoiceOver** narration (`125 / 125` accessible buttons verified across `50` `.axaml` files). *(বাংলা: দৃষ্টিপ্রতিবন্ধী ও কিবোর্ড ব্যবহারকারীদের স্ক্রিন-রিডারে প্রতিটি বাটনের নাম স্পষ্ট পড়ে শোনাতে।)*
+25. **Why annotate buttons with `AutomationProperties.Name`?** Enables macOS **VoiceOver** narration (`129 / 129` accessible buttons verified across `50` `.axaml` files). *(বাংলা: দৃষ্টিপ্রতিবন্ধী ও কিবোর্ড ব্যবহারকারীদের স্ক্রিন-রিডারে প্রতিটি বাটনের নাম স্পষ্ট পড়ে শোনাতে।)*
 
 ---
 
@@ -301,7 +301,7 @@ Hands-on clicking inside the desktop window ([09_MANUAL_TEST_CHECKLIST.md](../ph
 2. **QA vs QC/Testing?** **QA** prevents bugs through clean architecture/formatting gates; **QC** detects defects via test runs and screenshot reviews. *(বাংলা: QA বাগ হতে না দেওয়ার নিয়ম, আর QC হলো চালিয়ে পরীক্ষা করে বাগ ধরা।)*
 3. **What is Unit Testing?** Fast DB-free verification of pure static methods (`AttendanceCalculator`, `ProductivityCalculator`, `AcademicValidators`, `PasswordHasher`). *(বাংলা: ডাটাবেস বা পর্দা ছাড়াই একক ফাংশনের হিসাব দ্রুত যাচাই করা।)*
 4. **What is Integration Testing?** Exercising `ViewModel -> Service -> EF Core -> Temp SQLite` layers working together end-to-end. *(বাংলা: সব স্তর একসাথে আসল টেম্প ডাটাবেসসহ ঠিকমতো কাজ করছে কি না দেখা।)*
-5. **What is Regression Testing?** Re-running all `88` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ফিচারগুলো অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
+5. **What is Regression Testing?** Re-running all `106` tests after every change so fixes never break old features. *(বাংলা: নতুন কোড বসানোর পর আগের ফিচারগুলো অক্ষত আছে কি না তা পুনরায় পরীক্ষা।)*
 6. **What is E2E Testing?** Executing full student workflows -> container teardown -> Session 2 cold restart verifying persistence (`QualityAssuranceTests`). *(বাংলা: অ্যাপ শুরু থেকে ডাটা সেভ, বন্ধ এবং পুনরায় চালিয়ে সব ডেটা ফেরত আসা পর্যন্ত পূর্ণ পরীক্ষা।)*
 7. **What is an Assertion?** Executable verification (`Assert.Equal`, `Assert.ThrowsAsync`, `Assert.False`) proving behavior matches expectation. *(বাংলা: বাস্তব ফলাফল প্রত্যাশার সাথে মিলল কি না তা কোডে নিশ্চিত করার যাচাই।)*
 8. **What is Boundary Value Analysis (BVA)?** Testing exact edge limits: `CreditHours` (`0` vs `0.5` vs `10` vs `10.1`), `Note.Title` (`160` vs `161`), Mon–Sun week end (`Dec 28..Jan 3`). *(বাংলা: সর্বোচ্চ বা সর্বনিম্ন সীমার ঠিক ভেতরের ও ঠিক বাইরের মান দিয়ে পরীক্ষা করা।)*

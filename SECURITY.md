@@ -4,7 +4,8 @@
 
 | Version | Supported Status | Platform Verified |
 |---|---|---|
-| `1.0.x` | Supported | macOS Apple Silicon (`osx-arm64`) |
+| `1.1.x` | Supported (Current) | macOS Apple Silicon (`osx-arm64`) |
+| `1.0.x` | Previous Release (Upgrade via Settings) | macOS Apple Silicon (`osx-arm64`) |
 
 ---
 
@@ -12,12 +13,12 @@
 
 **CampusMate** is an offline-first desktop application designed with privacy and defensive data handling built in:
 
-- **Zero Network Exposure:** CampusMate opens zero external HTTP connections, background telemetry sockets, or third-party cloud sync APIs. All data remains local inside `~/Library/Application Support/CampusMate/campusmate.db`.
+- **Local-First Data & Strictly Scoped Release Check:** Student records never leave the user's device (`~/Library/Application Support/CampusMate/campusmate.db`) — zero telemetry, analytics, or cloud accounts exist. The only optional network request is an anonymous read-only HTTPS `GET` to `https://api.github.com/repos/ta-syn/CampusMate/releases/latest` (`8s` timeout, `512 KB` response cap, toggleable via `AutoCheckUpdates` in Settings). `AppUpdateService.IsTrustedGitHubReleaseUri` and `ExternalLauncherService` restrict clickable release/download URLs strictly to HTTPS endpoints under `github.com/ta-syn/CampusMate/releases`.
 - **Password Storage:** Student passwords are hashed locally using `PBKDF2-SHA256` (`100,000` iterations, `16`-byte CSPRNG salt via `RandomNumberGenerator.GetBytes`) and verified in constant time using `CryptographicOperations.FixedTimeEquals`.
 - **SQL Injection & Wildcard Safety:** All EF Core queries are parameterized, `FromSqlRaw` is avoided completely, and user search queries escape `\`, `%`, and `_` via `AcademicValidators.BuildContainsLikePattern`.
 - **Media Upload Hardening:** Avatar image uploads enforce an `8 MB` file limit, decode and normalize via Skia, and persist downscaled (`<= 256px`) PNG bytes (`AvatarImageCodec`).
 - **Backup & Restore Integrity Verification:** SQLite restores verify `"SQLite format 3\0"` header bytes, execute `PRAGMA quick_check` + table checks on an isolated copy, snapshot a rollback backup before replacing the active DB, re-run EF Core migrations, and lock the active workspace (`Logout()`).
-- **Dependency Hygiene:** Regularly checked with `dotnet list CampusMate.sln package --vulnerable --include-transitive` (`0` known vulnerable packages in `v1.0.0`).
+- **Dependency Hygiene:** Regularly checked with `dotnet list CampusMate.sln package --vulnerable --include-transitive` (`0` known vulnerable packages in `v1.1.0`).
 
 ---
 

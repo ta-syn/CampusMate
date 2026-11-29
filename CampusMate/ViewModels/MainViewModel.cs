@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,6 +22,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     private readonly IThemeService _themeService;
     private readonly IAuthService _authService;
     private readonly IGlobalSearchService _globalSearchService;
+    private readonly IAppUpdateService? _appUpdateService;
+    private readonly IAppPreferencesService? _preferencesService;
 
     private CancellationTokenSource? _globalSearchCts;
     private BaseViewModel? _currentPage;
@@ -32,6 +35,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     private string _globalSearchSummary = string.Empty;
     private bool _isGlobalSearchOpen;
     private bool _isGlobalSearchBusy;
+    private bool _startupUpdateCheckStarted;
     private bool _disposed;
 
     public MainViewModel(
@@ -40,7 +44,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         IThemeService themeService,
         IAuthService authService,
         AuthViewModel authViewModel,
-        IGlobalSearchService globalSearchService)
+        IGlobalSearchService globalSearchService,
+        IAppUpdateService? appUpdateService = null,
+        IAppPreferencesService? preferencesService = null)
     {
         ArgumentNullException.ThrowIfNull(navigationService);
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -54,6 +60,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         _themeService = themeService;
         _authService = authService;
         _globalSearchService = globalSearchService;
+        _appUpdateService = appUpdateService;
+        _preferencesService = preferencesService;
         AuthViewModel = authViewModel;
 
         var mainGroup = new NavigationGroupViewModel("MAIN",
@@ -79,7 +87,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
         var systemGroup = new NavigationGroupViewModel("SYSTEM",
         [
-            new(AppSection.Settings, "Settings", "IconSettings", "Appearance, environment, storage & security")
+            new(AppSection.Settings, "Settings", "IconSettings", "Appearance, updates, storage & security")
         ]);
 
         NavigationGroups = [mainGroup, academicsGroup, productivityGroup, systemGroup];
@@ -92,6 +100,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
+        OpenUpdatesSettingsCommand = new RelayCommand(() => Navigate(AppSection.Settings));
         LogoutCommand = new RelayCommand(Logout);
         OpenGlobalSearchResultCommand = new RelayCommand<GlobalSearchResultItem>(OpenGlobalSearchResult);
         ClearGlobalSearchCommand = new RelayCommand(ClearGlobalSearch);
@@ -101,6 +110,10 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         _navigationService.CurrentPageChanged += OnNavigationPageChanged;
         _themeService.ThemeChanged += OnThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
+        if (_appUpdateService is not null)
+        {
+            _appUpdateService.UpdateStateChanged += OnUpdateStateChanged;
+        }
 
         if (_authService.IsAuthenticated)
         {
@@ -130,6 +143,12 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public string AppSubtitle => _appInfoService.Subtitle;
     public string PhaseBadge => _appInfoService.PhaseStatus;
     public string AppVersionLabel => $"v{_appInfoService.Version} · {_appInfoService.TargetFramework}";
+    public bool IsUpdateAvailable => _appUpdateService?.CurrentState.IsUpdateAvailable ?? false;
+    public string UpdateBadgeText => _appUpdateService?.CurrentState.LatestVersion is { Length: > 0 } latestVersion
+        ? $"Update v{latestVersion}"
+        : "Update Available";
+    public string UpdateBadgeTooltip =>
+        _appUpdateService?.CurrentState.StatusMessage ?? "New CampusMate release available on GitHub";
 
     public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
@@ -141,6 +160,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand OpenProfileCommand { get; }
+    public IRelayCommand OpenUpdatesSettingsCommand { get; }
     public IRelayCommand LogoutCommand { get; }
     public IRelayCommand<GlobalSearchResultItem> OpenGlobalSearchResultCommand { get; }
     public IRelayCommand ClearGlobalSearchCommand { get; }
@@ -430,12 +450,52 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         AuthInitializationTask = AuthViewModel.InitializeAsync();
     }
 
+    public async Task CheckStartupUpdatesIfEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        if (_disposed || _appUpdateService is null || _startupUpdateCheckStarted)
+        {
+            return;
+        }
+
+        if (_preferencesService is not null && !_preferencesService.LoadAutoCheckUpdates())
+        {
+            return;
+        }
+
+        _startupUpdateCheckStarted = true;
+        try
+        {
+            await _appUpdateService
+                .CheckForUpdatesAsync(isUserInitiated: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected if the application exits before startup check finishes.
+        }
+        catch (ObjectDisposedException)
+        {
+            // Expected if shutdown disposes services mid-check.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Background update check failed quietly: {ex.Message}");
+        }
+    }
+
     private void OnThemeChanged(AppThemeMode _)
     {
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
+    }
+
+    private void OnUpdateStateChanged(AppUpdateCheckResult _)
+    {
+        OnPropertyChanged(nameof(IsUpdateAvailable));
+        OnPropertyChanged(nameof(UpdateBadgeText));
+        OnPropertyChanged(nameof(UpdateBadgeTooltip));
     }
 
     private void OnNavigationPageChanged(AppSection section, BaseViewModel page)
@@ -469,6 +529,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         _navigationService.CurrentPageChanged -= OnNavigationPageChanged;
         _themeService.ThemeChanged -= OnThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
+        if (_appUpdateService is not null)
+        {
+            _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
+        }
+
         _navigationService.Reset();
     }
 }

@@ -134,7 +134,95 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 3. Local Data Storage, Preferences & Backup / Restore -->
+                <!-- 3. App Updates & GitHub Release Checker -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="App Updates &amp; Version" />
+                                    <components:StatusBadge Text="{Binding UpdateStatusBadgeText}"
+                                                            Tone="{Binding UpdateStatusTone}"
+                                                            ShowDot="True" />
+                                </StackPanel>
+                                <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding UpdateStatusMessage}" />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="secondary-btn"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="Check for CampusMate Updates"
+                                    ToolTip.Tip="Check official GitHub Releases (ta-syn/CampusMate) for a newer version"
+                                    Command="{Binding CheckForUpdatesCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Check for Updates" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Border Classes="cm-elevated-card"
+                                IsVisible="{Binding IsUpdateAvailable}">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="card-title"
+                                               FontSize="14"
+                                               Text="{Binding UpdateReleaseHeadline}" />
+                                    <TextBlock Classes="supporting-text"
+                                               FontSize="12.5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding UpdateReleaseNotesSummary}" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Classes="primary-btn"
+                                            AutomationProperties.Name="Download Latest CampusMate Update"
+                                            ToolTip.Tip="Open the verified GitHub .dmg download link in your browser"
+                                            Command="{Binding DownloadUpdateCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                            <TextBlock Text="{Binding UpdateDownloadButtonLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="secondary-btn"
+                                            AutomationProperties.Name="View GitHub Release Notes"
+                                            ToolTip.Tip="Read the full changelog on GitHub Releases"
+                                            Command="{Binding OpenReleaseNotesCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Width="14" Height="14" Data="{StaticResource IconInfo}" />
+                                            <TextBlock Text="View Release Notes" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="meta-text cm-mono"
+                                           Text="{Binding UpdateInstalledVersionText}" />
+                                <TextBlock Classes="meta-text"
+                                           Text="·" />
+                                <TextBlock Classes="meta-text"
+                                           Text="{Binding UpdateLastCheckedText}" />
+                            </StackPanel>
+
+                            <CheckBox IsChecked="{Binding AutoCheckForUpdates, Mode=TwoWay}"
+                                      AutomationProperties.Name="Automatically check for updates on launch"
+                                      Content="Automatically check GitHub Releases for new versions when CampusMate launches" />
+
+                            <TextBlock Classes="meta-text"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding UpdatePreserveDataNote}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Local Data Storage, Preferences & Backup / Restore -->
                 <Border Classes="cm-card">
                     <StackPanel Spacing="16">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
@@ -192,7 +280,7 @@
 
                                 <Border Classes="cm-table-row">
                                     <Grid ColumnDefinitions="200,*,Auto">
-                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="Theme Preferences" />
+                                        <TextBlock Grid.Column="0" Classes="supporting-text" Text="App Preferences" />
                                         <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" Text="{Binding PreferencesPath}" />
                                         <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" />
                                     </Grid>

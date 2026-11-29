@@ -856,8 +856,24 @@ public class HeadlessUiRenderTests
             Assert.NotNull(splashPanel);
             Assert.True(splashPanel.IsVisible);
 
-            // Async initialization attaches MainViewModel off-thread & hides splash
-            await App.InitializeDesktopShellAsync(window, provider, ct);
+            // Async initialization keeps splash visible for the default 2-second minimum window,
+            // then attaches MainViewModel off-thread & hides splash cleanly.
+            Assert.Equal(TimeSpan.FromSeconds(2), App.DefaultMinimumStartupSplashDuration);
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            var initTask = App.InitializeDesktopShellAsync(
+                window,
+                provider,
+                ct,
+                checkUpdatesOnLaunch: false);
+            await Task.Delay(300, ct);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(splashPanel.IsVisible);
+            Assert.Null(window.DataContext);
+
+            await initTask;
+            elapsed.Stop();
+            Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(1850));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -943,5 +959,114 @@ public class HeadlessUiRenderTests
                 }
             }
         }
+    }
+
+    [AvaloniaFact]
+    public async Task AppHeaderAndSettingsView_RenderUpdatePillAndCardCleanly_WithoutNetwork()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"update_ui_{Guid.NewGuid():N}.db");
+
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+
+        const string releaseJson = """
+        {
+          "tag_name": "v2.0.0",
+          "name": "CampusMate v2.0.0",
+          "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0",
+          "draft": false,
+          "body": "- Added release update checker",
+          "assets": [
+            {
+              "name": "CampusMate-2.0.0-osx-arm64.dmg",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+            }
+          ]
+        }
+        """;
+
+        using var fakeHandler = new InlineHttpMessageHandler(releaseJson);
+        services.AddSingleton<IAppUpdateService>(provider =>
+            new AppUpdateService(provider.GetRequiredService<IAppInfoService>(), fakeHandler));
+
+        await using var provider = services.BuildServiceProvider();
+        try
+        {
+            await provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+
+            var auth = provider.GetRequiredService<IAuthService>();
+            await auth.RegisterAsync(new RegisterStudentInput(
+                FullName: "Update UI Student",
+                StudentId: "24-20002-1",
+                Email: "24-20002-1@student.aiub.edu",
+                Department: "CSE",
+                University: "AIUB",
+                Semester: "Fall 2026",
+                Password: "Password@123",
+                ConfirmPassword: "Password@123"), ct);
+
+            var mainVm = provider.GetRequiredService<MainViewModel>();
+            var window = new MainWindow { DataContext = mainVm };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var headerUpdateBtn = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Application Update Available");
+            Assert.NotNull(headerUpdateBtn);
+            Assert.False(headerUpdateBtn.IsVisible);
+
+            await mainVm.CheckStartupUpdatesIfEnabledAsync(ct);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(headerUpdateBtn.IsVisible);
+
+            mainVm.OpenUpdatesSettingsCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var checkBtn = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Check for CampusMate Updates");
+            var downloadBtn = window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Download Latest CampusMate Update");
+            var autoCheckBox = window.GetVisualDescendants().OfType<CheckBox>()
+                .FirstOrDefault(c => Avalonia.Automation.AutomationProperties.GetName(c) == "Automatically check for updates on launch");
+
+            Assert.NotNull(checkBtn);
+            Assert.NotNull(downloadBtn);
+            Assert.NotNull(autoCheckBox);
+            Assert.True(downloadBtn.IsVisible);
+            Assert.True(autoCheckBox.IsChecked);
+
+            window.Close();
+        }
+        finally
+        {
+            var dir = Path.GetDirectoryName(tempDbPath);
+            if (dir is not null && Directory.Exists(dir))
+            {
+                foreach (var file in Directory.GetFiles(dir, $"{Path.GetFileName(tempDbPath)}*"))
+                {
+                    try { File.Delete(file); } catch { /* ignore temp cleanup races */ }
+                }
+            }
+        }
+    }
+
+    private sealed class InlineHttpMessageHandler(string jsonBody) : System.Net.Http.HttpMessageHandler
+    {
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(
+            System.Net.Http.HttpRequestMessage request,
+            System.Threading.CancellationToken cancellationToken) =>
+            Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new System.Net.Http.StringContent(jsonBody, System.Text.Encoding.UTF8, "application/json")
+            });
     }
 }
