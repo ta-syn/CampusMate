@@ -149,6 +149,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         : "Update Available";
     public string UpdateBadgeTooltip =>
         _appUpdateService?.CurrentState.StatusMessage ?? "New CampusMate release available on GitHub";
+    public string GlobalSearchPlaceholder =>
+        OperatingSystem.IsMacOS() ? "Global search... (⌘K)" : "Global search... (Ctrl+K)";
 
     public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }

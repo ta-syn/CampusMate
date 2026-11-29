@@ -985,6 +985,11 @@ public class HeadlessUiRenderTests
               "name": "CampusMate-2.0.0-osx-arm64.dmg",
               "state": "uploaded",
               "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-x64-setup.exe",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-x64-setup.exe"
             }
           ]
         }

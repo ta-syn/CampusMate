@@ -29,7 +29,7 @@
                         VerticalAlignment="Center">
                 <components:SearchField x:Name="HeaderSearchField"
                                         Width="220"
-                                        Placeholder="Global search... (⌘K)"
+                                        Placeholder="{Binding GlobalSearchPlaceholder}"
                                         Text="{Binding GlobalSearchText, Mode=TwoWay}"
                                         GotFocus="OnGlobalSearchGotFocus"
                                         ToolTip.Tip="Search across Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner (Cmd+K / Ctrl+K to focus, Esc to close)" />

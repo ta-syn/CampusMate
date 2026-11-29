@@ -88,7 +88,7 @@ public sealed class AuthService : IAuthService
             if (await context.Students.AnyAsync(cancellationToken))
             {
                 throw new InputValidationException(
-                    "An active student account already exists on this MacBook. Please sign in instead.");
+                    "An active student account already exists on this device. Please sign in instead.");
             }
 
             await StudentService.EnsureUniqueIdentityAsync(context, excludeId: null, normalizedProfile, cancellationToken);

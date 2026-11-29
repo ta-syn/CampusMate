@@ -319,7 +319,7 @@ public sealed class ThemeAndDashboardTests : IDisposable
 
         // Settings release version, local storage paths & theme switching stay verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();
-        Assert.Equal("1.1.0", settingsVm.AppVersion);
+        Assert.Equal("1.2.0", settingsVm.AppVersion);
         Assert.EndsWith(".prefs.json", settingsVm.PreferencesPath, StringComparison.OrdinalIgnoreCase);
         settingsVm.SetDarkThemeCommand.Execute(null);
         Assert.Equal(AppThemeMode.Dark, settingsVm.CurrentThemeMode);

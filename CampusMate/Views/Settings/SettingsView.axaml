@@ -182,7 +182,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <Button Classes="primary-btn"
                                             AutomationProperties.Name="Download Latest CampusMate Update"
-                                            ToolTip.Tip="Open the verified GitHub .dmg download link in your browser"
+                                            ToolTip.Tip="Open the verified GitHub release download link in your browser"
                                             Command="{Binding DownloadUpdateCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                             <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
@@ -303,7 +303,7 @@
                                 <StackPanel Spacing="6">
                                     <TextBlock Classes="card-title"
                                                FontSize="13.5"
-                                               Text="Private Per-Mac User Isolation" />
+                                               Text="Private Per-User Isolation" />
                                     <TextBlock Classes="supporting-text"
                                                FontSize="12.5"
                                                TextWrapping="Wrap"

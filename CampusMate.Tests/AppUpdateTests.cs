@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -65,7 +66,11 @@ public class AppUpdateTests
         {
             Content = new StringContent(releaseJson, Encoding.UTF8, "application/json")
         });
-        using var service = new AppUpdateService(new StubAppInfoService("1.0.0"), handler);
+        using var service = new AppUpdateService(
+            new StubAppInfoService("1.0.0"),
+            handler,
+            targetPlatformOverride: OSPlatform.OSX,
+            targetArchitectureOverride: Architecture.Arm64);
 
         var result = await service.CheckForUpdatesAsync(isUserInitiated: true, ct);
 
@@ -82,6 +87,136 @@ public class AppUpdateTests
         Assert.Equal(
             "https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0",
             result.ReleasePageUri?.ToString());
+    }
+
+    [Fact]
+    public async Task AppUpdateService_SelectsPlatformMatchingInstaller_AcrossWindowsMacAndFallbackReleases()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string mixedReleaseJson = """
+        {
+          "tag_name": "v2.0.0",
+          "name": "CampusMate v2.0.0",
+          "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0",
+          "draft": false,
+          "body": "Multi-platform release",
+          "assets": [
+            {
+              "name": "SHA256SUMS.txt",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/SHA256SUMS.txt"
+            },
+            {
+              "name": "CampusMate-2.0.0-osx-arm64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.zip"
+            },
+            {
+              "name": "CampusMate-2.0.0-osx-arm64.dmg",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-arm64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-arm64.zip"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-x64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-x64.zip"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-x64-setup.exe",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-x64-setup.exe"
+            }
+          ]
+        }
+        """;
+
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(mixedReleaseJson, Encoding.UTF8, "application/json")
+        });
+
+        using (var macService = new AppUpdateService(new StubAppInfoService("1.0.0"), handler, OSPlatform.OSX, Architecture.Arm64))
+        {
+            var res = await macService.CheckForUpdatesAsync(true, ct);
+            Assert.Equal("CampusMate-2.0.0-osx-arm64.dmg", res.DownloadAssetName);
+        }
+
+        using (var winX64Service = new AppUpdateService(new StubAppInfoService("1.0.0"), handler, OSPlatform.Windows, Architecture.X64))
+        {
+            var res = await winX64Service.CheckForUpdatesAsync(true, ct);
+            Assert.Equal("CampusMate-2.0.0-win-x64-setup.exe", res.DownloadAssetName);
+        }
+
+        // Windows X64 with portable ZIP only (no setup.exe) selects win-x64.zip rather than Mac .dmg or win-arm64.zip.
+        const string winZipOnlyJson = """
+        {
+          "tag_name": "v2.0.0",
+          "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0",
+          "draft": false,
+          "assets": [
+            {
+              "name": "CampusMate-2.0.0-osx-arm64.dmg",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-arm64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-arm64.zip"
+            },
+            {
+              "name": "CampusMate-2.0.0-win-x64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-x64.zip"
+            }
+          ]
+        }
+        """;
+
+        using var zipHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(winZipOnlyJson, Encoding.UTF8, "application/json")
+        });
+        using (var winZipService = new AppUpdateService(new StubAppInfoService("1.0.0"), zipHandler, OSPlatform.Windows, Architecture.X64))
+        {
+            var res = await winZipService.CheckForUpdatesAsync(true, ct);
+            Assert.Equal("CampusMate-2.0.0-win-x64.zip", res.DownloadAssetName);
+        }
+
+        // Windows must NEVER fall back to a macOS .dmg/.zip asset when Windows assets are absent.
+        const string macOnlyJson = """
+        {
+          "tag_name": "v1.1.0",
+          "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v1.1.0",
+          "draft": false,
+          "assets": [
+            {
+              "name": "CampusMate-1.1.0-osx-arm64.dmg",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v1.1.0/CampusMate-1.1.0-osx-arm64.dmg"
+            },
+            {
+              "name": "CampusMate-1.1.0-osx-arm64.zip",
+              "state": "uploaded",
+              "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v1.1.0/CampusMate-1.1.0-osx-arm64.zip"
+            }
+          ]
+        }
+        """;
+
+        using var macOnlyHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(macOnlyJson, Encoding.UTF8, "application/json")
+        });
+        using var winFallbackService = new AppUpdateService(new StubAppInfoService("1.0.0"), macOnlyHandler, OSPlatform.Windows, Architecture.X64);
+        var fallbackRes = await winFallbackService.CheckForUpdatesAsync(true, ct);
+        Assert.Null(fallbackRes.DownloadAssetName);
+        Assert.Equal("https://github.com/ta-syn/CampusMate/releases/tag/v1.1.0", fallbackRes.DownloadUri?.ToString());
     }
 
     [Fact]
@@ -222,6 +357,11 @@ public class AppUpdateTests
                   "name": "CampusMate-2.0.0-osx-arm64.dmg",
                   "state": "uploaded",
                   "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+                },
+                {
+                  "name": "CampusMate-2.0.0-win-x64-setup.exe",
+                  "state": "uploaded",
+                  "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-win-x64-setup.exe"
                 }
               ]
             }
@@ -268,19 +408,24 @@ public class AppUpdateTests
 
             await settingsVm.CheckForUpdatesAsync(ct);
 
+            var expectedAsset = OperatingSystem.IsWindows()
+                ? "CampusMate-2.0.0-win-x64-setup.exe"
+                : "CampusMate-2.0.0-osx-arm64.dmg";
+
             Assert.Equal(1, handler.CallCount);
             Assert.True(mainVm.IsUpdateAvailable);
             Assert.Equal("Update v2.0.0", mainVm.UpdateBadgeText);
+            Assert.Equal(OperatingSystem.IsMacOS() ? "Global search... (⌘K)" : "Global search... (Ctrl+K)", mainVm.GlobalSearchPlaceholder);
             Assert.True(settingsVm.IsUpdateAvailable);
             Assert.Equal("v2.0.0 Ready", settingsVm.UpdateStatusBadgeText);
             Assert.Equal(SemanticTone.Success, settingsVm.UpdateStatusTone);
-            Assert.Equal("Download CampusMate-2.0.0-osx-arm64.dmg", settingsVm.UpdateDownloadButtonLabel);
+            Assert.Equal($"Download {expectedAsset}", settingsVm.UpdateDownloadButtonLabel);
 
             await settingsVm.DownloadUpdateAsync();
             await settingsVm.OpenReleaseNotesAsync();
 
             Assert.Equal(2, fakeLauncher.OpenedUris.Count);
-            Assert.EndsWith(".dmg", fakeLauncher.OpenedUris[0].ToString(), StringComparison.Ordinal);
+            Assert.EndsWith(expectedAsset, fakeLauncher.OpenedUris[0].ToString(), StringComparison.Ordinal);
             Assert.EndsWith("/tag/v2.0.0", fakeLauncher.OpenedUris[1].ToString(), StringComparison.Ordinal);
 
             // Turning off AutoCheckForUpdates via ViewModel persists to preferences store.
@@ -289,6 +434,32 @@ public class AppUpdateTests
 
             // Cleanup detaches cleanly without throwing on later updates.
             mainVm.NavigateCommand.Execute(AppSection.Dashboard);
+            mainVm.Dispose();
+        }
+        finally
+        {
+            CleanupDbFiles(dbPath);
+        }
+    }
+
+    [Fact]
+    public void ServiceRegistration_ResolvesUpdateAndLauncherServices_WithoutAmbiguity()
+    {
+        var dbPath = CreateTempDbPath();
+        try
+        {
+            var services = new ServiceCollection();
+            ServiceRegistration.ConfigureServices(services, dbPath);
+
+            using var provider = services.BuildServiceProvider();
+            var updateService = provider.GetRequiredService<IAppUpdateService>();
+            var launcherService = provider.GetRequiredService<IExternalLauncherService>();
+            var mainVm = provider.GetRequiredService<MainViewModel>();
+
+            Assert.NotNull(updateService);
+            Assert.NotNull(launcherService);
+            Assert.NotNull(mainVm);
+
             mainVm.Dispose();
         }
         finally

@@ -1,4 +1,4 @@
-name: Release macOS App
+name: Release Desktop Apps (macOS & Windows)
 
 on:
   push:
@@ -7,16 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g., v1.0.0)'
+        description: 'Release tag to publish (e.g., v1.2.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.2.0'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release-macos:
-    name: Verify, Package & Publish macOS Release
+  build-macos:
+    name: Verify & Package macOS (osx-arm64)
     runs-on: macos-latest
     timeout-minutes: 20
 
@@ -46,61 +46,144 @@ jobs:
           codesign --verify --deep --strict --verbose=2 releases/CampusMate.app
           unzip -tqq "releases/CampusMate-${TAG_VERSION}-osx-arm64.zip"
           hdiutil verify "releases/CampusMate-${TAG_VERSION}-osx-arm64.dmg"
-          (cd releases && shasum -a 256 "CampusMate-${TAG_VERSION}-osx-arm64.zip" "CampusMate-${TAG_VERSION}-osx-arm64.dmg" > SHA256SUMS.txt)
-          cat releases/SHA256SUMS.txt
 
-      - name: Generate Release Notes
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-assets
+          path: |
+            releases/CampusMate-*-osx-arm64.dmg
+            releases/CampusMate-*-osx-arm64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows:
+    name: Verify & Package Windows (win-x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore, format check, build & test
+        run: |
+          dotnet restore CampusMate.sln
+          dotnet format CampusMate.sln --verify-no-changes
+          dotnet build CampusMate.sln -c Debug --no-restore
+          dotnet build CampusMate.sln -c Release --no-restore --no-incremental
+          dotnet test CampusMate.sln -c Debug --no-build
+
+      - name: Ensure Inno Setup 6 is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build self-contained win-x64 ZIP & Inno Setup installer
+        shell: pwsh
+        env:
+          TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $TagVersion = $env:TAG_NAME.Trim().TrimStart('v', 'V')
+          ./scripts/package-windows.ps1 -Version $TagVersion -Runtime win-x64 -RequireInstaller
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-assets
+          path: |
+            releases/CampusMate-*-win-x64.zip
+            releases/CampusMate-*-win-x64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: Publish Multi-Platform GitHub Release
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-macos-assets
+          path: release-assets
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-windows-assets
+          path: release-assets
+
+      - name: Compute SHA-256 checksums & Generate Release Notes
         shell: python3 {0}
         env:
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          import os, textwrap
+          import glob, hashlib, os, textwrap
+
           tag = os.environ["TAG_NAME"]
           tag_version = tag.lstrip("v")
-          checksums = open("releases/SHA256SUMS.txt", encoding="utf-8").read().strip()
+          os.chdir("release-assets")
+          files = sorted(f for f in glob.glob("CampusMate-*") if os.path.isfile(f))
+          lines = []
+          for name in files:
+              digest = hashlib.sha256(open(name, "rb").read()).hexdigest()
+              lines.append(f"{digest}  {name}")
+          checksums = "\n".join(lines)
+          with open("SHA256SUMS.txt", "w", encoding="utf-8") as cf:
+              cf.write(checksums + "\n")
+
           body = textwrap.dedent("""\
-          ## CampusMate __TAG__ — macOS Apple Silicon (`osx-arm64`)
+          ## CampusMate __TAG__ — macOS Apple Silicon (`osx-arm64`) & Windows (`win-x64`)
 
           Offline-first Student Life Manager built with **C#**, **.NET 10.0 LTS**, **Avalonia UI 12.2.0**, **MVVM**, **EF Core 10**, and **SQLite (WAL)**.
 
+          ### Downloads
+          - **macOS (Apple Silicon `M1–M4`):** `CampusMate-__TAG_VERSION__-osx-arm64.dmg` (drag-and-drop installer) or portable `CampusMate-__TAG_VERSION__-osx-arm64.zip`
+          - **Windows 10/11 (`64-bit x64`):** `CampusMate-__TAG_VERSION__-win-x64-setup.exe` (Setup Wizard) or portable `CampusMate-__TAG_VERSION__-win-x64.zip` (`CampusMate.exe`)
+
           ### Highlights
           - **Obsidian Design System:** Persistent Light / Dark / System (`Auto`) live OS-synced themes with 2-second Obsidian startup splash and zero theme flash
+          - **Smooth Tactile Feedback:** Crisp clockwise reload icon, circular spin animations across Refresh & Check-Updates buttons, tactile `:pressed` scale, and Dashboard `Synced` timestamp
           - **Offline Auth & Security:** Salted `PBKDF2-SHA256` (`100,000` iter) registration/sign-in, sidebar Sign Out / Lock, and inline **Settings -> Change Password**
           - **WAL-Safe Backup & Validated Restore:** Online `SqliteConnection.BackupDatabase` export and header/integrity/schema/rollback verified restore inside Settings
-          - **In-App GitHub Release Update Checker:** Privacy-safe read-only release checks on launch (optional toggle) and in **Settings -> App Updates & Version**, keeping local `campusmate.db` intact across app upgrades
-          - **10 Complete Academic Modules + Global Search (`Cmd+K`):** Dashboard, Student Profile (with offline portrait upload), Courses, Class Routine (overlap detection), Attendance (weighted `%`), Assignments (dynamic local `Overdue`), Exams, Notes (`IsPinned`), Study Planner (Mon–Sun strip with arrow keys), and Settings
-          - **Verified Quality:** `106 / 106` automated tests passing, `0` build warnings, `0` vulnerable packages
+          - **Platform-Aware GitHub Release Update Checker:** Checks `releases/latest` cleanly (macOS selects `.dmg`, Windows selects `.exe`/`.zip`), toggleable on/off inside Settings while preserving `campusmate.db`
+          - **10 Complete Academic Modules + Global Search (`Cmd+K` / `Ctrl+K`):** Dashboard, Student Profile (with offline portrait upload), Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and Settings
 
-          ### Gatekeeper First Launch (Ad-Hoc Signed Academic Build)
-          1. Mount `CampusMate-__TAG_VERSION__-osx-arm64.dmg` and drag **CampusMate** into `Applications` (or extract the `.zip`).
-          2. First launch on macOS 15+ (Sequoia & newer): double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)* Do not disable macOS Gatekeeper.
+          ### First Launch Notes (Unsigned / Ad-Hoc Open-Source Builds)
+          - **macOS 15+ (Sequoia & newer):** Double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)*
+          - **Windows 10/11:** If **Windows protected your PC** (SmartScreen) appears on first launch of the unsigned open-source `.exe`, click **More info** -> **Run anyway**.
 
           ### SHA-256 Checksums
           ```text
           __CHECKSUMS__
           ```
           """).replace("__TAG__", tag).replace("__TAG_VERSION__", tag_version).replace("__CHECKSUMS__", checksums)
-          open("release-notes.md", "w", encoding="utf-8").write(body)
+
+          with open("../release-notes.md", "w", encoding="utf-8") as nf:
+              nf.write(body)
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG_VERSION="${TAG_NAME#v}"
+          shopt -s nullglob
+          ASSETS=(release-assets/CampusMate-* release-assets/SHA256SUMS.txt)
           if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            gh release edit "${TAG_NAME}" --title "CampusMate ${TAG_NAME} (macOS Apple Silicon)" --notes-file release-notes.md
-            gh release upload "${TAG_NAME}" \
-              "releases/CampusMate-${TAG_VERSION}-osx-arm64.zip" \
-              "releases/CampusMate-${TAG_VERSION}-osx-arm64.dmg" \
-              releases/SHA256SUMS.txt \
-              --clobber
+            gh release edit "${TAG_NAME}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md
+            gh release upload "${TAG_NAME}" "${ASSETS[@]}" --clobber
           else
-            gh release create "${TAG_NAME}" \
-              "releases/CampusMate-${TAG_VERSION}-osx-arm64.zip" \
-              "releases/CampusMate-${TAG_VERSION}-osx-arm64.dmg" \
-              releases/SHA256SUMS.txt \
-              --title "CampusMate ${TAG_NAME} (macOS Apple Silicon)" \
-              --notes-file release-notes.md \
-              --latest
+            gh release create "${TAG_NAME}" "${ASSETS[@]}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md --latest
           fi

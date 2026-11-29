@@ -56,8 +56,8 @@ public sealed class MainViewModelTests : IDisposable
 
         Assert.Equal("CampusMate", mainVm.WindowTitle);
         Assert.Equal("Your Personal University Life Manager", mainVm.AppSubtitle);
-        Assert.Contains("v1.1.0", mainVm.AppVersionLabel);
-        Assert.Equal("Release v1.1.0 · Ready", mainVm.PhaseBadge);
+        Assert.Contains("v1.2.0", mainVm.AppVersionLabel);
+        Assert.Equal("Release v1.2.0 · Ready", mainVm.PhaseBadge);
 
         // Fresh empty database requires registration first and blocks workspace routes until signed in
         Assert.False(mainVm.IsAuthenticated);

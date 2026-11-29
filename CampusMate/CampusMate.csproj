@@ -9,11 +9,11 @@
     <Product>CampusMate — Student Life Manager</Product>
     <Authors>CampusMate Student Project</Authors>
     <Description>Offline-first Student Life Manager built with .NET 10, Avalonia UI, MVVM, Entity Framework Core, and SQLite.</Description>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.2.0</Version>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <FileVersion>1.2.0.0</FileVersion>
     <ApplicationIcon>Assets\campusmate.ico</ApplicationIcon>
-    <RuntimeIdentifiers>osx-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>osx-arm64;win-x64;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>

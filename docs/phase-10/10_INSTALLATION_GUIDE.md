@@ -1,66 +1,66 @@
-# 10 — Beginner Installation Guide (macOS Apple Silicon — English + বাংলা)
+# 10 — Beginner Installation Guide (macOS & Windows — English + বাংলা)
 
-> **সহজ বাংলা ও ইংরেজি ইনস্টলেশন গাইড (অধ্যাপক, পরীক্ষক ও নতুন ব্যবহারকারীর জন্য)**  
-> Install and run **CampusMate v1.1.0** on any **Apple Silicon Mac (`M1 / M2 / M3 / M4`)** in under two minutes — **no Visual Studio, VS Code, or `.NET SDK` installation required!**  
-> *(ইন্টারনেট বা কোনো কোডিং সফটওয়্যার ছাড়াই যেকোনো M1/M2/M3/M4 ম্যাক-এ ২ মিনিটের মধ্যে CampusMate ইনস্টল ও চালু করার সম্পূর্ণ নির্দেশনা।)*
+> **সহজ বাংলা ও ইংরেজি ইনস্টলেশন গাইড (macOS Apple Silicon ও Windows x64 ব্যবহারকারীদের জন্য)**  
+> Install and run **CampusMate** on **Apple Silicon Mac (`M1–M4`)** or **Windows 10/11 (`64-bit x64`)** in under two minutes — **no Visual Studio, VS Code, or `.NET SDK` installation required!**  
+> *(ইন্টারনেট বা কোনো কোডিং সফটওয়্যার ছাড়াই যেকোনো M1–M4 Mac অথবা Windows 10/11 পিসিতে ২ মিনিটের মধ্যে CampusMate ইনস্টল ও চালু করার সম্পূর্ণ নির্দেশনা।)*
 
 ---
 
 ## 1. System Requirements (ন্যূনতম সিস্টেম চাহিদা)
 
-| Requirement | Minimum Supported Specification | বাংলা ব্যাখ্যা |
-|---|---|---|
-| **Processor** | Mac with Apple Silicon (`arm64` — `M1`, `M2`, `M3`, `M4`) | অ্যাপল সিলিকন (`M1–M4`) চিপযুক্ত Mac |
-| **Operating System** | macOS `12.0` Monterey or newer *(verified on macOS `27.2.1`)* | macOS ১২.০ বা তার পরের যেকোনো সংস্করণ |
-| **Disk Space** | ~`150 MB` free space (`CampusMate.app` is `123.1 MB` / `117.4 MiB`) | প্রায় ১৫০ মেগাবাইট খালি জায়গা |
-| **.NET Runtime Needed?** | **No (`Self-Contained`)** — `.NET 10` runtime is bundled inside! | আলাদা করে `.NET SDK` ইনস্টল করতে হবে না |
-| **Internet Needed?** | **No (`Offline-First`)** once you have the `.dmg` or `.zip` | অ্যাপের সব ডাটা অফলাইন থাকে (শুধু ঐচ্ছিক GitHub আপডেট চেক ছাড়া) |
+| Requirement | macOS Specification | Windows Specification | বাংলা ব্যাখ্যা |
+|---|---|---|---|
+| **Processor** | Apple Silicon (`arm64` — `M1`, `M2`, `M3`, `M4`) | `64-bit x64` CPU (Intel / AMD) | প্ল্যাটফর্ম অনুযায়ী নেটিভ সিঙ্গেল-ফাইল বিল্ড |
+| **Operating System** | macOS `12.0` Monterey or newer | Windows `10` / Windows `11` (`64-bit`) | `macos-latest` ও `windows-latest` CI-তে পরীক্ষিত |
+| **Disk Space** | ~`150 MB` free (`CampusMate.app` = `123.1 MB` / `117.4 MiB`) | ~`150 MB` free (`CampusMate.exe` = `114.3 MB` / `109.0 MiB`) | আলাদা `.NET SDK` ইনস্টল করতে হবে না |
+| **.NET Runtime Needed?** | **No (`Self-Contained`)** | **No (`Self-Contained`)** | `.NET 10` ভেতরেই যুক্ত আছে |
+| **Internet Needed?** | **No (`Offline-First`)** after download | **No (`Offline-First`)** after download | সব ডাটা অফলাইন (শুধু ঐচ্ছিক আপডেট চেক ছাড়া) |
 
 ---
 
-## 2. Two Easy Installation Methods (ইনস্টল করার ২টি সহজ পদ্ধতি)
+## 2. Installation Methods (`macOS` & `Windows` — `v1.2.0`)
 
-### Option A: Using the macOS Disk Image (`CampusMate-1.1.0-osx-arm64.dmg` — Recommended)
-1. Double-click **`CampusMate-1.1.0-osx-arm64.dmg`** (`48.6 MB`) in Finder to mount the installer window.
-2. Drag the **CampusMate** Obsidian titanium cap icon directly onto the **`Applications`** shortcut inside that window.
-3. Click the Eject button next to `CampusMate 1.1.0` in the Finder sidebar.
-   *(বাংলা: `.dmg` ফাইলে ডাবল-ক্লিক করে ভেতরের `CampusMate.app` আইকনটি টেনে `Applications` ফোল্ডারে ছেড়ে দিন এবং ডিস্ক ইজেক্ট করুন।)*
+### A. macOS (`osx-arm64`) — `.dmg` *(Recommended)* or Portable `.zip`
+1. **Option 1 (`.dmg`):** Double-click **`CampusMate-1.2.0-osx-arm64.dmg`** (`48.6 MB` / `46.4 MiB`), drag **CampusMate** onto the **`Applications`** shortcut, and eject the disk image.
+2. **Option 2 (`.zip`):** Double-click **`CampusMate-1.2.0-osx-arm64.zip`** (`48.3 MB` / `46.0 MiB`) to extract **`CampusMate.app`** and move it into **`/Applications`**.
+   *(বাংলা: `.dmg` খুলে `CampusMate.app` টেনে `Applications` ফোল্ডারে ছাড়ুন এবং ডিস্ক ইজেক্ট করুন।)*
 
-### Option B: Using the Portable ZIP Archive (`CampusMate-1.1.0-osx-arm64.zip`)
-1. Double-click **`CampusMate-1.1.0-osx-arm64.zip`** (`48.3 MB`) in Finder to extract **`CampusMate.app`**.
-2. Drag **`CampusMate.app`** into Finder's **`/Applications`** folder (or keep it on Desktop for quick demonstration).
-   *(বাংলা: `.zip` ফাইলে ডাবল-ক্লিক করে আনজিপ করুন এবং `CampusMate.app`-টি `Applications` ফোল্ডারে সরিয়ে রাখুন।)*
+### B. Windows 10/11 (`win-x64`) — Setup Wizard (`-setup.exe`) or Portable `.zip`
+1. **Option 1 (`-setup.exe` — Recommended):** Double-click **`CampusMate-1.2.0-win-x64-setup.exe`**, accept the MIT license, optionally add a Desktop icon, and click **Install**. Installs per-user cleanly (`%LocalAppData%\Programs\CampusMate\`) without requiring Administrator permissions and includes an **Apps & Features** uninstaller.
+2. **Option 2 (Portable `.zip`):** Extract **`CampusMate-1.2.0-win-x64.zip`** (`48.1 MB` / `45.8 MiB`) into any folder and double-click **`CampusMate.exe`** (`114.3 MB` / `109.0 MiB`).
+   *(বাংলা: Windows-এ `-setup.exe` ডাবল-ক্লিক করে ইনস্টলার উইজার্ড দিয়ে ইনস্টল করুন অথবা পোর্টেবল `.zip` এক্সট্র্যাক্ট করে `CampusMate.exe` চালান।)*
 
 ---
 
-## 3. First Launch — Safe Gatekeeper Handling (প্রথমবার চালু ও macOS নিরাপত্তা বার্তা)
-
-Because **CampusMate v1.0.0** is an academic university deliverable signed locally with Apple's **ad-hoc** signature (`-`) rather than a paid \$99/year Apple Developer ID notarization certificate, macOS Gatekeeper shows **`"CampusMate" Not Opened`** (`Done` / `Move to Bin`) on the very first launch on a new Mac.
+## 3. First Launch — Gatekeeper (`macOS`) & SmartScreen (`Windows`)
 
 > [!IMPORTANT]
-> **DO NOT click `Move to Bin` and DO NOT disable macOS Gatekeeper globally (`spctl --master-disable` চালাবেন না)!** Follow the official Apple per-app approval steps below instead.
+> Because **CampusMate** is an academic open-source build without a paid Apple Developer ID (\$99/yr) or paid Windows Authenticode EV code-signing certificate, both operating systems show a one-time security prompt on first launch of a freshly downloaded binary.
 
-### Exact Safe Launch Steps (নিরাপদ ধাপসমূহ):
+### Exact Safe Launch Steps (`macOS 15+` Sequoia & `12–14`):
 1. Open **Finder -> `/Applications`** and double-click **`CampusMate.app`**.
-2. When `"CampusMate" Not Opened` appears, click **`Done`**. *(Modern macOS 15 Sequoia & newer removed the `Open` button from `Right-click -> Open`!)*
-3. Open Apple **System Settings (`⚙`) -> `Privacy & Security`**, scroll down to the **`Security`** section (`"CampusMate" was blocked to protect your Mac`), and click **`Open Anyway`**.
-4. Click **`Open`** and authenticate with your Mac password or Touch ID. *(On older macOS `12–14`, `Right-click -> Open -> Open` also works directly.)*
-5. After this single one-time approval, CampusMate launches normally via double-click, Dock, or Spotlight (`Cmd + Space`)!
+2. When `"CampusMate" Not Opened` appears, click **`Done`**. **Do NOT click `Move to Bin` and do not disable Gatekeeper globally.**
+3. Open **System Settings (`⚙`) -> `Privacy & Security`** -> scroll to **`Security`** (`"CampusMate" was blocked...`) -> click **`Open Anyway`** -> **`Open`** -> authenticate with password or Touch ID. *(On macOS `12–14`, `Right-click -> Open -> Open` works directly.)*
+4. *(বাংলা: প্রথমবার চালু করলে **`"CampusMate" Not Opened`** এলে **`Done`** চাপুন -> **`System Settings -> Privacy & Security -> Open Anyway`** -> **`Open`** দিয়ে চালু করুন।)*
 
-*(বাংলা: প্রথমবার চালু করলে **`"CampusMate" Not Opened`** পপআপ এলে **`Done`** চাপুন — `Move to Bin` চাপবেন না! এরপর Mac-এর **`System Settings -> Privacy & Security`**-তে নিচে স্ক্রল করে **`Open Anyway`** চাপুন এবং **`Open`** কনফার্ম করে পাসওয়ার্ড/Touch ID দিন। এই ধাপটি শুধু প্রথমবার একবারই করতে হবে; এরপর থেকে সবসময় ডাবল-ক্লিকেই চালু হবে।)*
+### Exact Safe Launch Steps (`Windows 10 / 11`):
+1. Double-click **`CampusMate-<ver>-win-x64-setup.exe`** (or **`CampusMate.exe`** from portable `.zip`).
+2. If Windows shows **`Windows protected your PC`**, click **`More info`** -> **`Run anyway`**.
+3. After this one-time approval, launch CampusMate normally anytime from the **Start Menu** or **Desktop** shortcut.
+4. *(বাংলা: Windows-এ প্রথমবার চালু করলে SmartScreen পপআপে **`Windows protected your PC`** দেখালে **`More info`** চাপুন ও এরপর **`Run anyway`** বাটনে ক্লিক করুন।)*
 
 ---
 
 ## 4. Upgrading Versions, Where Your Data Lives, Backups & Uninstallation (আপডেট, ডাটা অবস্থান ও আনইনস্টল)
 
-- **Updating to a Newer Version (`v1 -> v2`) Without Losing Data:**  
-  CampusMate checks GitHub Releases automatically on launch (toggleable in **Settings -> App Updates & Version**). When a newer version is available, click the header **`Update vX.Y.Z`** pill or **`Download ... (.dmg)`** in Settings, mount the new `.dmg`, and drag **CampusMate** into `/Applications` -> choose **Replace**. Because `campusmate.db` sits separately inside `~/Library/Application Support/CampusMate/`, all your courses, notes, attendance, and password remain 100% preserved! *(নতুন `.dmg` দিয়ে `Applications`-এ পুরোনো অ্যাপ রিপ্লেস করলেও আপনার কোনো কোর্স, নোট বা লগইন ডাটা মুছবে না; দেখুন [10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)।)*
+- **Updating Without Losing Data:**  
+  CampusMate checks GitHub Releases automatically on launch (toggleable in **Settings -> App Updates & Version**). Clicking the header **`Update vX.Y.Z`** pill or **`Download ...`** opens the matching installer for your OS (`.dmg` on macOS, `-setup.exe`/`.zip` on Windows). Upgrading executables preserves `campusmate.db` 100% safely ([10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)).
 - **Student SQLite Database Path (শিক্ষার্থীর সব ডাটার ঠিকানা):**  
-  `~/Library/Application Support/CampusMate/campusmate.db`  
-  Your profile, courses, timetable, attendance, assignments, exams, notes, and study goals stay safely outside `CampusMate.app` so updating the app never erases your data! *(অ্যাপ আপডেট বা মুছে ফেললেও আপনার ডাটা নিরাপদ থাকে।)*
-- **Safe Backup Before Exams or Updates (ইন-অ্যাপ বা টার্মিনাল ব্যাকআপ):**  
-  Click **Settings -> Export Backup...** right inside CampusMate for a live WAL-safe `.db` snapshot anytime (or quit CampusMate via `Cmd + Q` and run `sqlite3 ... ".backup ..."`; see [10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)). *(সেটিংসের `Export Backup...` বোতাম দিয়েই এখন সরাসরি নিরাপদ ব্যাকআপ ও `Restore Backup...` দিয়ে পুনরুদ্ধার করা যায়।)*
-- **Clean Uninstallation (সম্পূর্ণ আনইনস্টল করার নিয়ম):**
-  1. Drag `/Applications/CampusMate.app` to Trash (removes the executable only; keeps your saved SQLite records safe).
-  2. Only move `~/Library/Application Support/CampusMate/` to Trash if you intentionally want to wipe all student records permanently.
-  3. *(বাংলা: শুধু অ্যাপটি মুছতে চাইলে `Applications` থেকে ট্র্যাশে ফেলুন; আর সব কোর্স ও নোটসহ ডাটা চিরতরে মুছতে চাইলে ওপরের `Application Support/CampusMate` ফোল্ডারটিও ট্র্যাশে দিন।)*
+  - **macOS:** `~/Library/Application Support/CampusMate/campusmate.db`  
+  - **Windows:** `%LocalAppData%\CampusMate\campusmate.db`  
+  Your profile, courses, timetable, attendance, assignments, exams, notes, and study goals stay safely outside the app binaries!
+- **Safe Backup Before Exams or Updates:**  
+  Click **Settings -> Export Backup...** right inside CampusMate for a live WAL-safe `.db` snapshot anytime ([10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)).
+- **Clean Uninstallation:**
+  - **macOS:** Trash `/Applications/CampusMate.app`; only remove `~/Library/Application Support/CampusMate/` if wiping local student records permanently.
+  - **Windows:** Uninstall **CampusMate** from **Windows Settings -> Apps -> Installed apps** (or run the uninstaller in the Start Menu); only delete `%LocalAppData%\CampusMate\` if wiping saved student records permanently.

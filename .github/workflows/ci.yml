@@ -151,3 +151,64 @@ jobs:
             releases/CampusMate-*-osx-arm64.dmg
             releases/SHA256SUMS.txt
           retention-days: 14
+
+  build-test-windows:
+    name: Build, Test & Package (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Display .NET environment
+        run: dotnet --info
+
+      - name: Restore dependencies
+        run: dotnet restore CampusMate.sln
+
+      - name: Verify formatting compliance
+        run: dotnet format CampusMate.sln --verify-no-changes
+
+      - name: Build Debug
+        run: dotnet build CampusMate.sln -c Debug --no-restore
+
+      - name: Build Release (non-incremental)
+        run: dotnet build CampusMate.sln -c Release --no-restore --no-incremental
+
+      - name: Run full unit, SQLite & headless Skia UI test suite
+        run: dotnet test CampusMate.sln -c Debug --no-build --verbosity normal
+
+      - name: Ensure Inno Setup 6 is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build & verify Windows single-file .zip and Setup installer (.exe)
+        shell: pwsh
+        run: |
+          $csproj = [xml](Get-Content CampusMate/CampusMate.csproj)
+          $appVersion = ($csproj.Project.PropertyGroup.Version | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1).Trim()
+          ./scripts/package-windows.ps1 -Version $appVersion -Runtime win-x64 -RequireInstaller
+          $zipPath = "releases/CampusMate-$appVersion-win-x64.zip"
+          $setupPath = "releases/CampusMate-$appVersion-win-x64-setup.exe"
+          if (-not (Test-Path $zipPath) -or -not (Test-Path $setupPath)) {
+            throw "Expected Windows release outputs missing."
+          }
+          (Get-FileHash $zipPath, $setupPath -Algorithm SHA256) | Format-Table Algorithm, Hash, Path -AutoSize
+
+      - name: Upload Windows build & installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusMate-windows-x64
+          path: |
+            releases/CampusMate-*-win-x64.zip
+            releases/CampusMate-*-win-x64-setup.exe
+          retention-days: 14

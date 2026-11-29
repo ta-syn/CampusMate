@@ -34,7 +34,7 @@ Testing collaborating layers (`ViewModel -> Service -> EF Core -> Real Temp SQLi
 Testing a full multi-module user workflow (`Profile -> Courses -> Routine -> Attendance -> Assignments -> Exams -> Notes -> StudyPlanner -> Dashboard -> Cold Restart`). *(বাংলা: অ্যাপ শুরু থেকে ডাটা সেভ, বন্ধ করে আবার চালু করা পর্যন্ত সম্পূর্ণ যাত্রা পরীক্ষা।)*
 
 ### 7. What is Regression Testing?
-Re-running all `68` Phase-09 automated tests (expanded to **`88` in `v1.0.0`** and **`106` after startup-splash & update-checker additions**) after every fix so updates never break older features. *(বাংলা: নতুন কিছু ঠিক করার পর আগের সব ফিচার অক্ষত আছে কি না তা পুনরায় যাচাই করা।)*
+Re-running all `68` Phase-09 automated tests (expanded to **`88` in `v1.0.0`**, `106` in `v1.1.0`, and **`108` with multi-platform Windows/macOS & DI checks**) after every fix so updates never break older features. *(বাংলা: নতুন কিছু ঠিক করার পর আগের সব ফিচার অক্ষত আছে কি না তা পুনরায় যাচাই করা।)*
 
 ### 8. What is a Test Scenario vs Test Case?
 A **Scenario** states *what* to verify (*"Check schedule overlaps"*); a **Test Case** defines exact inputs and expected assertions (`9:00–10:30` vs `10:00–11:00` -> throws `InputValidationException`). *(বাংলা: সিনারিও হলো কী পরীক্ষা হবে, আর টেস্ট কেস হলো নির্দিষ্ট ইনপুট ও প্রত্যাশিত ফলাফল।)*

@@ -7,16 +7,16 @@
 
 ## 1. Production Safety Guarantees Verified in Code (কোডে যাচাইকৃত ডাটা নিরাপত্তা)
 
-1. **External Storage Outside Repository & `.app` Bundle:**
-   - **English:** Resolves `~/Library/Application Support/CampusMate/campusmate.db` via [DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs) (and saves Obsidian Light/Dark/System theme preference alongside it in `campusmate.db.prefs.json`). Replacing `/Applications/CampusMate.app` or running `dotnet clean` never deletes user data or preferences.
-   - **বাংলা:** ডাটাবেস ও থিম প্রেফারেন্স ফাইলগুলো সোর্স কোড বা অ্যাপ বান্ডলের বাইরে macOS `Application Support` ফোল্ডারে থাকে, তাই অ্যাপ আপডেট বা রি-বিল্ড করলেও আপনার ডাটা হারিয়ে যায় না।
+1. **External Storage Outside Repository & Installers:**
+   - **English:** Resolves `~/Library/Application Support/CampusMate/campusmate.db` (macOS) or `%LocalAppData%\CampusMate\campusmate.db` (Windows) via [DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs), saving Obsidian Light/Dark/System theme & update preferences alongside it in `campusmate.db.prefs.json`. Replacing `/Applications/CampusMate.app`, reinstalling via Windows `-setup.exe`, or running `dotnet clean` never deletes user data or preferences.
+   - **বাংলা:** ডাটাবেস ও থিম প্রেফারেন্স ফাইলগুলো সোর্স কোড বা অ্যাপ বাইনারির বাইরে macOS `Application Support` অথবা Windows `AppData\Local\CampusMate` ফোল্ডারে থাকে, তাই অ্যাপ আপডেট বা রি-বিল্ড করলেও আপনার ডাটা হারিয়ে যায় না।
 2. **Non-Destructive Startup ([DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs)):**
    - **English:** Runs strictly `MigrateAsync()` + `PRAGMA journal_mode=WAL;`. `EnsureDeleted()` is banned and confirmed absent (`0` calls).
    - **বাংলা:** অ্যাপ চালুর সময় কেবল নতুন মাইগ্রেশন থাকলে যোগ হয় — পুরোনো টেবিল বা রেকর্ড কখনোই মুছে ফেলা হয় না।
-3. **Clean Release Packaging ([package-macos.sh](../../scripts/package-macos.sh)):**
-   - **English:** Strips any accidental `*.db*` / `*.pdb` files before bundling `CampusMate.app`, proving `LEAKED_DB_OR_PDB: []`.
+3. **Clean Release Packaging ([package-macos.sh](../../scripts/package-macos.sh) & [package-windows.ps1](../../scripts/package-windows.ps1)):**
+   - **English:** Both release scripts strip any accidental `*.db*` / `*.pdb` files before bundling `CampusMate.app` or archiving `CampusMate.exe`.
 4. **Isolated Test Execution:**
-   - **English:** All `106` automated tests point DI to unique temp GUID `.db` files (with matching `.prefs.json` temp files) inside `Path.GetTempPath()/CampusMateTests/` and clean up in `Dispose()`, keeping `~/Library/Application Support/CampusMate/` untouched (`0` test rows).
+   - **English:** All `108` automated tests point DI to unique temp GUID `.db` files (with matching `.prefs.json` temp files) inside `Path.GetTempPath()/CampusMateTests/` and clean up in `Dispose()`, keeping real user AppData untouched (`0` test rows).
 
 ---
 

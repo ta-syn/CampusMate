@@ -137,11 +137,18 @@ public sealed class SettingsViewModel : PageViewModelBase
 
     public string AccountSecuritySummary => "Offline Registration & Login (PBKDF2-SHA256)";
     public string StorageEngineSummary => "SQLite Write-Ahead Logging (WAL) · ForeignKeys=True · Restrict / SetNull";
-    public string IsolationPrivacyNote =>
-        "Every user who installs CampusMate.app gets their own private database inside their local macOS " +
-        "Application Support user folder — no personal student accounts or academic data are bundled inside the installer.";
+    public string IsolationPrivacyNote => OperatingSystem.IsMacOS()
+        ? "Every user who installs CampusMate gets their own private database inside their local macOS " +
+          "Application Support user folder — no personal student accounts or academic data are bundled inside the installer."
+        : OperatingSystem.IsWindows()
+            ? "Every user who installs CampusMate gets their own private database inside their local Windows " +
+              "AppData\\Local user folder — no personal student accounts or academic data are bundled inside the installer."
+            : "Every user who installs CampusMate gets their own private database inside their local " +
+              "application data folder — no personal student accounts or academic data are bundled inside the installer.";
     public string ManualBackupCommandHint =>
-        "Use Export Backup (.db) above while running (WAL online backup), or quit CampusMate (Cmd + Q) and copy campusmate.db manually.";
+        "Use Export Backup (.db) above while running (WAL online backup), or quit CampusMate (" +
+        (OperatingSystem.IsMacOS() ? "Cmd + Q" : "Alt + F4") +
+        ") and copy campusmate.db manually.";
 
     public string AccountOwnerSummary => _authService.CurrentStudent is { } student
         ? $"Signed in as {student.FullName} ({student.StudentId}) · Protected by 100,000-iter PBKDF2-SHA256"
@@ -351,8 +358,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         ? $"Last checked {checkedAt.ToLocalTime():MMM d, yyyy · h:mm tt}"
         : "Not checked in this session yet";
 
-    public string UpdatePreserveDataNote =>
-        "Installing a newer release in /Applications preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db.";
+    public string UpdatePreserveDataNote => OperatingSystem.IsMacOS()
+        ? "Replacing CampusMate in /Applications preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db."
+        : OperatingSystem.IsWindows()
+            ? "Upgrading with the Windows installer or replacing CampusMate.exe preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db."
+            : "Replacing the CampusMate binary preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db.";
 
     private AppUpdateCheckResult CurrentUpdateState =>
         _appUpdateService?.CurrentState ?? new AppUpdateCheckResult(

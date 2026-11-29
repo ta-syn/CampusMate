@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -34,15 +35,23 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
     private readonly IAppInfoService _appInfoService;
     private readonly HttpClient _httpClient;
+    private readonly OSPlatform _targetPlatform;
+    private readonly Architecture _targetArchitecture;
     private readonly SemaphoreSlim _checkGate = new(1, 1);
     private readonly object _stateLock = new();
     private AppUpdateCheckResult _currentState;
     private bool _disposed;
 
-    public AppUpdateService(IAppInfoService appInfoService, HttpMessageHandler? httpMessageHandler = null)
+    public AppUpdateService(
+        IAppInfoService appInfoService,
+        HttpMessageHandler? httpMessageHandler = null,
+        OSPlatform? targetPlatformOverride = null,
+        Architecture? targetArchitectureOverride = null)
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         _appInfoService = appInfoService;
+        _targetPlatform = targetPlatformOverride ?? DetectCurrentPlatform();
+        _targetArchitecture = targetArchitectureOverride ?? RuntimeInformation.ProcessArchitecture;
 
         _httpClient = httpMessageHandler is null
             ? new HttpClient()
@@ -134,7 +143,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
                 var payloadJson = await ReadBoundedUtf8Async(response.Content, timeoutCts.Token).ConfigureAwait(false);
                 var release = JsonSerializer.Deserialize<GitHubReleaseDto>(payloadJson, JsonOptions);
-                var result = EvaluateRelease(release, currentVersion);
+                var result = EvaluateRelease(release, currentVersion, _targetPlatform, _targetArchitecture);
                 PublishState(result);
                 return result;
             }
@@ -245,7 +254,11 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
         return result;
     }
 
-    private static AppUpdateCheckResult EvaluateRelease(GitHubReleaseDto? release, string currentVersion)
+    private static AppUpdateCheckResult EvaluateRelease(
+        GitHubReleaseDto? release,
+        string currentVersion,
+        OSPlatform targetPlatform,
+        Architecture targetArchitecture)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -285,7 +298,11 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             ? parsedHtmlUri
             : ReleasesFallbackUri;
 
-        var (downloadUri, assetName) = SelectPreferredMacAsset(release.Assets, releasePageUri);
+        var (downloadUri, assetName) = SelectPreferredAsset(
+            release.Assets,
+            releasePageUri,
+            targetPlatform,
+            targetArchitecture);
         var title = string.IsNullOrWhiteSpace(release.Name) ? $"CampusMate v{normalizedLatest}" : release.Name.Trim();
         var summary = SummarizeReleaseNotes(release.Body);
 
@@ -317,9 +334,11 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             StatusMessage: $"You are up to date (v{currentVersion}).");
     }
 
-    private static (Uri DownloadUri, string? AssetName) SelectPreferredMacAsset(
+    private static (Uri DownloadUri, string? AssetName) SelectPreferredAsset(
         IReadOnlyList<GitHubReleaseAssetDto>? assets,
-        Uri fallbackReleaseUri)
+        Uri fallbackReleaseUri,
+        OSPlatform targetPlatform,
+        Architecture targetArchitecture)
     {
         if (assets is null || assets.Count == 0)
         {
@@ -346,7 +365,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
                 continue;
             }
 
-            var priority = ScoreAssetPriority(asset.Name);
+            var priority = ScoreAssetPriority(asset.Name, targetPlatform, targetArchitecture);
             if (priority > 0)
             {
                 trustedAssets.Add((asset, assetUri, priority));
@@ -362,32 +381,166 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             : (best.Uri, best.Asset.Name!.Trim());
     }
 
-    private static int ScoreAssetPriority(string assetName)
+    internal static int ScoreAssetPriority(
+        string assetName,
+        OSPlatform targetPlatform,
+        Architecture targetArchitecture)
     {
         var lower = assetName.Trim().ToLowerInvariant();
-        var archBoost = lower.Contains("arm64", StringComparison.Ordinal) ||
-                        lower.Contains("apple-silicon", StringComparison.Ordinal) ||
-                        lower.Contains("osx", StringComparison.Ordinal) ||
-                        lower.Contains("mac", StringComparison.Ordinal)
-            ? 10
-            : 0;
-
-        if (lower.EndsWith(".dmg", StringComparison.Ordinal))
+        if (lower.EndsWith(".txt", StringComparison.Ordinal) ||
+            lower.EndsWith(".sha256", StringComparison.Ordinal))
         {
-            return 100 + archBoost;
+            return 0;
         }
 
-        if (lower.EndsWith(".pkg", StringComparison.Ordinal))
+        var looksMac = lower.EndsWith(".dmg", StringComparison.Ordinal) ||
+                       lower.EndsWith(".pkg", StringComparison.Ordinal) ||
+                       lower.Contains("osx", StringComparison.Ordinal) ||
+                       lower.Contains("mac", StringComparison.Ordinal);
+
+        var looksWin = lower.EndsWith(".exe", StringComparison.Ordinal) ||
+                       lower.EndsWith(".msi", StringComparison.Ordinal) ||
+                       lower.EndsWith(".msix", StringComparison.Ordinal) ||
+                       lower.Contains("win", StringComparison.Ordinal);
+
+        var looksLinux = lower.EndsWith(".appimage", StringComparison.Ordinal) ||
+                         lower.EndsWith(".deb", StringComparison.Ordinal) ||
+                         lower.EndsWith(".rpm", StringComparison.Ordinal) ||
+                         lower.Contains("linux", StringComparison.Ordinal);
+
+        if (targetPlatform == OSPlatform.OSX)
         {
-            return 80 + archBoost;
+            if (looksWin || looksLinux)
+            {
+                return 0;
+            }
+
+            var isX64Only = lower.Contains("x64", StringComparison.Ordinal) &&
+                            !lower.Contains("arm64", StringComparison.Ordinal) &&
+                            !lower.Contains("universal", StringComparison.Ordinal);
+            if (targetArchitecture == Architecture.Arm64 && isX64Only)
+            {
+                return 0;
+            }
+
+            var archBoost = 0;
+            if (lower.Contains("arm64", StringComparison.Ordinal) ||
+                lower.Contains("apple-silicon", StringComparison.Ordinal))
+            {
+                archBoost += targetArchitecture == Architecture.Arm64 ? 20 : 5;
+            }
+            else if (lower.Contains("osx", StringComparison.Ordinal) ||
+                     lower.Contains("mac", StringComparison.Ordinal))
+            {
+                archBoost += 10;
+            }
+
+            if (lower.EndsWith(".dmg", StringComparison.Ordinal))
+            {
+                return 100 + archBoost;
+            }
+
+            if (lower.EndsWith(".pkg", StringComparison.Ordinal))
+            {
+                return 80 + archBoost;
+            }
+
+            if (lower.EndsWith(".zip", StringComparison.Ordinal))
+            {
+                return 50 + archBoost;
+            }
+
+            return 0;
         }
 
-        if (lower.EndsWith(".zip", StringComparison.Ordinal))
+        if (targetPlatform == OSPlatform.Windows)
         {
-            return 50 + archBoost;
+            if (looksMac || looksLinux)
+            {
+                return 0;
+            }
+
+            var isArm64 = lower.Contains("arm64", StringComparison.Ordinal);
+            var isX64 = lower.Contains("x64", StringComparison.Ordinal) ||
+                        lower.Contains("win64", StringComparison.Ordinal) ||
+                        lower.Contains("amd64", StringComparison.Ordinal);
+
+            if (targetArchitecture == Architecture.X64 && isArm64 && !isX64)
+            {
+                return 0;
+            }
+
+            var archBoost = 0;
+            if (targetArchitecture == Architecture.Arm64 && isArm64)
+            {
+                archBoost += 20;
+            }
+            else if (targetArchitecture == Architecture.X64 && isX64)
+            {
+                archBoost += 20;
+            }
+            else if (isX64 && targetArchitecture == Architecture.Arm64)
+            {
+                archBoost += 5;
+            }
+
+            if (lower.EndsWith(".exe", StringComparison.Ordinal) ||
+                lower.EndsWith(".msi", StringComparison.Ordinal) ||
+                lower.EndsWith(".msix", StringComparison.Ordinal))
+            {
+                var setupBoost = lower.Contains("setup", StringComparison.Ordinal) ||
+                                 lower.Contains("installer", StringComparison.Ordinal)
+                    ? 10
+                    : 0;
+                return 100 + setupBoost + archBoost;
+            }
+
+            if (lower.EndsWith(".zip", StringComparison.Ordinal))
+            {
+                return 60 + archBoost;
+            }
+
+            return 0;
+        }
+
+        if (looksMac || looksWin)
+        {
+            return 0;
+        }
+
+        if (lower.EndsWith(".appimage", StringComparison.Ordinal))
+        {
+            return 100;
+        }
+
+        if (lower.EndsWith(".deb", StringComparison.Ordinal) ||
+            lower.EndsWith(".rpm", StringComparison.Ordinal))
+        {
+            return 80;
+        }
+
+        if (lower.EndsWith(".tar.gz", StringComparison.Ordinal) ||
+            lower.EndsWith(".zip", StringComparison.Ordinal))
+        {
+            return 50;
         }
 
         return 0;
+    }
+
+    private static OSPlatform DetectCurrentPlatform()
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            return OSPlatform.OSX;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            return OSPlatform.Windows;
+        }
+
+        return OSPlatform.Linux;
     }
 
     private static async Task<string> ReadBoundedUtf8Async(HttpContent content, CancellationToken cancellationToken)

@@ -55,6 +55,10 @@ public sealed class DatabaseTests : IDisposable
         {
             Assert.Contains(Path.Combine("Library", "Application Support", "CampusMate"), defaultPath);
         }
+        else if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), defaultPath);
+        }
     }
 
     [Fact]

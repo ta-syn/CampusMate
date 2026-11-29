@@ -49,7 +49,7 @@ See complete step-by-step defect breakdowns and fixes in [09_BUG_FIX_LOG.md](./0
 |---|---|---|
 | **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified cleanly with `--no-restore --no-incremental` |
 | **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All 5 whitespace/indentation issues resolved |
-| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09 -> `106 Passed` Final `v1.0.0+`)** | Covers unit calculators, real SQLite CRUD/FKs/Backup/Restore, GitHub Release Update Checker, Change Password, `Cmd+K` & strip arrows, `2s` splash, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` (`v1.0.0`: `28`) PNGs |
+| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09 -> `108 Passed` Current)** | Covers unit calculators, real SQLite CRUD/FKs/Backup/Restore, Multi-OS GitHub Release Update Checker + DI, Change Password, `Cmd+K`/`Ctrl+K` & strip arrows, `2s` splash, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` (`v1.0.0+`: `28`) PNGs |
 | **NuGet Vulnerability Audit** | **`0 Vulnerable Packages`** | Verified across both `CampusMate` & `CampusMate.Tests` |
 | **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09 -> `129 / 129` Final)** | Zero unnamed icon-only `<Button>` controls across all `50` `.axaml` files |
 | **Live App Binary Smoke Launch** | **`LOG_BYTES=0`** | Desktop binary boots cleanly without unhandled errors |

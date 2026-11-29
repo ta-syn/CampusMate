@@ -1,7 +1,7 @@
-# 10 — Startup Splash & GitHub Release Update Checker (`v1.1.0` — English + বাংলা)
+# 10 — Startup Splash & Platform-Aware GitHub Release Update Checker (`v1.2.0` — English + বাংলা)
 
-> **অ্যাপ চালু হওয়ার ২-সেকেন্ডের স্প্ল্যাশ স্ক্রিন ও GitHub রিলিজ আপডেট চেকারের সম্পূর্ণ ডকুমেন্টেশন**  
-> Documents both **`v1.1.0`** desktop usability upgrades in **CampusMate**:  
+> **অ্যাপ চালু হওয়ার ২-সেকেন্ডের স্প্ল্যাশ স্ক্রিন ও ডুয়াল-OS GitHub রিলিজ আপডেট চেকারের সম্পূর্ণ ডকুমেন্টেশন**  
+> Documents the desktop startup & release updater upgrades in **CampusMate (`v1.1.0 -> v1.2.0`)**:  
 > 1. **2-Second Minimum Obsidian Startup Splash Screen** (`DefaultMinimumStartupSplashDuration` in [App.axaml.cs](../../CampusMate/App.axaml.cs))  
 > 2. **Privacy-Safe In-App GitHub Release Update Checker** ([AppUpdateService.cs](../../CampusMate/Services/AppUpdateService.cs) + [SettingsView.axaml](../../CampusMate/Views/Settings/SettingsView.axaml) + [AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml))
 >
@@ -38,16 +38,16 @@ flowchart TD
     API -- "Latest <= Current" --> UpToDate["Hidden header badge · 'Up to Date' in Settings"]
     API -- "Latest > Current (SemVer 2.0)" --> Notify["Header pill 'Update vX.Y.Z' + Settings card Download button"]
     Notify --> Click["Click Download -> Validate URL -> Open in System Browser"]
-    Click --> Replace["User mounts .dmg and replaces CampusMate.app in /Applications"]
-    Replace --> SafeDB["User's ~/Library/Application Support/CampusMate/campusmate.db stays 100% intact"]
+    Click --> Replace["User upgrades via .dmg (macOS) or -setup.exe / .zip (Windows)"]
+    Replace --> SafeDB["User's SQLite DB (App Support / %LocalAppData%\\CampusMate\\campusmate.db) stays 100% intact"]
 ```
 
 ### Why User Data Is Never Lost Across Upgrades
-- The executable bundle (`CampusMate.app`) lives inside `/Applications/`.
-- Student profiles, hashed passwords, avatars, courses, routines, attendance, exams, notes, study goals, and `.prefs.json` live separately inside **`~/Library/Application Support/CampusMate/`**.
-- Replacing `/Applications/CampusMate.app` with a newer `.dmg` never deletes `campusmate.db`; EF Core `MigrateAsync()` applies any future schema migrations additively at next launch!
+- Executable binaries live inside `/Applications/CampusMate.app` (macOS) or `%LocalAppData%\Programs\CampusMate\CampusMate.exe` / portable folder (Windows).
+- Student profiles, hashed passwords, avatars, courses, routines, attendance, exams, notes, study goals, and `.prefs.json` live separately inside **`~/Library/Application Support/CampusMate/`** (macOS) or **`%LocalAppData%\CampusMate\`** (Windows).
+- Upgrading executables never deletes `campusmate.db`; EF Core `MigrateAsync()` applies any future schema migrations additively at next launch!
 
-*(বাংলা ব্যাখ্যা: আপনার বন্ধু যদি `v1.0.0` ব্যবহার করেন আর আপনি `v2.0.0` রিলিজ করেন, তবে অ্যাপ খোলার পর ওপরের বারে **`Update v2.0.0`** বাটন ও Settings-এ রিলিজ নোটসহ **`Download .dmg`** বাটন ভেসে উঠবে। নতুন `.dmg` থেকে `/Applications`-এ অ্যাপ আপডেট করলেও ভেতরের সব ডাটা ও লগইন অ্যাকাউন্ট ১০০% নিরাপদ থাকবে।)*
+*(বাংলা ব্যাখ্যা: আপনার বন্ধু macOS বা Windows যাই ব্যবহার করুন না কেন, নতুন ভার্সন রিলিজ হলে অ্যাপের ভেতরেই **`Update vX.Y.Z`** বাটন ও Settings-এ নিজ নিজ OS অনুযায়ী **`Download ... (.dmg / -setup.exe)`** দেখাবে। নতুন ভার্সন ইনস্টল করলেও ভেতরের সব ডাটা ও লগইন অ্যাকাউন্ট ১০০% নিরাপদ থাকবে।)*
 
 ---
 
@@ -57,13 +57,13 @@ flowchart TD
 |---|---|---|
 | [AppUpdateModels.cs](../../CampusMate/Models/AppUpdateModels.cs) | Immutable status model + deterministic SemVer 2.0 comparer | `AppUpdateStatus`, `AppUpdateCheckResult`, `AppUpdateVersionComparer` (`v1.10.0 > v1.2.0`, normal release > pre-release, `+build` stripped) |
 | [IAppUpdateService.cs](../../CampusMate/Services/IAppUpdateService.cs) | Update checker contract & state event | `UpdateStateChanged`, `CurrentState`, `CheckForUpdatesAsync(...)` |
-| [AppUpdateService.cs](../../CampusMate/Services/AppUpdateService.cs) | GitHub API client, macOS asset selector (`.dmg` arm64 priority), strict URI verifier & `IDisposable` gate | `CheckForUpdatesAsync`, `IsTrustedGitHubReleaseUri`, `SummarizeReleaseNotes` |
+| [AppUpdateService.cs](../../CampusMate/Services/AppUpdateService.cs) | GitHub API client, platform-aware asset selector (`.dmg` on macOS arm64; `-setup.exe`/`.exe`/`.zip` on Windows x64), strict URI verifier & `IDisposable` gate | `CheckForUpdatesAsync`, `SelectPreferredAsset`, `IsTrustedGitHubReleaseUri`, `SummarizeReleaseNotes` |
 | [IExternalLauncherService.cs](../../CampusMate/Services/IExternalLauncherService.cs) & [ExternalLauncherService.cs](../../CampusMate/Services/ExternalLauncherService.cs) | Safe external browser opener via Avalonia UI `TopLevel.Launcher` | `OpenTrustedReleaseUriAsync(Uri)` (blocks untrusted hosts/non-HTTPS) |
 | [IAppPreferencesService.cs](../../CampusMate/Services/IAppPreferencesService.cs) & [AppPreferencesService.cs](../../CampusMate/Services/AppPreferencesService.cs) | Atomic lock-safe `.prefs.json` persistence | `LoadAutoCheckUpdates()` (defaults `true`), `SaveAutoCheckUpdates(bool)` preserving `ThemeMode` |
 | [AppInfoService.cs](../../CampusMate/Services/AppInfoService.cs) | Dynamic app version & phase status metadata | `Version` (`AssemblyInformationalVersion`), `PhaseStatus => $"Release v{Version} · Ready"` |
-| [MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs) & [AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml) | Startup check runner & top-bar `Update vX.Y.Z` clickable badge | `IsUpdateAvailable`, `UpdateBadgeText`, `OpenUpdatesSettingsCommand`, `CheckStartupUpdatesIfEnabledAsync` |
-| [SettingsViewModel.cs](../../CampusMate/ViewModels/SettingsViewModel.cs) & [SettingsView.axaml](../../CampusMate/Views/Settings/SettingsView.axaml) | **`App Updates & Version`** card inside Settings | `CheckForUpdatesCommand`, `DownloadUpdateCommand`, `OpenReleaseNotesCommand`, `AutoCheckForUpdates` CheckBox |
-| [package-macos.sh](../../scripts/package-macos.sh) & [.github/workflows/release.yml](../../.github/workflows/release.yml) | Dynamic SemVer packaging & CI/Release tag pipeline | Reads `<Version>` from `.csproj` or tag (`vX.Y.Z`) cleanly into `-p:Version`, `Info.plist`, `.zip` & `.dmg` |
+| [MainViewModel.cs](../../CampusMate/ViewModels/MainViewModel.cs) & [AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml) | Startup check runner & top-bar `Update vX.Y.Z` clickable badge | `IsUpdateAvailable`, `UpdateBadgeText`, `GlobalSearchPlaceholder`, `OpenUpdatesSettingsCommand`, `CheckStartupUpdatesIfEnabledAsync` |
+| [SettingsViewModel.cs](../../CampusMate/ViewModels/SettingsViewModel.cs) & [SettingsView.axaml](../../CampusMate/Views/Settings/SettingsView.axaml) | **`App Updates & Version`** card inside Settings | `CheckForUpdatesCommand`, `DownloadUpdateCommand`, `OpenReleaseNotesCommand`, `AutoCheckForUpdates` CheckBox, OS-aware preservation & backup hints |
+| [package-macos.sh](../../scripts/package-macos.sh), [package-windows.ps1](../../scripts/package-windows.ps1) & [.github/workflows/release.yml](../../.github/workflows/release.yml) | Dual-OS dynamic SemVer packaging & Release tag pipeline | macOS `.dmg`/`.zip` (`osx-arm64`) + Windows `-setup.exe`/`.zip` (`win-x64`) + unified `SHA256SUMS.txt` |
 
 ---
 
@@ -80,9 +80,11 @@ flowchart TD
 
 All update checks are tested **100% offline** using deterministic stub `HttpMessageHandler` instances (`0` live GitHub API calls during `dotnet test`):
 - `SemVerComparer_EvaluatesVersionsAccurately` (`12` test cases: major/minor/patch, pre-release precedence, build metadata, invalid tags)
-- `AppUpdateService_DetectsNewRelease_SelectsMacDmgAsset_AndSummarizesNotes` (verifies `arm64.dmg` beats `.zip`)
+- `AppUpdateService_DetectsNewRelease_SelectsMacDmgAsset_AndSummarizesNotes` (verifies `arm64.dmg` beats `.zip` on macOS)
+- `AppUpdateService_SelectsPlatformMatchingInstaller_AcrossWindowsMacAndFallbackReleases` (verifies Windows X64 prefers `-setup.exe` -> `.zip`, rejects `arm64`/`.dmg`, and macOS rejects `.exe`)
 - `AppUpdateService_RejectsUntrustedDownloadUrls_AndFallsBackToOfficialReleases` (blocks third-party hosts, HTTP URLs, embedded credentials, and `/../` traversal)
 - `AppUpdateService_HandlesUpToDate_NotFound_AndOfflineGracefully`
 - `AppPreferencesService_PreservesThemeAndAutoUpdateFlagsAcrossSaves`
 - `MainAndSettingsViewModels_SyncUpdateState_RespectAutoCheckToggle_AndCleanUp`
+- `ServiceRegistration_ResolvesUpdateAndLauncherServices_WithoutAmbiguity`
 - [HeadlessUiRenderTests.cs](../../CampusMate.Tests/HeadlessUiRenderTests.cs): `AppHeaderAndSettingsView_RenderUpdatePillAndCardCleanly_WithoutNetwork` verifies the top-bar badge and Settings card controls visually in Avalonia Headless mode.
