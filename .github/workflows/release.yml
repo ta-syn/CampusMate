@@ -177,13 +177,18 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           shopt -s nullglob
           ASSETS=(release-assets/CampusMate-* release-assets/SHA256SUMS.txt)
-          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            gh release edit "${TAG_NAME}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md
-            gh release upload "${TAG_NAME}" "${ASSETS[@]}" --clobber
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "No release assets found to publish." >&2
+            exit 1
+          fi
+          if gh release view "${TAG_NAME}" --repo "${GH_REPO}" >/dev/null 2>&1; then
+            gh release edit "${TAG_NAME}" --repo "${GH_REPO}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md
+            gh release upload "${TAG_NAME}" "${ASSETS[@]}" --repo "${GH_REPO}" --clobber
           else
-            gh release create "${TAG_NAME}" "${ASSETS[@]}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md --latest
+            gh release create "${TAG_NAME}" "${ASSETS[@]}" --repo "${GH_REPO}" --title "CampusMate ${TAG_NAME} (macOS & Windows)" --notes-file release-notes.md --latest
           fi
