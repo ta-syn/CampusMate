@@ -192,28 +192,33 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── DatabasePathProvider.cs
 │   │   ├── IDatabasePathProvider.cs
 │   │   ├── InputValidationException.cs     # Field-level validation exception (Phase 05)
-│   │   ├── Configurations/                 # ৮টি Fluent API IEntityTypeConfiguration<T>
+│   │   ├── Configurations/                 # ১০টি Fluent API IEntityTypeConfiguration<T>
 │   │   │   ├── AssignmentConfiguration.cs
 │   │   │   ├── AttendanceConfiguration.cs
 │   │   │   ├── ClassScheduleConfiguration.cs
 │   │   │   ├── CourseConfiguration.cs
 │   │   │   ├── ExamConfiguration.cs
 │   │   │   ├── NoteConfiguration.cs
+│   │   │   ├── SemesterConfiguration.cs
 │   │   │   ├── StudentConfiguration.cs
-│   │   │   └── StudyTaskConfiguration.cs
-│   │   └── Migrations/                     # EF Core Code-First Migrations (4 Migrations)
+│   │   │   ├── StudyTaskConfiguration.cs
+│   │   │   └── SyncTombstoneConfiguration.cs
+│   │   └── Migrations/                     # EF Core Code-First Migrations (9 Migrations + Snapshot)
 │   │       ├── 20261128153532_InitialCreate.cs
-│   │       ├── 20261128153532_InitialCreate.Designer.cs
 │   │       ├── 20261128164359_AddNotePinning.cs
-│   │       ├── 20261128164359_AddNotePinning.Designer.cs
 │   │       ├── 20261128185430_AddStudentAuthentication.cs
-│   │       ├── 20261128185430_AddStudentAuthentication.Designer.cs
 │   │       ├── 20261128205739_AddStudentAvatar.cs
-│   │       ├── 20261128205739_AddStudentAvatar.Designer.cs
+│   │       ├── 20261201140837_AddPhaseTwoPerfAndSecurity.cs
+│   │       ├── 20261201145439_AddPhaseThreeAcademicIntelligence.cs
+│   │       ├── 20261201152757_AddPhaseFourRichWorkspace.cs
+│   │       ├── 20261201173355_AddPhaseTenCheckConstraintsAndIndexes.cs
+│   │       ├── 20261201180314_AddPhaseTwelveSyncIdsAndTombstones.cs
 │   │       └── CampusMateDbContextModelSnapshot.cs
-│   ├── Infrastructure/
+│   ├── Infrastructure/                     # 8 files (DI, ViewLocator, FileSecurityHelper, etc.)
+│   │   ├── FileSecurityHelper.cs           # Enforces 0600 POSIX / user-only Windows ACLs
 │   │   ├── IconResourceConverter.cs        # IconKey -> StreamGeometry IValueConverter
 │   │   ├── RefreshSpinBehavior.cs          # Attached clockwise spin on refresh buttons + active spin loop
+│   │   ├── SecureCredentialStore.cs        # Local keystore with IDisposable cleanup
 │   │   ├── ServiceRegistration.cs          # DI + AddDbContextFactory registration
 │   │   ├── TopLevelResolver.cs             # Shared Avalonia TopLevel / StorageProvider resolver
 │   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver
@@ -248,7 +253,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── AcademicValidators.CoursesAndSchedule.cs # Course, Routine & Attendance partial validators
 │   │   ├── AcademicValidators.TasksAndNotes.cs    # Assignment, Exam, Note & StudyTask partial validators
 │   │   ├── AttendanceCalculator.cs         # Shared conflict check & weighted attendance formulas
-│   │   ├── PasswordHasher.cs               # Salted 100k-iteration PBKDF2-SHA256 helper
+│   │   ├── PasswordHasher.cs               # Salted v2$ 600k-iteration PBKDF2-SHA256 + recovery/lockout helper
 │   │   ├── ProductivityCalculator.cs       # Shared zero-safe completion math, Mon-Sun week math & task status (Phase 08)
 │   │   ├── IDatabaseBackupService.cs & DatabaseBackupService.cs   # WAL-safe BackupDatabase export & validated restore
 │   │   ├── IDatabaseFilePicker.cs & DatabaseFilePickerService.cs  # Native Save/Open .db file picker via StorageProvider
@@ -337,56 +342,67 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   ├── SummaryCard.axaml(.cs)
 │       │   └── ThemeSwitcher.axaml(.cs)      # Shared Obsidian Light | Dark | Auto segmented control
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (108 passing tests)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (31 .cs files, 29 suites, 176 passing tests)
     ├── CampusMate.Tests.csproj
     ├── AvaloniaUiStateCollection.cs        # Serializes global Application.Current tests
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
-    ├── AppUpdateTests.cs                   # SemVer 2.0, mocked GitHub HTTP, URL allow-list & update VM tests
-    ├── AuthAndPreferencesTests.cs          # PBKDF2 hashing, auth lifecycle, legacy upgrade & prefs tests
+    ├── AcademicIntelligencePhaseThreeTests.cs # Multi-semester, GPA/CGPA, skip math & linked study
+    ├── AppUpdateTests.cs                   # SemVer 2.0, mocked GitHub HTTP, SHA256SUMS, URL allow-list
+    ├── AuthAndPreferencesTests.cs          # 600k PBKDF2 hashing, lockout, Recovery Key & prefs
     ├── BaseViewModelTests.cs
     ├── NavigationServiceTests.cs
     ├── MainViewModelTests.cs
     ├── ViewLocatorAndDiTests.cs
     ├── ThemeAndDashboardTests.cs
-    ├── HeadlessUiRenderTests.cs            # Render, Auth/Global Search/Theme screens, resize & 28 PNG captures
-    ├── GlobalSearchTests.cs                # 7-table cross-module search, SQL escape, Bangla UTF-8 & overlay tests
-    ├── DatabaseTests.cs                    # Isolated SQLite persistence, constraints & error tests
-    ├── StudentProfileManagementTests.cs    # Student service & ProfileViewModel tests (Phase 05)
-    ├── CourseManagementTests.cs          # Course CRUD, search, filter, sort & FK tests (Phase 05)
-    ├── ClassRoutineTests.cs                # Routine CRUD, grouping, Today, conflict tests (Phase 06)
-    ├── AttendanceManagementTests.cs        # Attendance CRUD, weighted math, filter tests (Phase 06)
-    ├── AssignmentManagementTests.cs        # Assignment CRUD, overdue math, filters & VM tests (Phase 07)
-    ├── ExamManagementTests.cs              # Exam CRUD, calendar countdown, schedule tests (Phase 07)
-    ├── NotesManagementTests.cs             # Notes CRUD, pinning, search, sort & discard guard (Phase 08)
-    ├── StudyPlannerTests.cs                # Mon-Sun week math, completion %, daily/weekly VM (Phase 08)
-    └── QualityAssuranceTests.cs            # Regressions, GC WeakRef, LIKE escape, Unicode, E2E & perf (Phase 09)
+    ├── HeadlessUiRenderTests.cs            # Render, Light/Dark parity, resize & 28 PNG captures
+    ├── GlobalSearchTests.cs                # Cross-module search, SQL escape, Bangla UTF-8 & Cmd+K
+    ├── DatabaseTests.cs                    # Isolated SQLCipher persistence, constraints & WAL backup
+    ├── StudentProfileManagementTests.cs    # Student service, multi-profile & avatar codec tests
+    ├── CourseManagementTests.cs          # Course CRUD, search, filter, sort & FK tests
+    ├── ClassRoutineTests.cs                # Routine CRUD, grouping, Today & conflict tests
+    ├── AttendanceManagementTests.cs        # Multi-session attendance, Excused, weighted & skip math
+    ├── AssignmentManagementTests.cs        # Assignment CRUD, overdue math, filters & VM tests
+    ├── ExamManagementTests.cs              # Exam CRUD, calendar countdown & schedule tests
+    ├── NotesManagementTests.cs             # Markdown Notes CRUD, tags, flashcards, pinning & guard
+    ├── StudyPlannerTests.cs                # Mon-Sun week math, completion % & daily/weekly VM
+    ├── PhaseFourRichWorkspaceTests.cs      # Pomodoro timer, charts & notification center tests
+    ├── PhaseFiveAdvisorAiVaultTests.cs     # Risk Radar, AI Copilot URI guard & .cmvault tests
+    ├── PhaseSixPolishAndAnalyticsTests.cs  # ICS import/export, Windows toast escaping & heatmaps
+    ├── PhaseSevenCalendarModalsAndPagingTests.cs # Monthly Calendar Grid, modals & initial paging
+    ├── PhaseEightTrayAndUiPolishTests.cs   # Compact sidebar, tray & shell polish tests
+    ├── PhaseNineSyncTransactionsAndStressTests.cs # E2EE merge sync, atomic batches & .prefs notifications
+    ├── PhaseTenDatabaseAndSecurityTests.cs # Live SQLCipher, .dbkey, 0600 ACLs & 12 CHECK constraints
+    ├── PhaseElevenPagingAndPerformanceTests.cs # PagerBar SQL paging, compiled queries & disposal
+    ├── PhaseTwelveSyncIdsUxAndReadinessTests.cs # SyncId/SyncTombstone merge, TryLeavePage & diagnostics
+    └── QualityAssuranceTests.cs            # Regressions, GC WeakRef, LIKE escape, Unicode & perf
 ├── scripts/
 │   ├── package-macos.sh                    # Reproducible self-contained osx-arm64 .app/.zip/.dmg builder
 │   ├── package-windows.ps1                 # Reproducible self-contained win-x64 single-file .zip & setup builder
 │   └── installer-windows.iss               # Inno Setup 6 per-user wizard script (CampusMate-<ver>-win-x64-setup.exe)
+├── Directory.Build.props                   # EnableNETAnalyzers=true, latest-recommended, Deterministic=true
 └── releases/                               # Git-ignored local release outputs (.app, .dmg, -setup.exe, .zip)
 ```
 
 ---
 
 ## Runtime Database & Preferences Location (Outside Git Repository)
-- **macOS Local SQLite & Prefs Files:** `~/Library/Application Support/CampusMate/campusmate.db` and `campusmate.db.prefs.json` (never committed to source control).
-- **Windows Local SQLite & Prefs Files:** `%LocalAppData%\CampusMate\campusmate.db` and `campusmate.db.prefs.json` (kept separate from `%LocalAppData%\Programs\CampusMate\CampusMate.exe`).
+- **macOS Local SQLCipher & Prefs Files:** `~/Library/Application Support/CampusMate/campusmate.db` (+ `<db>.dbkey`, `.prefs.json`, `profiles.json`, `.secrets.json` with `0600` ACLs — never committed to source control).
+- **Windows Local SQLCipher & Prefs Files:** `%LocalAppData%\CampusMate\campusmate.db` (+ `.dbkey`, `.prefs.json`, `profiles.json`, kept separate from `%LocalAppData%\Programs\CampusMate\CampusMate.exe`).
 
 ---
 
-## Folder Role Summary (প্রতিটি প্রধান ফোল্ডারের সহজ বাংলা ও ইংরেজি কাজ)
+## Folder Role Summary (`1105976` — Verified Counts)
 
 | Folder / File | Role in CampusMate (`English + বাংলা`) |
 |---|---|
-| **`CampusMate/`** | Core desktop application project (.NET 10 + Avalonia UI 12.2 + MVVM). *(মূল ডেস্কটপ অ্যাপের সমস্ত সোর্স কোড ও XAML ভিউ এখানে থাকে।)* |
-| **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns` for macOS Finder, `campusmate.ico` for Windows `.exe`/shortcuts & app windows, plus Titanium Obsidian `brand-mark.png`). *(নিজস্ব ব্র্যান্ডেড আইকন অ্যাসেট।)* |
-| **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, SQLite path provider, error translator, 8 Fluent entity configurations, and `4` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`). *(ডাটাবেস সংযোগ, সুরক্ষা নিয়ম ও মাইগ্রেশন স্তর।)* |
-| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, shared `TopLevelResolver.cs`, `RefreshSpinBehavior.cs`, and SVG icon converters (`5` files). *(কোন ক্লাস কখন তৈরি হবে, কোন ভিউ কোন মডেলের সাথে বসবে ও TopLevel/রিফ্রেশ স্পিন অ্যানিমেশন সমাধান করে।)* |
-| **`CampusMate/Models/`** | Strongly-typed SQLite entities (`Student`..`StudyTask`), Auth models, `AppUpdateModels`, `DatabaseBackupModels`, `GlobalSearchModels`, immutable input DTOs (`record`), enums, and display projections (`23` files). *(টেবিলের মডেল, আপডেট ও অপরিবর্তনীয় ডেটা প্যাকেট।)* |
-| **`CampusMate/Services/`** | Pure static calculators (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`), `PasswordHasher`, platform-aware `AppUpdateService`, `ExternalLauncherService`, 4 partial `AcademicValidators.*.cs` files, WAL `DatabaseBackupService`, native `DatabaseFilePickerService`, and async domain/auth/search/preferences services (`54` files). *(ব্যবসার আসল হিসাব, পাসওয়ার্ড হ্যাশিং, রিলিজ আপডেট, ব্যাকআপ/রিস্টোর, ভ্যালিডেশন ও SQLite সেবা।)* |
-| **`CampusMate/ViewModels/`** | `BaseViewModel`, `PageViewModelBase`, `AuthViewModel`, `MainViewModel`, and all 10 page ViewModels holding state, commands, and `OnNavigatedFrom()` cleanup (`16` files). *(UI-এর বাটন অ্যাকশন ও প্রোপার্টি নিয়ন্ত্রণ।)* |
-| **`CampusMate/Views/`** | Declarative `.axaml` UI screens (`MainWindow`, `AuthView`, 10 Page Views) plus reusable components (`Views/Components/`) consuming `Tokens.axaml` & modular `Styles/Sections/*.axaml` (`82` files). *(লাইট ও ডার্ক থিমে সাজানো পর্দার ডিজাইন।)* |
-| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification project (`108` passing tests across `19` suites using temp GUID SQLite DBs, mocked HTTP & Skia rendering). *(আসল ডাটাবেস স্পর্শ না করেই ১০৮টি স্বয়ংক্রিয় পরীক্ষা।)* |
-| **`docs/` & `docs/screenshots/`** | Organized Phases 01–10 bilingual guides (`phase-01..10/`, `reference/`, `docs/README.md` = `123` docs + `audit/` engineering reports = `129` guides in `docs/` + `28` genuine Skia screenshots). *(ফেজ অনুযায়ী সাজানো বাংলা-ইংরেজি গাইড, অডিট রিপোর্ট ও স্ক্রিনশট।)* |
-| **`scripts/` & `releases/`** | Dynamic SemVer macOS (`package-macos.sh`) & Windows (`package-windows.ps1` + `installer-windows.iss`) packaging pipelines producing `.app`/`.dmg` and `-setup.exe`/`.zip` inside git-ignored `releases/`. *(macOS ও Windows পোর্টেবল/ইনস্টলার রিলিজ স্ক্রিপ্ট।)* |
+| **`CampusMate/`** | Core desktop application project (`234` `.cs` files / `44,854` LOC + `54` `.axaml` files / `10,206` LOC). |
+| **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns`, `campusmate.ico`, and `brand-mark.png`). |
+| **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, `CampusMateCompiledQueries`, `SqliteCipherHelper`, `SqliteHardeningInterceptor`, `SqliteQueryExtensions`, `DatabaseErrorTranslator`, `10` Entity configs, and **`9` additive migrations** + snapshot. |
+| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, `TopLevelResolver.cs`, `RefreshSpinBehavior.cs`, `FileSecurityHelper.cs`, `SecureCredentialStore.cs` (`8` files). |
+| **`CampusMate/Models/`** | `10` SQLCipher entities, Auth/Sync/Paging/Calendar/RiskRadar/Copilot/Backup DTOs & enums (`37` files). |
+| **`CampusMate/Services/`** | Pure calculators, `PasswordHasher` (`600k` + lockout), `EncryptedVaultService` (`.cmvault` AES-256-GCM merge), `AppUpdateService` (`SHA256SUMS.txt`), `DatabaseBackupService`, `ReminderSchedulerService`, `PomodoroService`, `AcademicAdvisorService`, `AcademicCopilotService`, validators (`78` files). |
+| **`CampusMate/ViewModels/`** | `BaseViewModel`, `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `MainViewModel`, `AuthViewModel`, and page ViewModels (`18` files). |
+| **`CampusMate/Views/` & `Styles/`** | `44` Views/Components `.axaml` + `9` Style `.axaml` + `App.axaml` = **`54` `.axaml` files** (`220/220` `<Button>` accessibility verified). |
+| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification (`31` `.cs` files / `29` test suites / **`176 / 176` passing tests**). |
+| **`docs/` & `docs/screenshots/`** | `129` guides in `docs/` (`135` repo `.md` total) + `28` Skia screenshots. |
+| **`scripts/` & `releases/`** | Multi-platform packaging scripts (`package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`) outputting to git-ignored `releases/`. |

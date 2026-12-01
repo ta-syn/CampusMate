@@ -1,7 +1,7 @@
 # 09 — Performance & Resource Review (English + বাংলা)
 
-> **পারফরম্যান্স, ডাটাবেস স্কেল ও মেমোরি হাইজিন রিপোর্ট**  
-> Measures CampusMate query execution across a realistic `1,095+`-row SQLite workload and verifies zero memory leaks across repeated navigation transitions using `WeakReference` + .NET Garbage Collection tests.  
+> **পারফরম্যান্স, ডাটাবেস স্কেল ও মেমোরি হাইজিন রিপোর্ট**
+> Measures CampusMate query execution across a realistic `1,095+`-row SQLite workload and verifies zero memory leaks across repeated navigation transitions using `WeakReference` + .NET Garbage Collection tests.
 > *(বাংলা সারসংক্ষেপ: ১০-২০টি ডেটায় যেকোনো অ্যাপ দ্রুত চলে—কিন্তু হাজারের বেশি রেকর্ড জমলে স্লো হয়ে যায় কি না এবং বারবার পেজ বদলালে RAM বাড়তেই থাকে কি না তা এই প্রজেক্টে সরাসরি কোড দিয়ে মেপে ও `BUG-01`/`BUG-02`/`BUG-08` সমাধান করে প্রমাণ করা হয়েছে।)*
 
 ---
@@ -30,5 +30,7 @@ In [QualityAssuranceTests.LargeDatasetPerformance_HandlesOverOneThousandRecordsP
 
 ---
 
-## 3. Honest Future Scalability Note (ভবিষ্যৎ বড় স্কেলের জন্য পরামর্শ)
-Single-screen lists render hundreds to low thousands of academic rows cleanly without pagination overhead. If multi-year student archives exceed `10,000+` rows later, adding keyset pagination or Avalonia `ItemsRepeater` virtualization extends `NoteService` cleanly without changing the SQLite schema. *(বাংলা: দশ হাজারের বেশি নোটস জমলে স্কিমা না বদলেই ভবিষ্যতে পেজিনেশন যোগ করা যাবে।)*
+## 3. Phases XI–XII Scalability Upgrades Completed (`1105976`)
+Beyond the Phase 09 baseline (`1,095`-row benchmark `< 2s`), Phases XI–XII eliminated all single-query scaling bottlenecks:
+- **True SQL Pagination:** `PagedResult<T>`, `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`), and `<components:PagerBar />` bound memory and rendering cleanly across **Assignments**, **Exams**, **Study Planner**, **Notes**, and **Attendance History**.
+- **Compiled Queries, Virtualization & Compaction:** `CampusMateCompiledQueries` (`EF.CompileAsyncQuery`), concurrent Dashboard `Task.WhenAll` snapshots with lightweight SQL projections, cached `JsonSerializerOptions`, `VirtualizingStackPanel`, `COLLATE NOCASE` indexes, and `DatabaseService.CompactAndOptimizeAsync` (`wal_checkpoint(TRUNCATE)` + `optimize` + `VACUUM` + 90-day `SyncTombstone` pruning). *(বাংলা: হাজারের বেশি ডেটাতেও যেন ধীর না হয়, সেজন্য সত্যিকারের SQL পেজিনেশন ও কম্পাইল্ড কুয়েরি যুক্ত করা হয়েছে।)*

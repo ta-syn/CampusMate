@@ -1,11 +1,11 @@
 # 09 — QA Master Report (CampusMate Phase 09 — English + বাংলা)
 
-> **সম্পূর্ণ কোয়ালিটি অ্যাসিওরেন্স মাস্টার রিপোর্ট (Phases 01–09)**  
+> **সম্পূর্ণ কোয়ালিটি অ্যাসিওরেন্স মাস্টার রিপোর্ট (Phases 01–09)**
 > Complete Quality Assurance audit of **CampusMate — Student Life Manager** spanning **Phases 01–09** on macOS Apple Silicon (`osx-arm64`), `.NET 10.0 LTS`, Avalonia `12.2.0`, EF Core `10.0.15`, and SQLite (`WAL` mode).
 
 > **Workflow Followed:** `INSPECT → PLAN → TEST → IDENTIFY → FIX → RETEST → DOCUMENT → REPORT`
 
-**বাংলা ভূমিকা (শিক্ষার্থীদের জন্য):**  
+**বাংলা ভূমিকা (শিক্ষার্থীদের জন্য):**
 সফটওয়্যার কেবল "বিল্ড পাস করেছে" মানেই বাগমুক্ত নয়। Phase 09-এ আমরা প্রজেক্টের শুরু (Phase 01) থেকে Phase 08 পর্যন্ত লেখা প্রতিটি C# সার্ভিস, ViewModel, XAML ভিউ, SQLite মাইগ্রেশন এবং টেস্ট ফাইল খুঁটিয়ে পরীক্ষা করেছি — যাতে প্রকৃত বাগ (যেমন মেমোরি লিক, ডিলিট মেসেজ ভুল, SQL `LIKE` ওয়াইল্ডকার্ড লিক ও ডাটাবেস কানেকশন সমস্যা) ধরা ও সমাধান করা যায়।
 
 ---
@@ -49,16 +49,16 @@ See complete step-by-step defect breakdowns and fixes in [09_BUG_FIX_LOG.md](./0
 |---|---|---|
 | **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified cleanly with `--no-restore --no-incremental` |
 | **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All 5 whitespace/indentation issues resolved |
-| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09 -> `108 Passed` Current)** | Covers unit calculators, real SQLite CRUD/FKs/Backup/Restore, Multi-OS GitHub Release Update Checker + DI, Change Password, `Cmd+K`/`Ctrl+K` & strip arrows, `2s` splash, E2E restart, Bengali text, GC `WeakReference`, `1,095`-row perf & `25` (`v1.0.0+`: `28`) PNGs |
+| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09) -> `176 Passed` (`1105976`)** | Covers SQLCipher (`2.1.11`) + `.dbkey`, `600k` PBKDF2 + lockouts, E2EE `.cmvault` sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, compiled queries, Multi-OS SHA-256 updater, `Cmd+K`/`>` Command Palette, Monthly Calendar, Pomodoro, Risk Radar, Skia PNGs & GC proofs |
 | **NuGet Vulnerability Audit** | **`0 Vulnerable Packages`** | Verified across both `CampusMate` & `CampusMate.Tests` |
-| **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09 -> `129 / 129` Final)** | Zero unnamed icon-only `<Button>` controls across all `50` `.axaml` files |
+| **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09) -> `220 / 220` (`1105976`)** | Zero missing command/handler/name across all **`54` `.axaml` files** |
 | **Live App Binary Smoke Launch** | **`LOG_BYTES=0`** | Desktop binary boots cleanly without unhandled errors |
-| **Production AppData SQLite** | **`Migrations:2` (`v1.0.0`: `4`), `0` test rows** | Zero test contamination inside `~/Library/Application Support/CampusMate/campusmate.db` |
+| **Production AppData Storage** | **`9` Migrations (`10` Tables), `0` test rows** | Zero test contamination inside user AppData (`~/Library/Application Support/CampusMate/` / `%LocalAppData%\CampusMate\`) |
 | **Interactive Manual Desktop Click-Through** | **Pending Hands-On User Run** | Honest 16-step walkthrough guide ready in [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) |
 
 ---
 
 ## D. Phase 10 Readiness Conclusion
 
-**English:** Zero open Critical or High bugs remain. All automated test tiers pass cleanly on isolated SQLite files.  
+**English:** Zero open Critical or High bugs remain. All automated test tiers pass cleanly on isolated SQLite files.
 **বাংলা:** সব হাই-সেভিয়ারিটি ও মিডিয়াম বাগ সমাধান হওয়ায় এবং ৬৮/৬৮ টেস্ট পাস করায় অ্যাপটি Phase 10 রিলিজ প্যাকেজিংয়ের জন্য সম্পূর্ণ উপযুক্ত হয়েছে।

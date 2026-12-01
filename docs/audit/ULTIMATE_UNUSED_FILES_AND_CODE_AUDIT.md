@@ -1,37 +1,24 @@
-# ULTIMATE UNUSED FILES & DEAD CODE AUDIT (Phase 8)
+# ULTIMATE UNUSED FILES & DEAD CODE AUDIT (`1105976`)
 
-> **Audit Scope:** Full static + usage verification across all `160` `.cs` (`CampusMate/`), `50` `.axaml`, `3` graphic assets, `20` test `.cs` files, and `123` pre-existing Markdown guides (`CampusMate.sln`).
-
----
-
-## 1. Dead / Unused Code & Assets Found & Removed
-
-| Artifact / Identifier | Location | Evidence It Was Unused | Action Taken |
-|---|---|---|---|
-| `<StreamGeometry x:Key="IconBrandCap">` | [CampusMate/Styles/Icons.axaml](../../CampusMate/Styles/Icons.axaml) | `0` XAML `{StaticResource IconBrandCap}` or C# `IconResourceConverter` references remained after switching Auth/Sidebar branding to [brand-mark.png](../../CampusMate/Assets/brand-mark.png). | **Deleted** unused geometry resource cleanly. |
-| `PageViewModelBase.SectionTag`, `PlannedPhase`, `PlannedCapabilities` (+ unused constructor params) | [PageViewModelBase.cs](../../CampusMate/ViewModels/PageViewModelBase.cs) & all `10` page ViewModel subclasses | Phase 02 prototyping fields left over after retiring `PageShellControl.axaml`; cross-codebase grep confirmed `0` UI/XAML bindings and `0` active C#/test consumers (only `Title`, `Subtitle`, `Description`, `Section` are bound in views & tests). | **Deleted** properties and simplified all `10` subclass `: base(...)` constructor chains. |
-| `CoursesViewModel.ApplyFiltersAndSortAsync` | [CoursesViewModel.cs](../../CampusMate/ViewModels/CoursesViewModel.cs) | Duplicate helper wrapper with `0` callers (live UI uses `LoadCoursesAsync` / `TriggerFilterReload`). | **Removed** dead helper cleanly. |
-| `CourseListItem.cs` self `using` directive | [CourseListItem.cs](../../CampusMate/Models/CourseListItem.cs) | `using CampusMate.Models;` inside `namespace CampusMate.Models;` was redundant. | **Removed** redundant `using`. |
-| Obsolete `"future"` comments | [LoadingState.axaml.cs](../../CampusMate/Views/Components/LoadingState.axaml.cs), [SummaryCard.axaml.cs](../../CampusMate/Views/Components/SummaryCard.axaml.cs) | Comments referenced pre-Phase-04 `"future SQLite"` loading. | **Updated** comments to match current production roles. |
+> **Audit Scope:** Static + runtime usage verification across all **`234` `.cs` app files**, **`54` `.axaml` files**, **`3` graphic assets**, **`31` test `.cs` files**, and **`135` repository `.md` docs**.
 
 ---
 
-## 2. Suspected Candidates Audited & Proven Actively Used (Retained)
+## 1. Dead Code, Duplication & Artifact Cleanup Completed Across Phases I–XII
 
-Several helpers initially appeared lightly referenced in `Views` because they serve services, EF tooling, or unit tests directly — each was verified active before retaining:
-
-| Candidate | Why Retained (Exact Verified Callers / Role) |
-|---|---|
-| `IDashboardPreviewService` / `PageShellControl.axaml` | Verified **already removed** in Phases 09–10 (`0` residual files exist); `DashboardMetric` record inside [DashboardPreviewModels.cs](../../CampusMate/Models/DashboardPreviewModels.cs) is actively used by `DashboardService` & `DashboardViewModel`. |
-| [CampusMateDbContextFactory.cs](../../CampusMate/Data/CampusMateDbContextFactory.cs) | Invoked reflectively by `dotnet ef migrations` & `dotnet ef database update` (`IDesignTimeDbContextFactory<CampusMateDbContext>`). |
-| `AcademicValidators.TryParseCreditHours` & `AvatarImageCodec.TryValidateImageBytes` | Actively called internally by `AcademicValidators.ValidateCourseForm` and `AvatarImageCodec.TryDecodeAndNormalizePng`. |
-| [AppStyles.axaml](../../CampusMate/Styles/AppStyles.axaml) (`10`L) + `Styles/Sections/*.axaml` (`4` modular style files) | Automated cross-check across all `50` `.axaml` files & `*.cs` (`Classes.Set`) confirmed **`0` unused style classes**, plus duplicate `ResolveTopLevel()` extracted into [TopLevelResolver.cs](../../CampusMate/Infrastructure/TopLevelResolver.cs). |
-| `ObsidianLight.axaml` & `ObsidianDark.axaml` (`163` keys each) | Key-set comparison confirmed **`163 / 163` exact parity** consumed by `AppStyles.axaml` and Avalonia `Fluent2` control theme lookups. |
-| `Assets/` (`CampusMate.icns`, `campusmate.ico`, `brand-mark.png`) | `.icns` bundled by [package-macos.sh](../../scripts/package-macos.sh) into Finder bundle; `.ico` loaded by `Window.Icon`; `brand-mark.png` rendered in `MainWindow.axaml` & `AuthView.axaml` and checked in `HeadlessUiRenderTests`. |
-| Legacy enum values `AssignmentStatus.Completed` (`3`) & `ExamType.LabTest` | Retained intentionally in [DatabaseEnums.cs](../../CampusMate/Models/DatabaseEnums.cs) so Phase 04 serialized SQLite rows & `DatabaseTests` stay 100% compatible without data corruption. |
+| Artifact / Pattern | Location | Resolution Applied |
+|---|---|---|
+| Duplicated page boilerplate across `8` ViewModels (`620–892`L) | `CampusMate/ViewModels/` | Extracted shared `WorkspacePageViewModelBase` & `FilterableQueryCoordinator`, removing per-VM duplication. |
+| Repeated DB exception translation boilerplate | `CampusMate/Services/*` | Consolidated into `DatabaseErrorTranslator.ExecuteAsync` and added cooperative `OperationCanceledException` guards. |
+| Repeated `JsonSerializerOptions` allocations & hot LINQ overhead | `CampusMate/Data/`, `Services/` | Centralized cached `JsonSerializerOptions` instances and added `CampusMateCompiledQueries` (`EF.CompileAsyncQuery`). |
+| Unused legacy resources (`IconBrandCap`, `PlannedCapabilities`, `SectionTag`, `ApplyFiltersAndSortAsync`, redundant `using`) | `Icons.axaml`, `PageViewModelBase.cs`, `CoursesViewModel.cs`, `CourseListItem.cs` | Removed cleanly with `0` remaining callers (`dotnet build` **`0` warnings** under `latest-recommended` analyzers). |
+| Broken relative database path reference in testing docs | `docs/reference/DATABASE_TESTING_GUIDE.md` | Replaced with accurate runtime AppData path explanation (tests never use a relative repo database file). |
 
 ---
 
-## 3. Clean-State Check
+## 2. Retained Intentional Infrastructure
 
-- Zero leftover temporary backup files (`.orig`, `.bak`, `*~`), `0` orphaned Views/ViewModels, `0` untracked generated assets inside `CampusMate/`, and `0` NuGet unused heavy dependencies detected (`AvaloniaUI.DiagnosticsSupport` cleanly guarded under `Condition="'$(Configuration)' == 'Debug'"`).
+- `CampusMateDbContextFactory`: Design-time factory used by `dotnet ef migrations`.
+- Legacy enum members in `DatabaseEnums.cs` (`AssignmentStatus.Completed`, `ExamType.LabTest`): Preserved intentionally for backward SQLite row compatibility across `9` additive migrations.
+- `AvaloniaUI.DiagnosticsSupport`: Conditionally included exclusively in `Debug` builds inside `CampusMate.csproj`.
+- Zero leftover `.orig`/`.bak` files, zero orphaned Views/ViewModels, and **`0` vulnerable NuGet packages** (`dotnet list package --vulnerable --include-transitive`).

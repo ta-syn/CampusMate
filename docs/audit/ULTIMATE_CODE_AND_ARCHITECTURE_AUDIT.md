@@ -1,77 +1,44 @@
-# ULTIMATE CODE, ARCHITECTURE, DATABASE, SECURITY & UX AUDIT (Phases 3–7)
+# ULTIMATE CODE, ARCHITECTURE, DATABASE, SECURITY & UX AUDIT (`1105976`)
 
-> Consolidates deep engineering verification across **C# Code Quality (Phase 3)**, **MVVM & Avalonia UI (Phase 4)**, **All 12 Features & UX Flows (Phase 5)**, **SQLite & EF Core Integrity (Phase 6)**, and **Security, Safety & Privacy (Phase 7)** — documenting every flaw found and every verified fix applied.
+> Consolidates deep engineering verification across **C# Code Quality & Performance**, **MVVM & Avalonia UI**, **All Academic & Sync Features**, **SQLCipher & EF Core Integrity**, and **Security, Safety & Privacy** on `main` (`1105976` — Phases I–XII Complete).
 
 ---
 
-## 1. Phase 3 — C# Code Quality, Async Discipline & Memory Lifecycles
+## 1. C# Code Quality, Analyzers & Resource Lifecycles
 
 ### Strengths Verified
-- `<Nullable>enable</Nullable>` active with **`0` nullable or analyzer warnings** across both `CampusMate` and `CampusMate.Tests`.
-- Services are `sealed`, constructor dependencies guarded with `ArgumentNullException.ThrowIfNull(...)`, read-only outputs return `IReadOnlyList<T>` or immutable `record` projections, and pure domain formulas live strictly inside static classes (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`, `AcademicValidators`, `PasswordHasher`).
+- `<EnableNETAnalyzers>true</EnableNETAnalyzers>`, `<AnalysisLevel>latest-recommended</AnalysisLevel>`, `<Deterministic>true</Deterministic>`, and `<Nullable>enable</Nullable>` active in [Directory.Build.props](../../Directory.Build.props) & `.csproj` files with **`0` warnings / `0` errors** across both Debug and Release non-incremental builds.
 - Strict `dotnet format CampusMate.sln --verify-no-changes` compliance (`Exit 0`).
-
-### Defects Caught & Fixed During Final Audit
-1. **Singleton Event & CTS Disposal (`ThemeService` & `MainViewModel`):**
-   - `ThemeService` subscribed lambdas to `Application.ActualThemeVariantChanged` & `PlatformSettings.ColorValuesChanged`, and `MainViewModel` subscribed to three singleton events (`CurrentPageChanged`, `ThemeChanged`, `AuthStateChanged`) plus owned `_globalSearchCts` — yet neither implemented `IDisposable` for deterministic shutdown teardown.
-   - **Fix:** Implemented `IDisposable` cleanly on both **Singletons** (`ServiceRegistration` root disposal on `desktop.Exit`) using named handler methods and explicit `_navigationService.Reset()`, while preserving the `BUG-08` `OnNavigatedFrom()` pattern on **Transient** page ViewModels so navigated-away screens never stay trapped inside root DI `_disposables`.
-2. **Cooperative Cancellation Propagation Across All `11` Services + `DatabaseService` Transactions:**
-   - Every async service method had `catch (Exception ex) { throw DatabaseErrorTranslator.Translate(ex, ...); }` without catching `OperationCanceledException` first — risking canceled queries (`CancellationToken` aborted mid-navigation/typing) being wrapped inside `DatabaseOperationException`! Similarly, `DatabaseService.ExecuteInTransactionAsync` caught `InputValidationException` inside `catch (Exception ex)`.
-   - **Fix:** Added explicit **`catch (OperationCanceledException) { throw; }`** before every `catch (Exception ex)` across all `11` service/initializer implementations (`DatabaseService`, `DatabaseInitializer`, `AuthService`, `StudentService`, `CourseService`, `ClassRoutineService`, `AttendanceService`, `AssignmentService`, `ExamService`, `NoteService`, `StudyPlannerService`), plus **`catch (InputValidationException) { throw; }`** in `DatabaseService.ExecuteInTransactionAsync`.
-3. **Debounce Cancellation Inside `RoutineViewModel` & `AttendanceViewModel`:**
-   - Added `_overlapCts` (`TriggerOverlapPreviewCheck` in `RoutineViewModel`) and `_lookupCts` (`TriggerExistingRecordLookup` in `AttendanceViewModel`), canceling superseded async checks cleanly and disposing tokens inside `OnNavigatedFrom()`.
+- **Zero-Duplication Shared Foundations:** Extracted `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `DatabaseErrorTranslator.ExecuteAsync`, cached `JsonSerializerOptions`, `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`), and `EF.CompileAsyncQuery` (`CampusMateCompiledQueries`).
+- **Deterministic Teardown:** `ThemeService`, `MainViewModel`, `App`, `SecureCredentialStore`, `AttendanceViewModel`, and `RoutineViewModel` clean up event subscriptions and `CancellationTokenSource` instances deterministically via `IDisposable` / `OnNavigatedFrom()`, and all async services preserve `OperationCanceledException` & `InputValidationException` pass-through.
 
 ---
 
-## 2. Phase 4 & UX — Avalonia UI, MVVM Compliance & Visual Design
+## 2. Avalonia UI, MVVM Compliance & UX Design
 
-### Architecture & Styling Verification
-- **Strict 4-Layer MVVM:** All `50` `.axaml` files contain zero business logic or SQL queries; code-behind `.axaml.cs` files stick to visual lifecycle, bitmap cleanup (`StudentAvatar`), `SetCurrentValue` clear button behavior (`SearchField`), shortcut/backdrop/Esc handling (`MainWindow.HandleShortcut`), keyboard arrow dispatch (`StudyPlannerView`), and native OS file picker dispatch (`ProfileImagePickerService`, `DatabaseFilePickerService`). All `10` page views & components use compiled `x:DataType` bindings.
-- **Obsidian Design System:** Complete Light (`#F7F7F8` canvas, `#FFFFFF` surface, `#18181B` primary CTA) and Dark (`#09090B` canvas, `#111113` surface, `#E4E4E7` inverted silver primary CTA) parity (`163` tokens each) in [ObsidianLight.axaml](../../CampusMate/Styles/Themes/ObsidianLight.axaml) & [ObsidianDark.axaml](../../CampusMate/Styles/Themes/ObsidianDark.axaml), synchronized pre-window in [App.axaml.cs](../../CampusMate/App.axaml.cs) for zero startup flash and listening live to `AppThemeMode.System`.
-- **Fluent2 Overrides & Modular `Styles/Sections/*.axaml`:** `AppStyles.axaml` aggregates `4` focused stylesheets under `Styles/Sections/` (`LayoutAndTypographyStyles`, `ButtonAndChoiceStyles`, `InputAndControlStyles`, `BadgeAndSurfaceStyles`) overriding default Fluent2 blue focus glows, pink underlines in `SearchField`, light-mode dropdown bleeds, and white-on-white active hover text.
-
-### UI Defects Caught & Fixed During Final Audit
-1. **Persistent Banner Theme Refresh ([FeedbackBanner.axaml.cs](../../CampusMate/Views/Components/FeedbackBanner.axaml.cs)):** When toggling `Light ↔ Dark ↔ System` while an error/warning banner remained visible (`AutoDismissSuccess` only dismisses success banners after `2s`), icon foreground brushes cached before theme change did not re-evaluate automatically. Attached `ActualThemeVariantChanged` on visual tree attach & detached on visual tree detach cleanly.
-2. **Recycled Card Property Notification ([NoteCard.axaml.cs](../../CampusMate/Views/Components/NoteCard.axaml.cs)):** Registered `CourseBadgeToneProperty` via `AvaloniaProperty.RegisterDirect` and emitted notifications inside `OnPropertyChanged` when `HasCourseProperty` changes.
-3. **Edit-While-Delete State Bug (`CoursesViewModel` & `RoutineViewModel`):** If a user opened Edit for item `A`, then triggered Delete on `A` and confirmed, `_editingCourseId` / `_editingScheduleId` stayed open on the deleted ID until Save failed later. Both `ConfirmDeleteAsync` flows now close & reset the edit form cleanly whenever deleting the actively edited record.
-
-### Remaining Non-Critical Notes & Post-Audit Hardening Resolved (`#1`–`#4`)
-- **Resolved Async Non-Blocking Startup (`App.axaml.cs` + `MainWindow.axaml`):** Replaced startup `.GetAwaiter().GetResult()` with async `App.InitializeDesktopShellAsync` (including a `2`-second minimum splash window `DefaultMinimumStartupSplashDuration` running concurrently with DB/Auth init), running `IDatabaseInitializer.InitializeAsync` off-thread (`Task.Run`) while showing the Obsidian `StartupLoadingPanel` cleanly (`DataContext == null`), still catching `DatabaseOperationException` gracefully and keeping pre-window `IThemeService` loading for zero flash.
-- **Font Bundling Note:** Uses `Avalonia.Fonts.Inter` + platform fallbacks (`SF Pro Text`, `SF Mono`) rather than bundling standalone `Geist` TTF files inside `Assets/`.
-- **Accessibility & Keyboard Verification:** `129 / 129` `<Button>` elements across `50` `.axaml` files expose readable labels or `AutomationProperties.Name`, `Cmd+K`/`Ctrl+K` Global Search and Study Planner arrow-key day navigation are verified by automated headless tests, while live macOS **VoiceOver** audio traversal still awaits manual human check.
+- **Strict 4-Layer MVVM:** All **`54`** `.axaml` files (`10,206` LOC) contain zero SQL queries or business calculations; views use compiled `x:DataType` bindings, Obsidian Light/Dark/System themes, **`4` native vector charts**, **Monthly Calendar Grid**, **7-day Timetable**, collapsible sidebar, and `<components:PagerBar />` SQL pagination.
+- **Form, Keyboard & Dirty-Edit Polish:** Consistent `TabIndex`, `Escape`/backdrop modal close, `RefreshSpinBehavior`, **First-Run Checklist** (`ShowFirstRunChecklist`), deep-linked `Cmd+K` / `>` Command Palette (`RecordId`), and dirty-form `TryLeavePage` navigation guards across Courses, Routine, Assignments, Exams, Study Planner, and Notes.
+- **Accessibility Verified:** **`220 / 220` `<Button>` elements across `54` `.axaml` files** expose commands/handlers/names (`0` static scan failures). *(Manual macOS VoiceOver / Windows Narrator live audio traversal awaits physical human verification.)*
 
 ---
 
-## 3. Phase 5 — Feature-by-Feature Functional Review (`All 12 Areas`)
+## 3. Feature Completeness (`10`-Table Multi-Semester & Cross-Device Suite)
 
-| Feature Area | Core Behaviors Verified | Validation / Edge Consistency | Honest Limitation / Gap |
-|---|---|---|---|
-| **Offline Auth & Lock Gate** | `Register` (`PBKDF2-SHA256`), legacy `SetPassword`, `Sign In` (ID or Email), `Sign Out / Lock` | Anti-dummy rules reject `"11"`, `"111111"`, `"---"`; requires `6+` alphanumeric chars; preserves Bangla marks; in-UI Settings **Change Password** form clears secrets silently in `OnNavigatedFrom()` | Single local account per DB (no cloud Forgot-Password email). |
-| **Header Global Search** | Live `120 ms` debounced SQLite `LIKE` (`ESCAPE '\'`) across all `7` entity tables + round-robin merge (`21` hits max), triggered via click or **`Cmd+K` / `Ctrl+K`** | Clears cleanly on `×`, `Clear`, & `Logout`; reopens on focus or `Cmd+K`; handles `"100%"`, `"CSE_3101"`, Bangla | Searches local text columns sequentially (fast `< 2 ms`, local only). |
-| **Dashboard (`8` KPIs)** | Aggregates `Students`, `Courses`, `Today's Classes`, `Weighted Attendance`, `Assignments`, `Exams`, `Notes`, `StudyTasks` | Shows `"N/A"` on `0/0` ratios; never invents placeholder study hours | None. |
-| **Student Profile + Avatar** | Single-profile CRUD + device image picker (`PNG/JPG/WEBP/BMP`, scaled `<= 256px` PNG `AvatarData BLOB`, edit-mode only) + live sidebar sync | Enforces single profile row & unique ID/Email; deleting signed-in row executes `Logout()` safely | None. |
-| **Courses** | Full CRUD, search/credit filter/4 sorts, linked record warning | **Audit fix:** unified `ValidateCourse` lower bound from `<= 0` to `< MinCreditHours` (`0.5`), matching message `"Credit hours must be between 0.5 and 10."` | DB `CHECK` constraint remains `> 0 AND <= 10` for backward compatibility. |
-| **Class Routine** | Saturday–Friday sorted timetable, Today indicators, interval overlap check | Half-open rule allows touching slots (`10:30 == 10:30`); audit added CTS preview check & delete-edit guard | None. |
-| **Attendance** | `Present`, `Absent`, `Late`, `Excused`, composite auto-Update mode, weighted `%` | Weighted `(P / (P+A+L)) * 100` excludes unconducted `0`-denominator division (`N/A`); audit added CTS lookup cancellation | None. |
-| **Assignments** | CRUD + `Pending`/`InProgress`/`Submitted`, quick Submit, dynamic local `Overdue` | `Submitted` never turns `Overdue`; local calendar day prevents UTC midnight drift | None. |
-| **Exams** | CRUD across 7 categories, chronological `Upcoming` vs `Completed` & countdowns | Past exams move to History without fabricating scores/Pass/Fail | Clock time column (`ExamTime`) omitted intentionally (calendar-day accurate). |
-| **Notes** | Optional `CourseId` (`SetNull`), SQLite `IsPinned`, inline Reader, dirty-edit guard | **Audit fix:** aligned `ValidateNote` `MaxLength (10,000)` check to `TrimEnd().Length` matching stored `NormalizeNote` output | Plain-text editor (no Markdown preview pane). |
-| **Study Planner** | Daily (`Today`, `Overdue`, `Upcoming`) + `Mon–Sun` Weekly board with `Left`/`Right`/`Home`/`End` keyboard arrow navigation, Complete/Reopen | `Dec 28..Jan 3` week anchor exact; arrow step crosses Mon/Sun week boundaries cleanly; completed tasks never `Overdue` | None (keyboard strip + `Tab` verified). |
-| **Settings** | Persistent Light/Dark/System (`campusmate.db.prefs.json`), inline **Change Password** (`PBKDF2-SHA256`), WAL-safe **Export Backup...** & validated **Restore Backup...**, DB/WAL status & paths | Displays startup DB error banner if AppData fails; multi-stage restore rejects corrupt/foreign SQLite files cleanly, keeps rollback snapshot & relocks session | Non-password tables use OS file ACLs rather than full-disk SQLCipher encryption. |
+| Module / Capability | Verified Production Behavior (`1105976`) |
+|---|---|
+| **Offline Auth, Lock & Recovery** | `v2$` `600k` PBKDF2-SHA256, 5-attempt/30s lockouts (login & 24-char Recovery Key), Multi-Profile switcher (`profiles.json`) |
+| **Semesters & GPA Gradebook** | Multi-semester scoping/archiving, weighted GPA/CGPA projections across AIUB, UGC, and US grading scales |
+| **Dashboard, Risk Radar & Charts** | Concurrent `Task.WhenAll` snapshot, priority-sorted deadlines, Risk Radar + 1-click Schedule Block, 4 charts, Pomodoro HUD, First-Run Checklist |
+| **Courses, Routine & Monthly Calendar** | Credits (`0` or `0.5–10`), `COLLATE NOCASE` uniqueness, 30-day Monthly Calendar, 7-day grid, half-open overlap guard, `.ics` import/export |
+| **Attendance** | Multi-session `(CourseId, ClassDate, SessionType)` + `Excused`, 1-click Today check-in, **"Can I Skip / Must Attend"** math, SQL-paged history |
+| **Assignments, Exams & Notes** | SQL-paged lists, dynamic local `Overdue`, 7 exam types, **Markdown Notes** + `#tags` + Flashcards, dirty-edit `TryLeavePage` guards |
+| **Study Planner & Notifications** | Linked tasks, atomic batch complete/clear (`CompleteDueTasksBatchAsync`, `ClearCompletedTasksAsync`), `.prefs.json` persistent notifications (`30`-day prune) + OS toast dispatch |
+| **Sync, Backup & Diagnostics** | **Bi-directional `.cmvault` AES-256-GCM Merge Sync** (`SyncId` + `SyncTombstone`), SQLCipher WAL backup/restore, `CompactAndOptimizeAsync`, zero-PII Diagnostics report |
 
 ---
 
-## 4. Phase 6 — Database, EF Core & Data Persistence Integrity
+## 4. Database, SQLCipher Encryption & Security Integrity
 
-- **Storage Isolation:** Stored at `~/Library/Application Support/CampusMate/campusmate.db` + `campusmate.db.prefs.json` outside git and `.app` bundles. Verified real user database (`1` active Student row `NISHAN`, `4` migrations, `0` Courses/Notes) remained **100% untouched** across all tests and package verifications.
-- **Schema & Constraints:** `8` tables (`Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, `StudyTasks`), `4` additive migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`), `ForeignKeys = true`, `PRAGMA journal_mode = WAL;`, `DeleteBehavior.Restrict` across `ClassSchedules`/`Attendances`/`Assignments`/`Exams`, and `DeleteBehavior.SetNull` on `Notes.CourseId`.
-- **Query Discipline:** `.AsNoTracking()` on all reads, `.Include()` + single-pass `.GroupBy()` preventing N+1 queries, parameterized LINQ (`0` `FromSqlRaw` calls), and `AcademicValidators.BuildContainsLikePattern` (`\` escaped first -> `%` -> `_`, passed with `ESCAPE '\'`).
-
----
-
-## 5. Phase 7 — Security, Input Hygiene & Deployment Safety
-
-- **Authentication & Cryptography:** `16`-byte `RandomNumberGenerator.GetBytes` salt + `100,000`-iteration `Rfc2898DeriveBytes.Pbkdf2` (`SHA256`, `32`-byte digest) + `CryptographicOperations.FixedTimeEquals`.
-- **Attack Surface:** Zero HTTP clients, zero external sockets, zero telemetry, zero `Process.Start` shell execution, zero secrets inside source code (`grep` & manual review confirmed), and **`0` known vulnerable transitive NuGet packages**.
-- **Media Upload Hardening ([AvatarImageCodec.cs](../../CampusMate/Services/AvatarImageCodec.cs)):** Enforces `8 MB` max file read limit, validates header & decodes with Skia before re-encoding cleanly to normalized `<= 256px` PNG bytes (`<= 2 MB`), mitigating malformed non-image binary uploads and stripping metadata.
-- **Packaging Safety ([package-macos.sh](../../scripts/package-macos.sh)):** Strips any `*.pdb` / `*.db*` files before assembling `CampusMate.app`, compiles single-file `osx-arm64`, verifies `codesign --verify --deep --strict` (`Exit 0`), and transparently documents local ad-hoc signing (`Done` -> `Privacy & Security -> Open Anyway`) vs full Apple notarization.
+- **SQLCipher AES-256 Live Database:** `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`) + `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `[ModuleInitializer]` `Batteries_V2.Init()`, per-workspace `.dbkey`, and lossless plaintext-to-SQLCipher auto-upgrade (`SqliteCipherHelper`).
+- **Relational Integrity (`10` Tables, `9` Migrations):** `Student`, `Semester`, `Course`, `ClassSchedule`, `Attendance`, `Assignment`, `Exam`, `Note`, `StudyTask`, `SyncTombstone`; `SqliteHardeningInterceptor` (`foreign_keys`, `busy_timeout`, `synchronous`, `temp_store`, `secure_delete`), **12** DB `CHECK` constraints, and `EF.CompileAsyncQuery`.
+- **Hardened Cryptography & ACLs:** `FileSecurityHelper` (`0600` owner-only ACLs across `.db`, `-wal`, `-shm`, `.dbkey`, `.secrets.json`, `.keystore`, `.prefs.json`, `profiles.json`, backups, `.cmvault`); KDF buffer zeroing (`CryptographicOperations.ZeroMemory`); `256 MB` `.cmvault` ceiling; HTTPS/loopback AI URI guard; `SHA256SUMS.txt` update check; `SKCodec` avatar bomb guard; **`0` vulnerable NuGet packages**.

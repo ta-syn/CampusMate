@@ -13,28 +13,24 @@
 
 ---
 
-## 2. Migration Artifacts in CampusMate
+## 2. Migration Artifacts in CampusMate (`9` Additive Migrations + Snapshot)
 
-`CampusMate/Data/Migrations/` ফোল্ডারে চারটি Code-First migration রয়েছে:
+`CampusMate/Data/Migrations/` ফোল্ডারে সর্বমোট **৯টি Code-First additive migration** এবং `CampusMateDbContextModelSnapshot.cs` রয়েছে:
 
-1. **`20261128153532_InitialCreate.cs`:**
-   - `Up(MigrationBuilder)` — নতুন ৮টি টেবিল (`Courses`, `Students`, `StudyTasks`, `Assignments`, `Attendances`, `ClassSchedules`, `Exams`, `Notes`), foreign keys, check constraints ও unique indexes তৈরি করে।
-   - `Down(MigrationBuilder)` — প্রয়োজন হলে বিপরীতক্রমে টেবিলগুলো নামিয়ে আগের অবস্থায় ফিরে যাওয়ার কোড।
-2. **`20261128164359_AddNotePinning.cs` (Phase 08 Additive Migration):**
-   - `Up(MigrationBuilder)` — বিদ্যমান `Notes` টেবিলে কোনো তথ্য না মুছে `IsPinned` (`INTEGER NOT NULL DEFAULT 0`) ও `IX_Notes_IsPinned_UpdatedAt` index যোগ করে।
-   - `Down(MigrationBuilder)` — Index ও `IsPinned` কলাম অপসারণ করে।
-3. **`20261128185430_AddStudentAuthentication.cs` (Offline Auth Additive Migration):**
-   - `Up(MigrationBuilder)` — বিদ্যমান `Students` টেবিলে কোনো তথ্য না মুছে nullable `PasswordHash` (`TEXT`, MaxLength `256`) ও `PasswordSalt` (`TEXT`, MaxLength `128`) যোগ করে যাতে পুরোনো প্রোফাইলও ডেটা না হারিয়ে পাসওয়ার্ড সেট করতে পারে।
-   - `Down(MigrationBuilder)` — `PasswordHash` ও `PasswordSalt` কলাম অপসারণ করে।
-4. **`20261128205739_AddStudentAvatar.cs` (Offline Profile Photo Additive Migration):**
-   - `Up(MigrationBuilder)` — বিদ্যমান `Students` টেবিলে কোনো তথ্য না মুছে nullable `AvatarData` (`BLOB`) কলাম যোগ করে যাতে ডিভাইস থেকে আপলোড করা প্রোফাইল ছবি নিরাপদে সংরক্ষিত থাকে।
-   - `Down(MigrationBuilder)` — `AvatarData` কলাম অপসারণ করে।
-5. **Designer files & `CampusMateDbContextModelSnapshot.cs`:**
-   - সর্বশেষ সম্পূর্ণ ডাটাবেস মডেলের snapshot ও প্রতিটি migration-এর মুহূর্তে মডেলের মেটাডাটা; নতুন migration বানালে EF Core এর সাথে তুলনা করে শুধু পরিবর্তনটুকুই নেয়।
+1. **`20261128153532_InitialCreate.cs`:** প্রাথমিক ৮টি টেবিল (`Courses`, `Students`, `StudyTasks`, `Assignments`, `Attendances`, `ClassSchedules`, `Exams`, `Notes`), foreign keys, check constraints ও unique indexes তৈরি করে।
+2. **`20261128164359_AddNotePinning.cs` (Phase 08):** `Notes` টেবিলে `IsPinned` (`INTEGER NOT NULL DEFAULT 0`) ও `IX_Notes_IsPinned_UpdatedAt` index যোগ করে।
+3. **`20261128185430_AddStudentAuthentication.cs`:** `Students` টেবিলে `PasswordHash` (`TEXT`, MaxLength `256`) ও `PasswordSalt` (`TEXT`, MaxLength `128`) যোগ করে যাতে পুরোনো প্রোফাইলও ডাটা না হারিয়ে পাসওয়ার্ড সেট করতে পারে।
+4. **`20261128205739_AddStudentAvatar.cs`:** `Students` টেবিলে nullable `AvatarData` (`BLOB`) কলাম যোগ করে প্রোফাইল ছবি সংরক্ষণ করে।
+5. **`20261201140837_AddPhaseTwoPerfAndSecurity.cs`:** Auth lockout / recovery metadata, `COLLATE NOCASE` ও পারফরম্যান্স ইনডেক্স যুক্ত করে।
+6. **`20261201145439_AddPhaseThreeAcademicIntelligence.cs`:** **`Semesters`** টেবিল, কোর্স ও অ্যাকাডেমিক মডিউলের সেমিস্টার/গ্রেড/মাল্টি-সেশন অ্যাটেনডেন্স `(CourseId, ClassDate, SessionType)` এবং লিংকড `StudyTask` স্কিমা যোগ করে।
+7. **`20261201152757_AddPhaseFourRichWorkspace.cs`:** Pomodoro সেশন লগ, Markdown নোট ট্যাগ/ফ্ল্যাশকার্ড এবং রিচ ওয়ার্কস্পেস কলাম/ইনডেক্স যুক্ত করে।
+8. **`20261201173355_AddPhaseTenCheckConstraintsAndIndexes.cs`:** **১২টি DB-level `CHECK` constraint** এবং `IX_Notes_CourseId_UpdatedAt` কম্পোজিট ইনডেক্স যুক্ত করে।
+9. **`20261201180314_AddPhaseTwelveSyncIdsAndTombstones.cs`:** সব **৮টি synced entity**-তে অপরিবর্তনীয় `Guid SyncId` কলাম (RFC-4122 ব্যাকফিল ও unique index-সহ) এবং **`SyncTombstones`** টেবিল যুক্ত করে।
+10. **Designer files (`9`) & `CampusMateDbContextModelSnapshot.cs`:** সর্বশেষ সম্পূর্ণ ১০-টেবিল মডেলের snapshot ও প্রতিটি migration-এর মেটাডাটা।
 
 ### EF Core 10 System Tables inside `campusmate.db`
-- `__EFMigrationsHistory`: কোন migration-গুলো (`20261128153532_InitialCreate`, `20261128164359_AddNotePinning`, `20261128185430_AddStudentAuthentication`, `20261128205739_AddStudentAvatar`) ইতিমধ্যে রান হয়েছে তা সংরক্ষণ করে।
-- `__EFMigrationsLock`: EF Core 10 একাধিক প্রসেস একসাথে migration চালালে race condition ঠেকাতে এই লক টেবিলটি রাখে। এজন্য user table গণনার সময় আমাদের কোডে `name NOT LIKE '__EFMigrations%'` ফিল্টার দেওয়া হয়েছে।
+- `__EFMigrationsHistory`: রান হওয়া ৯টি migration-এর রেকর্ড সংরক্ষণ করে।
+- `__EFMigrationsLock`: EF Core 10 concurrency lock টেবিল। user table গণনায় `name NOT LIKE '__EFMigrations%'` ফিল্টার ব্যবহৃত হয়।
 
 ---
 

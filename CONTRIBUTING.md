@@ -1,26 +1,29 @@
 # Contributing to CampusMate
 
-Thank you for your interest in contributing to **CampusMate — Student Life Manager**!
+Thank you for contributing to **CampusMate — Student Life Manager**!
 
 ## Development Prerequisites
 
 - [.NET 10.0 SDK (LTS)](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
-- **macOS (`osx-arm64`)** for packaging `.app` / `.dmg` bundles via `./scripts/package-macos.sh`, or **Windows 10/11 (`win-x64`)** with PowerShell + Inno Setup 6 for `-setup.exe` / `.zip` via `./scripts/package-windows.ps1` (core builds & headless Skia tests run cross-platform across CI runners)
+- **macOS (`osx-arm64`)** for `.app` / `.dmg` / `.zip` packaging via `./scripts/package-macos.sh`, or **Windows 10/11 (`win-x64`)** with PowerShell + Inno Setup 6 (`ISCC.exe`) for `-setup.exe` / `.zip` via `./scripts/package-windows.ps1` (core compilation & headless Skia UI tests run cross-platform in CI).
 
 ---
 
-## Local Setup & Workflow
+## Local Setup & Verification Workflow
 
 ```bash
 git clone https://github.com/ta-syn/CampusMate.git
 cd CampusMate
 
 dotnet restore CampusMate.sln
-dotnet build CampusMate.sln --no-restore
-dotnet test CampusMate.sln --no-build
+dotnet format CampusMate.sln --verify-no-changes
+dotnet build CampusMate.sln -c Debug --no-restore
+dotnet build CampusMate.sln -c Release --no-restore --no-incremental
+dotnet test CampusMate.sln -c Debug --no-build
+dotnet list CampusMate.sln package --vulnerable --include-transitive
 ```
 
-Run the desktop application locally:
+Launch the desktop application locally:
 
 ```bash
 dotnet run --project CampusMate/CampusMate.csproj
@@ -30,17 +33,18 @@ dotnet run --project CampusMate/CampusMate.csproj
 
 ## Engineering & Pull Request Standards
 
-All pull requests and commits must keep the codebase clean and pass CI:
+All commits and pull requests must keep the codebase clean and pass CI:
 
-1. **Strict 4-Layer MVVM Separation:** Keep views (`.axaml` / `.axaml.cs`) free of SQLite queries or domain math; place business calculations inside `Services/` static helpers (`AttendanceCalculator`, `AcademicDeadlinesCalculator`, `ProductivityCalculator`).
-2. **Code Formatting & Null Safety:** Preserve `<Nullable>enable</Nullable>` with **0 warnings** and run:
+1. **Strict 4-Layer MVVM Separation & Shared Base Classes:** Keep `.axaml` / `.axaml.cs` free of SQLite queries or business logic. Reuse `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `TryLeavePage` dirty-form navigation guards, and static domain calculators under `CampusMate/Services/`.
+2. **Code Formatting, Nullability & Analyzers:** [Directory.Build.props](Directory.Build.props) enforces `<EnableNETAnalyzers>true</EnableNETAnalyzers>`, `<AnalysisLevel>latest-recommended</AnalysisLevel>`, and `<Deterministic>true</Deterministic>` alongside `<Nullable>enable</Nullable>`. Both `Debug` and `Release` builds must stay at **`0` warnings / `0` errors** and pass:
    ```bash
    dotnet format CampusMate.sln
    dotnet format CampusMate.sln --verify-no-changes
    ```
-3. **Database Safety:**
-   - Never call `EnsureDeleted()` in application code. Schema changes must use additive EF Core migrations inside `CampusMate/Data/Migrations/`.
-   - Never hardcode paths to `~/Library/Application Support/CampusMate/campusmate.db` or `%LocalAppData%\CampusMate\campusmate.db` inside tests — use isolated temp GUID files inside `Path.GetTempPath()` and clean up in `Dispose()`.
-4. **Accessibility:** Every `<Button>` in `.axaml` must expose readable text or `AutomationProperties.Name`, and color statuses should pair with icon/dot/text semantics across both Obsidian Light and Obsidian Dark themes.
-5. **Testing:** Add focused unit, integration, or `Avalonia.Headless.XUnit` tests inside `CampusMate.Tests/` and verify `dotnet test CampusMate.sln --no-build` passes cleanly.
-6. **Documentation Sync:** Update relevant guides under `docs/` if user-facing behavior or schemas change, and verify zero broken Markdown links.
+3. **Database, SQLCipher & Sync Integrity:**
+   - Never call `EnsureDeleted()` in runtime code; all schema changes must use additive EF Core migrations in `CampusMate/Data/Migrations/` paired with `EntityTypeConfiguration<T>` classes.
+   - Wrap DB access through `DatabaseErrorTranslator.ExecuteAsync`, support cooperative `CancellationToken`, use `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`) + `<components:PagerBar />` for list pagination, preserve `Guid SyncId` + `SyncTombstoneHelper` hooks on synced entities, and apply `FileSecurityHelper` (`0600`) to any sensitive file written on disk.
+   - Never touch real user AppData databases (`~/Library/Application Support/CampusMate/` or `%LocalAppData%\CampusMate\`) in tests — use isolated GUID temp paths inside `Path.GetTempPath()` and dispose cleanly.
+4. **Accessibility & Obsidian Contrast:** Every `<Button>` across `CampusMate/` (currently `220` across `54` `.axaml` files) must expose visible text or `AutomationProperties.Name`, preserve logical `TabIndex` / `Escape` modal semantics, and verify both Obsidian Light and Obsidian Dark contrast.
+5. **Testing:** Add isolated unit, SQLCipher, sync, or `Avalonia.Headless.XUnit` tests in `CampusMate.Tests/` and confirm all `176+` tests pass (`0` failed, `0` skipped).
+6. **Documentation Sync:** Keep `README.md`, `SECURITY.md`, and relevant guides in `docs/` (`135` `.md` files repo-wide) updated with zero broken relative Markdown links or unclosed code fences.

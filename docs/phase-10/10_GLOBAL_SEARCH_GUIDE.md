@@ -1,7 +1,7 @@
 # 10 — Cross-Module Global Search Architecture, Focus Styling Fix & Complete Walkthrough (English + বাংলা)
 
-> **ক্যাম্পাসমেট হেডার গ্লোবাল সার্চের সম্পূর্ণ কোড, ডাটাবেস ডিজাইন ও Focus রঙের সমাধান গাইড**  
-> Explains step by step how **CampusMate v1.0.0** queries all **`7`** SQLite tables concurrently from the top header bar (`Cmd+K` / `Ctrl+K` shortcut), debounces keystrokes safely on the UI thread, renders balanced cross-module hits inside the floating `MainWindow` overlay, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
+> **ক্যাম্পাসমেট হেডার গ্লোবাল সার্চ / Command Palette (`Cmd+K` / `>`) ও Focus রঙের সমাধান গাইড**
+> Explains step by step how **CampusMate (`v1.2.0+` / `1105976`)** queries academic tables from the top header Command Palette (`Cmd+K` / `Ctrl+K` / `>` quick actions) with `RecordId` deep-linking, debounces keystrokes safely, renders balanced cross-module hits inside `MainWindow`, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
 
 ![CampusMate Live Header Global Search Overlay in Dark Theme](../screenshots/global-search-dark.png)
 
@@ -16,7 +16,7 @@ flowchart LR
     Service -->|"Up to 21 GlobalSearchResultItem hits"| Overlay["MainWindow.axaml Overlay<br/>(StatusBadge + 1-Click Route Jump + Esc / Backdrop Dismiss)"]
 ```
 
-**সহজ বাংলা সারাংশ:**  
+**সহজ বাংলা সারাংশ:**
 আগে উপরের ডানদিকে `Global search...` ঘরটি `IsSearchEnabled="False"` ও `"Planned"` ব্যাজ দিয়ে বন্ধ রাখা ছিল। এখন সেটি সম্পূর্ণ জীবন্ত! আপনি উপরের সার্চ বক্সে কোনো কোর্স কোড (`CSE 3205`), রুম নম্বর (`Lab 204`), পরীক্ষার নাম, নোটের বাংলা বা ইংরেজি শব্দ লিখলেই:
 1. **`AppHeader` + `SearchField`** লেখাটিকে `TwoWay` বাইন্ডিংয়ের মাধ্যমে **`MainViewModel.GlobalSearchText`**-এ পাঠায়।
 2. **`MainViewModel`** `120 ms` অপেক্ষা করে (`CancellationTokenSource` ব্যবহার করে, যাতে দ্রুত টাইপ করার সময় আগের অসমাপ্ত সার্চ বাতিল হয়ে যায়)।
@@ -39,7 +39,7 @@ Every query uses **`AcademicValidators.BuildContainsLikePattern(query)`** (`\` e
 | `6` | `Study Planner` (`StudyPlanner`) | `StudyTasks` | `Title`, `Description` | `Completed` (`Success`) / `Overdue` (`Danger`) / `Due Today` (`Warning`) / `Pending` (`Primary`) | [StudyPlannerView.axaml](../../CampusMate/Views/StudyPlanner/StudyPlannerView.axaml) |
 | `7` | `Attendance` | `Attendances` + `Course` | `Remarks`, `Course.CourseCode`, `Course.CourseName` | `Present` (`Success`) / `Late` (`Warning`) / `Excused` (`Primary`) / `Absent` (`Danger`) | [AttendanceView.axaml](../../CampusMate/Views/Attendance/AttendanceView.axaml) |
 
-> **Why `MergeBalancedResults` Round-Robin Ordering? (কেন রাউন্ড-রবিন মার্জিং?)**  
+> **Why `MergeBalancedResults` Round-Robin Ordering? (কেন রাউন্ড-রবিন মার্জিং?)**
 > Suppose you search `"CSE 3205"` and you have `15` attendance rows, `5` assignments, `2` exams, and `1` course. Taking naive top rows from the first table would bury your Course or Exam! Instead, [GlobalSearchService.cs](../../CampusMate/Services/GlobalSearchService.cs) fetches up to `6` top matches per module (`perModuleFetchLimit`), then weaves them one pass per module up to `maxResults = 21`, guaranteeing immediate visibility across all matching modules.
 
 ---
@@ -92,13 +92,13 @@ Result verified visually with `headerSearchInput.Focus()` in [global-search-dark
 
 ## 6. Global Search Quick Viva Q&As (ভাইভার ৫টি প্রশ্ন ও উত্তর)
 
-1. **Why run the 7 table searches sequentially on one `DbContext` inside `GlobalSearchService`?**  
+1. **Why run the 7 table searches sequentially on one `DbContext` inside `GlobalSearchService`?**
    EF Core `DbContext` does not permit multiple concurrent async operations on the same instance (`InvalidOperationException`), and sequential `.AsNoTracking()` SQLite index/scan reads on a local `.db` take `< 2 ms` while reusing a single connection cleanly! *(একই `DbContext`-এ প্যারালাল কোয়েরি করলে এরর আসে—তাই একটি কানেকশনে পর্যায়ক্রমে `.AsNoTracking()` চালানো দ্রুত ও নিরাপদ।)*
-2. **Why `ESCAPE '\'` inside `EF.Functions.Like`?**  
+2. **Why `ESCAPE '\'` inside `EF.Functions.Like`?**
    Without escaping, typing `"100%"` matches `"100"` anywhere because `%` acts as a SQL wildcard (`BUG-04`). `AcademicValidators.BuildContainsLikePattern` escapes `\`, `%`, and `_` first. *(এতে `%` বা `_` লিখলেও ভুয়া ফলাফল আসে না।)*
-3. **Why did `AppHeader.axaml.cs` use `FocusChangedEventArgs` instead of `GotFocusEventArgs`?**  
+3. **Why did `AppHeader.axaml.cs` use `FocusChangedEventArgs` instead of `GotFocusEventArgs`?**
    CampusMate upgrades to **Avalonia `12.2.0`**, where `InputElement.GotFocus` uses `Avalonia.Input.FocusChangedEventArgs` (`CS0246` otherwise).
-4. **How does `SearchField`'s Clear button clear TwoWay bindings without breaking them?**  
+4. **How does `SearchField`'s Clear button clear TwoWay bindings without breaking them?**
    By calling `SetCurrentValue(TextProperty, string.Empty)` inside `SearchField.axaml.cs` rather than overwriting local property binding expressions.
-5. **Why does closing the dropdown leave `GlobalSearchText` until `Clear` or `Logout`, then reopen on focus?**  
+5. **Why does closing the dropdown leave `GlobalSearchText` until `Clear` or `Logout`, then reopen on focus?**
    So a student searching `"CSE 3205"` to inspect both its Course and Midterm Exam can click back into the top search box without retyping, while `Clear`, `×`, and `Logout` clear everything cleanly!

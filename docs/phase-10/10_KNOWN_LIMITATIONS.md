@@ -1,23 +1,19 @@
-# 10 — Known Limitations & Scope Boundaries (`v1.0.0` — English + বাংলা)
+# 10 — Known Limitations & Honest Scope Boundaries (`1105976` — English + বাংলা)
 
-> **সীমাবদ্ধতার সৎ তালিকা (Honest Disclosure)**  
-> Good engineering never hides boundaries or pretends unexecuted checks happened. Below are all transparent constraints of **CampusMate v1.0.0**:
+> **সীমাবদ্ধতার সৎ তালিকা (Honest Disclosure)**
+> Good engineering separates verified local guarantees from external hardware, paid signing, or intentional architectural boundaries:
 
-1. **Interactive Desktop Walkthrough Pending on Windows & Final Release Checks:**
-   - *English:* Automated Skia pixel captures (`28` PNGs), `108 / 108` tests, cross-compiled `win-x64` single-file publish, and standalone macOS Launch 1/Launch 2 `.app` smoke tests succeeded, **but interactive clicking on a physical Windows desktop and final human walkthrough remain for verification** via [09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md).
-   - *বাংলা:* কোড, `108`টি অটো-টেস্ট ও `win-x64` সিঙ্গেল-ফাইল পাবলিশ পাস করলেও আসল Windows পিসিতে হাতে মাউস-কীবোর্ড দিয়ে ফাইনাল চেক করা বাকি আছে।
-2. **Unsigned / Ad-Hoc Open-Source Distribution Only:**
-   - *English:* Release binaries do not carry a paid Apple Developer ID notarization (\$99/yr) or paid Windows Authenticode EV certificate. macOS first launch uses **`Done` -> System Settings -> Privacy & Security -> Open Anyway** once; Windows first launch uses SmartScreen **`More info -> Run anyway`** once.
-   - *বাংলা:* পেইড Apple/Windows সার্টিফিকেট না থাকায় প্রথমবার চালানোর সময় Mac-এ **`Open Anyway`** এবং Windows-এ **`More info -> Run anyway`** ব্যবহার করতে হবে।
-3. **Target Architectures (`osx-arm64` & `win-x64`):**
-   - *English:* First-class automated packaging targets **Apple Silicon (`osx-arm64`)** and **Windows 64-bit (`win-x64`)** via `macos-latest` and `windows-latest` CI runners (`win-arm64` RID is configured in `.csproj` and `package-windows.ps1`, though `ci.yml`/`release.yml` publish `win-x64`).
-   - *বাংলা:* বর্তমানে Apple Silicon (`osx-arm64`) ও Windows 64-bit (`win-x64`) রিলিজ অটোমেটেড; পুরোনো Intel Mac-এর জন্য `.dmg` বিল্ড যোগ করা হয়নি।
-4. **Local Unencrypted Non-Password Tables (OS File ACL Protection):**
-   - *English:* In-app WAL-safe `Export Backup...` and schema-validated `Restore Backup...` protect local data cleanly ([10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)); student passwords are salted/hashed with `PBKDF2-SHA256` (`100,000` iterations), while non-password SQLite tables rely on OS per-user directory ACLs (macOS Application Support / Windows `%LocalAppData%`) rather than full-file SQLCipher encryption.
-   - *বাংলা:* সেটিংস থেকেই WAL-নিরাপদ ব্যাকআপ/রিস্টোর, পাসওয়ার্ড পরিবর্তন ও `Cmd+K`/`Ctrl+K` গ্লোবাল সার্চ চালু আছে; পাসওয়ার্ড `PBKDF2-SHA256` হ্যাশকৃত হলেও বাকি টেবিলগুলোতে ফুল-ফাইল SQLCipher এনক্রিপশনের বদলে OS ইউজার পারমিশন ব্যবহৃত হয়।
-5. **Single-Account Offline Design & Flat UI Lists:**
-   - *English:* Supports one authenticated local student account per SQLite database (`PBKDF2-SHA256`, with in-UI **Change Password** in Settings) and zero cloud sync or remote "Forgot Password" email reset; flat unvirtualized lists (`1,095` DB rows verified `< 2 s`) handle university-scale semesters cleanly without virtualization.
-6. **Live Screen-Reader Audio Verification Pending:**
-   - *English:* Static XML AST scan proved `129 / 129` `<Button>` elements across `50` `.axaml` files expose text or `AutomationProperties.Name`, and keyboard shortcuts (`Cmd+K`/`Ctrl+K` Global Search + `Left`/`Right`/`Home`/`End` Study Planner week board) are automated-tested, while live **macOS VoiceOver** / **Windows Narrator** audio narration awaits manual human check.
-7. **Browser-Assisted Updates Rather Than Silent Binary Replacement:**
-   - *English:* When a newer GitHub Release exists, CampusMate notifies in-app (`AppHeader` + Settings) and opens the verified OS-matched `ta-syn/CampusMate` release asset URL (`.dmg` on macOS, `-setup.exe`/`.zip` on Windows) in your default browser instead of silently overwriting running binaries in the background (preserving `campusmate.db` cleanly; [10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)).
+1. **Paid OS Code Signing & Notarization:**
+   - *English:* Open-source releases do not include paid Apple Developer ID notarization (\$99/yr) or Windows Authenticode EV signing certificates. macOS first launch uses **`Done` -> System Settings -> Privacy & Security -> Open Anyway`** once; Windows SmartScreen uses **`More info -> Run anyway`** once.
+   - *বাংলা:* পেইড Apple/Windows সার্টিফিকেট না থাকায় প্রথমবার চালানোর সময় Mac-এ **`Open Anyway`** এবং Windows-এ **`More info -> Run anyway`** চাপতে হবে।
+2. **Physical Windows Hardware & Live Screen-Reader Audio Pending:**
+   - *English:* All **`176 / 176` tests** (including Skia pixel captures, PowerShell toast escaping, and CI builds across `macos-latest` and `windows-latest`) pass cleanly, and static scans verify **`220 / 220` `<Button>` elements across `54` `.axaml` files**. Interactive mouse/toast walkthrough on physical Windows 10/11 hardware and live **macOS VoiceOver** / **Windows Narrator** audio traversal await manual testing ([09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md)).
+   - *বাংলা:* উইন্ডোজ CI এবং ১৭৬টি অটোমেটেড টেস্ট পাস করলেও আসল Windows পিসিতে লাইভ টোস্ট/মাউস চেক ও VoiceOver/Narrator অডিও চেক বাকি আছে।
+3. **Unattended Workspace `.dbkey` Model vs Keychain Prompt:**
+   - *English:* Active `campusmate.db` workspaces use live **SQLCipher AES-256** encrypted with a per-workspace `.dbkey` protected by POSIX `0600` / Windows per-user ACLs (`FileSecurityHelper`) so desktop workspaces launch seamlessly without prompting an extra OS Keychain password each time. Portable raw `.db` backups remain unencrypted SQLite by design—use **Encrypted Vault (`.cmvault`)** for encrypted snapshots.
+   - *বাংলা:* লাইভ ডাটাবেস SQLCipher দিয়ে এনক্রিপ্টেড এবং `.dbkey` OS ইউজার পারমিশনে (`0600`) সুরক্ষিত; তবে পোর্টেবল এনক্রিপ্টেড ব্যাকআপ/সিঙ্কের জন্য `.cmvault` ব্যবহার করাই নিরাপদ।
+4. **Offline-First P2P Sync Scope (No Cloud Server / No Mobile Apps / No Background Tray Daemon):**
+   - *English:* Cross-device sync is designed intentionally as privacy-first P2P `.cmvault` merge snapshots (`SyncId` + `SyncTombstone`) via user-chosen storage rather than a hosted cloud relay server, mobile companion apps, or a persistent background tray daemon.
+   - *বাংলা:* ক্লাউড সার্ভার ছাড়াই প্রাইভেসি-নিরাপদ `.cmvault` ফাইল মার্জ সিঙ্ক ব্যবহার করা হয়েছে; মোবাইল অ্যাপ বা ব্যাকগ্রাউন্ড ট্রে ড্যামন এই সংস্করণের আওতার বাইরে।
+5. **Browser-Assisted Release Updates:**
+   - *English:* Verified against `SHA256SUMS.txt` and `ta-syn/CampusMate` allow-lists ([10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)); downloads open via browser/installer rather than silently replacing running OS executables without user consent.

@@ -216,13 +216,17 @@ erDiagram
 
 ---
 
-## 4. Bangla Schema Summary (সব ৮টি টেবিলের বাংলা সংক্ষিপ্ত বিবরণ)
+## 4. Bangla Schema Summary (`Initial 8 -> Expanded 10 SQLCipher Tables`)
 
-1. **`Students` (শিক্ষার্থী প্রোফাইল):** একক ছাত্রের নাম, ইউনিক `StudentId` ও `Email`, ডিপার্টমেন্ট, ইউনিভার্সিটি, সেমিস্টার এবং অফলাইন `PBKDF2-SHA256` পাসওয়ার্ড হ্যাশ (`PasswordHash`, `PasswordSalt`) রাখে।
-2. **`Courses` (কোর্সসমূহ):** ইউনিক `CourseCode` (বড়-ছোট অক্ষর নির্বিশেষে), নাম ও `0 < CreditHours <= 10` চেকসহ মূল অভিভাবক টেবিল হিসেবে কাজ করে।
+*(Phase 04-এ নিচের ৮টি মূল টেবিল তৈরি হয়েছিল; পরবর্তীতে Phases III–XII-এ **`Semesters`**, **`SyncTombstones`**, প্রতিটি synced entity-তে `Guid SyncId`, `12` DB `CHECK` constraint, `COLLATE NOCASE` ইনডেক্স, এবং **SQLCipher AES-256** লাইভ এনক্রিপশন যুক্ত হয়ে মোট **`10`টি এনটিটি টেবিল** ও **`9`টি additive migration**-এ উন্নীত হয়েছে।)*
+
+1. **`Students` (শিক্ষার্থী প্রোফাইল):** প্রোফাইলের নাম, ইউনিক `StudentId` ও `Email`, ডিপার্টমেন্ট, সেমিস্টার, `AvatarData`, এবং OWASP `v2$` `600k`-iter `PBKDF2-SHA256` পাসওয়ার্ড/রিকাভারি মেটাডাটা রাখে।
+2. **`Courses` (কোর্সসমূহ):** `SemesterId` লিংক, `COLLATE NOCASE` ইউনিক `CourseCode`, নাম, ও ক্রেডিট (`0` অথবা `0.5–10`) সহ মূল অভিভাবক টেবিল।
 3. **`ClassSchedules` (ক্লাস রুটিন):** `CourseId` (`Restrict`), সপ্তাহের দিন, `StartTime`/`EndTime` (`CHECK EndTime > StartTime`) ও রুম নম্বর সংরক্ষণ করে।
-4. **`Attendances` (উপস্থিতি):** `(CourseId, ClassDate)` কম্পোজিট ইউনিক ইনডেক্সের কারণে একই দিনে দুইবার হাজিরা এন্ট্রি হয় না; `Late` টেক্সট আকারে সংরক্ষিত থাকে।
-5. **`Assignments` (অ্যাসাইনমেন্ট):** শুধু কাজের অগ্রগতি (`Pending`, `InProgress`, `Submitted`) সেভ রাখে; `Overdue` কখনো স্ট্যাটিক হিসেবে সেভ না হয়ে রানটাইমে তারিখ দেখে নির্ধারিত হয়।
-6. **`Exams` (পরীক্ষার সময়সূচী):** `Quiz`/`Midterm`/`Final` ইত্যাদি ৭ ধরনের পরীক্ষার তারিখ ও ভেন্যু রাখে (মিথ্যা গ্রেড ছাড়াই)।
-7. **`Notes` (নোটস):** ঐচ্ছিক `CourseId?` (`DeleteBehavior.SetNull`) থাকায় কোর্স ছাড়াও নোট সেভ হয় এবং কোর্স মুছলে নোট বাঁচে; Phase 08-এ `IsPinned` কলাম যুক্ত হয়েছে।
-8. **`StudyTasks` (স্টাডি প্ল্যানার):** তারিখসহ বা তারিখ ছাড়া (`DueDate?`) পড়াশোনার লক্ষ্য ও `IsCompleted` অবস্থা রাখে, যা ড্যাশবোর্ডে `Study Progress %` দেখায়।
+4. **`Attendances` (উপস্থিতি):** `(CourseId, ClassDate, SessionType)` কম্পোজিট ইউনিক ইনডেক্সের কারণে একই দিনে Lecture ও Lab আলাদাভাবে রাখা যায়; `Present`, `Absent`, `Late`, **`Excused`** স্ট্যাটাস থাকে।
+5. **`Assignments` (অ্যাসাইনমেন্ট):** `Pending`/`InProgress`/`Submitted` সেভ রাখে; `Overdue` রানটাইমে স্থানীয় ক্যালেন্ডার অনুযায়ী গণনা হয়।
+6. **`Exams` (পরীক্ষার সময়সূচী):** `Quiz`/`Midterm`/`Final` ইত্যাদি ৭ ধরনের পরীক্ষার তারিখ, ভেন্যু ও সিলেবাস নোট রাখে।
+7. **`Notes` (নোটস):** ঐচ্ছিক `CourseId?` (`DeleteBehavior.SetNull`), Markdown কনটেন্ট, `#tags`, ফ্ল্যাশকার্ড ও `IsPinned` সংরক্ষণ করে (`IX_Notes_CourseId_UpdatedAt`)।
+8. **`StudyTasks` (স্টাডি প্ল্যানার):** `Course`/`Assignment`/`Exam` লিংক, `DueDate?`, `IsCompleted` ও Pomodoro লগ সাপোর্ট করে।
+9. **`Semesters` (সেমিস্টার — Phase III):** সক্রিয়/আর্কাইভকৃত সেমিস্টার ও AIUB/UGC/US GPA/CGPA স্কোপিং আলাদা রাখে।
+10. **`SyncTombstones` (ডিলিট/রিনেম ট্র্যাকার — Phase XII):** প্রতিটি entity-র `Guid SyncId`-এর পাশাপাশি ডিলিট হওয়া রেকর্ডের tombstone রাখে যাতে E2EE `.cmvault` **Merge Sync...** ডিভাইসের মধ্যে ডিলিট প্রোপাগেট করতে পারে (৯০ দিন পর `CompactAndOptimizeAsync` দ্বারা প্রুন হয়)।

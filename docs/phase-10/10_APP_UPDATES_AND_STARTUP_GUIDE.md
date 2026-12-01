@@ -1,8 +1,8 @@
 # 10 — Startup Splash & Platform-Aware GitHub Release Update Checker (`v1.2.0` — English + বাংলা)
 
-> **অ্যাপ চালু হওয়ার ২-সেকেন্ডের স্প্ল্যাশ স্ক্রিন ও ডুয়াল-OS GitHub রিলিজ আপডেট চেকারের সম্পূর্ণ ডকুমেন্টেশন**  
-> Documents the desktop startup & release updater upgrades in **CampusMate (`v1.1.0 -> v1.2.0`)**:  
-> 1. **2-Second Minimum Obsidian Startup Splash Screen** (`DefaultMinimumStartupSplashDuration` in [App.axaml.cs](../../CampusMate/App.axaml.cs))  
+> **অ্যাপ চালু হওয়ার ২-সেকেন্ডের স্প্ল্যাশ স্ক্রিন ও ডুয়াল-OS GitHub রিলিজ আপডেট চেকারের সম্পূর্ণ ডকুমেন্টেশন**
+> Documents the desktop startup & release updater upgrades in **CampusMate (`v1.1.0 -> v1.2.0`)**:
+> 1. **2-Second Minimum Obsidian Startup Splash Screen** (`DefaultMinimumStartupSplashDuration` in [App.axaml.cs](../../CampusMate/App.axaml.cs))
 > 2. **Privacy-Safe In-App GitHub Release Update Checker** ([AppUpdateService.cs](../../CampusMate/Services/AppUpdateService.cs) + [SettingsView.axaml](../../CampusMate/Views/Settings/SettingsView.axaml) + [AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml))
 >
 > *(বাংলা সারসংক্ষেপ: CampusMate চালু হওয়ার সময় ২ সেকেন্ডের মসৃণ Obsidian লোডিং স্ক্রিন দেখায় যাতে ডাটাবেস লোড হলেও হঠাৎ ঝলক না লাগে, এবং প্রাইভেসি ঠিক রেখে GitHub Releases চেক করে নতুন ভার্সন এলে ভেতর থেকেই জানায়।)*
@@ -70,7 +70,7 @@ flowchart TD
 ## 4. Security, Privacy & Offline Guarantees
 
 1. **Zero Student Data Transmitted:** Only an anonymous HTTPS `GET` is sent (`Accept: application/vnd.github+json`, `User-Agent: CampusMate/<version>`). Student IDs, names, database metrics, and IP telemetry are never uploaded.
-2. **Strict Destination Allow-List (`IsTrustedGitHubReleaseUri`):** Even if remote JSON were malformed or tampered, CampusMate rejects any URL unless `Scheme == "https"`, `Port == 443`, `UserInfo == ""`, `Host == "github.com"`, and normalized `AbsolutePath` starts with `/ta-syn/CampusMate/releases`. Non-matching paths, HTTP URLs, credentials in URLs, or dot-segment traversals (`/../`) fall back safely to `https://github.com/ta-syn/CampusMate/releases` and are refused by `ExternalLauncherService`.
+2. **SHA-256 & Strict Destination Allow-List (`IsTrustedGitHubReleaseUri` + `SHA256SUMS.txt`):** Release downloads verify against **`SHA256SUMS.txt`**, and CampusMate rejects any URL unless `Scheme == "https"`, `Port == 443`, `UserInfo == ""`, `Host == "github.com"`, and normalized `AbsolutePath` starts with `/ta-syn/CampusMate/releases`. Non-matching paths, HTTP URLs, credentials in URLs, or dot-segment traversals (`/../`) fall back safely to `https://github.com/ta-syn/CampusMate/releases` and are refused by `ExternalLauncherService`.
 3. **Response Bounds & Timeout:** Enforces an `8`-second cancellation timeout and a `512 KB` maximum payload stream buffer (`ReadBoundedUtf8Async`).
 4. **Full User Opt-Out:** Unchecking **`Automatically check GitHub Releases for new versions when CampusMate launches`** in **Settings -> App Updates & Version** sets `"AutoCheckUpdates": false` inside `campusmate.db.prefs.json`, eliminating background requests completely (`0` HTTP calls at startup).
 

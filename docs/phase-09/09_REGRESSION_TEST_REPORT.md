@@ -1,7 +1,7 @@
 # 09 — Complete Regression Test Report (Phases 01–09 — English + বাংলা)
 
-> **রিগ্রেশন টেস্টিং রিপোর্ট (`৬৮ / ৬৮` পাসিং কেস across `১৬` স্যুট)**  
-> Proves that resolving `BUG-01`–`BUG-09` (and later `BUG-10`–`BUG-12`) left zero regressions across earlier Phases 01–08 modules.  
+> **রিগ্রেশন টেস্টিং রিপোর্ট (`৬৮ / ৬৮` পাসিং কেস across `১৬` স্যুট)**
+> Proves that resolving `BUG-01`–`BUG-09` (and later `BUG-10`–`BUG-12`) left zero regressions across earlier Phases 01–08 modules.
 > *(বাংলা ব্যাখ্যা: নতুন কোনো বাগ ঠিক করতে গিয়ে বা কোড রিফ্যাক্টর করতে গিয়ে যেন আগের বানানো কোর্স, রুটিন, অ্যাটেনডেন্স, নোটস বা ড্যাশবোর্ড ভেঙে না যায় তা নিশ্চিত করার পূর্ণ প্রমাণ এখানে রয়েছে।)*
 
 ---
@@ -38,5 +38,5 @@
 | [StudyPlannerTests.cs](../../CampusMate.Tests/StudyPlannerTests.cs) | Zero-safe completion `%` (Examples A–D), Mon–Sun week jumps, task CRUD *(স্টাডি প্ল্যানার)* | `3` | Passed |
 | [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs) | `BUG-01..08` fixes, Bengali UTF-8, Session 1->2 cold restart, `1,095`-row perf *(QA ও স্কেল)* | `6` | Passed |
 
-> **Total Test Cases Verified (Phase 09 Baseline):** `1 + 11 + 2 + 13 + 3 + 1 + 6 + 4 + 4 + 3 + 3 + 3 + 3 + 2 + 3 + 6 = 68 Passed (0 Failed, 0 Skipped)`.  
-> **Current Suite Expansion:** Adding `AuthAndPreferencesTests` (`4` + Settings Change Password `+1`), `GlobalSearchTests` (`4` + `Cmd+K` shortcut `+1`), WAL Backup/Restore (`+1`), Study Planner week-boundary stepping (`+1`), async startup splash & strip keyboard nav (`+1`), Device Avatar & Headless Obsidian Contrast checks (`+4`), Final Audit regression checks (`+3`), plus post-`v1.0.0` `AppUpdateTests` (`19` cases across SemVer/HTTP mock/multi-OS asset selection/URL allow-list/prefs/VM sync/DI resolution) and `HeadlessUiRenderTests` update-card UI render (`+1`) brings the complete verified total to **`108 Passed, 0 Failed, 0 Skipped` across `19` suites** ([10_FINAL_TEST_REPORT.md](../phase-10/10_FINAL_TEST_REPORT.md)).
+> **Total Test Cases Verified (Phase 09 Historical Baseline):** `68 Passed (0 Failed, 0 Skipped)` across `16` suites.
+> **Current Full Suite (`1105976`):** Expanded across Phases I–XII to **`176 Passed, 0 Failed, 0 Skipped` across `29` test suites (`31` `.cs` files)** covering SQLCipher `.dbkey`, `600k` PBKDF2 + lockouts, E2EE `.cmvault` sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, `EF.CompileAsyncQuery`, multi-semester & GPA/CGPA, attendance skip math, Pomodoro, `.ics`, Risk Radar, AI Copilot URI guard, `Cmd+K`/`>` Command Palette, `2s` splash, `AppUpdateTests` (`SHA256SUMS.txt`), dirty-form guards, First-Run Checklist & diagnostics ([10_FINAL_TEST_REPORT.md](../phase-10/10_FINAL_TEST_REPORT.md)).

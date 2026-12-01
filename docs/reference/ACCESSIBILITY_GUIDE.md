@@ -27,6 +27,6 @@
 
 - **VoiceOver manual check:** macOS VoiceOver দিয়ে প্রতিটি স্ক্রিন এখনো হাতে-কলমে পড়ে দেখা হয়নি (`AutomationProperties.Name` এবং standard Avalonia controls ব্যবহার করা হয়েছে, কিন্তু live VoiceOver QA ভবিষ্যতে করতে হবে)।
 - **Dynamic font scaling:** User-configurable font zoom slider এখনো নেই (ভবিষ্যতে Settings-এ যোগ করা যেতে পারে)।
-- **Keyboard shortcuts:** `Cmd+K` (macOS) / `Ctrl+K` (Windows/Linux) গ্লোবাল সার্চ বার ফোকাস ও ওভারলে খোলে, `Esc` বন্ধ করে, এবং `StudyPlannerView`-এর সাপ্তাহিক স্ট্রিপে `Left`/`Right`/`Home`/`End` অ্যারো-কি কাজ করে (`Tab` নেভিগেশনসহ)।
+- **Keyboard shortcuts:** `Cmd+K` (macOS) / `Ctrl+K` (Windows/Linux) গ্লোবাল সার্চ ও `>` Command Palette খোলে, `Esc`/backdrop মোডাল বন্ধ করে, `TryLeavePage` unsaved edits হারাতে দেয় না, এবং `StudyPlannerView`-এর সাপ্তাহিক স্ট্রিপে `Left`/`Right`/`Home`/`End` অ্যারো-কি কাজ করে (`Tab` নেভিগেশনসহ)।
 
-> **Phase 09–10 Accessibility Audit Sync:** চূড়ান্ত অডিট ও GitHub Release Update UI যোগের পর **`50`টি `.axaml` ফাইল** জুড়ে **`129 / 129` `<Button>` এলিমেন্ট** accessible (`AutomationProperties.Name` / স্পষ্ট টেক্সট) হিসেবে যাচাই হয়েছে। বিস্তারিত অডিট ও অযাচাইকৃত VoiceOver সীমাবদ্ধতা দেখুন [`09_ACCESSIBILITY_REVIEW.md`](../phase-09/09_ACCESSIBILITY_REVIEW.md) ও [`10_FINAL_TEST_REPORT.md`](../phase-10/10_FINAL_TEST_REPORT.md)-এ।
+> **Phases IX–XII Accessibility Audit Sync (`1105976`):** চূড়ান্ত অডিটের পর **`54`টি `.axaml` ফাইল** জুড়ে **`220 / 220` `<Button>` এলিমেন্ট** accessible (`Command`/`Click`/`Name` / `AutomationProperties.Name` / স্পষ্ট টেক্সট) হিসেবে যাচাই হয়েছে। বিস্তারিত অডিট ও অযাচাইকৃত VoiceOver/Narrator সীমাবদ্ধতা দেখুন [`09_ACCESSIBILITY_REVIEW.md`](../phase-09/09_ACCESSIBILITY_REVIEW.md) ও [`10_FINAL_TEST_REPORT.md`](../phase-10/10_FINAL_TEST_REPORT.md)-এ।

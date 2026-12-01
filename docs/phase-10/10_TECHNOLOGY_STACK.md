@@ -1,31 +1,24 @@
-# 10 — Technology Stack & Rationale (CampusMate v1.0.0)
+# 10 — Technology Stack & Rationale (CampusMate `1105976`)
 
-> **English + বাংলা প্রযুক্তি নির্বাচন গাইড**  
-> Every framework and NuGet package inside **CampusMate `v1.0.0`** was verified cleanly for `.NET 10.0 LTS` compatibility, offline execution, and `0` known vulnerabilities.
+> **English + বাংলা প্রযুক্তি নির্বাচন গাইড (`Phases I–XII` Verified)**
+> Every framework and NuGet package inside **CampusMate** is verified for `.NET 10.0 LTS`, live **SQLCipher AES-256 encryption**, and **`0` known transitive vulnerabilities**.
 
-| Layer | Technology & Verified Version | Why Selected (ইংরেজি ও বাংলা কারণ) |
+| Layer | Technology & Verified Version | Why Selected |
 |---|---|---|
-| **Language** | C# (`net10.0`, `<Nullable>enable</Nullable>`) | Compile-time type & null safety catch null bugs before runtime; clean async syntax (কম্পাইলের সময়ই নাল বাগ ধরে ফেলে) |
-| **Runtime / SDK** | `.NET 10.0` LTS (SDK `10.0.404`, Runtime `10.0.15`) | Long-Term Support through Nov 2028 (unlike `.NET 8` reaching EOL Nov 2026); native Apple Silicon `arm64` speed |
-| **Desktop UI** | Avalonia UI `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) | Cross-platform desktop UI running natively on macOS where WPF/WinForms only work on Windows; styled via Obsidian `ThemeDictionaries` (`ObsidianLight` / `ObsidianDark`) & `Fluent2` overrides |
-| **UI Markup** | Avalonia XAML (`.axaml`, `x:DataType` bindings) | Declarative layout + compiled bindings catch broken ViewModel property names at build time |
-| **MVVM Toolkit** | `CommunityToolkit.Mvvm` `8.4.2` | Official lightweight Microsoft toolkit (`ObservableObject`, `RelayCommand`, `AsyncRelayCommand`) without ReactiveUI learning curve |
-| **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Clean constructor injection matching ASP.NET/.NET industry norms and allowing instant DB path swapping in tests |
-| **ORM & Migrations** | EF Core `10.0.15` (`Sqlite` + `Design`) | Strongly-typed LINQ queries + non-destructive Code-First migrations (`InitialCreate`, `AddNotePinning`, `AddStudentAuthentication`, `AddStudentAvatar`) |
-| **Local Database & Prefs** | SQLite (`WAL` + `ForeignKeys=True`) + JSON prefs | Serverless single `.db` + salted `PBKDF2-SHA256` local auth + offline `AvatarData BLOB` + `.prefs.json` theme persistence |
-| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | Isolates auth/Change-Password/Backup-Restore/prefs, platform-aware GitHub release update checking (`StubHttpMessageHandler`) + DI resolution, device avatar upload, `Cmd+K`/`Ctrl+K` Global Search, Study Planner keyboard strip, calculators, temp SQLite DBs, E2E container restarts, GC `WeakReference` checks, hover contrast, `FeedbackBanner` auto-dismiss & `28` Skia PNG captures (`108` passing tests) |
-| **Multi-OS Packaging** | `dotnet publish -r osx-arm64` (`codesign`, `hdiutil`) + `dotnet publish -r win-x64` (Inno Setup `ISCC.exe`) | Compiles standalone single-file macOS (`.app`/`.zip`/`.dmg`) & Windows (`CampusMate.exe`/`.zip`/`-setup.exe`) installers requiring zero `.NET` setup |
+| **Language & Analyzers** | C# (`net10.0`, `<Nullable>enable</Nullable>`, `latest-recommended`, `Deterministic`) | Compile-time nullability, strict code analysis & reproducible builds (**0 warnings**) |
+| **Runtime / SDK** | `.NET 10.0` LTS (`Directory.Build.props`) | Long-Term Support through Nov 2028; native `osx-arm64` & `win-x64` speed |
+| **Desktop UI & Graphics** | `Avalonia` `12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp` `3.119.4` | Cross-platform desktop UI, Obsidian Light/Dark themes, native vector charts & bounded `SKCodec` decoding |
+| **MVVM & Shared Base** | `CommunityToolkit.Mvvm` `8.4.2` + `WorkspacePageViewModelBase` | Clean observable commands, shared paging (`PagerBar`), filter coordination & dirty-form guards |
+| **DI Container** | `Microsoft.Extensions.DependencyInjection` `10.0.15` | Clean constructor injection & isolated test temp DB substitution |
+| **ORM & SQL Paging** | `Microsoft.EntityFrameworkCore.Sqlite.Core` `10.0.15` + `EF.CompileAsyncQuery` | Parameterized LINQ, `9` additive migrations, compiled queries & `SqliteQueryExtensions` paging |
+| **Encrypted Engine & Crypto** | `SQLitePCLRaw.bundle_e_sqlcipher` `2.1.11` + `FileSecurityHelper` | Live **SQLCipher AES-256** + `.dbkey`, `v2$` `600k` PBKDF2-SHA256 + lockouts, AES-256-GCM `.cmvault` sync (`SyncId` + `SyncTombstone`) & `0600` ACLs |
+| **Automated Testing** | `xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.2.0` + `coverlet.collector` `6.0.4` | **`176 / 176` passing tests** (`29` test suites / `31` `.cs` files) + `28` Skia captures (`0` vulnerable NuGet packages) |
+| **Multi-OS Packaging** | `osx-arm64` (`codesign`, `hdiutil`) & `win-x64` (`package-windows.ps1`, Inno Setup `ISCC.exe`) | Self-contained macOS `.app`/`.zip`/`.dmg` & Windows `-setup.exe`/`.zip` with zero `.NET` runtime required |
 
 ---
 
-## Why These Rejected Alternatives Were Not Used (বিকল্প বাদ দেওয়ার কারণ)
+## Why Alternatives Were Excluded
 
-1. **Why NOT WPF or WinForms?**  
-   - *English:* WPF and Windows Forms rely on Windows-only Win32/DirectX APIs and cannot build natively for Apple Silicon Macs.  
-   - *বাংলা:* WPF বা WinForms কেবল Windows-এ চলে; macOS-এ নেটিভভাবে চলে না বলে Avalonia বেছে নেওয়া হয়েছে।
-2. **Why NOT EF Core `InMemoryDatabase` for integration tests?**  
-   - *English:* In-memory EF fakes ignore SQLite `ForeignKeys=True` (`Restrict`/`SetNull`), `CHECK` constraints, `UNIQUE` indexes, and `LIKE` wildcards.  
-   - *বাংলা:* `InMemory` ডাটাবেস SQLite-এর আসল Foreign Key বা Constraint এরর ধরতে পারে না, তাই টেস্টের জন্য আলাদা টেম্পোরারি আসল SQLite ফাইল ব্যবহার করা হয়েছে।
-3. **Why NOT SQL Server / MySQL / Cloud DB?**  
-   - *English:* Installing external database servers violates CampusMate's offline-first zero-setup goal for single students.  
-   - *বাংলা:* প্রতিটি শিক্ষার্থীর ল্যাপটপে আলাদা সার্ভার ইনস্টল না করে একটি হালকা SQLite ফাইল দিয়েই সব অফলাইনে চালানো সম্ভব।
+1. **WPF / WinForms:** Windows-only Win32 APIs cannot run natively on macOS.
+2. **EF Core `InMemoryDatabase` in tests:** Ignores SQLCipher encryption, `ForeignKeys=True` (`Restrict`/`SetNull`), `12` `CHECK` constraints, `COLLATE NOCASE` indexes, and SQL `LIKE` escaping — all `176` tests use real isolated SQLCipher temp DBs under `Path.GetTempPath()`.
+3. **Forced Cloud DB:** External cloud DB servers violate privacy-first offline ownership; instead, P2P E2EE **`.cmvault` Merge Sync** provides user-controlled cross-device portability.

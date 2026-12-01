@@ -38,9 +38,9 @@
 - **English Answer:** "We configured `.HasConversion<string>()` on enums like `AttendanceStatus`, `AssignmentStatus`, `TaskPriority`, `ExamType`, and `DayOfWeek`. Storing `"Present"` or `"Midterm"` as `TEXT` makes the database human-readable in `sqlite3` and safe against enum numeric reordering."
 - **সহজ বাংলা ব্যাখ্যা:** `.HasConversion<string>()` দিয়ে enum সংখ্যা হিসেবে নয় বরং `"Present"` বা `"Midterm"` টেক্সট হিসেবে সেভ হয় — এতে ডাটাবেস দেখলেই বোঝা যায় ও ভবিষ্যতে enum অর্ডার বদলালেও সমস্যা হয় না।
 
-### Q9. List the 8 tables in CampusMate and explain which ones depend on `Courses`.
-- **English Answer:** "The 8 tables are `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, and `StudyTasks`. Four tables have required foreign keys to `Courses` (`ClassSchedules`, `Attendances`, `Assignments`, `Exams`), `Notes` has an optional `CourseId`, and `Students` plus `StudyTasks` are standalone."
-- **সহজ বাংলা ব্যাখ্যা:** ৮টি টেবিলের মধ্যে `ClassSchedules`, `Attendances`, `Assignments`, `Exams` কোর্সের সাথে বাধ্যতামূলকভাবে যুক্ত; `Notes` ঐচ্ছিকভাবে যুক্ত; আর `Students` ও `StudyTasks` স্বাধীন টেবিল।
+### Q9. List the initial `8` tables in CampusMate (Phase 04) and explain which ones depend on `Courses`.
+- **English Answer:** "In Phase 04, the initial 8 tables are `Students`, `Courses`, `ClassSchedules`, `Attendances`, `Assignments`, `Exams`, `Notes`, and `StudyTasks` (later expanded in Phases III–XII to **`10` SQLCipher-encrypted tables** by adding `Semesters` and `SyncTombstones` across `9` additive migrations). Four core tables have required foreign keys to `Courses` (`ClassSchedules`, `Attendances`, `Assignments`, `Exams`), `Notes` has an optional `CourseId`, and `Students` plus `StudyTasks` originated as standalone."
+- **সহজ বাংলা ব্যাখ্যা:** Phase 04-এর ৮টি মূল টেবিল (`ClassSchedules`, `Attendances`, `Assignments`, `Exams` কোর্সের সাথে বাধ্যতামূলকভাবে যুক্ত; `Notes` ঐচ্ছিকভাবে যুক্ত) পরবর্তীতে Phases III–XII-এ `Semesters` ও `SyncTombstones` সহ **`১০`টি SQLCipher-এনক্রিপ্টেড টেবিলে** বিস্তৃত হয়েছে।
 
 ### Q10. Why did you choose `DeleteBehavior.Restrict` for most course relations and `DeleteBehavior.SetNull` for `Notes`?
 - **English Answer:** "`Restrict` prevents accidentally wiping out all attendance logs, assignments, schedules, or exams when deleting a course. Meanwhile, `SetNull` allows a user to delete a course while preserving their written study notes with `CourseId` set to `NULL`."

@@ -63,7 +63,7 @@ ASP.NET Core web অ্যাপে প্রতিটি HTTP request শেষ
    - ডিরেক্টরি না থাকলে তৈরি করে (`EnsureDirectoryExists()`),
    - `MigrateAsync()` দিয়ে শুধু নতুন/বাকি থাকা migration চালায় (**কখনোই** `EnsureDeleted()` চালায় না),
    - `PRAGMA journal_mode=WAL;` চালু করে,
-   - `LastStatus` আপডেট করে (যেমন `Connected · 8 tables · 1 migration(s)`), যা [SettingsViewModel](../../CampusMate/ViewModels/SettingsViewModel.cs) সরাসরি **Settings** পেজে দেখায়।
+   - `LastStatus` আপডেট করে (যেমন Phase 04-এ `Connected · 8 tables · 1 migration(s)` -> পরবর্তীতে Phases III–XII-এ **SQLCipher AES-256**, `10 tables` ও `9 migrations` পর্যন্ত বিস্তৃত হয়েছে), যা [SettingsViewModel](../../CampusMate/ViewModels/SettingsViewModel.cs) সরাসরি **Settings** পেজে দেখায়।
 4. কোনো সমস্যা হলে `DatabaseOperationException` ধরে `LastErrorMessage` সেট ও লগ করা হয় — অ্যাপ হঠাৎ crash করে না।
 
 ---

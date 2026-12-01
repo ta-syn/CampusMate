@@ -222,3 +222,36 @@
 - **Alternatives Considered:** macOS-only সীমাবদ্ধ রাখা বা আলাদা Electron/Windows প্রজেক্টে কোড পুনর্লিখন।
 - **Benefits:** একই `Avalonia 12.2` + `.NET 10` কোডবেসে উভয় প্ল্যাটফর্মে নেটিভ UI, আলাদা ইউজার ডাটা ফোল্ডার (`Application Support` বনাম `%LocalAppData%\CampusMate`), এবং `108 / 108` পাসিং টেস্ট + Windows `win-x64` সিঙ্গেল-ফাইল `CampusMate.exe` (`~109 MB` dry-run) + ডুয়াল-OS GitHub CI প্রমাণিত হয়েছে।
 - **Trade-offs:** পেইড EV সার্টিফিকেট না থাকায় Windows প্রথমবার SmartScreen-এ **`More info -> Run anyway`** এবং আসল Windows পিসিতে হাতে মাউস-কীবোর্ড চেক বাকি আছে।
+
+---
+
+## ADR-26 (Phases I–II): Shared `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, & OWASP `600k` `PBKDF2`
+- **Decision:** `8`টি বড় পেজ ViewModel-এর ডুপ্লিকেট লজিক `WorkspacePageViewModelBase` ও `FilterableQueryCoordinator`-এ আনা হয়েছে, `DatabaseErrorTranslator.ExecuteAsync` দিয়ে একীভূত ত্রুটি অনুবাদ চালু করা হয়েছে, এবং [PasswordHasher.cs](../../CampusMate/Services/PasswordHasher.cs)-কে `v2$` **600,000-iter `PBKDF2-SHA256`**, `5`-attempt/`30s` লকআউট, ও 24-char **Recovery Key**-তে উন্নীত করা হয়েছে।
+- **Benefits:** কোড ডুপ্লিকেশন নাটকীয়ভাবে কমেছে এবং `BUG-01..15` সহ সকল UI/ফর্ম/রিমাইন্ডার বাগ সমাধান হয়েছে।
+
+---
+
+## ADR-27 (Phases III–VI): Academic Intelligence (`Semester`, GPA/CGPA, Skip Math, Calendar, Pomodoro, `.ics`, Charts & Advisor)
+- **Decision:** মাল্টি-সেমিস্টার (`Semester`), `AIUB`/`UGC`/`US` GPA/CGPA গ্রেডবুক, মাল্টি-সেশন `(CourseId, ClassDate, SessionType)` + `Excused` অ্যাটেনডেন্স ও **"Can I Skip / Must Attend"** ক্যালকুলেটর, ৩0-দিনের **Monthly Calendar Grid**, **Pomodoro Focus Timer HUD**, **Markdown Notes + Flashcards**, `.ics` টু-ওয়ে ইম্পোর্ট/এক্সপোর্ট, **৪টি ভেক্টর চার্ট**, **Academic Risk Radar**, ও opt-in **BYOK/Local Ollama AI Copilot** যুক্ত করা হয়েছে।
+- **Benefits:** CampusMate সাধারণ CRUD ট্র্যাকার থেকে পূর্ণাঙ্গ অ্যাকাডেমিক ওয়ার্কস্পেসে উন্নীত হয়েছে।
+
+---
+
+## ADR-28 (Phases VII–IX): Modal Overlays, Atomic Batch Transactions, `.prefs.json` Bell Persistence & Bi-Directional `.cmvault` Sync
+- **Decision:** মডাল/ড্রয়ার ফর্ম, `StudyPlannerService` অ্যাটমিক ব্যাচ (`CompleteDueTasksBatchAsync`, `ClearCompletedTasksAsync`), `.prefs.json`-এ `ReminderPersistedState` (`30`-দিন প্রুনিং), এবং `EncryptedVaultService.MergeEncryptedVaultAsync` AES-256-GCM সিঙ্ক চালু করা হয়েছে।
+
+---
+
+## ADR-29 (Phase X): Live **SQLCipher AES-256** (`2.1.11`) Encryption, Per-Workspace `.dbkey`, `FileSecurityHelper` (`0600`) & `12` `CHECK` Constraints
+- **Decision:** `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`) + `[ModuleInitializer]` `Batteries_V2.Init()` ব্যবহার করে লাইভ ডেটাবেস এনক্রিপশন (`SqliteCipherHelper` lossless auto-upgrade), `SqliteHardeningInterceptor`, `12` DB `CHECK` constraint, ও `FileSecurityHelper` (`0600` POSIX / Windows ACLs) যুক্ত করা হয়েছে।
+- **Trade-offs:** Unattended স্টার্টআপের জন্য `.dbkey` OS ইউজার ACLs-এ সুরক্ষিত থাকে, আর পোর্টেবল `.db` ব্যাকআপ স্ট্যান্ডার্ড SQLite থাকে (এনক্রিপ্টেড পোর্টেবিলিটির জন্য `.cmvault` ব্যবহৃত হয়)।
+
+---
+
+## ADR-30 (Phase XI): Real SQL Pagination (`PagedResult<T>` + `PagerBar`), `EF.CompileAsyncQuery`, & Strict `latest-recommended` Analyzers
+- **Decision:** `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`) ও `<components:PagerBar />`, `CampusMateCompiledQueries` (`EF.CompileAsyncQuery`), cached `JsonSerializerOptions`, `IDisposable` ক্লিনআপ, এবং `Directory.Build.props`-এ `<EnableNETAnalyzers>true</EnableNETAnalyzers>` (`latest-recommended`, `<Deterministic>true</Deterministic>`) চালু করা হয়েছে (**0 warnings**)।
+
+---
+
+## ADR-31 (Phase XII): `Guid SyncId` + `SyncTombstone` Sync Semantics, Dirty-Form `TryLeavePage` Guards, Onboarding & Diagnostics
+- **Decision:** ৮টি সিঙ্কযোগ্য এনটিটিতে `Guid SyncId` ও `SyncTombstones` টেবিল, `DatabaseService.CompactAndOptimizeAsync`, zero-PII `BuildDiagnosticsReportAsync`, ৫+ মডিউলে `TryLeavePage` dirty-form কনফার্মেশন এবং ৪-ধাপের Dashboard `ShowFirstRunChecklist` যুক্ত হয়ে **`176 / 176` টেস্ট** পাস করেছে (`1105976`)।

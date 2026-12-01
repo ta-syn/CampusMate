@@ -40,17 +40,18 @@ public sealed class DatabaseOperationException : Exception
 
 ## 3. How `DatabaseErrorTranslator` Works ([DatabaseErrorTranslator.cs](../../CampusMate/Data/DatabaseErrorTranslator.cs))
 
-1. **Trace Logging:** প্রথমেই `Trace.TraceError(...)` দিয়ে operation context, exception type ও আসল message ডিবাগ আউটপুটে লগ করে।
-2. **Pass-through Safety:** ইতিমধ্যে `DatabaseOperationException` হলে দ্বিতীয়বার wrap করে না।
-3. **File & Path Exceptions:** `ArgumentException` / `NotSupportedException` / `PathTooLongException` -> `InvalidPath`, এবং `UnauthorizedAccessException` / `DirectoryNotFoundException` / `IOException` -> `FileUnavailable`।
-4. **Unwrapping Inner `SqliteException`:** EF Core অনেক সময় আসল `SqliteException`-কে `DbUpdateException`-এর `InnerException`-এর ভেতর মোড়ায়। `FindSqliteException` মেথড ভেতরের শৃঙ্খল ঘুরে `SqliteException` খুঁজে বের করে।
-5. **Dual Inspection (Extended Error Code + Message):**
+1. **Shared Async Execution Helper (`ExecuteAsync`):** প্রায় সব সার্ভিস মেথড পুনরাবৃত্ত `try/catch` কপি না করে `DatabaseErrorTranslator.ExecuteAsync(...)` ব্যবহার করে, যা `OperationCanceledException` ও `InputValidationException` অপরিবর্তিত রেখে বাকি ত্রুটিগুলো অনুবাদ করে।
+2. **Trace Logging:** প্রথমেই `Trace.TraceError(...)` দিয়ে operation context, exception type ও আসল message ডিবাগ আউটপুটে লগ করে (কখনোই পাসওয়ার্ড বা ব্যক্তিগত টেক্সট লগ করে না)।
+3. **Pass-through Safety:** ইতিমধ্যে `DatabaseOperationException` হলে দ্বিতীয়বার wrap করে না।
+4. **File & Path Exceptions:** `ArgumentException` / `NotSupportedException` / `PathTooLongException` -> `InvalidPath`, এবং `UnauthorizedAccessException` / `DirectoryNotFoundException` / `IOException` -> `FileUnavailable`।
+5. **Unwrapping Inner `SqliteException`:** EF Core অনেক সময় আসল `SqliteException`-কে `DbUpdateException`-এর `InnerException`-এর ভেতর মোড়ায়। `FindSqliteException` মেথড ভেতরের শৃঙ্খল ঘুরে `SqliteException` খুঁজে বের করে।
+6. **Dual Inspection (Extended Error Code + Message):**
    - `SqliteErrorCode is 5 or 6` -> `DatabaseLocked`
    - `SqliteErrorCode == 14` -> `FileUnavailable`
    - `SqliteErrorCode == 19` (CONSTRAINT):
      - `SqliteExtendedErrorCode is 2067 or 1555` **অথবা** `Message`-এ `"UNIQUE"` / `"PRIMARY KEY"` থাকলে -> `DuplicateRecord`
      - `SqliteExtendedErrorCode == 787` **অথবা** `Message`-এ `"FOREIGN KEY"` থাকলে -> `ForeignKeyConstraint`
-     - নাহলে -> `ConstraintViolation` (যেমন `CK_Courses_CreditHours` বা `NOT NULL`)
+     - নাহলে -> `ConstraintViolation` (যেমন ১২টি DB `CHECK` constraint বা `NOT NULL`)
 
 *(টিপ: `SqliteExtendedErrorCode` কোনো ক্ষেত্রে driver-ভেদে সাধারণ `19` থেকে যেতে পারে; তাই extended code-এর পাশাপাশি case-insensitive `Message` চেক রাখায় `DuplicateRecord` এবং `ForeignKeyConstraint` শতভাগ নির্ভুলভাবে ধরা পড়ে।)*
 

@@ -1,77 +1,52 @@
-# 10 — Database Guide (SQLite + EF Core 10 — English + বাংলা)
+# 10 — Encrypted SQLCipher Database Guide (EF Core 10 + SQLCipher `2.1.11` — English + বাংলা)
 
-> **English + বাংলা সম্পূর্ণ ডাটাবেস গাইড**  
-> CampusMate persists every student, academic, and productivity record cleanly inside one local **SQLite** database controlled by **Entity Framework Core `10.0.15`**.
-
----
-
-## 1. Database Location & Safety Rules (ডাটাবেসের অবস্থান ও নিরাপত্তা)
-
-- **Exact macOS Path:** `~/Library/Application Support/CampusMate/campusmate.db` ([DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs))
-- **Fallback Path (other OS):** `%LOCALAPPDATA%/CampusMate/campusmate.db`
-- **Connection Options:** `Mode=ReadWriteCreate`, `ForeignKeys=True`, `DefaultTimeout=5`
-- **বাংলা ব্যাখ্যা:** ডাটাবেস ফাইল কখনোই সোর্স কোডের ভেতর বা `/Applications/CampusMate.app`-এর ভেতর রাখা হয় না — যাতে প্রজেক্ট ক্লিন (`dotnet clean`) করলে বা নতুন অ্যাপ ভার্সন কপি করলে শিক্ষার্থীর আসল ডাটা কখনো মুছে না যায়!
-
-### Startup Lifecycle ([DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs))
-1. Creates `~/Library/Application Support/CampusMate/` cleanly if missing.
-2. Runs `await context.Database.MigrateAsync()` — safely applies any pending migrations without deleting existing rows (**never calls `EnsureDeleted()`**).
-3. Executes `PRAGMA journal_mode=WAL;` (Write-Ahead Logging) for fast reads and crash resilience.
+> **English + বাংলা সম্পূর্ণ ডাটাবেস ও এনক্রিপশন গাইড (`1105976`)**
+> CampusMate persists all student, academic, productivity, and sync-tombstone records inside a live **SQLCipher AES-256** encrypted SQLite database managed by **Entity Framework Core `10.0.15`** (`Microsoft.EntityFrameworkCore.Sqlite.Core`) + **`SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`)**.
 
 ---
 
-## 2. Schema & Entity Relationships (`8` Tables, `4` Applied Migrations)
+## 1. Encrypted Storage, Key Management & Hardening
 
-```mermaid
-erDiagram
-    Students {
-        int Id PK
-        string FullName
-        string StudentId UK
-        string Email UK
-        string Department
-        string University
-        string Semester
-        string PasswordHash
-        string PasswordSalt
-        byte[] AvatarData
-        datetime CreatedAt
-        datetime UpdatedAt
-    }
-    Courses ||--o{ ClassSchedules : "Restrict"
-    Courses ||--o{ Attendances : "Restrict"
-    Courses ||--o{ Assignments : "Restrict"
-    Courses ||--o{ Exams : "Restrict"
-    Courses ||--o{ Notes : "SetNull (CourseId nullable)"
-    StudyTasks {
-        int Id PK
-        string Title
-        string Description
-        datetime DueDate
-        string Priority
-        bool IsCompleted
-        datetime CreatedAt
-        datetime UpdatedAt
-    }
-```
+- **macOS Path:** `~/Library/Application Support/CampusMate/campusmate.db` (+ `<db>.dbkey`, `.prefs.json`, `profiles.json`)
+- **Windows Path:** `%LocalAppData%\CampusMate\campusmate.db` (+ `<db>.dbkey`, `.prefs.json`, `profiles.json`)
+- **Per-Workspace `.dbkey` & `0600` ACLs ([FileSecurityHelper.cs](../../CampusMate/Infrastructure/FileSecurityHelper.cs)):** Every student workspace creates a cryptographic 256-bit keyfile locked strictly to owner-only (`0600` POSIX / Windows user ACLs). Legacy plaintext SQLite files upgrade losslessly in place via [SqliteCipherHelper.cs](../../CampusMate/Data/SqliteCipherHelper.cs).
+- **Hardening Pragmas ([SqliteHardeningInterceptor.cs](../../CampusMate/Data/SqliteHardeningInterceptor.cs)):** Executes `PRAGMA foreign_keys = ON;`, `PRAGMA busy_timeout = 5000;`, `PRAGMA synchronous = NORMAL;`, `PRAGMA temp_store = MEMORY;`, and `PRAGMA secure_delete = ON;`, alongside `WAL` journaling in [DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs) (`MigrateAsync()` only — `EnsureDeleted()` is banned).
 
-### Detailed Table & Integrity Rules (বাংলা + ইংরেজি ব্যাখ্যা)
+---
 
-| Table Name | Primary Rules & Constraints | Delete Behavior (`OnDelete`) & Why |
+## 2. Schema Architecture (`10` Relational Tables, `12` DB `CHECK` Constraints)
+
+| Table Name | Core Role & Constraints (`1105976`) | Delete Behavior / Sync |
 |---|---|---|
-| **`Students`** | `Unique` `StudentId` & `Email`; nullable `PasswordHash` (`256`), `PasswordSalt` (`128`), and `AvatarData` (`BLOB`); single active student rule in `StudentService` / `AuthService` | Independent authenticated root profile & offline photo table |
-| **`Courses`** | `Unique` `CourseCode` (case-insensitive `COLLATE NOCASE`); SQLite `CHECK (CreditHours > 0 AND <= 10)` (app validator `0.5–10`) | Parent course referenced by academic children |
-| **`ClassSchedules`** | `CHECK (EndTime > StartTime)`, `TimeOnly`/`DayOfWeek` storage | **`Restrict`** — কোর্সের ক্লাস রুটিন থাকলে ভুল করে কোর্স ডিলিট করা যাবে না |
-| **`Attendances`** | Composite **`Unique` `(CourseId, ClassDate)`** preventing duplicate attendance per day | **`Restrict`** — অ্যাটেনডেন্স ইতিহাস সুরক্ষিত থাকে |
-| **`Assignments`** | Enum strings (`Status`, `Priority`); local due date normalized cleanly | **`Restrict`** — অ্যাসাইনমেন্ট থাকলে কোর্স ডিলিট ব্লক হয় |
-| **`Exams`** | Enum string `ExamType` (`Quiz`, `ClassTest`, `Midterm`, `Final`, `Practical`, `Presentation`, `Other`); calendar date storage | **`Restrict`** — পরীক্ষার রেকর্ড সুরক্ষিত থাকে |
-| **`Notes`** | Nullable **`int? CourseId`** + **`IsPinned`** (`DEFAULT 0`) + `(IsPinned, UpdatedAt)` index | **`SetNull`** — খালি কোর্স ডিলিট করলেও শিক্ষার্থীর নোট `CourseId = null` হয়ে **Independent Note** হিসেবে টিকে থাকে! |
-| **`StudyTasks`** | Nullable `DueDate`; `Priority`, `IsCompleted` | Independent personal goals table |
+| **`Students`** | Profile (`StudentId`, `Email` `COLLATE NOCASE` unique), `AvatarData BLOB`, `v2$` `600k` PBKDF2 password/recovery hashes | Authenticated workspace root |
+| **`Semesters`** | Academic terms & active/archived scoping + GPA/CGPA scale metadata (`SyncId` indexed) | Organizes courses by semester |
+| **`Courses`** | `COLLATE NOCASE` unique `CourseCode`, `SemesterId`, credits (`0` or `0.5–10`), `SyncId` | Parent course (`Restrict` on children; `SetNull` on `Notes`) |
+| **`ClassSchedules`** | Weekly timetable slots (`EndTime > StartTime` `CHECK`), `DayOfWeek`, Room, `SyncId` | **`Restrict`** on `CourseId` |
+| **`Attendances`** | Multi-session unique `(CourseId, ClassDate, SessionType)`, `Present`/`Absent`/`Late`/`Excused`, `SyncId` | **`Restrict`** on `CourseId` |
+| **`Assignments`** | Workflows (`Pending`/`InProgress`/`Submitted`), local-calendar dynamic `Overdue`, Priority, `SyncId` | **`Restrict`** on `CourseId` |
+| **`Exams`** | `7` exam categories, calendar date, venue & notes, `SyncId` | **`Restrict`** on `CourseId` |
+| **`Notes`** | Markdown notes, `#tags`, Flashcards, `IsPinned`, `IX_Notes_CourseId_UpdatedAt`, optional `CourseId?`, `SyncId` | **`SetNull`** on `CourseId` |
+| **`StudyTasks`** | Linked `Course`/`Assignment`/`Exam` tasks, `DueDate?`, `IsCompleted`, Pomodoro logs, `SyncId` | `SyncId` tracked |
+| **`SyncTombstones`** | Tracks deleted/renamed entity `SyncId`s across devices (`90`-day retention via `CompactAndOptimizeAsync`) | Powers E2EE `.cmvault` merge sync |
 
 ---
 
-## 3. Code-First Migrations in `CampusMate/Data/Migrations/`
+## 3. All `9` Additive Migrations (`CampusMate/Data/Migrations/`)
 
-1. **`20261128153532_InitialCreate.cs`:** Builds all `8` tables, primary keys, foreign keys, `CHECK` constraints, and `UNIQUE` indexes.
-2. **`20261128164359_AddNotePinning.cs`:** Additive migration upgrading existing databases cleanly with `Notes.IsPinned` (`DEFAULT 0`) and composite index `IX_Notes_IsPinned_UpdatedAt` without losing a single existing note!
-3. **`20261128185430_AddStudentAuthentication.cs`:** Additive migration adding nullable `PasswordHash` (`MaxLength 256`) and `PasswordSalt` (`MaxLength 128`) to `Students` cleanly so existing profiles upgrade seamlessly without losing courses, routine, attendance, or notes! *(Theme preference is stored separately in `campusmate.db.prefs.json` beside the DB file.)*
-4. **`20261128205739_AddStudentAvatar.cs`:** Additive migration adding nullable `AvatarData` (`BLOB`) to `Students` so uploaded device profile photos are persisted offline and portable inside `campusmate.db` backups cleanly without touching existing student records.
+1. `20261128153532_InitialCreate.cs`
+2. `20261128164359_AddNotePinning.cs`
+3. `20261128185430_AddStudentAuthentication.cs`
+4. `20261128205739_AddStudentAvatar.cs`
+5. `20261201140837_AddPhaseTwoPerfAndSecurity.cs`
+6. `20261201145439_AddPhaseThreeAcademicIntelligence.cs`
+7. `20261201152757_AddPhaseFourRichWorkspace.cs`
+8. `20261201173355_AddPhaseTenCheckConstraintsAndIndexes.cs` (`12` DB `CHECK` constraints + composite Notes index)
+9. `20261201180314_AddPhaseTwelveSyncIdsAndTombstones.cs` (`Guid SyncId` backfill + `SyncTombstones`)
+
+---
+
+## 4. Query Performance, Paging & Maintenance
+
+- **Compiled Queries:** `CampusMateCompiledQueries` pre-compiles frequent startup/profile/semester queries via `EF.CompileAsyncQuery`.
+- **True SQL Pagination:** `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`) + `<components:PagerBar />` bound memory usage across Assignments, Exams, Study Planner, Notes, and Attendance History.
+- **Maintenance:** Settings -> **Compact & Optimize** executes `DatabaseService.CompactAndOptimizeAsync` (`wal_checkpoint(TRUNCATE)` + `optimize` + `VACUUM` + 90-day tombstone pruning).

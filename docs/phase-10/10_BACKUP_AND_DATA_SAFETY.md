@@ -1,49 +1,31 @@
-# 10 — Backup, Recovery & Production Data Safety (English + বাংলা)
+# 10 — SQLCipher Encryption, `.cmvault` Sync, Backup & Data Safety (English + বাংলা)
 
-> **ডাটাবেস নিরাপত্তা, ইন-অ্যাপ ব্যাকআপ ও পুনরুদ্ধার গাইড**  
-> Explains how **CampusMate v1.0.0** protects student SQLite records across software updates, test runs, and crashes — plus **one-click in-app WAL Backup & Verified Restore** inside **Settings** and optional CLI backup commands.
-
----
-
-## 1. Production Safety Guarantees Verified in Code (কোডে যাচাইকৃত ডাটা নিরাপত্তা)
-
-1. **External Storage Outside Repository & Installers:**
-   - **English:** Resolves `~/Library/Application Support/CampusMate/campusmate.db` (macOS) or `%LocalAppData%\CampusMate\campusmate.db` (Windows) via [DatabasePathProvider.cs](../../CampusMate/Data/DatabasePathProvider.cs), saving Obsidian Light/Dark/System theme & update preferences alongside it in `campusmate.db.prefs.json`. Replacing `/Applications/CampusMate.app`, reinstalling via Windows `-setup.exe`, or running `dotnet clean` never deletes user data or preferences.
-   - **বাংলা:** ডাটাবেস ও থিম প্রেফারেন্স ফাইলগুলো সোর্স কোড বা অ্যাপ বাইনারির বাইরে macOS `Application Support` অথবা Windows `AppData\Local\CampusMate` ফোল্ডারে থাকে, তাই অ্যাপ আপডেট বা রি-বিল্ড করলেও আপনার ডাটা হারিয়ে যায় না।
-2. **Non-Destructive Startup ([DatabaseInitializer.cs](../../CampusMate/Services/DatabaseInitializer.cs)):**
-   - **English:** Runs strictly `MigrateAsync()` + `PRAGMA journal_mode=WAL;`. `EnsureDeleted()` is banned and confirmed absent (`0` calls).
-   - **বাংলা:** অ্যাপ চালুর সময় কেবল নতুন মাইগ্রেশন থাকলে যোগ হয় — পুরোনো টেবিল বা রেকর্ড কখনোই মুছে ফেলা হয় না।
-3. **Clean Release Packaging ([package-macos.sh](../../scripts/package-macos.sh) & [package-windows.ps1](../../scripts/package-windows.ps1)):**
-   - **English:** Both release scripts strip any accidental `*.db*` / `*.pdb` files before bundling `CampusMate.app` or archiving `CampusMate.exe`.
-4. **Isolated Test Execution:**
-   - **English:** All `108` automated tests point DI to unique temp GUID `.db` files (with matching `.prefs.json` temp files) inside `Path.GetTempPath()/CampusMateTests/` and clean up in `Dispose()`, keeping real user AppData untouched (`0` test rows).
+> **ডাটাবেস এনক্রিপশন, E2EE `.cmvault` সিঙ্ক, ইন-অ্যাপ ব্যাকআপ ও পুনরুদ্ধার গাইড (`1105976`)**
 
 ---
 
-## 2. In-App SQLite Backup & Validated Restore (`SettingsView` — Recommended)
+## 1. Live SQLCipher Encryption & Per-Workspace ACL Guarantees
 
-CampusMate `v1.0.0` includes built-in online **Backup & Restore** inside **Settings -> Data Storage, Backup & Restore** ([DatabaseBackupService.cs](../../CampusMate/Services/DatabaseBackupService.cs)):
-
-1. **One-Click WAL-Safe Export (`Export Backup...`):**
-   - Uses `Microsoft.Data.Sqlite`'s online `SqliteConnection.BackupDatabase(...)` pager API directly while the app is open, copying all committed WAL frames safely into a portable single `.db` snapshot via macOS Save panel (`IDatabaseFilePicker`).
-2. **Multi-Stage Verified Restore (`Restore Backup...` + Confirmation Modal):**
-   - Verifies `"SQLite format 3\0"` magic header bytes -> clones to an isolated temp verification copy -> runs `PRAGMA quick_check` -> verifies required CampusMate schema tables (`Students`, `Courses`, `__EFMigrationsHistory`) -> creates an automatic rollback snapshot -> restores live via `BackupDatabase(...)` -> runs `IDatabaseInitializer.InitializeAsync()` -> calls `_authService.Logout()` so your restored workspace unlocks cleanly on re-authentication.
-   - Corrupt, empty, or foreign SQLite files are rejected cleanly without touching your active database!
+1. **SQLCipher AES-256 at Rest ([SqliteCipherHelper.cs](../../CampusMate/Data/SqliteCipherHelper.cs)):**
+   - Uses `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`) + `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `[ModuleInitializer]` `Batteries_V2.Init()`.
+   - Generates a per-workspace 256-bit `<db>.dbkey` locked down via [FileSecurityHelper.cs](../../CampusMate/Infrastructure/FileSecurityHelper.cs) (`0600` owner-only POSIX ACLs on macOS/Linux; per-user Windows ACLs across `.db`, `-wal`, `-shm`, `.dbkey`, `.secrets.json`, `.keystore`, `.prefs.json`, `profiles.json`, backups, and `.cmvault` files).
+   - Existing legacy plaintext `campusmate.db` files auto-upgrade losslessly in place on launch without losing data.
+2. **SQLite Engine Hardening ([SqliteHardeningInterceptor.cs](../../CampusMate/Data/SqliteHardeningInterceptor.cs)):**
+   - Enforces `PRAGMA foreign_keys = ON`, `PRAGMA busy_timeout = 5000`, `PRAGMA synchronous = NORMAL`, `PRAGMA temp_store = MEMORY`, and `PRAGMA secure_delete = ON`.
+3. **Non-Destructive Startup & Isolated Tests:**
+   - Strictly uses `MigrateAsync()` across **`9` additive migrations** (`EnsureDeleted()` is banned). All **`176 / 176` tests** run strictly on temp GUID paths under `Path.GetTempPath()`.
 
 ---
 
-## 3. Optional Manual CLI Backup & Restore Procedure (ঐচ্ছিক টার্মিনাল পদ্ধতি)
+## 2. Bi-Directional `.cmvault` AES-256-GCM Snapshot & Merge Sync (`EncryptedVaultService`)
 
-Prefer backing up from Terminal? Always quit CampusMate cleanly (`Cmd + Q`) first so pending WAL frames flush:
+- **Export Encrypted Vault (`.cmvault`):** Authenticated AES-256-GCM encryption derived from passphrase + salt (`256 MB` payload cap, `CryptographicOperations.ZeroMemory` buffer cleanup, `0600` file permissions).
+- **Merge Sync (`MergeEncryptedVaultAsync`):** Merges changes safely across macOS & Windows using immutable `Guid SyncId` identities, Last-Write-Wins timestamps, and **`SyncTombstones`** so deletions and renames propagate cleanly across devices without silent resurrection.
 
-```bash
-# 1. CampusMate বন্ধ (Cmd+Q) করে WAL-নিরাপদ এক-ফাইলের ব্যাকআপ নিন
-mkdir -p "$HOME/Desktop/CampusMate-Backups"
-sqlite3 "$HOME/Library/Application Support/CampusMate/campusmate.db" ".backup '$HOME/Desktop/CampusMate-Backups/campusmate-backup-$(date +%Y%m%d).db'"
-```
+---
 
-### Restore Steps (টার্মিনাল থেকে ব্যাকআপ ফেরত আনার নিয়ম)
-1. Quit **CampusMate** cleanly (`Cmd + Q`). *(খোলা অবস্থায় ম্যানুয়ালি ফাইল রিপ্লেস করবেন না!)*
-2. Move any damaged `campusmate.db`, `campusmate.db-wal`, and `campusmate.db-shm` out of `~/Library/Application Support/CampusMate/`.
-3. Copy your backup `.db` file back cleanly as `campusmate.db`.
-4. Launch **CampusMate** — every restored student profile, course, note, attendance log, and exam reappears seamlessly.
+## 3. In-App Backup, Validated Restore & Maintenance (`SettingsView`)
+
+1. **Export Backup (`Export Backup...`):** Writes atomically via temp-swap (`<dest>.tmp` -> swap) so interrupting an export never corrupts an existing backup file. *(Note: portable `.db` backups are standard unencrypted SQLite for interoperability; use `.cmvault` whenever encrypted portability is required.)*
+2. **Verified Restore (`Restore Backup...` + Modal Confirmation):** Validates headers, runs integrity/schema verification on a staging copy, preserves a rollback snapshot before swapping atomically, re-runs migrations, relocks the session (`Logout()`), and carries the confirmation banner cleanly onto the Lock screen.
+3. **Compact & Optimize (`DatabaseService.CompactAndOptimizeAsync`):** Runs `PRAGMA wal_checkpoint(TRUNCATE)`, `PRAGMA optimize`, `VACUUM`, and prunes `SyncTombstones` older than 90 days.

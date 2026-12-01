@@ -1,6 +1,6 @@
 # 10 — Final Project Learning Summary (All 20 Core Concepts — English + বাংলা)
 
-> **বিগিনার থেকে ইন্টারমিডিয়েট C# / MVVM / SQLite / macOS প্যাকেজিং লার্নিং গাইড (সকল ২০টি টপিক)**  
+> **বিগিনার থেকে ইন্টারমিডিয়েট C# / MVVM / SQLite / macOS প্যাকেজিং লার্নিং গাইড (সকল ২০টি টপিক)**
 > Understand **what** every programming concept does, **where** it lives in CampusMate, **why** it is needed, **how** it looks in real code, and **how to answer** it confidently in a university Viva — explained in both clear **English** and সহজ **বাংলা**!
 
 ---
@@ -131,10 +131,10 @@
 - **Code Example:** `catch (InputValidationException ex) { ApplyFieldErrors(ex.Errors); }`
 - **Viva Q&A:** *What happens if `campusmate.db` folder is read-only at startup?* -> **EN:** Startup continues cleanly, logs safely, and Settings surfaces the friendly error banner. *(বাংলা: অ্যাপ ক্র্যাশ না করে নিরাপদ এরর স্ট্যাটাস Settings-এ দেখিয়ে দেয়।)*
 
-## 19. Automated QA, Memory Leak & Regression Testing (`108 / 108`)
-- **English:** Isolated GUID temp-SQLite integration tests, offline PBKDF2 authentication + in-UI Change Password, WAL-safe Backup & validated Restore, platform-aware GitHub Release Update Checker + SemVer & allow-list security + unambiguous DI tests (`AppUpdateTests`), device profile picture codec & picker tests, preference persistence tests, cross-module `Cmd+K`/`Ctrl+K` `GlobalSearchService` tests, Study Planner arrow navigation & `2s` async startup splash tests, deterministic clock overrides, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel + hover-contrast + 2s toast auto-dismiss audits lock quality permanently.
-- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প ফাইলে ১০৮টি টেস্ট চালানো হয়েছে—যা অফলাইন অথেনটিকেশন ও পাসওয়ার্ড পরিবর্তন, WAL-নিরাপদ ব্যাকআপ/রিস্টোর, ডুয়াল-OS GitHub রিলিজ আপডেট চেকার, ডিভাইস প্রোফাইল ছবি আপলোড, বাটন হোভার কনট্রাস্ট, ২-সেকেন্ড অটো-হাইড ব্যানার, `Cmd+K`/`Ctrl+K` গ্লোবাল সার্চ, স্টাডি প্ল্যানার অ্যারো-কি, ২-সেকেন্ড অ্যাসিঙ্ক স্টার্টআপ স্প্ল্যাশ, থিম/আপডেট পার্সিস্টেন্স, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ, ক্র্যাশ ছাড়া রিস্টার্ট এবং ২৮টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
-- **Where Used & Exact File:** All `19` test suites under `CampusMate.Tests/`, e.g. [AppUpdateTests.cs](../../CampusMate.Tests/AppUpdateTests.cs), [GlobalSearchTests.cs](../../CampusMate.Tests/GlobalSearchTests.cs), [AuthAndPreferencesTests.cs](../../CampusMate.Tests/AuthAndPreferencesTests.cs) & [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs).
+## 19. Automated QA, SQLCipher, Sync, Paging & Regression Testing (`176 / 176`)
+- **English:** Isolated GUID temp-**SQLCipher** integration tests, OWASP `v2$` `600k` PBKDF2 + 5-attempt lockouts (login & 24-char Recovery Key), AES-256-GCM **`.cmvault` E2EE Merge Sync** (`SyncId` + `SyncTombstone`), SQL `PagerBar` pagination, compiled queries, atomic batch transactions, `.prefs.json` persistent notifications, dirty-form `TryLeavePage` guards, zero-PII Diagnostics, platform-aware SHA-256 verified GitHub update checking (`AppUpdateTests`), `Cmd+K` / `>` Command Palette, `2s` startup splash, `[MethodImpl(NoInlining)]` GC `WeakReference` checks, `1,095`-row scaling benchmarks, and headless Skia pixel audits lock quality permanently across **`29` test suites / `31` test `.cs` files (`176 / 176` passing)**.
+- **বাংলা ব্যাখ্যা:** আসল ডাটাবেসে হাত না দিয়েই টেম্প SQLCipher ডাটাবেসে **১৭৬টি টেস্ট** চালানো হয়েছে—যা ৬০০k PBKDF2, লকআউট, `.cmvault` সিঙ্ক + Tombstone, SQL পেজিং, compiled queries, ব্যাকআপ/রিস্টোর, আপডেট চেকার, মেমোরি লিক না থাকা (`WeakReference`), বাংলা সার্চ ও ২৮টি স্ক্রিনশট ঠিক থাকা প্রমাণ করে।
+- **Where Used & Exact File:** All **`29` suites (`31` `.cs` files)** under `CampusMate.Tests/`, e.g. [PhaseTenDatabaseAndSecurityTests.cs](../../CampusMate.Tests/PhaseTenDatabaseAndSecurityTests.cs), [PhaseTwelveSyncIdsUxAndReadinessTests.cs](../../CampusMate.Tests/PhaseTwelveSyncIdsUxAndReadinessTests.cs), [AppUpdateTests.cs](../../CampusMate.Tests/AppUpdateTests.cs), & [QualityAssuranceTests.cs](../../CampusMate.Tests/QualityAssuranceTests.cs).
 - **Code Example:** `Assert.False(settingsWeakRef.TryGetTarget(out _));`
 - **Viva Q&A:** *Why apply `[Collection("AvaloniaUiState")]` on UI test fixtures?* -> **EN:** Serializes suites mutating `Application.Current.RequestedThemeVariant`. *(বাংলা: যাতে প্যারালাল টেস্ট চলার সময় গ্লোবাল থিম বদলে একে অপরকে বিভ্রান্ত না করে।)*
 

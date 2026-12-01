@@ -1,7 +1,8 @@
-# ULTIMATE FILE-BY-FILE ENGINEERING AUDIT (Phase 2)
+# ULTIMATE FILE-BY-FILE ENGINEERING AUDIT (`v1.2.0` -> `1105976`)
 
-> **Project:** CampusMate — Student Life Manager (`v1.2.0`, `.NET 10.0 LTS`, Avalonia UI `12.2.0`, EF Core SQLite `10.0.15`, `osx-arm64` & `win-x64`)  
-> **Scope:** Complete file-by-file inspection across all non-generated workspace source, XAML UI, tests, build/packaging configs, and documentation files (`242` inspected project/code/script/root files + `123` pre-existing repository Markdown files + `6` audit reports).
+> **Project:** CampusMate — Student Life Manager (`v1.2.0+` / `main 1105976`, `.NET 10.0 LTS`, Avalonia UI `12.2.0`, EF Core `10.0.15` + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11`, `osx-arm64` & `win-x64`)
+> **Current Codebase Scope (`1105976`):** **`234` `.cs` app files (`44,854` LOC)**, **`54` `.axaml` UI/style files (`10,206` LOC)**, **`31` `.cs` test files (`9,719` LOC across `29` test suites, `176/176` passed)**, **`10` entity configurations**, **`9` additive EF migrations (+ snapshot)**, **`Directory.Build.props`** (`latest-recommended`), **`scripts/*`**, **`.github/workflows/*`**, and **`135` repository `.md` files**.
+> *(Sections 1–9 below record the line-by-line file audit baseline, extended by Section 10 covering Phases VIII–XII additions verified on `1105976`.)*
 
 ---
 
@@ -120,7 +121,7 @@ Consistent with Phase 2 engineering audit rules, generated compiler artifacts an
 | [FeedbackBanner.axaml(.cs)](../../CampusMate/Views/Components/FeedbackBanner.axaml.cs) | `1` `.axaml` + `1` `.cs` | Audited in full | Dynamic theme switching left persistent error/warning icon foreground brushes stale until message changed | **Attached `ActualThemeVariantChanged` in `OnAttachedToVisualTree` & detached cleanly in `OnDetachedFromVisualTree`** | Verified live theme brush update |
 | [NoteCard.axaml(.cs)](../../CampusMate/Views/Components/NoteCard.axaml.cs) | `1` `.axaml` + `1` `.cs` | Audited in full | `CourseBadgeTone` lacked explicit Avalonia direct-property notifications for recycled `ItemsControl` containers | **Exposed `CourseBadgeToneProperty` via `RegisterDirect` & notified on `HasCourseProperty` change** | Verified in `NotesManagementTests` & Skia PNGs |
 | [LoadingState.axaml(.cs)](../../CampusMate/Views/Components/LoadingState.axaml.cs) & [SummaryCard.axaml(.cs)](../../CampusMate/Views/Components/SummaryCard.axaml.cs) | `2` `.axaml` + `2` `.cs` | Audited in full | Stale placeholder doc comments citing `"future"` modules | **Updated XML/summary comments cleanly** | Clean build |
-| Remaining `24` Reusable Components (`AppHeader`, `AssignmentCard`, `AssignmentForm`, `AttendanceForm`, `AttendanceSummaryCard`, `ConfirmationDialog`, `CourseCard`, `CourseForm`, `DeadlineAlertBanner`, `EmptyState`, `ExamCard`, `ExamForm`, `FormField`, `NoteEditor`, `PageContainer`, `ScheduleCard`, `ScheduleForm`, `SearchField`, `SectionHeader`, `StatusBadge`, `StudentAvatar`, `StudentProfileCard`, `StudentProfileForm`, `StudyTaskCard`, `StudyTaskForm`, `ThemeSwitcher`) | `24` `.axaml` + `26` `.cs` | All `50` files audited in full | None (`StudentAvatar` cleans bitmaps on change/detach; `SearchField` `FocusSearchBox` + `SetCurrentValue`; `ConfirmationDialog` hit-test guard verified) | **Added `AppHeader.FocusGlobalSearch()`, `SearchField.FocusSearchBox()`, & conditional `Update vX.Y.Z` header pill** | Verified `129 / 129` accessible buttons across `50` `.axaml` & Skia renders |
+| Remaining `24` Reusable Components (`AppHeader`, `AssignmentCard`, `AssignmentForm`, `AttendanceForm`, `AttendanceSummaryCard`, `ConfirmationDialog`, `CourseCard`, `CourseForm`, `DeadlineAlertBanner`, `EmptyState`, `ExamCard`, `ExamForm`, `FormField`, `NoteEditor`, `PageContainer`, `ScheduleCard`, `ScheduleForm`, `SearchField`, `SectionHeader`, `StatusBadge`, `StudentAvatar`, `StudentProfileCard`, `StudentProfileForm`, `StudyTaskCard`, `StudyTaskForm`, `ThemeSwitcher`) | `24` `.axaml` + `26` `.cs` | All `50` baseline files audited in full (expanded to `54` `.axaml` with `PagerBar`/charts/calendar by Phase XII) | None (`StudentAvatar` cleans bitmaps on change/detach; `SearchField` `FocusSearchBox` + `SetCurrentValue`; `ConfirmationDialog` hit-test guard verified) | **Added `AppHeader.FocusGlobalSearch()`, `SearchField.FocusSearchBox()`, & conditional `Update vX.Y.Z` header pill** | Verified `220 / 220` accessible buttons across `54` `.axaml` & Skia renders |
 
 ---
 
@@ -151,12 +152,27 @@ Consistent with Phase 2 engineering audit rules, generated compiler artifacts an
 
 ---
 
-## 9. Documentation Suite (`129` Guides inside `docs/` + `4` Root/GitHub `.md` Files = `133` Total)
+## 9. Documentation Suite (`129` Guides inside `docs/` + `6` Root/GitHub `.md` Files = `135` Total)
 
 | Folder / Scope | Exact Count | Review Status | Problems Discovered & Fixes Applied |
 |---|---:|---|---|
-| [README.md](../../README.md), [SECURITY.md](../../SECURITY.md) & [docs/README.md](../README.md) | `3` | Audited in full | Updated to `108` tests / `19` suites, Windows + macOS cross-platform support, tactile spin refresh, & privacy disclosures (`129` guides in `docs/`, `133` repo `.md` total) |
-| `docs/phase-01/` .. `docs/phase-08/` | `64` | Audited in full | Synced `02_MVVM_EXPLAINED` (`PlannedCapabilities`), `03_*` (Obsidian tokens), `04_VIVA_QUESTIONS`, `05_*`..`08_*` (`MinCreditHours = 0.5`, `StudentId >= 5`, SQL `LIKE` escaping, device avatar, partial `AcademicValidators.*.cs` links) |
-| `docs/phase-09/` | `19` | Audited in full | Synced `09_ACCESSIBILITY_REVIEW` (`129/129` buttons across `50` `.axaml`, keyboard nav, `28` PNGs), `09_CODE_QUALITY_REPORT`, `09_DATABASE_TESTING`, `09_MANUAL_TEST_CHECKLIST`, `09_QA_MASTER_REPORT`, `09_REGRESSION_TEST_REPORT`, `09_VIVA_QUESTIONS` (`106` historical Phase 10 audit baseline) |
-| `docs/phase-10/` | `21` | Audited in full | Updated [10_APP_UPDATES_AND_STARTUP_GUIDE.md](../phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md), [10_INSTALLATION_GUIDE.md](../phase-10/10_INSTALLATION_GUIDE.md), [10_RELEASE_AND_PACKAGING.md](../phase-10/10_RELEASE_AND_PACKAGING.md), [10_KNOWN_LIMITATIONS.md](../phase-10/10_KNOWN_LIMITATIONS.md) & [10_FINAL_TEST_REPORT.md](../phase-10/10_FINAL_TEST_REPORT.md) (`-> 108` tests, macOS + Windows packaging/updates) |
-| `docs/reference/` | `18` | Audited in full | Synced `ACCESSIBILITY_GUIDE` (`129/129`), `TECHNOLOGY_STACK`, `DATABASE_TESTING_GUIDE`, `DATA_PERSISTENCE_GUIDE` (`2s` splash + `.prefs.json` `AutoCheckUpdates`), `ARCHITECTURE_DECISIONS` (`ADR-25`), & `PROJECT_STRUCTURE` (`Infrastructure = 5`, `scripts = 3`, `108` tests) |
+| [README.md](../../README.md), [SECURITY.md](../../SECURITY.md), [CONTRIBUTING.md](../../CONTRIBUTING.md), [explanation.md](../../explanation.md) & [docs/README.md](../README.md) | `5` | Audited in full | Updated to `176` tests / `29` suites, Windows + macOS support, SQLCipher (`2.1.11`) + `.dbkey`, `.cmvault` sync, `PagerBar`, & privacy disclosures (`129` guides in `docs/`, `135` repo `.md` total) |
+| `docs/phase-01/` .. `docs/phase-08/` | `64` | Audited in full | Synced `02_MVVM_EXPLAINED` (`PlannedCapabilities`), `03_*` (Obsidian tokens), `04_*` (Phase 04 `8` -> Phase XII `10` SQLCipher tables), `05_*`..`08_*` (`MinCreditHours = 0.5`, `StudentId >= 5`, SQL `LIKE` escaping, device avatar, partial `AcademicValidators.*.cs` links) |
+| `docs/phase-09/` | `19` | Audited in full | Synced `09_ACCESSIBILITY_REVIEW` (`220/220` buttons across `54` `.axaml`, keyboard nav, `28` PNGs), `09_SECURITY_REVIEW` (SQLCipher + `600k` PBKDF2), `09_PERFORMANCE_REVIEW` (`PagerBar` + compiled queries), `09_MANUAL_TEST_CHECKLIST`, `09_QA_MASTER_REPORT`, `09_REGRESSION_TEST_REPORT`, `09_VIVA_QUESTIONS` |
+| `docs/phase-10/` | `21` | Audited in full | Updated [10_APP_UPDATES_AND_STARTUP_GUIDE.md](../phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md), [10_INSTALLATION_GUIDE.md](../phase-10/10_INSTALLATION_GUIDE.md), [10_RELEASE_AND_PACKAGING.md](../phase-10/10_RELEASE_AND_PACKAGING.md), [10_KNOWN_LIMITATIONS.md](../phase-10/10_KNOWN_LIMITATIONS.md) & [10_FINAL_TEST_REPORT.md](../phase-10/10_FINAL_TEST_REPORT.md) (`-> 176` tests, SQLCipher, E2EE sync, macOS + Windows packaging/updates) |
+| `docs/reference/` | `18` | Audited in full | Synced `ACCESSIBILITY_GUIDE` (`220/220` `<Button>`), `TECHNOLOGY_STACK`, `DATABASE_TESTING_GUIDE`, `DATA_PERSISTENCE_GUIDE`, `ARCHITECTURE_DECISIONS` (`ADR-01..31`), & `PROJECT_STRUCTURE` (`234` `.cs`, `54` `.axaml`, `176` tests) |
+
+---
+
+## 10. Phases III–XII Expansion Files Verified (`1105976`)
+
+| Layer / File Group | Verified Inventory (`1105976`) | Key Additions & Improvements Audited |
+|---|---|---|
+| `Directory.Build.props` & `.editorconfig` | Repo-wide static analysis | Enforces `<EnableNETAnalyzers>true</EnableNETAnalyzers>`, `<AnalysisLevel>latest-recommended</AnalysisLevel>`, `<Deterministic>true</Deterministic>` (`0` warnings Debug & Release) |
+| `CampusMate/Data/` | `11` Data helpers + `10` Configs + `9` Migrations + Snapshot | Added `SqliteCipherHelper`, `SqliteHardeningInterceptor`, `SqliteQueryExtensions`, `CampusMateCompiledQueries`, `DatabaseErrorTranslator.ExecuteAsync`, `SemesterConfiguration`, `SyncTombstoneConfiguration`, `12` DB `CHECK` constraints, `SyncId` backfill |
+| `CampusMate/Infrastructure/` | `8` files | Added `FileSecurityHelper` (`0600` POSIX ACLs / Windows user ACLs) and `SecureCredentialStore` |
+| `CampusMate/Models/` | `37` files | Added `Semester`, `SyncTombstone`, `PagedResult<T>`, `VaultSyncMergeSummary`, `CalendarModels`, `RiskRadar`, `Pomodoro`, `AcademicCopilot` DTOs |
+| `CampusMate/Services/` | `78` files | Added `EncryptedVaultService` (`MergeEncryptedVaultAsync`), `AcademicAdvisorService`, `AcademicCopilotService`, `PomodoroService`, `ReminderSchedulerService` (`.prefs.json` `ReminderPersistedState`), `IcsCalendarService`, `SemesterService`, `DiagnosticsReport` |
+| `CampusMate/ViewModels/` | `18` files | Added `WorkspacePageViewModelBase` + `FilterableQueryCoordinator` + `PagerBar` base paging + `TryLeavePage` dirty-form guards + `DashboardViewModel.ShowFirstRunChecklist` |
+| `CampusMate/Views/` & `Styles/` | `44` Views + `9` Styles + `App.axaml` (`54` `.axaml`) | Added `PagerBar`, Monthly Calendar Grid, 4 native vector charts, Pomodoro HUD, Risk Radar, Academic Copilot, Multi-Profile switcher (`profiles.json`) |
+| `CampusMate.Tests/` | `31` `.cs` files (`29` test suites, `176/176` passing) | Added `AcademicIntelligencePhaseThreeTests`, `PhaseFourRichWorkspaceTests`, `PhaseFiveAdvisorAiVaultTests`, `PhaseSixPolishAndAnalyticsTests`, `PhaseSevenCalendarModalsAndPagingTests`, `PhaseEightTrayAndUiPolishTests`, `PhaseNineSyncTransactionsAndStressTests`, `PhaseTenDatabaseAndSecurityTests`, `PhaseElevenPagingAndPerformanceTests`, `PhaseTwelveSyncIdsUxAndReadinessTests` |

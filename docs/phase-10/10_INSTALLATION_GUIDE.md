@@ -1,7 +1,7 @@
 # 10 — Beginner Installation Guide (macOS & Windows — English + বাংলা)
 
-> **সহজ বাংলা ও ইংরেজি ইনস্টলেশন গাইড (macOS Apple Silicon ও Windows x64 ব্যবহারকারীদের জন্য)**  
-> Install and run **CampusMate** on **Apple Silicon Mac (`M1–M4`)** or **Windows 10/11 (`64-bit x64`)** in under two minutes — **no Visual Studio, VS Code, or `.NET SDK` installation required!**  
+> **সহজ বাংলা ও ইংরেজি ইনস্টলেশন গাইড (macOS Apple Silicon ও Windows x64 ব্যবহারকারীদের জন্য)**
+> Install and run **CampusMate** on **Apple Silicon Mac (`M1–M4`)** or **Windows 10/11 (`64-bit x64`)** in under two minutes — **no Visual Studio, VS Code, or `.NET SDK` installation required!**
 > *(ইন্টারনেট বা কোনো কোডিং সফটওয়্যার ছাড়াই যেকোনো M1–M4 Mac অথবা Windows 10/11 পিসিতে ২ মিনিটের মধ্যে CampusMate ইনস্টল ও চালু করার সম্পূর্ণ নির্দেশনা।)*
 
 ---
@@ -53,14 +53,14 @@
 
 ## 4. Upgrading Versions, Where Your Data Lives, Backups & Uninstallation (আপডেট, ডাটা অবস্থান ও আনইনস্টল)
 
-- **Updating Without Losing Data:**  
+- **Updating Without Losing Data:**
   CampusMate checks GitHub Releases automatically on launch (toggleable in **Settings -> App Updates & Version**). Clicking the header **`Update vX.Y.Z`** pill or **`Download ...`** opens the matching installer for your OS (`.dmg` on macOS, `-setup.exe`/`.zip` on Windows). Upgrading executables preserves `campusmate.db` 100% safely ([10_APP_UPDATES_AND_STARTUP_GUIDE.md](./10_APP_UPDATES_AND_STARTUP_GUIDE.md)).
-- **Student SQLite Database Path (শিক্ষার্থীর সব ডাটার ঠিকানা):**  
-  - **macOS:** `~/Library/Application Support/CampusMate/campusmate.db`  
-  - **Windows:** `%LocalAppData%\CampusMate\campusmate.db`  
-  Your profile, courses, timetable, attendance, assignments, exams, notes, and study goals stay safely outside the app binaries!
-- **Safe Backup Before Exams or Updates:**  
-  Click **Settings -> Export Backup...** right inside CampusMate for a live WAL-safe `.db` snapshot anytime ([10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)).
+- **Student Encrypted SQLCipher Path (শিক্ষার্থীর সব ডাটার ঠিকানা):**
+  - **macOS:** `~/Library/Application Support/CampusMate/` (`campusmate.db`, `<db>.dbkey`, `.prefs.json`, `profiles.json`)
+  - **Windows:** `%LocalAppData%\CampusMate\` (`campusmate.db`, `.dbkey`, `.prefs.json`, `profiles.json`)
+  All live databases use **SQLCipher AES-256 encryption** with owner-only `0600` ACLs (legacy plaintext DBs upgrade losslessly on launch), and stay completely separate from app binaries!
+- **Safe Backup & Cross-Device E2EE Sync Before Updates:**
+  Click **Settings -> Export Backup...** for a portable `.db` snapshot or **Export Vault... (`.cmvault`) / Merge Sync...** for encrypted cross-device syncing ([10_BACKUP_AND_DATA_SAFETY.md](./10_BACKUP_AND_DATA_SAFETY.md)).
 - **Clean Uninstallation:**
   - **macOS:** Trash `/Applications/CampusMate.app`; only remove `~/Library/Application Support/CampusMate/` if wiping local student records permanently.
   - **Windows:** Uninstall **CampusMate** from **Windows Settings -> Apps -> Installed apps** (or run the uninstaller in the Start Menu); only delete `%LocalAppData%\CampusMate\` if wiping saved student records permanently.
