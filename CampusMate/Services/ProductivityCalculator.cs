@@ -206,4 +206,120 @@ public static class ProductivityCalculator
             RecentNotes: recent,
             PinnedNotes: pinned);
     }
+
+    /// <summary>
+    /// Builds a 42-day (6x7 Monday–Sunday) unified monthly calendar combining recurring classes,
+    /// assignment deadlines, exams, and scheduled study tasks.
+    /// </summary>
+    public static IReadOnlyList<MonthlyCalendarDayCell> BuildMonthlyCalendarGrid(
+        DateOnly monthAnchor,
+        DateOnly today,
+        DateOnly selectedDate,
+        IReadOnlyList<ClassScheduleItem> schedules,
+        IReadOnlyList<AssignmentListItem> assignments,
+        IReadOnlyList<ExamListItem> exams,
+        IReadOnlyList<StudyTaskListItem> studyTasks)
+    {
+        ArgumentNullException.ThrowIfNull(schedules);
+        ArgumentNullException.ThrowIfNull(assignments);
+        ArgumentNullException.ThrowIfNull(exams);
+        ArgumentNullException.ThrowIfNull(studyTasks);
+
+        var firstOfMonth = new DateOnly(monthAnchor.Year, monthAnchor.Month, 1);
+        var leadingOffset = ((int)firstOfMonth.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        var gridStart = firstOfMonth.AddDays(-leadingOffset);
+
+        var schedulesByDay = schedules
+            .GroupBy(s => s.DayOfWeek)
+            .ToDictionary(g => g.Key, g => g.OrderBy(s => s.StartTime).ToList());
+
+        var assignmentsByDate = assignments
+            .GroupBy(a => a.DueDate)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var examsByDate = exams
+            .GroupBy(e => e.ExamDate)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var tasksByDate = studyTasks
+            .Where(t => t.DueDate.HasValue)
+            .GroupBy(t => t.DueDate!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var cells = new List<MonthlyCalendarDayCell>(42);
+        for (var i = 0; i < 42; i++)
+        {
+            var date = gridStart.AddDays(i);
+            var isCurrentMonth = date.Year == monthAnchor.Year && date.Month == monthAnchor.Month;
+            var events = new List<MonthlyCalendarEventItem>();
+
+            if (examsByDate.TryGetValue(date, out var dayExams))
+            {
+                foreach (var ex in dayExams)
+                {
+                    events.Add(new MonthlyCalendarEventItem(
+                        Kind: CalendarEventKind.Exam,
+                        CategoryLabel: $"Exam · {ex.CourseCode}",
+                        Title: ex.Title,
+                        TimeOrMetaLabel: $"{ex.ExamDateDisplay} · {ex.LocationDisplay}",
+                        Tone: SemanticTone.Danger,
+                        AccentHex: CourseColorPalette.Resolve(ex.SourceExam.Course?.ColorHex, ex.CourseCode)));
+                }
+            }
+
+            if (assignmentsByDate.TryGetValue(date, out var dayAssigns))
+            {
+                foreach (var a in dayAssigns)
+                {
+                    events.Add(new MonthlyCalendarEventItem(
+                        Kind: CalendarEventKind.Assignment,
+                        CategoryLabel: a.CourseCode,
+                        Title: a.Title,
+                        TimeOrMetaLabel: $"{a.DeadlineLabel} · {a.StoredStatusLabel}",
+                        Tone: a.IsSubmitted ? SemanticTone.Success : SemanticTone.Warning,
+                        AccentHex: CourseColorPalette.Resolve(a.SourceAssignment.Course?.ColorHex, a.CourseCode),
+                        IsCompletedOrSubmitted: a.IsSubmitted));
+                }
+            }
+
+            if (tasksByDate.TryGetValue(date, out var dayTasks))
+            {
+                foreach (var t in dayTasks)
+                {
+                    events.Add(new MonthlyCalendarEventItem(
+                        Kind: CalendarEventKind.StudyTask,
+                        CategoryLabel: t.CourseId.HasValue && !string.IsNullOrWhiteSpace(t.CourseCode) ? t.CourseCode : "Study",
+                        Title: t.Title,
+                        TimeOrMetaLabel: t.DurationDisplay,
+                        Tone: t.IsCompleted ? SemanticTone.Success : SemanticTone.Accent,
+                        AccentHex: "#8B5CF6",
+                        IsCompletedOrSubmitted: t.IsCompleted));
+                }
+            }
+
+            if (isCurrentMonth && schedulesByDay.TryGetValue(date.DayOfWeek, out var dayClasses))
+            {
+                foreach (var c in dayClasses)
+                {
+                    events.Add(new MonthlyCalendarEventItem(
+                        Kind: CalendarEventKind.Class,
+                        CategoryLabel: c.CourseCode,
+                        Title: c.CourseName,
+                        TimeOrMetaLabel: $"{c.TimeRangeDisplay} · {c.Room}",
+                        Tone: SemanticTone.Primary,
+                        AccentHex: c.CourseColorHex));
+                }
+            }
+
+            cells.Add(new MonthlyCalendarDayCell(
+                Date: date,
+                DayNumber: date.Day,
+                IsCurrentMonth: isCurrentMonth,
+                IsToday: date == today,
+                IsSelected: date == selectedDate,
+                Events: events));
+        }
+
+        return cells;
+    }
 }

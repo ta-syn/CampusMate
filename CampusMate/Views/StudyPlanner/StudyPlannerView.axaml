@@ -132,7 +132,7 @@
                 </StackPanel>
 
                 <!-- Inline Add / Edit Study Task Form -->
-                <components:StudyTaskForm IsVisible="{Binding IsFormOpen}" />
+                <!-- Form hosted in FormModalOverlay below -->
 
                 <!-- Collapsible Smart Syllabus & Outline Importer (Opt-In AI or Offline Heuristic) -->
                 <Border Classes="cm-card" IsVisible="{Binding IsSyllabusImporterOpen}">
@@ -655,6 +655,15 @@
                 </ListBox>
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Study Task Form -->
+        <components:FormModalOverlay IsOpen="{Binding IsFormOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     CancelCommand="{Binding CancelFormCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:StudyTaskForm />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Delete Task Confirmation Dialog -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"

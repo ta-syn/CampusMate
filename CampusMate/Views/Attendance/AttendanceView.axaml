@@ -349,6 +349,13 @@
                                     </ListBox>
                                 </StackPanel>
                             </Border>
+
+                            <Button Classes="secondary-btn"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding HasMoreHistoryItems}"
+                                    AutomationProperties.Name="Load more attendance records"
+                                    Command="{Binding LoadMoreHistoryCommand}"
+                                    Content="Load More Records..." />
                         </StackPanel>
                     </Border>
                 </StackPanel>

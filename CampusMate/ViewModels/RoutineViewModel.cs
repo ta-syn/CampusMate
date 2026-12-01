@@ -23,6 +23,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
     private readonly IDataExportService? _dataExportService;
     private readonly IAssignmentService? _assignmentService;
     private readonly IExamService? _examService;
+    private readonly IStudyPlannerService? _studyPlannerService;
 
     private CancellationTokenSource? _overlapCts;
     private int? _editingScheduleId;
@@ -30,7 +31,14 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
-    private bool _isTimeGridMode = true;
+    private int _displayModeIndex; // 0 = Grid, 1 = List, 2 = Month
+    private DateOnly _calendarMonthAnchor = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateOnly _selectedCalendarDate = DateOnly.FromDateTime(DateTime.Today);
+    private MonthlyCalendarDayCell? _selectedCalendarDay;
+    private IReadOnlyList<ClassScheduleItem> _cachedAllSchedules = [];
+    private IReadOnlyList<AssignmentListItem> _cachedAssignments = [];
+    private IReadOnlyList<ExamListItem> _cachedExams = [];
+    private IReadOnlyList<StudyTaskListItem> _cachedStudyTasks = [];
 
     private SelectionOption<int>? _selectedCourseOption;
     private SelectionOption<DayOfWeek> _selectedWeekdayOption;
@@ -58,7 +66,8 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         ICourseService courseService,
         IDataExportService? dataExportService = null,
         IAssignmentService? assignmentService = null,
-        IExamService? examService = null)
+        IExamService? examService = null,
+        IStudyPlannerService? studyPlannerService = null)
         : base(
             section: AppSection.Routine,
             title: "Class Routine",
@@ -74,6 +83,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         _dataExportService = dataExportService;
         _assignmentService = assignmentService;
         _examService = examService;
+        _studyPlannerService = studyPlannerService;
 
         SessionKindOptions =
         [
@@ -92,6 +102,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         CourseOptions = [];
         WeeklyGroups = [];
         TodaysClasses = [];
+        CalendarDays = [];
 
         RefreshCommand = new AsyncRelayCommand(() => LoadRoutineAsync());
         BeginAddScheduleCommand = new RelayCommand(BeginAddSchedule, () => !IsLoading && !IsSaving && HasCourses);
@@ -101,8 +112,13 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         RequestDeleteScheduleCommand = new RelayCommand<ClassScheduleItem>(RequestDeleteSchedule, item => item is not null && !IsSaving);
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
-        SetListViewModeCommand = new RelayCommand(() => IsTimeGridMode = false);
-        SetGridViewModeCommand = new RelayCommand(() => IsTimeGridMode = true);
+        SetListViewModeCommand = new RelayCommand(() => SetDisplayMode(1));
+        SetGridViewModeCommand = new RelayCommand(() => SetDisplayMode(0));
+        SetMonthViewModeCommand = new RelayCommand(() => SetDisplayMode(2));
+        PreviousMonthCommand = new RelayCommand(() => StepCalendarMonth(-1));
+        CurrentMonthCommand = new RelayCommand(JumpToCurrentMonth);
+        NextMonthCommand = new RelayCommand(() => StepCalendarMonth(1));
+        SelectCalendarDayCommand = new RelayCommand<MonthlyCalendarDayCell>(SelectCalendarDay);
         ExportIcsCommand = new AsyncRelayCommand(() => ExportCalendarIcsAsync(), () => _dataExportService is not null && TotalWeeklyCount > 0);
         ImportIcsCommand = new AsyncRelayCommand(() => ImportCalendarIcsAsync(), () => _dataExportService is not null && HasCourses && !IsSaving);
 
@@ -116,22 +132,29 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
     public IReadOnlyList<SelectionOption<AttendanceSessionType>> SessionKindOptions { get; }
     public ObservableCollection<WeekdayScheduleGroup> WeeklyGroups { get; }
     public ObservableCollection<ClassScheduleItem> TodaysClasses { get; }
+    public ObservableCollection<MonthlyCalendarDayCell> CalendarDays { get; }
+
+    public MonthlyCalendarDayCell? SelectedCalendarDay
+    {
+        get => _selectedCalendarDay;
+        private set => SetProperty(ref _selectedCalendarDay, value);
+    }
+
+    public string MonthTitleDisplay => _calendarMonthAnchor.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
     public bool IsTimeGridMode
     {
-        get => _isTimeGridMode;
-        set
-        {
-            if (SetProperty(ref _isTimeGridMode, value))
-            {
-                OnPropertyChanged(nameof(ShowTimeGridView));
-                OnPropertyChanged(nameof(ShowWeeklyListView));
-            }
-        }
+        get => _displayModeIndex == 0;
+        set => SetDisplayMode(value ? 0 : 1);
     }
 
-    public bool ShowTimeGridView => ShowRoutineContent && IsTimeGridMode && !IsFormOpen;
-    public bool ShowWeeklyListView => ShowRoutineContent && (!IsTimeGridMode || IsFormOpen);
+    public bool IsGridModeSelected => _displayModeIndex == 0;
+    public bool IsListModeSelected => _displayModeIndex == 1;
+    public bool IsMonthModeSelected => _displayModeIndex == 2;
+
+    public bool ShowTimeGridView => ShowRoutineContent && _displayModeIndex == 0;
+    public bool ShowWeeklyListView => ShowRoutineContent && _displayModeIndex == 1;
+    public bool ShowMonthView => ShowRoutineContent && _displayModeIndex == 2;
 
     public SelectionOption<AttendanceSessionType> SelectedSessionKindOption
     {
@@ -141,6 +164,11 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     public IRelayCommand SetListViewModeCommand { get; }
     public IRelayCommand SetGridViewModeCommand { get; }
+    public IRelayCommand SetMonthViewModeCommand { get; }
+    public IRelayCommand PreviousMonthCommand { get; }
+    public IRelayCommand CurrentMonthCommand { get; }
+    public IRelayCommand NextMonthCommand { get; }
+    public IRelayCommand<MonthlyCalendarDayCell> SelectCalendarDayCommand { get; }
     public IAsyncRelayCommand ExportIcsCommand { get; }
     public IAsyncRelayCommand ImportIcsCommand { get; }
 
@@ -186,8 +214,8 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     public bool HasCourses => CourseOptions.Count > 0;
     public bool ShowNoCoursesWarning => !IsLoading && !HasCourses;
-    public bool ShowEmptyRoutineState => !IsLoading && HasCourses && _totalWeeklyCount == 0 && !IsFormOpen;
-    public bool ShowRoutineContent => !IsLoading && HasCourses && (_totalWeeklyCount > 0 || IsFormOpen);
+    public bool ShowEmptyRoutineState => !IsLoading && HasCourses && _totalWeeklyCount == 0 && !IsFormOpen && _displayModeIndex != 2;
+    public bool ShowRoutineContent => !IsLoading && HasCourses && (_totalWeeklyCount > 0 || IsFormOpen || _displayModeIndex == 2);
     public bool HasClassesToday => TodaysClasses.Count > 0;
     public bool HasNoClassesToday => !HasClassesToday;
 
@@ -531,14 +559,30 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
         var weekly = await _routineService.GetWeeklyRoutineAsync(nowOverride, cancellationToken);
         var todayList = await _routineService.GetTodaysSchedulesAsync(nowOverride, cancellationToken);
+        var assignList = _assignmentService is not null
+            ? (await _assignmentService.GetAssignmentOverviewAsync(nowOverride, cancellationToken)).AllItems
+            : [];
+        var examList = _examService is not null
+            ? (await _examService.GetExamOverviewAsync(nowOverride, cancellationToken)).AllItems
+            : [];
+        var studyList = _studyPlannerService is not null
+            ? (await _studyPlannerService.GetPlannerOverviewAsync(currentDateTime: nowOverride, cancellationToken: cancellationToken)).AllTasks
+            : [];
 
         WeeklyGroups.Clear();
         var total = 0;
+        var flatSchedules = new List<ClassScheduleItem>();
         foreach (var day in weekly)
         {
             WeeklyGroups.Add(day);
             total += day.Classes.Count;
+            flatSchedules.AddRange(day.Classes);
         }
+
+        _cachedAllSchedules = flatSchedules;
+        _cachedAssignments = assignList;
+        _cachedExams = examList;
+        _cachedStudyTasks = studyList;
 
         TodaysClasses.Clear();
         foreach (var item in todayList)
@@ -548,10 +592,85 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
         UpdateTodayBanner(todayList);
         TotalWeeklyCount = total;
+        RebuildMonthlyCalendar();
         BeginAddScheduleCommand.NotifyCanExecuteChanged();
         ExportIcsCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowTimeGridView));
         OnPropertyChanged(nameof(ShowWeeklyListView));
+        OnPropertyChanged(nameof(ShowMonthView));
+    }
+
+    private void SetDisplayMode(int modeIndex)
+    {
+        if (_displayModeIndex == modeIndex)
+        {
+            return;
+        }
+
+        _displayModeIndex = modeIndex;
+        OnPropertyChanged(nameof(IsTimeGridMode));
+        OnPropertyChanged(nameof(IsGridModeSelected));
+        OnPropertyChanged(nameof(IsListModeSelected));
+        OnPropertyChanged(nameof(IsMonthModeSelected));
+        NotifyStateProperties();
+        OnPropertyChanged(nameof(ShowTimeGridView));
+        OnPropertyChanged(nameof(ShowWeeklyListView));
+        OnPropertyChanged(nameof(ShowMonthView));
+    }
+
+    private void StepCalendarMonth(int deltaMonths)
+    {
+        _calendarMonthAnchor = _calendarMonthAnchor.AddMonths(deltaMonths);
+        _selectedCalendarDate = new DateOnly(_calendarMonthAnchor.Year, _calendarMonthAnchor.Month, 1);
+        OnPropertyChanged(nameof(MonthTitleDisplay));
+        RebuildMonthlyCalendar();
+    }
+
+    private void JumpToCurrentMonth()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _calendarMonthAnchor = new DateOnly(today.Year, today.Month, 1);
+        _selectedCalendarDate = today;
+        OnPropertyChanged(nameof(MonthTitleDisplay));
+        RebuildMonthlyCalendar();
+    }
+
+    private void SelectCalendarDay(MonthlyCalendarDayCell? cell)
+    {
+        if (cell is null)
+        {
+            return;
+        }
+
+        _selectedCalendarDate = cell.Date;
+        if (cell.Date.Year != _calendarMonthAnchor.Year || cell.Date.Month != _calendarMonthAnchor.Month)
+        {
+            _calendarMonthAnchor = new DateOnly(cell.Date.Year, cell.Date.Month, 1);
+            OnPropertyChanged(nameof(MonthTitleDisplay));
+        }
+
+        RebuildMonthlyCalendar();
+    }
+
+    private void RebuildMonthlyCalendar()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var cells = ProductivityCalculator.BuildMonthlyCalendarGrid(
+            _calendarMonthAnchor,
+            today,
+            _selectedCalendarDate,
+            _cachedAllSchedules,
+            _cachedAssignments,
+            _cachedExams,
+            _cachedStudyTasks);
+
+        CalendarDays.Clear();
+        foreach (var cell in cells)
+        {
+            CalendarDays.Add(cell);
+        }
+
+        SelectedCalendarDay = cells.FirstOrDefault(c => c.IsSelected) ?? cells.FirstOrDefault(c => c.IsToday);
     }
 
     public async Task<bool> ExportCalendarIcsAsync(CancellationToken cancellationToken = default)
@@ -797,6 +916,9 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(ShowNoCoursesWarning));
         OnPropertyChanged(nameof(ShowEmptyRoutineState));
         OnPropertyChanged(nameof(ShowRoutineContent));
+        OnPropertyChanged(nameof(ShowTimeGridView));
+        OnPropertyChanged(nameof(ShowWeeklyListView));
+        OnPropertyChanged(nameof(ShowMonthView));
         OnPropertyChanged(nameof(HasClassesToday));
         OnPropertyChanged(nameof(HasNoClassesToday));
     }

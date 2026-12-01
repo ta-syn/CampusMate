@@ -233,7 +233,7 @@
                 </Border>
 
                 <!-- Add / Edit Course Form -->
-                <components:CourseForm IsVisible="{Binding IsFormOpen}" />
+                <!-- Form hosted in FormModalOverlay below -->
 
                 <!-- Loading State -->
                 <components:LoadingState IsVisible="{Binding IsLoading}"
@@ -306,6 +306,15 @@
                 </ItemsControl>
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Add / Edit Course Form -->
+        <components:FormModalOverlay IsOpen="{Binding IsFormOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     CancelCommand="{Binding CancelFormCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:CourseForm />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Confirmation Dialog Overlay -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"

@@ -97,47 +97,7 @@ public sealed class AttendanceService : IAttendanceService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-
-            IQueryable<Attendance> query = context.Attendances
-                .AsNoTracking()
-                .Include(a => a.Course);
-
-            if (courseId.HasValue && courseId.Value > 0)
-            {
-                query = query.Where(a => a.CourseId == courseId.Value);
-            }
-            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
-            {
-                query = query.Where(a => a.Course.SemesterId == activeSemId);
-            }
-
-            query = statusFilter switch
-            {
-                AttendanceStatusFilter.Present => query.Where(a => a.Status == AttendanceStatus.Present),
-                AttendanceStatusFilter.Absent => query.Where(a => a.Status == AttendanceStatus.Absent),
-                AttendanceStatusFilter.Late => query.Where(a => a.Status == AttendanceStatus.Late),
-                AttendanceStatusFilter.Excused => query.Where(a => a.Status == AttendanceStatus.Excused),
-                _ => query
-            };
-
-            if (dateFilter.HasValue)
-            {
-                query = query.Where(a => a.ClassDate == dateFilter.Value);
-            }
-
-            if (!string.IsNullOrWhiteSpace(searchText))
-            {
-                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
-                query = query.Where(a =>
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
-                    (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)) ||
-                    (a.Remarks != null && EF.Functions.Like(a.Remarks, pattern, AcademicValidators.LikeEscapeCharacter)));
-            }
-
-            query = sortAscending
-                ? query.OrderBy(a => a.ClassDate).ThenBy(a => a.Id)
-                : query.OrderByDescending(a => a.ClassDate).ThenByDescending(a => a.Id);
-
+            var query = BuildFilteredAttendanceHistoryQuery(context, courseId, statusFilter, dateFilter, searchText, sortAscending);
             var rows = await query.ToListAsync(cancellationToken);
             return rows.Select(a => new AttendanceHistoryItem(a)).ToList();
         }
@@ -149,6 +109,84 @@ public sealed class AttendanceService : IAttendanceService
         {
             throw DatabaseErrorTranslator.Translate(ex, "AttendanceService.GetAttendanceHistoryAsync");
         }
+    }
+
+    public async Task<(IReadOnlyList<AttendanceHistoryItem> Items, bool HasMore)> GetAttendanceHistoryPagedAsync(
+        int limit,
+        int? courseId = null,
+        AttendanceStatusFilter statusFilter = AttendanceStatusFilter.All,
+        DateOnly? dateFilter = null,
+        string? searchText = null,
+        bool sortAscending = false,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var clampedLimit = Math.Clamp(limit, 1, 2000);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var query = BuildFilteredAttendanceHistoryQuery(context, courseId, statusFilter, dateFilter, searchText, sortAscending);
+            var rows = await query.Take(clampedLimit + 1).ToListAsync(cancellationToken);
+            var hasMore = rows.Count > clampedLimit;
+            var items = rows.Take(clampedLimit).Select(a => new AttendanceHistoryItem(a)).ToList();
+            return (items, hasMore);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "AttendanceService.GetAttendanceHistoryPagedAsync");
+        }
+    }
+
+    private IQueryable<Attendance> BuildFilteredAttendanceHistoryQuery(
+        CampusMateDbContext context,
+        int? courseId,
+        AttendanceStatusFilter statusFilter,
+        DateOnly? dateFilter,
+        string? searchText,
+        bool sortAscending)
+    {
+        IQueryable<Attendance> query = context.Attendances
+            .AsNoTracking()
+            .Include(a => a.Course);
+
+        if (courseId.HasValue && courseId.Value > 0)
+        {
+            query = query.Where(a => a.CourseId == courseId.Value);
+        }
+        else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+        {
+            query = query.Where(a => a.Course.SemesterId == activeSemId);
+        }
+
+        query = statusFilter switch
+        {
+            AttendanceStatusFilter.Present => query.Where(a => a.Status == AttendanceStatus.Present),
+            AttendanceStatusFilter.Absent => query.Where(a => a.Status == AttendanceStatus.Absent),
+            AttendanceStatusFilter.Late => query.Where(a => a.Status == AttendanceStatus.Late),
+            AttendanceStatusFilter.Excused => query.Where(a => a.Status == AttendanceStatus.Excused),
+            _ => query
+        };
+
+        if (dateFilter.HasValue)
+        {
+            query = query.Where(a => a.ClassDate == dateFilter.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
+            query = query.Where(a =>
+                (a.Course != null && EF.Functions.Like(a.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                (a.Course != null && EF.Functions.Like(a.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                (a.Remarks != null && EF.Functions.Like(a.Remarks, pattern, AcademicValidators.LikeEscapeCharacter)));
+        }
+
+        return sortAscending
+            ? query.OrderBy(a => a.ClassDate).ThenBy(a => a.Id)
+            : query.OrderByDescending(a => a.ClassDate).ThenByDescending(a => a.Id);
     }
 
     public async Task<(IReadOnlyList<CourseAttendanceSummary> Courses, OverallAttendanceSummary Overall)> GetAttendanceSummariesAsync(

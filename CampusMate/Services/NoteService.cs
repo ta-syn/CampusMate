@@ -43,6 +43,46 @@ public sealed class NoteService : INoteService
         string? tagFilter,
         CancellationToken cancellationToken = default)
     {
+        var (items, _) = await GetNotesCoreAsync(
+            limit: null,
+            searchText: searchText,
+            courseFilter: courseFilter,
+            pinFilter: pinFilter,
+            sortBy: sortBy,
+            tagFilter: tagFilter,
+            cancellationToken: cancellationToken);
+        return items;
+    }
+
+    public async Task<(IReadOnlyList<NoteListItem> Items, bool HasMore)> GetNotesPagedAsync(
+        int limit,
+        string? searchText = null,
+        int? courseFilter = null,
+        NotePinFilter pinFilter = NotePinFilter.All,
+        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
+        string? tagFilter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var clampedLimit = Math.Clamp(limit, 1, 2000);
+        return await GetNotesCoreAsync(
+            limit: clampedLimit,
+            searchText: searchText,
+            courseFilter: courseFilter,
+            pinFilter: pinFilter,
+            sortBy: sortBy,
+            tagFilter: tagFilter,
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task<(IReadOnlyList<NoteListItem> Items, bool HasMore)> GetNotesCoreAsync(
+        int? limit,
+        string? searchText,
+        int? courseFilter,
+        NotePinFilter pinFilter,
+        NoteSortOption sortBy,
+        string? tagFilter,
+        CancellationToken cancellationToken)
+    {
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
@@ -96,7 +136,14 @@ public sealed class NoteService : INoteService
                 _ => query.OrderByDescending(n => n.UpdatedAt).ThenByDescending(n => n.Id)
             };
 
-            var rows = await query.ToListAsync(cancellationToken);
+            var canApplySqlTake = limit.HasValue &&
+                                  string.IsNullOrEmpty(normalizedTag) &&
+                                  sortBy is not (NoteSortOption.TitleAsc or NoteSortOption.TitleDesc);
+
+            var rows = canApplySqlTake
+                ? await query.Take(limit!.Value + 1).ToListAsync(cancellationToken)
+                : await query.ToListAsync(cancellationToken);
+
             if (!string.IsNullOrEmpty(normalizedTag))
             {
                 rows = rows
@@ -105,9 +152,7 @@ public sealed class NoteService : INoteService
             }
 
             var projected = rows.Select(n => new NoteListItem(n, searchText));
-
-            // Keep Title sorts locale-predictable via StringComparer.OrdinalIgnoreCase on client projection
-            return sortBy switch
+            var ordered = sortBy switch
             {
                 NoteSortOption.TitleAsc => projected
                     .OrderBy(n => n.Title, StringComparer.OrdinalIgnoreCase)
@@ -119,6 +164,15 @@ public sealed class NoteService : INoteService
                     .ToList(),
                 _ => projected.ToList()
             };
+
+            if (limit.HasValue)
+            {
+                var hasMore = ordered.Count > limit.Value;
+                var sliced = hasMore ? ordered.Take(limit.Value).ToList() : ordered;
+                return (sliced, hasMore);
+            }
+
+            return (ordered, false);
         }
         catch (OperationCanceledException)
         {

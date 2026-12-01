@@ -125,7 +125,7 @@
                                                 Alerts="{Binding DeadlineAlerts}" />
 
                 <!-- Add / Edit Assignment Form -->
-                <components:AssignmentForm IsVisible="{Binding IsFormOpen}" />
+                <!-- Form hosted in FormModalOverlay below -->
 
                 <!-- Search, Filter & Sort Controls -->
                 <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowDiscoveryBar}">
@@ -312,6 +312,15 @@
                 </ListBox>
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Add / Edit Assignment Form -->
+        <components:FormModalOverlay IsOpen="{Binding IsFormOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     CancelCommand="{Binding CancelFormCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:AssignmentForm />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Confirmation Dialog Overlay -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"

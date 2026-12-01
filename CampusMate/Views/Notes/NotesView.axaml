@@ -95,7 +95,7 @@
                 </UniformGrid>
 
                 <!-- Inline Comfortable Note Editor -->
-                <components:NoteEditor IsVisible="{Binding IsEditorOpen}" />
+                <!-- Editor hosted in FormModalOverlay below -->
 
                 <!-- Inline Note Reader Panel -->
                 <Border Classes="cm-card" IsVisible="{Binding IsReaderOpen}">
@@ -369,8 +369,25 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <Button Classes="secondary-btn"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding HasMoreNotes}"
+                        AutomationProperties.Name="Load more notes"
+                        Command="{Binding LoadMoreNotesCommand}"
+                        Content="Load More Notes..." />
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Note Editor -->
+        <components:FormModalOverlay IsOpen="{Binding IsEditorOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     MaxModalWidth="820"
+                                     CancelCommand="{Binding CancelEditorCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:NoteEditor />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Delete Note Confirmation Dialog -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"

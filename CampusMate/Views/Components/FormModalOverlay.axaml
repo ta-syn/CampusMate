@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.FormModalOverlay">
+
+    <Border x:Name="BackdropRoot"
+            Classes="cm-modal-backdrop"
+            Padding="24"
+            PointerPressed="OnBackdropPointerPressed"
+            IsVisible="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}">
+        <ScrollViewer MaxHeight="740"
+                      MaxWidth="{Binding MaxModalWidth, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <ContentPresenter Content="{Binding ModalContent, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}" />
+        </ScrollViewer>
+    </Border>
+
+</UserControl>

@@ -108,7 +108,7 @@
                                                 Alerts="{Binding DeadlineAlerts}" />
 
                 <!-- Add / Edit Exam Form -->
-                <components:ExamForm IsVisible="{Binding IsFormOpen}" />
+                <!-- Form hosted in FormModalOverlay below -->
 
                 <!-- Search, Filter & Sort Controls -->
                 <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowDiscoveryBar}">
@@ -331,6 +331,15 @@
                 </Border>
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Add / Edit Exam Form -->
+        <components:FormModalOverlay IsOpen="{Binding IsFormOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     CancelCommand="{Binding CancelFormCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:ExamForm />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Confirmation Dialog Overlay -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"

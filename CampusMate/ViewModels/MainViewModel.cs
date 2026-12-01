@@ -603,15 +603,27 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         switch (actionKey)
         {
             case "act:focus-25":
-                _focusTimerService?.Start(FocusSessionMode.Focus, 25);
+                if (_focusTimerService is not null)
+                {
+                    _focusTimerService.Start(FocusSessionMode.Focus, 25);
+                    OnFocusTimerStateChanged(_focusTimerService.CurrentState);
+                }
                 StatusMessage = "Started 25-minute Focus Timer";
                 break;
             case "act:focus-break":
-                _focusTimerService?.Start(FocusSessionMode.ShortBreak, 5);
+                if (_focusTimerService is not null)
+                {
+                    _focusTimerService.Start(FocusSessionMode.ShortBreak, 5);
+                    OnFocusTimerStateChanged(_focusTimerService.CurrentState);
+                }
                 StatusMessage = "Started 5-minute Short Break";
                 break;
             case "act:focus-pause":
                 ToggleFocusTimerPause();
+                if (_focusTimerService is not null)
+                {
+                    OnFocusTimerStateChanged(_focusTimerService.CurrentState);
+                }
                 break;
             case "act:theme-dark":
                 _themeService.SetTheme(AppThemeMode.Dark);

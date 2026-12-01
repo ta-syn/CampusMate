@@ -290,10 +290,14 @@ public sealed class AssignmentService : IAssignmentService
         AssignmentStatus status,
         CancellationToken cancellationToken = default)
     {
-        if (status is not (AssignmentStatus.Pending or AssignmentStatus.InProgress or AssignmentStatus.Submitted))
+        if (status is not (AssignmentStatus.Pending or AssignmentStatus.InProgress or AssignmentStatus.Submitted or AssignmentStatus.Completed))
         {
             throw new InputValidationException("Assignment status must be Pending, In Progress, or Submitted.");
         }
+
+        var normalizedStatus = status == AssignmentStatus.Completed
+            ? AssignmentStatus.Submitted
+            : status;
 
         try
         {
@@ -304,7 +308,7 @@ public sealed class AssignmentService : IAssignmentService
                 throw new InputValidationException("The selected assignment could not be found.");
             }
 
-            existing.Status = status;
+            existing.Status = normalizedStatus;
             existing.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(cancellationToken);
             return existing;

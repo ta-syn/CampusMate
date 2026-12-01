@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Name="MonthlyGridRoot"
+             x:Class="CampusMate.Views.Components.MonthlyCalendarGrid">
+
+    <StackPanel Spacing="14">
+        <!-- Month Navigation Header -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Classes="section-title"
+                           FontSize="17"
+                           Text="{Binding MonthTitle, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}" />
+                <TextBlock Classes="meta-text"
+                           Text="Unified view of recurring lectures, assignments, exams &amp; study blocks" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Classes="secondary-btn compact-btn"
+                        AutomationProperties.Name="Previous Month"
+                        Command="{Binding PreviousMonthCommand, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}"
+                        Content="← Prev" />
+                <Button Classes="secondary-btn compact-btn"
+                        AutomationProperties.Name="Jump to Current Month"
+                        Command="{Binding CurrentMonthCommand, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}"
+                        Content="This Month" />
+                <Button Classes="secondary-btn compact-btn"
+                        AutomationProperties.Name="Next Month"
+                        Command="{Binding NextMonthCommand, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}"
+                        Content="Next →" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Monday .. Sunday Header Row -->
+        <UniformGrid Columns="7" ColumnSpacing="6">
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="MON" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="TUE" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="WED" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="THU" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="FRI" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="SAT" />
+            <TextBlock Classes="field-label" HorizontalAlignment="Center" Text="SUN" />
+        </UniformGrid>
+
+        <!-- 6x7 42-Day Calendar Matrix -->
+        <ItemsControl ItemsSource="{Binding CalendarDays, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="7" ColumnSpacing="6" RowSpacing="6" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:MonthlyCalendarDayCell">
+                    <Button Classes="cm-choice-btn"
+                            Classes.active-primary="{Binding IsSelected}"
+                            MinHeight="72"
+                            Padding="8,6"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Top"
+                            Opacity="{Binding CellOpacity}"
+                            AutomationProperties.Name="{Binding SelectedDateHeading}"
+                            Command="{Binding SelectDayCommand, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}"
+                            CommandParameter="{Binding}">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Classes="card-title"
+                                           FontSize="12.5"
+                                           Text="{Binding DayNumberDisplay}" />
+                                <Border Grid.Column="1"
+                                        Classes="planner-today-pill"
+                                        IsVisible="{Binding IsToday}">
+                                    <TextBlock Classes="planner-today-text" Text="TODAY" />
+                                </Border>
+                            </Grid>
+
+                            <Border Classes="cm-badge-pill"
+                                    HorizontalAlignment="Left"
+                                    IsVisible="{Binding HasEvents}"
+                                    Padding="6,2">
+                                <TextBlock Classes="meta-text"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           Text="{Binding CompactBadgeText}" />
+                            </Border>
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Selected Day Agenda Breakdown -->
+        <Border Classes="cm-elevated-card"
+                Padding="14"
+                DataContext="{Binding SelectedDay, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}"
+                x:DataType="models:MonthlyCalendarDayCell"
+                IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Classes="card-title"
+                               FontSize="14.5"
+                               Text="{Binding SelectedDateHeading}" />
+                    <components:StatusBadge Grid.Column="1"
+                                            Text="{Binding CompactBadgeText}"
+                                            Tone="Accent"
+                                            ShowDot="False" />
+                </Grid>
+
+                <ItemsControl IsVisible="{Binding HasEvents}"
+                              ItemsSource="{Binding Events}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:MonthlyCalendarEventItem">
+                            <Border Classes="cm-table-row" Padding="6,8">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <components:StatusBadge Grid.Column="0"
+                                                            Text="{Binding CategoryLabel}"
+                                                            Tone="{Binding Tone}"
+                                                            ShowDot="False" />
+                                    <TextBlock Grid.Column="1"
+                                               Classes="body-text"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Title}" />
+                                    <TextBlock Grid.Column="2"
+                                               Classes="meta-text"
+                                               VerticalAlignment="Center"
+                                               Text="{Binding TimeOrMetaLabel}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Classes="meta-text"
+                           IsVisible="{Binding !HasEvents}"
+                           Text="No classes, deadlines, exams, or study tasks scheduled on this date." />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+
+</UserControl>

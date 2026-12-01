@@ -32,6 +32,7 @@
                                     Spacing="8"
                                     VerticalAlignment="Center">
                             <Button Classes="secondary-btn compact-btn"
+                                    Classes.active-primary="{Binding IsGridModeSelected}"
                                     AutomationProperties.Name="Grid View"
                                     ToolTip.Tip="Visual 7-day calendar grid"
                                     Command="{Binding SetGridViewModeCommand}">
@@ -42,10 +43,18 @@
                             </Button>
 
                             <Button Classes="secondary-btn compact-btn"
+                                    Classes.active-primary="{Binding IsListModeSelected}"
                                     AutomationProperties.Name="List View"
                                     ToolTip.Tip="Detailed weekly schedule list"
                                     Command="{Binding SetListViewModeCommand}"
                                     Content="List" />
+
+                            <Button Classes="secondary-btn compact-btn"
+                                    Classes.active-primary="{Binding IsMonthModeSelected}"
+                                    AutomationProperties.Name="Month View"
+                                    ToolTip.Tip="Unified 6x7 monthly calendar (Classes, Assignments, Exams &amp; Study)"
+                                    Command="{Binding SetMonthViewModeCommand}"
+                                    Content="Month" />
 
                             <Button Classes="secondary-btn"
                                     IsEnabled="{Binding HasCourses}"
@@ -111,7 +120,7 @@
                 </Border>
 
                 <!-- Add / Edit Schedule Form -->
-                <components:ScheduleForm IsVisible="{Binding IsFormOpen}" />
+                <!-- Form hosted in FormModalOverlay below -->
 
                 <!-- Empty Weekly Routine State -->
                 <Border Classes="cm-card" IsVisible="{Binding ShowEmptyRoutineState}">
@@ -192,6 +201,17 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Unified Monthly Academic Calendar Grid -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowMonthView}">
+                    <components:MonthlyCalendarGrid MonthTitle="{Binding MonthTitleDisplay}"
+                                                    CalendarDays="{Binding CalendarDays}"
+                                                    SelectedDay="{Binding SelectedCalendarDay}"
+                                                    PreviousMonthCommand="{Binding PreviousMonthCommand}"
+                                                    CurrentMonthCommand="{Binding CurrentMonthCommand}"
+                                                    NextMonthCommand="{Binding NextMonthCommand}"
+                                                    SelectDayCommand="{Binding SelectCalendarDayCommand}" />
+                </Border>
+
                 <!-- 7-Day Grouped Weekly Timetable List (Saturday -> Friday) -->
                 <Border Classes="cm-card" IsVisible="{Binding ShowWeeklyListView}">
                     <StackPanel Spacing="16">
@@ -265,6 +285,15 @@
                 </Border>
             </StackPanel>
         </components:PageContainer>
+
+        <!-- Focused Modal Overlay for Class Schedule Form -->
+        <components:FormModalOverlay IsOpen="{Binding IsFormOpen}"
+                                     IsBusy="{Binding IsSaving}"
+                                     CancelCommand="{Binding CancelFormCommand}">
+            <components:FormModalOverlay.ModalContent>
+                <components:ScheduleForm />
+            </components:FormModalOverlay.ModalContent>
+        </components:FormModalOverlay>
 
         <!-- Confirmation Dialog Overlay -->
         <components:ConfirmationDialog IsOpen="{Binding IsDeleteConfirmVisible}"
