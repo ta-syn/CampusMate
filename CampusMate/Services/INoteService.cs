@@ -22,6 +22,15 @@ public interface INoteService
         NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
+        string? searchText,
+        int? courseFilter,
+        NotePinFilter pinFilter,
+        NoteSortOption sortBy,
+        string? tagFilter,
+        CancellationToken cancellationToken = default) =>
+        GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, cancellationToken);
+
     Task<NoteListItem?> GetNoteByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<(NoteSummaryMetrics Summary, IReadOnlyList<NoteListItem> AllNotes)> GetNotesOverviewAsync(

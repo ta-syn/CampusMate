@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:CampusMate.Models"
+             xmlns:components="using:CampusMate.Views.Components"
+             x:Class="CampusMate.Views.Components.RoutineTimeGrid"
+             x:Name="TimeGridRoot">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding WeeklyGroups, RelativeSource={RelativeSource AncestorType=components:RoutineTimeGrid}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="7" ColumnSpacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:WeekdayScheduleGroup">
+                    <Border Classes="cm-elevated-card"
+                            MinWidth="128"
+                            Padding="10">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <TextBlock Grid.Column="0"
+                                           Classes="card-title"
+                                           FontSize="13"
+                                           Text="{Binding DayTitle}" />
+                                <components:StatusBadge Grid.Column="1"
+                                                        IsVisible="{Binding IsToday}"
+                                                        Text="Today"
+                                                        Tone="Success"
+                                                        ShowDot="False" />
+                            </Grid>
+
+                            <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" />
+
+                            <ItemsControl IsVisible="{Binding HasClasses}"
+                                          ItemsSource="{Binding Classes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ClassScheduleItem">
+                                        <Button Classes="ghost-btn"
+                                                HorizontalContentAlignment="Stretch"
+                                                Padding="0"
+                                                Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:RoutineTimeGrid}}"
+                                                CommandParameter="{Binding}">
+                                            <Border CornerRadius="8"
+                                                    Padding="8,7"
+                                                    Background="{DynamicResource SurfaceBrush}"
+                                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                    BorderThickness="1">
+                                                <Grid ColumnDefinitions="4,*" ColumnSpacing="7">
+                                                    <Border Grid.Column="0"
+                                                            CornerRadius="2"
+                                                            Background="{Binding CourseColorHex}" />
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                            <TextBlock Grid.Column="0"
+                                                                       Classes="field-label"
+                                                                       FontSize="12"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Text="{Binding CourseCode}" />
+                                                            <TextBlock Grid.Column="1"
+                                                                       Classes="meta-text"
+                                                                       FontSize="10"
+                                                                       Text="{Binding SessionKindLabel}" />
+                                                        </Grid>
+                                                        <TextBlock Classes="meta-text"
+                                                                   FontSize="10.5"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Text="{Binding TimeRangeDisplay}" />
+                                                        <TextBlock Classes="meta-text"
+                                                                   FontSize="10.5"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Text="{Binding Room}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Border IsVisible="{Binding IsEmptyDay}"
+                                    Padding="6,14"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource SurfaceBrush}">
+                                <TextBlock Classes="meta-text"
+                                           FontSize="11"
+                                           HorizontalAlignment="Center"
+                                           Text="Free Day" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+
+</UserControl>

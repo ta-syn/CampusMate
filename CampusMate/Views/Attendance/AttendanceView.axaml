@@ -3,6 +3,7 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:charts="using:CampusMate.Views.Components.Charts"
              xmlns:infra="using:CampusMate.Infrastructure"
              x:Name="AttendanceRoot"
              x:Class="CampusMate.Views.Attendance.AttendanceView"
@@ -27,18 +28,32 @@
                                        Text="{Binding OverallBreakdownDisplay}" />
                         </StackPanel>
 
-                        <Button Grid.Column="1"
-                                Classes="secondary-btn refresh-btn"
-                                VerticalAlignment="Center"
-                                IsEnabled="{Binding !IsLoading}"
-                                infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
-                                AutomationProperties.Name="Refresh attendance"
-                                Command="{Binding RefreshCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
-                                <TextBlock Text="Refresh" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    AutomationProperties.Name="Export Attendance CSV"
+                                    ToolTip.Tip="Export course attendance summary as CSV"
+                                    Command="{Binding ExportAttendanceCsvCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                    <TextBlock Text="Export CSV" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="secondary-btn refresh-btn"
+                                    VerticalAlignment="Center"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
+                                    AutomationProperties.Name="Refresh attendance"
+                                    Command="{Binding RefreshCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}" />
+                                    <TextBlock Text="Refresh" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -153,6 +168,8 @@
                                                       Subtitle="{Binding TargetThresholdDisplay}"
                                                       BadgeText="Live Calculation"
                                                       BadgeTone="Accent" />
+
+                            <charts:AttendanceTrendChart Items="{Binding AttendanceChartPoints}" />
 
                             <ItemsControl ItemsSource="{Binding CourseSummaries}">
                                 <ItemsControl.ItemsPanel>

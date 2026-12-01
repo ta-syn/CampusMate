@@ -36,6 +36,17 @@
                                     VerticalAlignment="Center">
                             <Button Classes="secondary-btn"
                                     IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Export Courses CSV"
+                                    ToolTip.Tip="Export enrolled courses &amp; GPA summary to CSV"
+                                    Command="{Binding ExportCoursesCsvCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                    <TextBlock Text="Export CSV" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Manage Semesters"
                                     Command="{Binding ToggleSemesterManagerCommand}"
                                     Content="Semesters" />

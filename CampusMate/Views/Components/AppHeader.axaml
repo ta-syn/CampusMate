@@ -10,23 +10,68 @@
         <infra:IconResourceConverter x:Key="IconConverter" />
     </UserControl.Resources>
 
-    <Border Classes="topbar-panel">
+    <Border Classes="topbar-panel"
+            infra:ResponsiveShellBehavior.EnableShellIntegration="True">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-            <!-- Left: Active Section Title & Subtitle -->
-            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Classes="page-title"
-                           FontSize="20"
-                           Text="{Binding CurrentPageTitle}" />
-                <TextBlock Classes="meta-text"
-                           FontSize="12.5"
-                           Text="{Binding CurrentPageSubtitle}" />
+            <!-- Left: Compact Sidebar Toggle + Active Section Title & Subtitle -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Button Classes="secondary-btn compact-btn"
+                        Padding="8,7"
+                        VerticalAlignment="Center"
+                        Command="{Binding ToggleSidebarCommand}"
+                        AutomationProperties.Name="Toggle Sidebar"
+                        ToolTip.Tip="{Binding SidebarToggleTooltip}">
+                    <PathIcon Width="15"
+                              Height="15"
+                              Data="{StaticResource IconSidebarToggle}" />
+                </Button>
+
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Classes="page-title"
+                               FontSize="20"
+                               Text="{Binding CurrentPageTitle}" />
+                    <TextBlock Classes="meta-text"
+                               FontSize="12.5"
+                               Text="{Binding CurrentPageSubtitle}" />
+                </StackPanel>
             </StackPanel>
 
-            <!-- Right: Real-Time Cross-Module Search, Live Light/Dark/System Theme Control, and Profile Shortcut -->
+            <!-- Right: Focus Timer Pill, Semester Scope, Command Palette Search, Notification Bell, Theme & Profile -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         Spacing="10"
                         VerticalAlignment="Center">
+                <!-- Active Focus / Pomodoro HUD Pill -->
+                <Border IsVisible="{Binding ShowFocusTimerPill}"
+                        CornerRadius="999"
+                        Padding="10,4"
+                        Background="{DynamicResource PrimarySubtleBrush}"
+                        BorderBrush="{DynamicResource PrimaryBrush}"
+                        BorderThickness="1"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <PathIcon Width="13" Height="13" Foreground="{DynamicResource PrimaryBrush}" Data="{StaticResource IconTimer}" />
+                        <Button Classes="ghost-btn"
+                                Padding="2,1"
+                                Command="{Binding OpenStudyPlannerFocusCommand}"
+                                ToolTip.Tip="Open Focus Timer in Study Planner">
+                            <TextBlock Classes="field-label cm-mono"
+                                       FontSize="11.5"
+                                       Text="{Binding FocusTimer.HeaderPillLabel}" />
+                        </Button>
+                        <Button Classes="ghost-btn"
+                                Padding="4,1"
+                                Command="{Binding ToggleFocusTimerPauseCommand}"
+                                AutomationProperties.Name="Pause or resume focus timer"
+                                ToolTip.Tip="Pause / Resume focus timer">
+                            <TextBlock FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PrimaryBrush}"
+                                       Text="{Binding FocusTimerPauseLabel}" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+
                 <ComboBox Classes="cm-select"
                           Width="170"
                           IsVisible="{Binding HasWorkspaceSemesters}"
@@ -36,11 +81,34 @@
                           SelectedItem="{Binding SelectedWorkspaceSemester, Mode=TwoWay}" />
 
                 <components:SearchField x:Name="HeaderSearchField"
-                                        Width="200"
+                                        Width="220"
                                         Placeholder="{Binding GlobalSearchPlaceholder}"
                                         Text="{Binding GlobalSearchText, Mode=TwoWay}"
                                         GotFocus="OnGlobalSearchGotFocus"
-                                        ToolTip.Tip="Search across Courses, Class Routine, Attendance, Assignments, Exams, Notes, and Study Planner (Cmd+K / Ctrl+K to focus, Esc to close)" />
+                                        ToolTip.Tip="Search or type > for quick actions (Cmd+K / Ctrl+K)" />
+
+                <!-- Notification Bell + Unread Badge -->
+                <Button Classes="secondary-btn compact-btn"
+                        Command="{Binding ToggleNotificationInboxCommand}"
+                        AutomationProperties.Name="Notifications Inbox"
+                        ToolTip.Tip="View class, assignment, exam &amp; attendance reminders">
+                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <PathIcon Width="14"
+                                  Height="14"
+                                  Data="{StaticResource IconBell}" />
+                        <Border IsVisible="{Binding HasUnreadNotifications}"
+                                CornerRadius="999"
+                                MinWidth="18"
+                                Padding="5,1"
+                                Background="{DynamicResource WarningBrush}">
+                            <TextBlock FontSize="10.5"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="#09090B"
+                                       Text="{Binding NotificationBadgeText}" />
+                        </Border>
+                    </StackPanel>
+                </Button>
 
                 <Button Classes="secondary-btn compact-btn"
                         IsVisible="{Binding IsUpdateAvailable}"

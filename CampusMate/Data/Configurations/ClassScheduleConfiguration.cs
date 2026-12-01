@@ -23,6 +23,11 @@ public sealed class ClassScheduleConfiguration : IEntityTypeConfiguration<ClassS
         builder.Property(cs => cs.StartTime).IsRequired();
         builder.Property(cs => cs.EndTime).IsRequired();
         builder.Property(cs => cs.Room).IsRequired().HasMaxLength(80);
+        builder.Property(cs => cs.SessionKind)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(24)
+            .HasDefaultValue(AttendanceSessionType.Lecture);
         builder.Property(cs => cs.CreatedAt).IsRequired();
 
         builder.HasIndex(cs => new { cs.CourseId, cs.DayOfWeek, cs.StartTime });

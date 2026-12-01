@@ -13,6 +13,8 @@ public sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
 
         builder.Property(e => e.Title).IsRequired().HasMaxLength(160);
         builder.Property(e => e.ExamDate).IsRequired();
+        builder.Property(e => e.StartTime);
+        builder.Property(e => e.DurationMinutes);
 
         builder.Property(e => e.ExamType)
             .IsRequired()

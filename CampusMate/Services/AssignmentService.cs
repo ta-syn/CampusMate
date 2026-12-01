@@ -201,6 +201,7 @@ public sealed class AssignmentService : IAssignmentService
                 Title = normalized.Title,
                 Description = normalized.Description,
                 DueDate = normalized.DueDate.ToDateTime(TimeOnly.MinValue),
+                DueTime = normalized.DueTime,
                 Status = normalized.Status,
                 Priority = normalized.Priority,
                 ObtainedMarks = normalized.ObtainedMarks,
@@ -259,6 +260,7 @@ public sealed class AssignmentService : IAssignmentService
             existing.Title = normalized.Title;
             existing.Description = normalized.Description;
             existing.DueDate = normalized.DueDate.ToDateTime(TimeOnly.MinValue);
+            existing.DueTime = normalized.DueTime;
             existing.Status = normalized.Status;
             existing.Priority = normalized.Priority;
             existing.ObtainedMarks = normalized.ObtainedMarks;

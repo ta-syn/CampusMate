@@ -190,6 +190,8 @@ public sealed class ExamService : IExamService
                 CourseId = normalized.CourseId,
                 Title = normalized.Title,
                 ExamDate = normalized.ExamDate.ToDateTime(TimeOnly.MinValue),
+                StartTime = normalized.StartTime,
+                DurationMinutes = normalized.DurationMinutes,
                 ExamType = normalized.ExamType,
                 Location = normalized.Location,
                 Notes = normalized.Notes,
@@ -248,6 +250,8 @@ public sealed class ExamService : IExamService
             existing.Title = normalized.Title;
             existing.ExamType = normalized.ExamType;
             existing.ExamDate = normalized.ExamDate.ToDateTime(TimeOnly.MinValue);
+            existing.StartTime = normalized.StartTime;
+            existing.DurationMinutes = normalized.DurationMinutes;
             existing.Location = normalized.Location;
             existing.Notes = normalized.Notes;
             existing.ObtainedMarks = normalized.ObtainedMarks;

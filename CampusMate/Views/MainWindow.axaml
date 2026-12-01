@@ -75,7 +75,10 @@
                                    Stretch="Uniform"
                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <StackPanel Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Spacing="1"
+                                    IsVisible="{Binding SidebarExpandedVisible}">
                             <TextBlock Classes="card-title"
                                        FontSize="16"
                                        Text="{Binding WindowTitle}" />
@@ -92,6 +95,7 @@
                                 <DataTemplate x:DataType="vm:NavigationGroupViewModel">
                                     <StackPanel Spacing="2">
                                         <TextBlock Classes="group-label"
+                                                   IsVisible="{Binding #ShellWindow.((vm:MainViewModel)DataContext).SidebarExpandedVisible}"
                                                    Text="{Binding GroupTitle}" />
                                         <ItemsControl ItemsSource="{Binding Items}">
                                             <ItemsControl.ItemTemplate>
@@ -99,6 +103,7 @@
                                                     <Button Classes="nav-item"
                                                             Classes.active="{Binding IsSelected}"
                                                             AutomationProperties.Name="{Binding Title}"
+                                                            ToolTip.Tip="{Binding Title}"
                                                             Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).NavigateCommand}"
                                                             CommandParameter="{Binding Section}">
                                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -109,6 +114,7 @@
                                                                       Data="{Binding IconKey, Converter={StaticResource IconConverter}}" />
                                                             <TextBlock Grid.Column="1"
                                                                        Classes="nav-title"
+                                                                       IsVisible="{Binding #ShellWindow.((vm:MainViewModel)DataContext).SidebarExpandedVisible}"
                                                                        Text="{Binding Title}" />
                                                         </Grid>
                                                     </Button>
@@ -132,7 +138,10 @@
                                                           VerticalAlignment="Center"
                                                           AvatarData="{Binding SignedInStudentAvatar}"
                                                           Initials="{Binding SignedInStudentInitials}" />
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <StackPanel Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Spacing="2"
+                                            IsVisible="{Binding SidebarExpandedVisible}">
                                     <TextBlock Classes="field-label"
                                                FontSize="12"
                                                TextTrimming="CharacterEllipsis"
@@ -152,11 +161,14 @@
                                     ToolTip.Tip="Lock workspace and return to Sign In screen">
                                 <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
                                     <PathIcon Width="14" Height="14" Data="{StaticResource IconLogout}" />
-                                    <TextBlock Text="Sign Out / Lock" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="Sign Out / Lock"
+                                               FontSize="12"
+                                               IsVisible="{Binding SidebarExpandedVisible}"
+                                               VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
-                            <StackPanel Spacing="1">
+                            <StackPanel Spacing="1" IsVisible="{Binding SidebarExpandedVisible}">
                                 <TextBlock Classes="meta-text"
                                            FontSize="10.5"
                                            TextWrapping="Wrap"
@@ -176,13 +188,138 @@
                 <!-- Reusable Header Component -->
                 <components:AppHeader x:Name="ShellHeader" Grid.Row="0" />
 
-                <!-- Active Page Content + Floating Global Search Overlay -->
+                <!-- Active Page Content + Floating Global Search & Notification Inbox Overlays -->
                 <Grid Grid.Row="1">
-                    <ContentControl Content="{Binding CurrentPage}" />
+                    <TransitioningContentControl Content="{Binding CurrentPage}">
+                        <TransitioningContentControl.PageTransition>
+                            <CrossFade Duration="0:0:0.14" />
+                        </TransitioningContentControl.PageTransition>
+                    </TransitioningContentControl>
 
                     <Border Background="Transparent"
                             IsVisible="{Binding ShowGlobalSearchOverlay}"
                             PointerPressed="OnSearchBackdropPressed" />
+
+                    <!-- Notification Center Inbox Popover -->
+                    <Border Classes="cm-modal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Width="430"
+                            MaxHeight="440"
+                            Margin="0,6,20,0"
+                            Padding="14"
+                            IsVisible="{Binding ShowNotificationInbox}">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Foreground="{DynamicResource WarningBrush}" Data="{StaticResource IconBell}" />
+                                    <TextBlock Classes="field-label" FontSize="13" Text="Reminders &amp; Alerts" />
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Classes="ghost-btn"
+                                        Padding="7,4"
+                                        Command="{Binding RefreshNotificationsCommand}"
+                                        ToolTip.Tip="Scan upcoming classes, deadlines &amp; attendance">
+                                    <TextBlock Text="Scan" FontSize="11.5" />
+                                </Button>
+
+                                <Button Grid.Column="2"
+                                        Classes="ghost-btn"
+                                        Padding="7,4"
+                                        Command="{Binding MarkAllNotificationsReadCommand}"
+                                        ToolTip.Tip="Mark all reminders read">
+                                    <TextBlock Text="Mark Read" FontSize="11.5" />
+                                </Button>
+
+                                <Button Grid.Column="3"
+                                        Classes="ghost-btn"
+                                        Padding="6"
+                                        Command="{Binding CloseNotificationInboxCommand}"
+                                        AutomationProperties.Name="Close notifications inbox">
+                                    <PathIcon Width="12" Height="12" Data="{StaticResource IconClose}" />
+                                </Button>
+                            </Grid>
+
+                            <Border Grid.Row="1" Classes="cm-divider" />
+
+                            <Grid Grid.Row="2">
+                                <StackPanel Spacing="4"
+                                            Margin="6,18"
+                                            IsVisible="{Binding HasNoNotifications}">
+                                    <TextBlock Classes="field-label"
+                                               FontSize="13"
+                                               HorizontalAlignment="Center"
+                                               Text="All caught up!" />
+                                    <TextBlock Classes="meta-text"
+                                               TextWrapping="Wrap"
+                                               HorizontalAlignment="Center"
+                                               Text="Classes starting soon, urgent assignments, exams, and attendance alerts appear here automatically." />
+                                </StackPanel>
+
+                                <ScrollViewer MaxHeight="340"
+                                              IsVisible="{Binding !HasNoNotifications}">
+                                    <ItemsControl ItemsSource="{Binding NotificationItems}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:AppNotificationItem">
+                                                <Border Classes="cm-elevated-card" Padding="10,9">
+                                                    <StackPanel Spacing="6">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                            <components:StatusBadge Grid.Column="0"
+                                                                                    Text="{Binding CategoryLabel}"
+                                                                                    Tone="{Binding Tone}"
+                                                                                    ShowDot="{Binding !IsRead}" />
+                                                            <TextBlock Grid.Column="1"
+                                                                       Classes="card-title"
+                                                                       FontSize="12.5"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Text="{Binding Title}" />
+                                                            <TextBlock Grid.Column="2"
+                                                                       Classes="meta-text"
+                                                                       FontSize="10.5"
+                                                                       Text="{Binding TimestampLabel}" />
+                                                        </Grid>
+
+                                                        <TextBlock Classes="supporting-text"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   Text="{Binding Message}" />
+
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                                            <Button Classes="ghost-btn"
+                                                                    Padding="7,3"
+                                                                    IsVisible="{Binding CanNavigate}"
+                                                                    Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).OpenNotificationCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <TextBlock Text="Open" FontSize="11" />
+                                                            </Button>
+                                                            <Button Classes="ghost-btn"
+                                                                    Padding="7,3"
+                                                                    Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).SnoozeNotificationCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <TextBlock Text="Snooze 15m" FontSize="11" />
+                                                            </Button>
+                                                            <Button Classes="ghost-btn"
+                                                                    Padding="7,3"
+                                                                    Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).DismissNotificationCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <TextBlock Text="Dismiss" FontSize="11" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+                    </Border>
 
                     <Border Classes="cm-modal"
                             HorizontalAlignment="Right"
@@ -251,6 +388,7 @@
                                          MaxHeight="340"
                                          Padding="0,0,10,0"
                                          IsVisible="{Binding HasGlobalSearchResults}"
+                                         SelectedItem="{Binding SelectedGlobalSearchResult, Mode=TwoWay}"
                                          ItemsSource="{Binding GlobalSearchResults}">
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate>

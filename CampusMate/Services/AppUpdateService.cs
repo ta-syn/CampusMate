@@ -149,6 +149,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
                 var payloadJson = await ReadBoundedUtf8Async(response.Content, timeoutCts.Token).ConfigureAwait(false);
                 var release = JsonSerializer.Deserialize<GitHubReleaseDto>(payloadJson, JsonOptions);
+                _latestChecksumUri = FindChecksumAssetUri(release?.Assets);
                 var result = EvaluateRelease(release, currentVersion, _targetPlatform, _targetArchitecture);
                 PublishState(result);
                 return result;
@@ -630,6 +631,347 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
         }
 
         handler.Invoke(nextState);
+    }
+
+    private Uri? _latestChecksumUri;
+    private AppUpdateDownloadResult _currentDownloadState = new(
+        AppUpdateDownloadStatus.Idle,
+        null,
+        null,
+        null,
+        false,
+        0,
+        string.Empty);
+
+    public event Action<AppUpdateDownloadResult>? DownloadStateChanged;
+
+    public Uri? ChecksumFileUri => _latestChecksumUri;
+
+    public AppUpdateDownloadResult CurrentDownloadState => _currentDownloadState;
+
+    public async Task<AppUpdateDownloadResult> DownloadAndVerifyUpdateAsync(
+        string destinationDirectory,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var snapshot = CurrentState;
+        if (snapshot.Status != AppUpdateStatus.UpdateAvailable ||
+            !IsTrustedGitHubReleaseUri(snapshot.DownloadUri) ||
+            string.IsNullOrWhiteSpace(snapshot.DownloadAssetName))
+        {
+            var unavailable = new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.Failed,
+                null,
+                null,
+                null,
+                false,
+                0,
+                "No direct GitHub release installer asset is currently available to download.");
+            PublishDownloadState(unavailable);
+            return unavailable;
+        }
+
+        if (_latestChecksumUri is null || !IsTrustedGitHubReleaseUri(_latestChecksumUri))
+        {
+            var missingHash = new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.VerificationFailed,
+                null,
+                null,
+                null,
+                false,
+                0,
+                "Release checksum manifest (SHA256SUMS.txt) was not found for this release. Download from GitHub Releases directly to inspect hashes.");
+            PublishDownloadState(missingHash);
+            return missingHash;
+        }
+
+        System.IO.Directory.CreateDirectory(destinationDirectory);
+        var safeFileName = System.IO.Path.GetFileName(snapshot.DownloadAssetName);
+        var targetFilePath = System.IO.Path.Combine(destinationDirectory, safeFileName);
+        var tempFilePath = $"{targetFilePath}.{Guid.NewGuid():N}.part";
+
+        try
+        {
+            PublishDownloadState(new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.Downloading,
+                null,
+                null,
+                null,
+                false,
+                0.02,
+                $"Fetching SHA-256 checksum for {safeFileName}..."));
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TimeSpan.FromMinutes(10));
+
+            using var checksumReq = new HttpRequestMessage(HttpMethod.Get, _latestChecksumUri);
+            using var checksumResp = await _httpClient.SendAsync(checksumReq, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                .ConfigureAwait(false);
+            checksumResp.EnsureSuccessStatusCode();
+            var sumsText = await ReadBoundedUtf8Async(checksumResp.Content, timeoutCts.Token).ConfigureAwait(false);
+            var expectedSha256 = ParseSha256SumsFile(sumsText, safeFileName);
+
+            if (string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                var missingEntry = new AppUpdateDownloadResult(
+                    AppUpdateDownloadStatus.VerificationFailed,
+                    null,
+                    null,
+                    null,
+                    false,
+                    0,
+                    $"Could not find a SHA-256 entry matching {safeFileName} in SHA256SUMS.txt.");
+                PublishDownloadState(missingEntry);
+                return missingEntry;
+            }
+
+            using var assetReq = new HttpRequestMessage(HttpMethod.Get, snapshot.DownloadUri);
+            using var assetResp = await _httpClient.SendAsync(assetReq, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                .ConfigureAwait(false);
+            assetResp.EnsureSuccessStatusCode();
+
+            var totalBytes = assetResp.Content.Headers.ContentLength;
+            await using (var remoteStream = await assetResp.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false))
+            await using (var fileStream = new System.IO.FileStream(tempFilePath, System.IO.FileMode.Create, System.IO.FileAccess.Write, System.IO.FileShare.None, 65536, useAsync: true))
+            {
+                var buffer = new byte[65536];
+                long bytesReadTotal = 0;
+                int lastReportedPct = -1;
+
+                while (true)
+                {
+                    var read = await remoteStream.ReadAsync(buffer, timeoutCts.Token).ConfigureAwait(false);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    if (bytesReadTotal + read > 512L * 1024 * 1024)
+                    {
+                        throw new InvalidOperationException("Installer download exceeded 512 MB safety ceiling.");
+                    }
+
+                    await fileStream.WriteAsync(buffer.AsMemory(0, read), timeoutCts.Token).ConfigureAwait(false);
+                    bytesReadTotal += read;
+
+                    if (totalBytes is > 0)
+                    {
+                        var fraction = Math.Clamp((double)bytesReadTotal / totalBytes.Value, 0.0, 0.99);
+                        var pct = (int)(fraction * 100);
+                        if (pct != lastReportedPct)
+                        {
+                            lastReportedPct = pct;
+                            progress?.Report(fraction);
+                            PublishDownloadState(new AppUpdateDownloadResult(
+                                AppUpdateDownloadStatus.Downloading,
+                                null,
+                                expectedSha256,
+                                null,
+                                false,
+                                fraction,
+                                $"Downloading {safeFileName}... {pct}%"));
+                        }
+                    }
+                }
+            }
+
+            PublishDownloadState(new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.Verifying,
+                null,
+                expectedSha256,
+                null,
+                false,
+                0.99,
+                $"Verifying SHA-256 integrity of {safeFileName}..."));
+
+            var actualSha256 = await ComputeFileSha256Async(tempFilePath, timeoutCts.Token).ConfigureAwait(false);
+            if (!string.Equals(expectedSha256, actualSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                DeleteFileQuietly(tempFilePath);
+                var mismatch = new AppUpdateDownloadResult(
+                    AppUpdateDownloadStatus.VerificationFailed,
+                    null,
+                    expectedSha256,
+                    actualSha256,
+                    false,
+                    0,
+                    $"SHA-256 verification failed for {safeFileName}! Expected {expectedSha256[..12]}…, got {actualSha256[..12]}…. Corrupt file deleted.");
+                PublishDownloadState(mismatch);
+                return mismatch;
+            }
+
+            System.IO.File.Move(tempFilePath, targetFilePath, overwrite: true);
+            progress?.Report(1.0);
+
+            var ready = new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.VerifiedReady,
+                targetFilePath,
+                expectedSha256,
+                actualSha256,
+                true,
+                1.0,
+                $"SHA-256 verified! Saved {safeFileName} ready to install.");
+            PublishDownloadState(ready);
+            return ready;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            DeleteFileQuietly(tempFilePath);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DeleteFileQuietly(tempFilePath);
+            var failed = new AppUpdateDownloadResult(
+                AppUpdateDownloadStatus.Failed,
+                null,
+                null,
+                null,
+                false,
+                0,
+                $"Could not download update installer: {ex.Message}");
+            PublishDownloadState(failed);
+            return failed;
+        }
+    }
+
+    public static string? ParseSha256SumsFile(string? content, string targetAssetName)
+    {
+        if (string.IsNullOrWhiteSpace(content) || string.IsNullOrWhiteSpace(targetAssetName))
+        {
+            return null;
+        }
+
+        var lines = content.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        foreach (var line in lines)
+        {
+            var tokens = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length < 2)
+            {
+                continue;
+            }
+
+            var hash = tokens[0].Trim();
+            if (!IsSha256Hex(hash))
+            {
+                continue;
+            }
+
+            var fileName = tokens[^1].Trim().TrimStart('*');
+            if (fileName.Contains('/'))
+            {
+                fileName = fileName[(fileName.LastIndexOf('/') + 1)..];
+            }
+
+            if (string.Equals(fileName, targetAssetName, StringComparison.OrdinalIgnoreCase))
+            {
+                return hash.ToLowerInvariant();
+            }
+        }
+
+        return null;
+    }
+
+    public static async Task<string> ComputeFileSha256Async(string filePath, CancellationToken cancellationToken = default)
+    {
+        await using var stream = System.IO.File.OpenRead(filePath);
+        var digest = await System.Security.Cryptography.SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        return Convert.ToHexString(digest).ToLowerInvariant();
+    }
+
+    private static Uri? FindChecksumAssetUri(List<GitHubReleaseAssetDto>? assets)
+    {
+        if (assets is null || assets.Count == 0)
+        {
+            return null;
+        }
+
+        var preferred = assets
+            .Where(a => !string.IsNullOrWhiteSpace(a.Name) &&
+                        !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl) &&
+                        (string.IsNullOrWhiteSpace(a.State) || string.Equals(a.State, "uploaded", StringComparison.OrdinalIgnoreCase)))
+            .FirstOrDefault(a =>
+            {
+                var lower = a.Name!.Trim().ToLowerInvariant();
+                return lower is "sha256sums.txt" or "sha256sums" || lower.EndsWith(".sha256", StringComparison.Ordinal);
+            });
+
+        if (preferred is not null &&
+            Uri.TryCreate(preferred.BrowserDownloadUrl, UriKind.Absolute, out var uri) &&
+            IsTrustedGitHubReleaseUri(uri))
+        {
+            return uri;
+        }
+
+        return null;
+    }
+
+    private static bool IsSha256Hex(string value)
+    {
+        if (value.Length != 64)
+        {
+            return false;
+        }
+
+        foreach (var ch in value)
+        {
+            var isHex = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+            if (!isHex)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void DeleteFileQuietly(string path)
+    {
+        try
+        {
+            if (System.IO.File.Exists(path))
+            {
+                System.IO.File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Ignore cleanup failure.
+        }
+    }
+
+    private void PublishDownloadState(AppUpdateDownloadResult state)
+    {
+        lock (_stateLock)
+        {
+            _currentDownloadState = state;
+        }
+
+        var handler = DownloadStateChanged;
+        if (handler is null)
+        {
+            return;
+        }
+
+        if (Avalonia.Application.Current is not null &&
+            !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed)
+                {
+                    handler.Invoke(state);
+                }
+            });
+            return;
+        }
+
+        handler.Invoke(state);
     }
 
     public void Dispose()

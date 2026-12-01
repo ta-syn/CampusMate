@@ -23,6 +23,8 @@ public sealed record CourseListItem
         TargetAttendancePercent = course.TargetAttendancePercent;
         FinalLetterGrade = course.FinalLetterGrade;
         FinalNumericScore = course.FinalNumericScore;
+        ConfiguredColorHex = course.ColorHex;
+        ColorHex = CourseColorPalette.Resolve(course.ColorHex, course.CourseCode);
         GradeProjection = gradeProjection;
         HasGradeProjection = gradeProjection is not null && !string.IsNullOrWhiteSpace(gradeProjection.LetterGrade);
         GradeBadgeText = gradeProjection?.GradeDisplay ?? "Ungraded";
@@ -49,6 +51,8 @@ public sealed record CourseListItem
     public double? TargetAttendancePercent { get; }
     public string? FinalLetterGrade { get; }
     public double? FinalNumericScore { get; }
+    public string? ConfiguredColorHex { get; }
+    public string ColorHex { get; }
     public CourseGradeProjection? GradeProjection { get; }
     public bool HasGradeProjection { get; }
     public string GradeBadgeText { get; }

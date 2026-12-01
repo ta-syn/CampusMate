@@ -12,7 +12,8 @@ public sealed record ClassScheduleInput(
     DayOfWeek DayOfWeek,
     TimeOnly StartTime,
     TimeOnly EndTime,
-    string Room);
+    string Room,
+    AttendanceSessionType SessionKind = AttendanceSessionType.Lecture);
 
 /// <summary>
 /// Input model for recording or updating a course <see cref="Attendance"/> entry.
@@ -51,6 +52,15 @@ public sealed record ClassScheduleItem
         StartTime = schedule.StartTime;
         EndTime = schedule.EndTime;
         Room = schedule.Room;
+        SessionKind = Enum.IsDefined(schedule.SessionKind) ? schedule.SessionKind : AttendanceSessionType.Lecture;
+        SessionKindLabel = SessionKind switch
+        {
+            AttendanceSessionType.Lab => "Lab",
+            AttendanceSessionType.Tutorial => "Tutorial",
+            AttendanceSessionType.Regular => "Regular",
+            _ => "Lecture"
+        };
+        CourseColorHex = CourseColorPalette.Resolve(schedule.Course?.ColorHex, schedule.Course?.CourseCode);
         TimeRangeDisplay = $"{FormatTime(schedule.StartTime)} – {FormatTime(schedule.EndTime)}";
         DurationDisplay = $"{(schedule.EndTime - schedule.StartTime).TotalMinutes:0} min";
         TodayStatus = todayStatus;
@@ -74,6 +84,9 @@ public sealed record ClassScheduleItem
     public TimeOnly StartTime { get; }
     public TimeOnly EndTime { get; }
     public string Room { get; }
+    public AttendanceSessionType SessionKind { get; }
+    public string SessionKindLabel { get; }
+    public string CourseColorHex { get; }
     public string TimeRangeDisplay { get; }
     public string DurationDisplay { get; }
     public ScheduleTimeStatus? TodayStatus { get; }

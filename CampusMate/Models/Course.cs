@@ -18,6 +18,7 @@ public sealed class Course
     public double? TargetAttendancePercent { get; set; }
     public string? FinalLetterGrade { get; set; }
     public double? FinalNumericScore { get; set; }
+    public string? ColorHex { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

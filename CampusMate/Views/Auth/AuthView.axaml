@@ -53,6 +53,11 @@
                                               BadgeText="{Binding ModeBadgeText}"
                                               BadgeTone="Primary" />
 
+                    <ProgressBar Classes="cm-progress"
+                                 IsVisible="{Binding IsBusy}"
+                                 IsIndeterminate="True"
+                                 Height="4" />
+
                     <components:FeedbackBanner Message="{Binding ErrorBannerMessage}"
                                                Tone="Danger"
                                                DismissCommand="{Binding DismissErrorCommand}" />

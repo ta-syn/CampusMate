@@ -12,7 +12,8 @@ public sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
         builder.HasKey(n => n.Id);
 
         builder.Property(n => n.Title).IsRequired().HasMaxLength(160);
-        builder.Property(n => n.Content).IsRequired().HasMaxLength(10000);
+        builder.Property(n => n.Content).IsRequired().HasMaxLength(100000);
+        builder.Property(n => n.Tags).HasMaxLength(500);
         builder.Property(n => n.IsPinned).IsRequired().HasDefaultValue(false);
         builder.Property(n => n.CreatedAt).IsRequired();
         builder.Property(n => n.UpdatedAt).IsRequired();

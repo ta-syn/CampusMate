@@ -9,6 +9,11 @@
     <Grid>
         <components:PageContainer>
             <StackPanel Spacing="20">
+                <ProgressBar Classes="cm-progress"
+                             IsVisible="{Binding IsBusy}"
+                             IsIndeterminate="True"
+                             Height="4" />
+
                 <!-- Feedback Notification Banner -->
                 <components:FeedbackBanner Message="{Binding FeedbackMessage}"
                                            Tone="{Binding FeedbackTone}"
@@ -295,8 +300,25 @@
                                                Text="{Binding UpdateReleaseNotesSummary}" />
                                 </StackPanel>
 
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Button Classes="primary-btn"
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Classes="primary-btn" Margin="0,0,8,4"
+                                            IsEnabled="{Binding !IsDownloadingUpdate}"
+                                            AutomationProperties.Name="Download and Verify Update with SHA-256"
+                                            ToolTip.Tip="Download release installer inside CampusMate and verify SHA256SUMS integrity"
+                                            Command="{Binding DownloadAndVerifyUpdateCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                            <TextBlock Text="Download &amp; Verify (SHA-256)" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Classes="secondary-btn" Margin="0,0,8,4"
+                                            IsVisible="{Binding HasVerifiedInstallerReady}"
+                                            AutomationProperties.Name="Open Verified Installer"
+                                            Command="{Binding OpenVerifiedInstallerCommand}"
+                                            Content="Install Verified Update" />
+
+                                    <Button Classes="secondary-btn" Margin="0,0,8,4"
                                             AutomationProperties.Name="Download Latest CampusMate Update"
                                             ToolTip.Tip="Open the verified GitHub release download link in your browser"
                                             Command="{Binding DownloadUpdateCommand}">
@@ -306,7 +328,7 @@
                                         </StackPanel>
                                     </Button>
 
-                                    <Button Classes="secondary-btn"
+                                    <Button Classes="secondary-btn" Margin="0,0,0,4"
                                             AutomationProperties.Name="View GitHub Release Notes"
                                             ToolTip.Tip="Read the full changelog on GitHub Releases"
                                             Command="{Binding OpenReleaseNotesCommand}">
@@ -315,6 +337,16 @@
                                             <TextBlock Text="View Release Notes" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
+                                </WrapPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasUpdateDownloadStatus}">
+                                    <ProgressBar Classes="cm-progress"
+                                                 Minimum="0"
+                                                 Maximum="1"
+                                                 Value="{Binding UpdateDownloadProgress}" />
+                                    <TextBlock Classes="meta-text"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding UpdateDownloadMessage}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -332,6 +364,10 @@
                             <CheckBox IsChecked="{Binding AutoCheckForUpdates, Mode=TwoWay}"
                                       AutomationProperties.Name="Automatically check for updates on launch"
                                       Content="Automatically check GitHub Releases for new versions when CampusMate launches" />
+
+                            <CheckBox IsChecked="{Binding DesktopNotificationsEnabled, Mode=TwoWay}"
+                                      AutomationProperties.Name="Enable desktop OS reminder alerts"
+                                      Content="Send native desktop OS notifications for upcoming classes, deadlines &amp; completed focus timers" />
 
                             <TextBlock Classes="meta-text"
                                        TextWrapping="Wrap"
@@ -359,6 +395,20 @@
                                         Orientation="Horizontal"
                                         Spacing="8"
                                         VerticalAlignment="Center">
+                                <Button Classes="secondary-btn"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Export Printable Academic Report"
+                                        ToolTip.Tip="Generate a clean printable HTML academic summary with GPA, courses, schedule &amp; deadlines"
+                                        Command="{Binding ExportAcademicReportHtmlCommand}"
+                                        Content="Export Report (.html)" />
+
+                                <Button Classes="secondary-btn"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Export Academic Calendar ICS"
+                                        ToolTip.Tip="Export class routine &amp; deadlines to .ics calendar file"
+                                        Command="{Binding ExportAcademicIcsCommand}"
+                                        Content="Export .ics" />
+
                                 <Button Classes="secondary-btn"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export SQLite Database Backup"

@@ -62,16 +62,40 @@
 
             <components:FormField Label="Note Content"
                                   IsRequired="True"
-                                  HelperText="Plain text stored in SQLite (up to 10,000 characters)"
+                                  HelperText="Markdown supported (# headings, - [ ] checklists, **bold**, `code`) · up to 100,000 characters"
                                   ErrorMessage="{Binding ContentError}">
                 <TextBox Classes="cm-input multiline"
                          TabIndex="4"
                          MinHeight="200"
-                         MaxLength="10000"
+                         MaxLength="100000"
                          AutomationProperties.Name="Note Content"
                          PlaceholderText="# Key Concepts&#10;- Write summary bullet points here&#10;1. Add revision steps..."
                          Text="{Binding ContentInput, Mode=TwoWay}" />
             </components:FormField>
+
+            <components:FormField Label="Tags (Optional)"
+                                  IsRequired="False"
+                                  HelperText="Add space or comma-separated tags (e.g., #midterm #formulas #graph)"
+                                  ErrorMessage="{Binding TagsError}">
+                <TextBox Classes="cm-input"
+                         MaxLength="500"
+                         AutomationProperties.Name="Note Tags"
+                         PlaceholderText="e.g., #midterm #formulas #important"
+                         Text="{Binding TagsInput, Mode=TwoWay}" />
+            </components:FormField>
+
+            <Border Classes="cm-elevated-card" Padding="14">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="field-label" FontSize="12" VerticalAlignment="Center" Text="LIVE MARKDOWN PREVIEW" />
+                        <Button Grid.Column="1" Classes="ghost-btn compact-btn"
+                                Command="{Binding ToggleMarkdownPreviewCommand}"
+                                Content="{Binding MarkdownPreviewToggleLabel}" />
+                    </Grid>
+                    <components:MarkdownNoteView IsVisible="{Binding IsMarkdownPreviewOpen}"
+                                                 MarkdownText="{Binding ContentInput}" />
+                </StackPanel>
+            </Border>
 
             <Border Classes="cm-divider" />
 

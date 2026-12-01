@@ -22,6 +22,9 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     private readonly ICourseService? _courseService;
     private readonly IAssignmentService? _assignmentService;
     private readonly IExamService? _examService;
+    private readonly IFocusTimerService? _focusTimerService;
+    private FocusTimerSnapshot _focusTimer;
+    private string _customFocusMinutesInput = "25";
 
     private DateTime? _simulatedNow;
     private DateOnly _currentWeekStartMonday;
@@ -63,19 +66,35 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         IStudyPlannerService plannerService,
         ICourseService? courseService = null,
         IAssignmentService? assignmentService = null,
-        IExamService? examService = null)
+        IExamService? examService = null,
+        IFocusTimerService? focusTimerService = null)
         : base(
             section: AppSection.StudyPlanner,
             title: "Study Planner",
-            subtitle: "Daily study goals, linked course/exam prep, recurring habits & weekly board",
+            subtitle: "Daily study goals, Focus Pomodoro timer, linked prep & weekly board",
             description:
-                "Link study blocks to Courses, Assignments, or Exams, track time estimates, and build recurring habits.")
+                "Link study blocks to Courses, Assignments, or Exams, launch persistent Pomodoro focus sprints, and track recurring habits.")
     {
         ArgumentNullException.ThrowIfNull(plannerService);
         _plannerService = plannerService;
         _courseService = courseService;
         _assignmentService = assignmentService;
         _examService = examService;
+        _focusTimerService = focusTimerService;
+        _focusTimer = focusTimerService?.CurrentState ?? new FocusTimerSnapshot(
+            FocusSessionMode.Focus,
+            FocusTimerState.Idle,
+            25,
+            25 * 60,
+            0,
+            null,
+            null,
+            0,
+            "25:00",
+            "Focus",
+            false,
+            false,
+            false);
 
         var today = AcademicDeadlinesCalculator.NormalizeToLocalDate(DateTime.Now);
         _currentWeekStartMonday = ProductivityCalculator.GetMondayOfWeek(today);
@@ -175,7 +194,89 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             item => LogFocusMinutesAsync(item, 25),
             item => item is not null && !IsSaving);
 
+        StartFocus25Command = new RelayCommand(() => _focusTimerService?.Start(FocusSessionMode.Focus, 25));
+        StartShortBreakCommand = new RelayCommand(() => _focusTimerService?.Start(FocusSessionMode.ShortBreak, 5));
+        StartLongBreakCommand = new RelayCommand(() => _focusTimerService?.Start(FocusSessionMode.LongBreak, 15));
+        StartCustomFocusCommand = new RelayCommand(StartCustomFocus);
+        PauseOrResumeFocusCommand = new RelayCommand(PauseOrResumeFocus);
+        ResetFocusCommand = new RelayCommand(() => _focusTimerService?.Reset());
+        CompleteFocusNowCommand = new AsyncRelayCommand(() =>
+            _focusTimerService is not null ? _focusTimerService.CompleteNowAsync() : Task.CompletedTask);
+        StartFocusForTaskCommand = new RelayCommand<StudyTaskListItem>(item =>
+        {
+            if (item is not null)
+            {
+                _focusTimerService?.Start(FocusSessionMode.Focus, item.EstimatedMinutes is > 0 and <= 120 ? item.EstimatedMinutes.Value : 25, item.Id, item.Title);
+            }
+        }, item => item is not null && _focusTimerService is not null);
+
+        if (_focusTimerService is not null)
+        {
+            _focusTimerService.StateChanged += OnFocusTimerStateChanged;
+            _focusTimerService.SessionCompleted += OnFocusTimerSessionCompleted;
+        }
+
         InitializationTask = LoadPlannerAsync();
+    }
+
+    public FocusTimerSnapshot FocusTimer => _focusTimer;
+    public string CustomFocusMinutesInput
+    {
+        get => _customFocusMinutesInput;
+        set => SetProperty(ref _customFocusMinutesInput, value ?? string.Empty);
+    }
+    public string FocusPauseResumeLabel => _focusTimer.IsRunning ? "Pause" : _focusTimer.IsPaused ? "Resume" : "Running";
+    public string FocusStatusBanner => _focusTimer.IsActive
+        ? $"{_focusTimer.ModeLabel} · {_focusTimer.TimeRemainingDisplay}" + (_focusTimer.HasLinkedTask ? $" ({_focusTimer.LinkedTaskTitle})" : string.Empty)
+        : $"Ready · {_focusTimer.CompletedFocusSessionsToday} session(s) completed today";
+
+    public IRelayCommand StartFocus25Command { get; }
+    public IRelayCommand StartShortBreakCommand { get; }
+    public IRelayCommand StartLongBreakCommand { get; }
+    public IRelayCommand StartCustomFocusCommand { get; }
+    public IRelayCommand PauseOrResumeFocusCommand { get; }
+    public IRelayCommand ResetFocusCommand { get; }
+    public IAsyncRelayCommand CompleteFocusNowCommand { get; }
+    public IRelayCommand<StudyTaskListItem> StartFocusForTaskCommand { get; }
+
+    private void StartCustomFocus()
+    {
+        var mins = int.TryParse(CustomFocusMinutesInput.Trim(), out var parsed) ? Math.Clamp(parsed, 1, 180) : 25;
+        CustomFocusMinutesInput = mins.ToString();
+        _focusTimerService?.Start(FocusSessionMode.Custom, mins);
+    }
+
+    private void PauseOrResumeFocus()
+    {
+        if (_focusTimerService is null) return;
+        if (_focusTimerService.CurrentState.IsRunning) _focusTimerService.Pause();
+        else if (_focusTimerService.CurrentState.IsPaused) _focusTimerService.Resume();
+    }
+
+    private void OnFocusTimerStateChanged(FocusTimerSnapshot snapshot)
+    {
+        _focusTimer = snapshot;
+        OnPropertyChanged(nameof(FocusTimer));
+        OnPropertyChanged(nameof(FocusPauseResumeLabel));
+        OnPropertyChanged(nameof(FocusStatusBanner));
+    }
+
+    private void OnFocusTimerSessionCompleted(FocusTimerSnapshot snapshot, int minutesCompleted)
+    {
+        ShowSuccess(snapshot.HasLinkedTask
+            ? $"Focus session complete! Logged {minutesCompleted}m to \"{snapshot.LinkedTaskTitle}\"."
+            : $"Focus session complete ({minutesCompleted}m).");
+        _ = LoadPlannerAsync(_simulatedNow);
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        base.OnNavigatedFrom();
+        if (_focusTimerService is not null)
+        {
+            _focusTimerService.StateChanged -= OnFocusTimerStateChanged;
+            _focusTimerService.SessionCompleted -= OnFocusTimerSessionCompleted;
+        }
     }
 
     public ObservableCollection<SelectionOption<int?>> CourseLinkOptions { get; }

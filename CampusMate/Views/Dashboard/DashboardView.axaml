@@ -3,12 +3,17 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:charts="using:CampusMate.Views.Components.Charts"
              xmlns:infra="using:CampusMate.Infrastructure"
              x:Class="CampusMate.Views.Dashboard.DashboardView"
              x:DataType="vm:DashboardViewModel">
 
     <components:PageContainer>
         <StackPanel Spacing="20">
+            <ProgressBar Classes="cm-progress"
+                         IsVisible="{Binding IsLoading}"
+                         IsIndeterminate="True"
+                         Height="4" />
             <!-- A. Welcome & Live SQLite Context Hero Banner -->
             <Border Classes="cm-hero">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
@@ -123,6 +128,39 @@
             <components:DeadlineAlertBanner Title="Deadline &amp; Exam Reminders"
                                             Subtitle="Urgent assignments (overdue, due today/tomorrow) and exams (today/tomorrow)"
                                             Alerts="{Binding DeadlineReminders}" />
+
+            <!-- B3. Native Skia Vector Analytics Charts -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="12">
+                        <components:SectionHeader Title="Attendance Health by Course"
+                                                  Subtitle="Dashed line indicates your target minimum attendance threshold"
+                                                  BadgeText="{Binding OverallAttendanceBadgeText}"
+                                                  BadgeTone="{Binding OverallAttendanceBadgeTone}" />
+                        <charts:AttendanceTrendChart Items="{Binding AttendanceBars}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="12">
+                        <components:SectionHeader Title="14-Day Workload Horizon"
+                                                  Subtitle="Stacked upcoming assignments, exams &amp; study blocks"
+                                                  BadgeText="Next 2 Weeks"
+                                                  BadgeTone="Accent" />
+                        <charts:WorkloadTimelineChart Points="{Binding WorkloadPoints}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="cm-card">
+                <StackPanel Spacing="10">
+                    <components:SectionHeader Title="Study Consistency Heatmap"
+                                              Subtitle="16-week rolling study completions and Pomodoro focus intensity"
+                                              BadgeText="{Binding StudySummaryBadgeText}"
+                                              BadgeTone="{Binding StudySummaryBadgeTone}" />
+                    <charts:StudyHeatmapControl Cells="{Binding StudyHeatmapCells}" />
+                </StackPanel>
+            </Border>
 
             <!-- C & D. Live Today's Schedule + Live Attendance Overview -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">

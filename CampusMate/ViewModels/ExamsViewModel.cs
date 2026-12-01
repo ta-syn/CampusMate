@@ -32,6 +32,8 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     private SelectionOption<ExamType> _selectedExamTypeOption;
     private string _titleInput = string.Empty;
     private DateTime? _examDateInput = DateTime.Today.AddDays(7);
+    private TimeSpan? _startTimeInput;
+    private string _durationMinutesInput = string.Empty;
     private string _locationInput = string.Empty;
     private string _notesInput = string.Empty;
     private string _obtainedMarksInput = string.Empty;
@@ -55,6 +57,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     private string? _obtainedMarksError;
     private string? _maxMarksError;
     private string? _weightPercentageError;
+    private string? _durationMinutesError;
 
     public ExamsViewModel(
         IExamService examService,
@@ -139,6 +142,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         RequestDeleteExamCommand = new RelayCommand<ExamListItem>(RequestDeleteExam, item => item is not null && !IsSaving);
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
+        ClearStartTimeCommand = new RelayCommand(() => StartTimeInput = null);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
 
         InitializationTask = LoadExamsAsync();
@@ -296,6 +300,35 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             }
         }
     }
+
+    public TimeSpan? StartTimeInput
+    {
+        get => _startTimeInput;
+        set
+        {
+            if (SetProperty(ref _startTimeInput, value))
+            {
+                OnPropertyChanged(nameof(HasStartTimeInput));
+            }
+        }
+    }
+
+    public bool HasStartTimeInput => _startTimeInput.HasValue;
+
+    public string DurationMinutesInput
+    {
+        get => _durationMinutesInput;
+        set
+        {
+            if (SetProperty(ref _durationMinutesInput, value ?? string.Empty))
+            {
+                DurationMinutesError = null;
+            }
+        }
+    }
+
+    public string? DurationMinutesError { get => _durationMinutesError; private set => SetProperty(ref _durationMinutesError, value); }
+    public IRelayCommand ClearStartTimeCommand { get; }
 
     public string ObtainedMarksInput
     {
@@ -488,6 +521,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         SelectedExamTypeOption = ExamTypeOptions[2];
         TitleInput = string.Empty;
         ExamDateInput = (_simulatedNow ?? DateTime.Today).AddDays(7);
+        StartTimeInput = null;
+        DurationMinutesInput = string.Empty;
+        DurationMinutesError = null;
         LocationInput = string.Empty;
         NotesInput = string.Empty;
         ObtainedMarksInput = string.Empty;
@@ -513,6 +549,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             ?? ExamTypeOptions[^1];
         TitleInput = item.Title;
         ExamDateInput = item.ExamDate.ToDateTime(TimeOnly.MinValue);
+        StartTimeInput = item.StartTime?.ToTimeSpan();
+        DurationMinutesInput = item.DurationMinutes?.ToString() ?? string.Empty;
+        DurationMinutesError = null;
         LocationInput = item.Location;
         NotesInput = item.Notes;
         ObtainedMarksInput = item.ObtainedMarks?.ToString("0.##") ?? string.Empty;
@@ -556,6 +595,21 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             return false;
         }
 
+        DurationMinutesError = null;
+        int? parsedDuration = null;
+        var trimmedDuration = (DurationMinutesInput ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(trimmedDuration))
+        {
+            if (!int.TryParse(trimmedDuration, out var rawDuration))
+            {
+                DurationMinutesError = "Enter whole minutes (e.g., 90).";
+                ShowError("Please review the exam duration minutes field.");
+                return false;
+            }
+
+            parsedDuration = rawDuration;
+        }
+
         var parseErrors = AcademicValidators.ParseAssessmentScoreInputs(
             ObtainedMarksInput,
             MaxMarksInput,
@@ -573,7 +627,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             Notes: NotesInput,
             ObtainedMarks: obtainedMarks,
             MaxMarks: maxMarks,
-            WeightPercentage: weightPercentage);
+            WeightPercentage: weightPercentage,
+            StartTime: StartTimeInput.HasValue ? TimeOnly.FromTimeSpan(StartTimeInput.Value) : null,
+            DurationMinutes: parsedDuration);
 
         var errors = new Dictionary<string, string>(AcademicValidators.ValidateExam(input), StringComparer.Ordinal);
         foreach (var pair in parseErrors)
@@ -584,6 +640,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         if (errors.Count > 0)
         {
             ApplyFieldErrors(errors);
+            DurationMinutesError = errors.GetValueOrDefault(nameof(Exam.DurationMinutes));
             ShowError("Please fix the highlighted exam fields before saving.");
             return false;
         }

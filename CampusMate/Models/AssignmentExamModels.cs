@@ -16,7 +16,8 @@ public sealed record AssignmentInput(
     AssignmentStatus Status,
     double? ObtainedMarks = null,
     double? MaxMarks = null,
-    double? WeightPercentage = null);
+    double? WeightPercentage = null,
+    TimeOnly? DueTime = null);
 
 /// <summary>
 /// Validated transfer model for creating or updating an <see cref="Exam"/> record.
@@ -30,7 +31,9 @@ public sealed record ExamInput(
     string? Notes,
     double? ObtainedMarks = null,
     double? MaxMarks = null,
-    double? WeightPercentage = null);
+    double? WeightPercentage = null,
+    TimeOnly? StartTime = null,
+    int? DurationMinutes = null);
 
 /// <summary>
 /// Dynamically computed deadline category for an assignment relative to today's local date.
@@ -119,7 +122,14 @@ public sealed record AssignmentListItem
         Description = assignment.Description ?? string.Empty;
         HasDescription = !string.IsNullOrWhiteSpace(assignment.Description);
         DueDate = normalizedDueDate;
-        DueDateDisplay = normalizedDueDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture);
+        DueTime = assignment.DueTime;
+        HasDueTime = assignment.DueTime.HasValue;
+        DueTimeDisplay = assignment.DueTime.HasValue
+            ? assignment.DueTime.Value.ToString("hh:mm tt", CultureInfo.InvariantCulture)
+            : string.Empty;
+        DueDateDisplay = assignment.DueTime.HasValue
+            ? $"{normalizedDueDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture)} · {DueTimeDisplay}"
+            : normalizedDueDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture);
         StoredStatus = assignment.Status;
         StoredStatusLabel = storedStatusLabel;
         StoredStatusTone = storedStatusTone;
@@ -163,6 +173,9 @@ public sealed record AssignmentListItem
     public string Description { get; }
     public bool HasDescription { get; }
     public DateOnly DueDate { get; }
+    public TimeOnly? DueTime { get; }
+    public bool HasDueTime { get; }
+    public string DueTimeDisplay { get; }
     public string DueDateDisplay { get; }
     public AssignmentStatus StoredStatus { get; }
     public string StoredStatusLabel { get; }
@@ -227,7 +240,20 @@ public sealed record ExamListItem
         ExamTypeLabel = examTypeLabel;
         ExamTypeTone = examTypeTone;
         ExamDate = normalizedExamDate;
-        ExamDateDisplay = normalizedExamDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture);
+        StartTime = exam.StartTime;
+        DurationMinutes = exam.DurationMinutes;
+        HasStartTime = exam.StartTime.HasValue;
+        HasDuration = exam.DurationMinutes is > 0;
+        TimeWindowDisplay = (exam.StartTime, exam.DurationMinutes) switch
+        {
+            ({ } start, > 0 and var dur) => $"{start.ToString("hh:mm tt", CultureInfo.InvariantCulture)} ({dur} min)",
+            ({ } start, _) => start.ToString("hh:mm tt", CultureInfo.InvariantCulture),
+            (null, > 0 and var dur) => $"{dur} min",
+            _ => string.Empty
+        };
+        ExamDateDisplay = HasStartTime
+            ? $"{normalizedExamDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture)} · {TimeWindowDisplay}"
+            : normalizedExamDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture);
         HasLocation = !string.IsNullOrWhiteSpace(exam.Location);
         Location = exam.Location ?? string.Empty;
         LocationDisplay = HasLocation ? exam.Location! : "Room / hall not specified";
@@ -268,6 +294,11 @@ public sealed record ExamListItem
     public string ExamTypeLabel { get; }
     public SemanticTone ExamTypeTone { get; }
     public DateOnly ExamDate { get; }
+    public TimeOnly? StartTime { get; }
+    public int? DurationMinutes { get; }
+    public bool HasStartTime { get; }
+    public bool HasDuration { get; }
+    public string TimeWindowDisplay { get; }
     public string ExamDateDisplay { get; }
     public bool HasLocation { get; }
     public string Location { get; }

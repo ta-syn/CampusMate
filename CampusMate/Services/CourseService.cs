@@ -315,6 +315,7 @@ public sealed class CourseService : ICourseService
                 TargetAttendancePercent = normalized.TargetAttendancePercent,
                 FinalLetterGrade = normalized.FinalLetterGrade,
                 FinalNumericScore = normalized.FinalNumericScore,
+                ColorHex = normalized.ColorHex,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -380,6 +381,7 @@ public sealed class CourseService : ICourseService
             existing.TargetAttendancePercent = normalized.TargetAttendancePercent;
             existing.FinalLetterGrade = normalized.FinalLetterGrade;
             existing.FinalNumericScore = normalized.FinalNumericScore;
+            existing.ColorHex = normalized.ColorHex;
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);

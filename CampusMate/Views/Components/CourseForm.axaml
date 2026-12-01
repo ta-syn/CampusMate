@@ -120,6 +120,44 @@
                 </components:FormField>
             </Grid>
 
+            <Grid ColumnDefinitions="2*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Course Color Tag (Hex)"
+                                      IsRequired="False"
+                                      HelperText="Used in Visual Class Routine Grid &amp; Analytics Charts (e.g., #0EA5E9)"
+                                      ErrorMessage="{Binding ColorHexError}">
+                    <TextBox Classes="cm-input cm-mono"
+                             MaxLength="16"
+                             AutomationProperties.Name="Course Color Hex"
+                             PlaceholderText="#0EA5E9"
+                             Text="{Binding ColorHexInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Classes="field-label" Text="Quick Presets" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#0EA5E9"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#0EA5E9"
+                                ToolTip.Tip="Obsidian Cyan" />
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#3B82F6"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#3B82F6"
+                                ToolTip.Tip="Cobalt Blue" />
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#10B981"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#10B981"
+                                ToolTip.Tip="Emerald" />
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#8B5CF6"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#8B5CF6"
+                                ToolTip.Tip="Violet" />
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#F59E0B"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#F59E0B"
+                                ToolTip.Tip="Amber" />
+                        <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#F43F5E"
+                                Command="{Binding SelectColorPresetCommand}" CommandParameter="#F43F5E"
+                                ToolTip.Tip="Rose" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
             <components:FormField Label="Description"
                                   IsRequired="False"
                                   HelperText="Optional syllabus summary or personal course notes (max 1000 chars)"

@@ -23,6 +23,12 @@ public partial class NoteCard : UserControl
     public static readonly StyledProperty<string?> TimestampsSummaryProperty =
         AvaloniaProperty.Register<NoteCard, string?>(nameof(TimestampsSummary));
 
+    public static readonly StyledProperty<string?> TagsDisplayProperty =
+        AvaloniaProperty.Register<NoteCard, string?>(nameof(TagsDisplay));
+
+    public static readonly StyledProperty<bool> HasTagsProperty =
+        AvaloniaProperty.Register<NoteCard, bool>(nameof(HasTags));
+
     public static readonly StyledProperty<bool> IsPinnedProperty =
         AvaloniaProperty.Register<NoteCard, bool>(nameof(IsPinned));
 
@@ -61,6 +67,8 @@ public partial class NoteCard : UserControl
     public string? Title { get => GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
     public string? ContentPreview { get => GetValue(ContentPreviewProperty); set => SetValue(ContentPreviewProperty, value); }
     public string? TimestampsSummary { get => GetValue(TimestampsSummaryProperty); set => SetValue(TimestampsSummaryProperty, value); }
+    public string? TagsDisplay { get => GetValue(TagsDisplayProperty); set => SetValue(TagsDisplayProperty, value); }
+    public bool HasTags { get => GetValue(HasTagsProperty); set => SetValue(HasTagsProperty, value); }
     public bool IsPinned { get => GetValue(IsPinnedProperty); set => SetValue(IsPinnedProperty, value); }
     public string? PinActionLabel { get => GetValue(PinActionLabelProperty); set => SetValue(PinActionLabelProperty, value); }
     public bool HasCourse { get => GetValue(HasCourseProperty); set => SetValue(HasCourseProperty, value); }

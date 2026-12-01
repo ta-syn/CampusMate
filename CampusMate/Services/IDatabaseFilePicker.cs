@@ -17,4 +17,15 @@ public interface IDatabaseFilePicker
     /// Prompts the user to select an existing `.db` backup file. Returns null if cancelled or unavailable.
     /// </summary>
     Task<string?> PickRestoreBackupPathAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Prompts the user for a destination path when exporting `.ics`, `.md`, `.csv`, or `.html` files.
+    /// </summary>
+    Task<string?> PickSaveTextExportPathAsync(
+        string suggestedFileName,
+        string title,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
 }

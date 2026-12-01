@@ -23,7 +23,8 @@ public sealed record CourseInput(
     int? SemesterId = null,
     double? TargetAttendancePercent = null,
     string? FinalLetterGrade = null,
-    double? FinalNumericScore = null);
+    double? FinalNumericScore = null,
+    string? ColorHex = null);
 
 /// <summary>
 /// Supported credit-hour filters backed directly by <see cref="Course.CreditHours"/>.

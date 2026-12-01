@@ -77,6 +77,34 @@
                 </components:FormField>
             </Grid>
 
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Start Time (Optional)"
+                                      HelperText="Exam start clock time for schedule &amp; reminders">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TimePicker Classes="cm-time"
+                                    ClockIdentifier="12HourClock"
+                                    AutomationProperties.Name="Exam Start Time"
+                                    SelectedTime="{Binding StartTimeInput, Mode=TwoWay}" />
+                        <Button Classes="ghost-btn compact-btn"
+                                IsVisible="{Binding HasStartTimeInput}"
+                                Command="{Binding ClearStartTimeCommand}"
+                                Content="Clear" />
+                    </StackPanel>
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Duration (Minutes, Optional)"
+                                      HelperText="e.g., 90 or 120 minutes (used in .ics calendar)"
+                                      ErrorMessage="{Binding DurationMinutesError}">
+                    <TextBox Classes="cm-input"
+                             MaxLength="4"
+                             AutomationProperties.Name="Exam Duration Minutes"
+                             PlaceholderText="e.g., 90"
+                             Text="{Binding DurationMinutesInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
                 <components:FormField Grid.Column="0"
                                       Label="Earned Marks (Optional)"

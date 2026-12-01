@@ -56,6 +56,9 @@ public static class ServiceRegistration
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IProfileImagePicker, ProfileImagePickerService>();
+        services.AddSingleton<IFocusTimerService, FocusTimerService>();
+        services.AddSingleton<IReminderSchedulerService, ReminderSchedulerService>();
+        services.AddSingleton<IDataExportService, DataExportService>();
 
         // Root shell & authentication ViewModels
         services.AddSingleton<MainViewModel>();

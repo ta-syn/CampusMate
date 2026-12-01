@@ -19,6 +19,9 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 {
     private readonly IClassRoutineService _routineService;
     private readonly ICourseService _courseService;
+    private readonly IDataExportService? _dataExportService;
+    private readonly IAssignmentService? _assignmentService;
+    private readonly IExamService? _examService;
 
     private CancellationTokenSource? _overlapCts;
     private int? _editingScheduleId;
@@ -26,9 +29,11 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
+    private bool _isTimeGridMode = true;
 
     private SelectionOption<int>? _selectedCourseOption;
     private SelectionOption<DayOfWeek> _selectedWeekdayOption;
+    private SelectionOption<AttendanceSessionType> _selectedSessionKindOption;
     private TimeSpan? _startTimeInput = new TimeSpan(9, 0, 0);
     private TimeSpan? _endTimeInput = new TimeSpan(10, 30, 0);
     private string _roomInput = string.Empty;
@@ -49,19 +54,34 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     public RoutineViewModel(
         IClassRoutineService routineService,
-        ICourseService courseService)
+        ICourseService courseService,
+        IDataExportService? dataExportService = null,
+        IAssignmentService? assignmentService = null,
+        IExamService? examService = null)
         : base(
             section: AppSection.Routine,
             title: "Class Routine",
-            subtitle: "Weekly class timetable, rooms, today's classes, and overlap protection",
+            subtitle: "Weekly class timetable, calendar grid, rooms & overlap protection",
             description:
-                "Organize weekly lectures and labs per course with conflict detection and live Today status.")
+                "Organize weekly lectures, labs, and tutorials with conflict detection and .ics calendar export.")
     {
         ArgumentNullException.ThrowIfNull(routineService);
         ArgumentNullException.ThrowIfNull(courseService);
 
         _routineService = routineService;
         _courseService = courseService;
+        _dataExportService = dataExportService;
+        _assignmentService = assignmentService;
+        _examService = examService;
+
+        SessionKindOptions =
+        [
+            new(AttendanceSessionType.Lecture, "Lecture"),
+            new(AttendanceSessionType.Lab, "Lab"),
+            new(AttendanceSessionType.Tutorial, "Tutorial"),
+            new(AttendanceSessionType.Regular, "Regular")
+        ];
+        _selectedSessionKindOption = SessionKindOptions[0];
 
         WeekdayOptions = AttendanceCalculator.UniversityWeekOrder
             .Select(d => new SelectionOption<DayOfWeek>(d, d.ToString()))
@@ -80,6 +100,9 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         RequestDeleteScheduleCommand = new RelayCommand<ClassScheduleItem>(RequestDeleteSchedule, item => item is not null && !IsSaving);
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
+        SetListViewModeCommand = new RelayCommand(() => IsTimeGridMode = false);
+        SetGridViewModeCommand = new RelayCommand(() => IsTimeGridMode = true);
+        ExportIcsCommand = new AsyncRelayCommand(() => ExportCalendarIcsAsync(), () => _dataExportService is not null && TotalWeeklyCount > 0);
 
         InitializationTask = LoadRoutineAsync();
     }
@@ -88,8 +111,35 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     public ObservableCollection<SelectionOption<int>> CourseOptions { get; }
     public IReadOnlyList<SelectionOption<DayOfWeek>> WeekdayOptions { get; }
+    public IReadOnlyList<SelectionOption<AttendanceSessionType>> SessionKindOptions { get; }
     public ObservableCollection<WeekdayScheduleGroup> WeeklyGroups { get; }
     public ObservableCollection<ClassScheduleItem> TodaysClasses { get; }
+
+    public bool IsTimeGridMode
+    {
+        get => _isTimeGridMode;
+        set
+        {
+            if (SetProperty(ref _isTimeGridMode, value))
+            {
+                OnPropertyChanged(nameof(ShowTimeGridView));
+                OnPropertyChanged(nameof(ShowWeeklyListView));
+            }
+        }
+    }
+
+    public bool ShowTimeGridView => ShowRoutineContent && IsTimeGridMode && !IsFormOpen;
+    public bool ShowWeeklyListView => ShowRoutineContent && (!IsTimeGridMode || IsFormOpen);
+
+    public SelectionOption<AttendanceSessionType> SelectedSessionKindOption
+    {
+        get => _selectedSessionKindOption;
+        set { if (value is not null) SetProperty(ref _selectedSessionKindOption, value); }
+    }
+
+    public IRelayCommand SetListViewModeCommand { get; }
+    public IRelayCommand SetGridViewModeCommand { get; }
+    public IAsyncRelayCommand ExportIcsCommand { get; }
 
     protected override void OnIsLoadingChanged(bool isLoading)
     {
@@ -283,6 +333,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         _editingScheduleId = null;
         SelectedCourseOption = CourseOptions.FirstOrDefault();
         SelectedWeekdayOption = WeekdayOptions.FirstOrDefault(w => w.Value == DateTime.Now.DayOfWeek) ?? WeekdayOptions[0];
+        SelectedSessionKindOption = SessionKindOptions[0];
         StartTimeInput = new TimeSpan(9, 0, 0);
         EndTimeInput = new TimeSpan(10, 30, 0);
         RoomInput = string.Empty;
@@ -303,6 +354,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         _editingScheduleId = item.Id;
         SelectedCourseOption = CourseOptions.FirstOrDefault(c => c.Value == item.CourseId) ?? CourseOptions.FirstOrDefault();
         SelectedWeekdayOption = WeekdayOptions.FirstOrDefault(w => w.Value == item.DayOfWeek) ?? WeekdayOptions[0];
+        SelectedSessionKindOption = SessionKindOptions.FirstOrDefault(s => s.Value == item.SessionKind) ?? SessionKindOptions[0];
         StartTimeInput = item.StartTime.ToTimeSpan();
         EndTimeInput = item.EndTime.ToTimeSpan();
         RoomInput = item.Room;
@@ -336,7 +388,8 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
             StartTimeInput,
             EndTimeInput,
             RoomInput,
-            out var normalizedInput);
+            out var normalizedInput,
+            sessionKind: SelectedSessionKindOption.Value);
 
         if (errors.Count > 0 || normalizedInput is null)
         {
@@ -491,6 +544,40 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         UpdateTodayBanner(todayList);
         TotalWeeklyCount = total;
         BeginAddScheduleCommand.NotifyCanExecuteChanged();
+        ExportIcsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowTimeGridView));
+        OnPropertyChanged(nameof(ShowWeeklyListView));
+    }
+
+    public async Task<bool> ExportCalendarIcsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || WeeklyGroups.Count == 0)
+        {
+            return false;
+        }
+
+        var schedules = WeeklyGroups.SelectMany(g => g.Classes).ToList();
+        var assignments = _assignmentService is not null
+            ? (await _assignmentService.GetAssignmentOverviewAsync(cancellationToken: cancellationToken)).AllItems
+            : null;
+        var exams = _examService is not null
+            ? (await _examService.GetExamOverviewAsync(cancellationToken: cancellationToken)).AllItems
+            : null;
+
+        var ics = IcsCalendarSerializer.SerializeAcademicCalendar(schedules, assignments, exams);
+        var saved = await _dataExportService.ExportTextWithPickerAsync(
+            $"campusmate-schedule-{DateTime.Now:yyyyMMdd}.ics",
+            "Export Academic Calendar (.ics)",
+            "ics",
+            "iCalendar File",
+            ics,
+            cancellationToken);
+        if (saved)
+        {
+            ShowSuccess("Exported weekly schedule & upcoming deadlines to iCalendar (.ics).");
+        }
+
+        return saved;
     }
 
     private void UpdateTodayBanner(IReadOnlyList<ClassScheduleItem> todayList)

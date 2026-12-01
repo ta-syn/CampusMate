@@ -37,17 +37,35 @@
                 </components:FormField>
             </Grid>
 
-            <components:FormField Label="Assignment Title"
-                                  IsRequired="True"
-                                  HelperText="Clear task or lab title (max 160 characters)"
-                                  ErrorMessage="{Binding TitleError}">
-                <TextBox Classes="cm-input"
-                         TabIndex="3"
-                         MaxLength="160"
-                         AutomationProperties.Name="Assignment Title"
-                         PlaceholderText="e.g., Lab Report 03 — ER Modeling &amp; Normalization"
-                         Text="{Binding TitleInput, Mode=TwoWay}" />
-            </components:FormField>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Assignment Title"
+                                      IsRequired="True"
+                                      HelperText="Clear task or lab title (max 160 characters)"
+                                      ErrorMessage="{Binding TitleError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="3"
+                             MaxLength="160"
+                             AutomationProperties.Name="Assignment Title"
+                             PlaceholderText="e.g., Lab Report 03 — ER Modeling &amp; Normalization"
+                             Text="{Binding TitleInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Due Time (Optional)"
+                                      HelperText="Optional exact clock deadline">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TimePicker Classes="cm-time"
+                                    ClockIdentifier="12HourClock"
+                                    AutomationProperties.Name="Assignment Due Time"
+                                    SelectedTime="{Binding DueTimeInput, Mode=TwoWay}" />
+                        <Button Classes="ghost-btn compact-btn"
+                                IsVisible="{Binding HasDueTimeInput}"
+                                Command="{Binding ClearDueTimeCommand}"
+                                Content="Clear" />
+                    </StackPanel>
+                </components:FormField>
+            </Grid>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                 <components:FormField Grid.Column="0"

@@ -25,10 +25,13 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     private readonly IAppUpdateService? _appUpdateService;
     private readonly IAppPreferencesService? _preferencesService;
     private readonly ISemesterService? _semesterService;
+    private readonly IFocusTimerService? _focusTimerService;
+    private readonly IReminderSchedulerService? _reminderSchedulerService;
 
     private CancellationTokenSource? _globalSearchCts;
     private bool _suppressSemesterSync;
     private SelectionOption<int>? _selectedWorkspaceSemester;
+    private GlobalSearchResultItem? _selectedGlobalSearchResult;
     private BaseViewModel? _currentPage;
     private AppSection _currentSection;
     private string _currentPageTitle = string.Empty;
@@ -38,6 +41,10 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     private string _globalSearchSummary = string.Empty;
     private bool _isGlobalSearchOpen;
     private bool _isGlobalSearchBusy;
+    private bool _isSidebarCollapsed;
+    private bool _isViewportCompact;
+    private bool _isNotificationInboxOpen;
+    private FocusTimerSnapshot _focusTimerSnapshot;
     private bool _startupUpdateCheckStarted;
     private bool _disposed;
 
@@ -50,7 +57,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         IGlobalSearchService globalSearchService,
         IAppUpdateService? appUpdateService = null,
         IAppPreferencesService? preferencesService = null,
-        ISemesterService? semesterService = null)
+        ISemesterService? semesterService = null,
+        IFocusTimerService? focusTimerService = null,
+        IReminderSchedulerService? reminderSchedulerService = null)
     {
         ArgumentNullException.ThrowIfNull(navigationService);
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -67,7 +76,25 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         _appUpdateService = appUpdateService;
         _preferencesService = preferencesService;
         _semesterService = semesterService;
+        _focusTimerService = focusTimerService;
+        _reminderSchedulerService = reminderSchedulerService;
         AuthViewModel = authViewModel;
+
+        _isSidebarCollapsed = preferencesService?.LoadSidebarCollapsed() ?? false;
+        _focusTimerSnapshot = focusTimerService?.CurrentState ?? new FocusTimerSnapshot(
+            FocusSessionMode.Focus,
+            FocusTimerState.Idle,
+            25,
+            25 * 60,
+            0,
+            null,
+            null,
+            0,
+            "25:00",
+            "Focus",
+            false,
+            false,
+            false);
 
         WorkspaceSemesterOptions = [new(0, "All Semesters")];
         _selectedWorkspaceSemester = WorkspaceSemesterOptions[0];
@@ -114,6 +141,24 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         ClearGlobalSearchCommand = new RelayCommand(ClearGlobalSearch);
         CloseGlobalSearchCommand = new RelayCommand(CloseGlobalSearch);
         ReopenGlobalSearchCommand = new RelayCommand(ReopenGlobalSearch);
+        ToggleSidebarCommand = new RelayCommand(ToggleSidebar);
+        ToggleFocusTimerPauseCommand = new RelayCommand(ToggleFocusTimerPause);
+        ResetFocusTimerCommand = new RelayCommand(() => _focusTimerService?.Reset());
+        OpenStudyPlannerFocusCommand = new RelayCommand(() => Navigate(AppSection.StudyPlanner));
+        ToggleNotificationInboxCommand = new RelayCommand(ToggleNotificationInbox);
+        CloseNotificationInboxCommand = new RelayCommand(() => IsNotificationInboxOpen = false);
+        MarkAllNotificationsReadCommand = new RelayCommand(() => _reminderSchedulerService?.MarkAllRead());
+        ClearReadNotificationsCommand = new RelayCommand(() => _reminderSchedulerService?.ClearReadAndDismissed());
+        RefreshNotificationsCommand = new AsyncRelayCommand(() => RefreshNotificationsAsync());
+        OpenNotificationCommand = new RelayCommand<AppNotificationItem>(OpenNotification);
+        DismissNotificationCommand = new RelayCommand<AppNotificationItem>(item =>
+        {
+            if (item is not null) _reminderSchedulerService?.Dismiss(item.Id);
+        });
+        SnoozeNotificationCommand = new RelayCommand<AppNotificationItem>(item =>
+        {
+            if (item is not null) _reminderSchedulerService?.Snooze(item.Id, TimeSpan.FromMinutes(15));
+        });
 
         _navigationService.CurrentPageChanged += OnNavigationPageChanged;
         _themeService.ThemeChanged += OnThemeChanged;
@@ -127,10 +172,20 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             _semesterService.ActiveSemesterChanged += OnSemesterServiceActiveChanged;
             _semesterService.SemestersChanged += OnSemestersListChanged;
         }
+        if (_focusTimerService is not null)
+        {
+            _focusTimerService.StateChanged += OnFocusTimerStateChanged;
+            _focusTimerService.SessionCompleted += OnFocusTimerSessionCompleted;
+        }
+        if (_reminderSchedulerService is not null)
+        {
+            _reminderSchedulerService.NotificationsChanged += OnNotificationsChanged;
+        }
 
         if (_authService.IsAuthenticated)
         {
             _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
+            _ = RefreshNotificationsAsync();
             _navigationService.NavigateTo(AppSection.Dashboard);
             AuthInitializationTask = Task.CompletedTask;
         }
@@ -166,9 +221,74 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public string GlobalSearchPlaceholder =>
         OperatingSystem.IsMacOS() ? "Global search... (⌘K)" : "Global search... (Ctrl+K)";
 
+    public bool IsSidebarCollapsed
+    {
+        get => _isSidebarCollapsed;
+        set
+        {
+            if (SetProperty(ref _isSidebarCollapsed, value))
+            {
+                _preferencesService?.SaveSidebarCollapsed(value);
+                OnPropertyChanged(nameof(EffectiveSidebarCollapsed));
+                OnPropertyChanged(nameof(SidebarWidth));
+                OnPropertyChanged(nameof(SidebarExpandedVisible));
+                OnPropertyChanged(nameof(SidebarToggleTooltip));
+            }
+        }
+    }
+
+    public bool EffectiveSidebarCollapsed => _isSidebarCollapsed || _isViewportCompact;
+    public double SidebarWidth => EffectiveSidebarCollapsed ? 72.0 : 252.0;
+    public bool SidebarExpandedVisible => !EffectiveSidebarCollapsed;
+    public string SidebarToggleTooltip => _isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar";
+
+    public void UpdateViewportWidth(double windowWidth)
+    {
+        var nextCompact = windowWidth > 0 && windowWidth < 1040.0;
+        if (_isViewportCompact != nextCompact)
+        {
+            _isViewportCompact = nextCompact;
+            OnPropertyChanged(nameof(EffectiveSidebarCollapsed));
+            OnPropertyChanged(nameof(SidebarWidth));
+            OnPropertyChanged(nameof(SidebarExpandedVisible));
+        }
+    }
+
+    public FocusTimerSnapshot FocusTimer => _focusTimerSnapshot;
+    public bool ShowFocusTimerPill => IsAuthenticated && _focusTimerSnapshot.IsActive;
+    public string FocusTimerPauseLabel => _focusTimerSnapshot.IsRunning ? "Pause" : "Resume";
+
+    public ObservableCollection<AppNotificationItem> NotificationItems { get; } = [];
+    public int UnreadNotificationCount => _reminderSchedulerService?.UnreadCount ?? 0;
+    public bool HasUnreadNotifications => UnreadNotificationCount > 0;
+    public string NotificationBadgeText => UnreadNotificationCount > 9 ? "9+" : UnreadNotificationCount.ToString();
+    public bool HasNoNotifications => NotificationItems.Count == 0;
+    public bool IsNotificationInboxOpen
+    {
+        get => _isNotificationInboxOpen;
+        set
+        {
+            if (SetProperty(ref _isNotificationInboxOpen, value))
+            {
+                if (value)
+                {
+                    IsGlobalSearchOpen = false;
+                }
+
+                OnPropertyChanged(nameof(ShowNotificationInbox));
+            }
+        }
+    }
+    public bool ShowNotificationInbox => IsAuthenticated && IsNotificationInboxOpen;
+
     public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
     public ObservableCollection<GlobalSearchResultItem> GlobalSearchResults { get; } = [];
+    public GlobalSearchResultItem? SelectedGlobalSearchResult
+    {
+        get => _selectedGlobalSearchResult;
+        set => SetProperty(ref _selectedGlobalSearchResult, value);
+    }
     public ObservableCollection<SelectionOption<int>> WorkspaceSemesterOptions { get; }
 
     public SelectionOption<int>? SelectedWorkspaceSemester
@@ -203,6 +323,18 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IRelayCommand ClearGlobalSearchCommand { get; }
     public IRelayCommand CloseGlobalSearchCommand { get; }
     public IRelayCommand ReopenGlobalSearchCommand { get; }
+    public IRelayCommand ToggleSidebarCommand { get; }
+    public IRelayCommand ToggleFocusTimerPauseCommand { get; }
+    public IRelayCommand ResetFocusTimerCommand { get; }
+    public IRelayCommand OpenStudyPlannerFocusCommand { get; }
+    public IRelayCommand ToggleNotificationInboxCommand { get; }
+    public IRelayCommand CloseNotificationInboxCommand { get; }
+    public IRelayCommand MarkAllNotificationsReadCommand { get; }
+    public IRelayCommand ClearReadNotificationsCommand { get; }
+    public IAsyncRelayCommand RefreshNotificationsCommand { get; }
+    public IRelayCommand<AppNotificationItem> OpenNotificationCommand { get; }
+    public IRelayCommand<AppNotificationItem> DismissNotificationCommand { get; }
+    public IRelayCommand<AppNotificationItem> SnoozeNotificationCommand { get; }
 
     public string GlobalSearchText
     {
@@ -332,6 +464,12 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
 
         IsGlobalSearchOpen = false;
+        if (item.IsActionCommand)
+        {
+            ExecutePaletteAction(item.CommandActionKey!);
+            return;
+        }
+
         void PerformDeepLinkNavigation()
         {
             _navigationService.NavigateTo(item.Section, item.RecordId);
@@ -344,6 +482,35 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
 
         PerformDeepLinkNavigation();
+    }
+
+    public void MoveGlobalSearchSelection(int delta)
+    {
+        if (GlobalSearchResults.Count == 0)
+        {
+            SelectedGlobalSearchResult = null;
+            return;
+        }
+
+        var currentIndex = SelectedGlobalSearchResult is null
+            ? -1
+            : GlobalSearchResults.IndexOf(SelectedGlobalSearchResult);
+        var nextIndex = currentIndex < 0
+            ? (delta >= 0 ? 0 : GlobalSearchResults.Count - 1)
+            : (currentIndex + delta + GlobalSearchResults.Count) % GlobalSearchResults.Count;
+        SelectedGlobalSearchResult = GlobalSearchResults[nextIndex];
+    }
+
+    public bool ExecuteSelectedGlobalSearchResult()
+    {
+        if (!ShowGlobalSearchOverlay || GlobalSearchResults.Count == 0)
+        {
+            return false;
+        }
+
+        var target = SelectedGlobalSearchResult ?? GlobalSearchResults[0];
+        OpenGlobalSearchResult(target);
+        return true;
     }
 
     private void ClearGlobalSearch()
@@ -366,6 +533,149 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         PendingGlobalSearchTask = RunGlobalSearchAsync(_globalSearchText, immediate: true);
     }
 
+    private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
+
+    private void ToggleFocusTimerPause()
+    {
+        if (_focusTimerService is null)
+        {
+            return;
+        }
+
+        if (_focusTimerService.CurrentState.IsRunning)
+        {
+            _focusTimerService.Pause();
+        }
+        else if (_focusTimerService.CurrentState.IsPaused)
+        {
+            _focusTimerService.Resume();
+        }
+    }
+
+    private void ToggleNotificationInbox()
+    {
+        IsNotificationInboxOpen = !IsNotificationInboxOpen;
+        if (IsNotificationInboxOpen)
+        {
+            _ = RefreshNotificationsAsync();
+        }
+    }
+
+    private void OpenNotification(AppNotificationItem? item)
+    {
+        if (item is null || !IsAuthenticated)
+        {
+            return;
+        }
+
+        _reminderSchedulerService?.MarkRead(item.Id);
+        IsNotificationInboxOpen = false;
+        if (item.TargetSection is { } target)
+        {
+            Navigate(target);
+        }
+    }
+
+    public async Task RefreshNotificationsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_reminderSchedulerService is null || _disposed || !IsAuthenticated)
+        {
+            return;
+        }
+
+        try
+        {
+            await _reminderSchedulerService.RefreshAcademicRemindersAsync(cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore shutdown cancellations cleanly.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Notification refresh failed: {ex.Message}");
+        }
+    }
+
+    private void ExecutePaletteAction(string actionKey)
+    {
+        switch (actionKey)
+        {
+            case "act:focus-25":
+                _focusTimerService?.Start(FocusSessionMode.Focus, 25);
+                StatusMessage = "Started 25-minute Focus Timer";
+                break;
+            case "act:focus-break":
+                _focusTimerService?.Start(FocusSessionMode.ShortBreak, 5);
+                StatusMessage = "Started 5-minute Short Break";
+                break;
+            case "act:focus-pause":
+                ToggleFocusTimerPause();
+                break;
+            case "act:theme-dark":
+                _themeService.SetTheme(AppThemeMode.Dark);
+                StatusMessage = "Switched to Obsidian Dark theme";
+                break;
+            case "act:theme-light":
+                _themeService.SetTheme(AppThemeMode.Light);
+                StatusMessage = "Switched to Obsidian Light theme";
+                break;
+            case "act:theme-system":
+                _themeService.SetTheme(AppThemeMode.System);
+                StatusMessage = "Switched to System theme";
+                break;
+            case "act:sidebar":
+                ToggleSidebar();
+                break;
+            case "act:refresh-alerts":
+                _ = RefreshNotificationsAsync();
+                IsNotificationInboxOpen = true;
+                break;
+            case "act:new-course":
+                NavigateThen(AppSection.Courses, page => (page as CoursesViewModel)?.BeginAddCourse());
+                break;
+            case "act:new-assignment":
+                NavigateThen(AppSection.Assignments, page => (page as AssignmentsViewModel)?.BeginAddAssignment());
+                break;
+            case "act:new-exam":
+                NavigateThen(AppSection.Exams, page => (page as ExamsViewModel)?.BeginAddExam());
+                break;
+            case "act:new-note":
+                NavigateThen(AppSection.Notes, page => (page as NotesViewModel)?.BeginCreateNote());
+                break;
+            case "act:new-task":
+                NavigateThen(AppSection.StudyPlanner, page => (page as StudyPlannerViewModel)?.BeginAddTask());
+                break;
+            case "nav:dashboard": Navigate(AppSection.Dashboard); break;
+            case "nav:profile": Navigate(AppSection.Profile); break;
+            case "nav:courses": Navigate(AppSection.Courses); break;
+            case "nav:routine": Navigate(AppSection.Routine); break;
+            case "nav:attendance": Navigate(AppSection.Attendance); break;
+            case "nav:assignments": Navigate(AppSection.Assignments); break;
+            case "nav:exams": Navigate(AppSection.Exams); break;
+            case "nav:notes": Navigate(AppSection.Notes); break;
+            case "nav:study": Navigate(AppSection.StudyPlanner); break;
+            case "nav:settings": Navigate(AppSection.Settings); break;
+        }
+    }
+
+    private void NavigateThen(AppSection targetSection, Action<BaseViewModel?> afterAction)
+    {
+        void Go()
+        {
+            _navigationService.NavigateTo(targetSection);
+            afterAction(CurrentPage);
+        }
+
+        if (CurrentPage is not null && !CurrentPage.TryLeavePage(Go))
+        {
+            return;
+        }
+
+        Go();
+    }
+
     private async Task RunGlobalSearchAsync(string query, bool immediate = false)
     {
         _globalSearchCts?.Cancel();
@@ -376,6 +686,26 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         if (!IsAuthenticated || string.IsNullOrWhiteSpace(trimmed))
         {
             ResetGlobalSearchState(clearQueryText: false);
+            return;
+        }
+
+        if (trimmed.StartsWith('>'))
+        {
+            var filter = trimmed.Length > 1 ? trimmed[1..].Trim() : string.Empty;
+            var commands = BuildCommandPaletteItems(filter);
+            IsGlobalSearchOpen = true;
+            IsGlobalSearchBusy = false;
+            GlobalSearchResults.Clear();
+            foreach (var cmd in commands)
+            {
+                GlobalSearchResults.Add(cmd);
+            }
+
+            SelectedGlobalSearchResult = GlobalSearchResults.FirstOrDefault();
+            GlobalSearchSummary = commands.Count == 0
+                ? "No matching commands"
+                : $"{commands.Count} quick {(commands.Count == 1 ? "command" : "commands")} · Press Enter";
+            UpdateGlobalSearchResultProperties();
             return;
         }
 
@@ -404,6 +734,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             {
                 GlobalSearchResults.Add(match);
             }
+
+            SelectedGlobalSearchResult = GlobalSearchResults.FirstOrDefault();
 
             if (matches.Count == 0)
             {
@@ -480,6 +812,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         if (student is not null)
         {
             _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
+            _ = RefreshNotificationsAsync();
+            OnPropertyChanged(nameof(ShowFocusTimerPill));
+            OnPropertyChanged(nameof(ShowNotificationInbox));
             if (CurrentPage is null)
             {
                 _navigationService.NavigateTo(AppSection.Dashboard);
@@ -488,6 +823,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             return;
         }
 
+        IsNotificationInboxOpen = false;
+        OnPropertyChanged(nameof(ShowFocusTimerPill));
+        OnPropertyChanged(nameof(ShowNotificationInbox));
         ResetGlobalSearchState(clearQueryText: true);
         _navigationService.Reset();
         CurrentPage = null;
@@ -544,11 +882,115 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         OnPropertyChanged(nameof(ThemeIconKey));
     }
 
-    private void OnUpdateStateChanged(AppUpdateCheckResult _)
+    private void OnUpdateStateChanged(AppUpdateCheckResult result)
     {
         OnPropertyChanged(nameof(IsUpdateAvailable));
         OnPropertyChanged(nameof(UpdateBadgeText));
         OnPropertyChanged(nameof(UpdateBadgeTooltip));
+        if (result.IsUpdateAvailable && _reminderSchedulerService is not null)
+        {
+            _reminderSchedulerService.AddNotification(
+                NotificationCategory.AppUpdate,
+                $"Update v{result.LatestVersion} Ready",
+                result.StatusMessage,
+                SemanticTone.Success,
+                AppSection.Settings,
+                dedupeKey: $"update-{result.LatestVersion}");
+        }
+    }
+
+    private void OnFocusTimerStateChanged(FocusTimerSnapshot snapshot)
+    {
+        _focusTimerSnapshot = snapshot;
+        OnPropertyChanged(nameof(FocusTimer));
+        OnPropertyChanged(nameof(ShowFocusTimerPill));
+        OnPropertyChanged(nameof(FocusTimerPauseLabel));
+    }
+
+    private void OnFocusTimerSessionCompleted(FocusTimerSnapshot snapshot, int minutesCompleted)
+    {
+        var isFocus = snapshot.Mode is FocusSessionMode.Focus or FocusSessionMode.Custom;
+        var title = isFocus ? $"Focus Session Complete ({minutesCompleted}m)" : "Break Complete";
+        var msg = isFocus && snapshot.HasLinkedTask
+            ? $"Logged {minutesCompleted}m to \"{snapshot.LinkedTaskTitle}\"."
+            : isFocus
+                ? "Great deep work! Ready for a short break?"
+                : "Break finished — jump back into your next study block.";
+
+        _reminderSchedulerService?.AddNotification(
+            NotificationCategory.FocusTimer,
+            title,
+            msg,
+            SemanticTone.Success,
+            AppSection.StudyPlanner,
+            snapshot.LinkedTaskId,
+            sendDesktopAlertIfEnabled: true);
+    }
+
+    private void OnNotificationsChanged()
+    {
+        if (_reminderSchedulerService is null || _disposed)
+        {
+            return;
+        }
+
+        NotificationItems.Clear();
+        foreach (var item in _reminderSchedulerService.VisibleNotifications)
+        {
+            NotificationItems.Add(item);
+        }
+
+        OnPropertyChanged(nameof(UnreadNotificationCount));
+        OnPropertyChanged(nameof(HasUnreadNotifications));
+        OnPropertyChanged(nameof(NotificationBadgeText));
+        OnPropertyChanged(nameof(HasNoNotifications));
+    }
+
+    private IReadOnlyList<GlobalSearchResultItem> BuildCommandPaletteItems(string filter)
+    {
+        var actions = new List<GlobalSearchResultItem>
+        {
+            new(0, AppSection.StudyPlanner, "Action", "IconTimer", "Start 25m Focus Session", "Launch Pomodoro deep work timer", "Focus", SemanticTone.Accent, "act:focus-25"),
+            new(0, AppSection.StudyPlanner, "Action", "IconTimer", "Start 5m Short Break", "Rest timer between study sprints", "Break", SemanticTone.Success, "act:focus-break"),
+            new(0, AppSection.Assignments, "Action", "IconPlus", "New Assignment", "Open assignment creation form", "Create", SemanticTone.Primary, "act:new-assignment"),
+            new(0, AppSection.Courses, "Action", "IconPlus", "Add New Course", "Enroll in a course for the active term", "Create", SemanticTone.Primary, "act:new-course"),
+            new(0, AppSection.Exams, "Action", "IconPlus", "Schedule Exam", "Add quiz, midterm, final, or practical", "Create", SemanticTone.Primary, "act:new-exam"),
+            new(0, AppSection.Notes, "Action", "IconPlus", "Create Study Note", "Write a Markdown note with #tags", "Create", SemanticTone.Primary, "act:new-note"),
+            new(0, AppSection.StudyPlanner, "Action", "IconPlus", "New Study Task", "Add goal linked to course or exam", "Create", SemanticTone.Primary, "act:new-task"),
+            new(0, AppSection.Settings, "Theme", "IconMoon", "Switch to Obsidian Dark Mode", "Apply dark surface palette", "Theme", SemanticTone.Neutral, "act:theme-dark"),
+            new(0, AppSection.Settings, "Theme", "IconSun", "Switch to Obsidian Light Mode", "Apply crisp daylight palette", "Theme", SemanticTone.Neutral, "act:theme-light"),
+            new(0, AppSection.Dashboard, "Shell", "IconSidebarToggle", "Toggle Compact Sidebar", "Collapse or expand left navigation rail", "View", SemanticTone.Neutral, "act:sidebar"),
+            new(0, AppSection.Dashboard, "Alerts", "IconBell", "Refresh Notifications Inbox", "Scan classes, deadlines & attendance alerts", "Alerts", SemanticTone.Warning, "act:refresh-alerts"),
+            new(0, AppSection.Dashboard, "Navigate", "IconDashboard", "Go to Dashboard", "Live overview, GPA & analytics charts", "Page", SemanticTone.Accent, "nav:dashboard"),
+            new(0, AppSection.Courses, "Navigate", "IconCourses", "Go to Courses", "Courses, credits & gradebook", "Page", SemanticTone.Accent, "nav:courses"),
+            new(0, AppSection.Routine, "Navigate", "IconRoutine", "Go to Class Routine", "Weekly timetable & calendar grid", "Page", SemanticTone.Accent, "nav:routine"),
+            new(0, AppSection.Attendance, "Navigate", "IconAttendance", "Go to Attendance", "Presence logs, margins & charts", "Page", SemanticTone.Accent, "nav:attendance"),
+            new(0, AppSection.Assignments, "Navigate", "IconAssignments", "Go to Assignments", "Coursework deadlines & submissions", "Page", SemanticTone.Accent, "nav:assignments"),
+            new(0, AppSection.Exams, "Navigate", "IconExams", "Go to Exams", "Exam timetable & countdowns", "Page", SemanticTone.Accent, "nav:exams"),
+            new(0, AppSection.Notes, "Navigate", "IconNotes", "Go to Notes", "Markdown notebook & #tags", "Page", SemanticTone.Accent, "nav:notes"),
+            new(0, AppSection.StudyPlanner, "Navigate", "IconStudyPlanner", "Go to Study Planner", "Focus timer, study tasks & board", "Page", SemanticTone.Accent, "nav:study"),
+            new(0, AppSection.Settings, "Navigate", "IconSettings", "Go to Settings", "Appearance, exports, backup & verified updates", "Page", SemanticTone.Accent, "nav:settings")
+        };
+
+        if (FocusTimer.IsActive)
+        {
+            actions.Insert(0, new(0, AppSection.StudyPlanner, "Action", "IconTimer",
+                FocusTimer.IsRunning ? "Pause Focus Timer" : "Resume Focus Timer",
+                $"Active session: {FocusTimer.TimeRemainingDisplay}", "Timer", SemanticTone.Warning, "act:focus-pause"));
+        }
+
+        if (string.IsNullOrWhiteSpace(filter))
+        {
+            return actions.Take(12).ToList();
+        }
+
+        return actions
+            .Where(a =>
+                a.Title.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                a.Subtitle.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                a.ModuleLabel.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .Take(12)
+            .ToList();
     }
 
     private void OnNavigationPageChanged(AppSection section, BaseViewModel page)
@@ -675,6 +1117,15 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         {
             _semesterService.ActiveSemesterChanged -= OnSemesterServiceActiveChanged;
             _semesterService.SemestersChanged -= OnSemestersListChanged;
+        }
+        if (_focusTimerService is not null)
+        {
+            _focusTimerService.StateChanged -= OnFocusTimerStateChanged;
+            _focusTimerService.SessionCompleted -= OnFocusTimerSessionCompleted;
+        }
+        if (_reminderSchedulerService is not null)
+        {
+            _reminderSchedulerService.NotificationsChanged -= OnNotificationsChanged;
         }
 
         AuthViewModel.OnNavigatedFrom();

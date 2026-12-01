@@ -7,4 +7,15 @@
     <StyleInclude Source="avares://CampusMate/Styles/Sections/InputAndControlStyles.axaml" />
     <StyleInclude Source="avares://CampusMate/Styles/Sections/BadgeAndSurfaceStyles.axaml" />
 
+    <!-- Phase IV Smooth Micro-Interactions -->
+    <Style Selector="Button.nav-item">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.15" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+
 </Styles>

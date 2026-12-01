@@ -123,6 +123,61 @@
                 <!-- Inline Add / Edit Study Task Form -->
                 <components:StudyTaskForm IsVisible="{Binding IsFormOpen}" />
 
+                <!-- Focus / Pomodoro Timer Card (Survives Page Navigation) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowWorkspaceSections}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Width="16" Height="16" Foreground="{DynamicResource PrimaryBrush}" Data="{StaticResource IconTimer}" />
+                                    <TextBlock Classes="section-title" FontSize="17" Text="Focus &amp; Pomodoro Timer" />
+                                    <components:StatusBadge Text="{Binding FocusTimer.ModeLabel}" Tone="Primary" ShowDot="{Binding FocusTimer.IsRunning}" />
+                                </StackPanel>
+                                <TextBlock Classes="meta-text" Text="{Binding FocusStatusBanner}" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1"
+                                       Classes="page-title cm-mono"
+                                       FontSize="26"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding FocusTimer.TimeRemainingDisplay}" />
+                        </Grid>
+
+                        <ProgressBar Classes="cm-progress"
+                                     Minimum="0"
+                                     Maximum="1"
+                                     Value="{Binding FocusTimer.ProgressFraction}" />
+
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="primary-btn compact-btn" Margin="0,0,8,4"
+                                    Command="{Binding StartFocus25Command}" Content="Focus 25m" />
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    Command="{Binding StartShortBreakCommand}" Content="Break 5m" />
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    Command="{Binding StartLongBreakCommand}" Content="Long Break 15m" />
+
+                            <TextBox Classes="cm-input" Width="64" Margin="8,0,4,4" MaxLength="3"
+                                     PlaceholderText="min"
+                                     Text="{Binding CustomFocusMinutesInput, Mode=TwoWay}" />
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,12,4"
+                                    Command="{Binding StartCustomFocusCommand}" Content="Start Custom" />
+
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    IsVisible="{Binding FocusTimer.IsActive}"
+                                    Command="{Binding PauseOrResumeFocusCommand}"
+                                    Content="{Binding FocusPauseResumeLabel}" />
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    IsVisible="{Binding FocusTimer.IsActive}"
+                                    Command="{Binding CompleteFocusNowCommand}"
+                                    Content="Complete &amp; Log" />
+                            <Button Classes="ghost-btn compact-btn" Margin="0,0,0,4"
+                                    IsVisible="{Binding FocusTimer.IsActive}"
+                                    Command="{Binding ResetFocusCommand}"
+                                    Content="Reset" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- Monday–Sunday Weekly Study Planner Board -->
                 <Border Classes="cm-card" IsVisible="{Binding ShowWorkspaceSections}">
                     <StackPanel Spacing="14">
@@ -264,12 +319,16 @@
                                                         <components:StatusBadge Margin="0,0,6,2" Text="{Binding PriorityLabel}" Tone="{Binding PriorityTone}" />
                                                     </WrapPanel>
                                                 </StackPanel>
-                                                <Button Grid.Column="1"
-                                                        Classes="secondary-btn compact-btn"
-                                                        VerticalAlignment="Center"
-                                                        Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
-                                                        CommandParameter="{Binding}"
-                                                        Content="{Binding CompletionActionLabel}" />
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                    <Button Classes="ghost-btn compact-btn"
+                                                            Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).StartFocusForTaskCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            Content="Focus" />
+                                                    <Button Classes="secondary-btn compact-btn"
+                                                            Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            Content="{Binding CompletionActionLabel}" />
+                                                </StackPanel>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

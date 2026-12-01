@@ -18,7 +18,8 @@ public static partial class AcademicValidators
         int? semesterId = null,
         string? targetAttendanceText = null,
         string? finalLetterGrade = null,
-        string? finalNumericScoreText = null)
+        string? finalNumericScoreText = null,
+        string? colorHex = null)
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         double parsedCredits = 0;
@@ -70,7 +71,8 @@ public static partial class AcademicValidators
             SemesterId: semesterId,
             TargetAttendancePercent: parsedTarget,
             FinalLetterGrade: finalLetterGrade,
-            FinalNumericScore: parsedFinalScore);
+            FinalNumericScore: parsedFinalScore,
+            ColorHex: colorHex);
 
         var entityErrors = ValidateCourse(candidate, skipCreditRangeCheck: errors.ContainsKey(nameof(Course.CreditHours)));
         foreach (var pair in entityErrors)
@@ -169,6 +171,13 @@ public static partial class AcademicValidators
                 "Enter a valid letter grade (e.g., A+, A, B+, or F).";
         }
 
+        var color = input.ColorHex?.Trim();
+        if (!string.IsNullOrEmpty(color) && !CourseColorPalette.IsValidHex(color))
+        {
+            errors[nameof(Course.ColorHex)] =
+                "Enter a valid hex color code (e.g., #0EA5E9).";
+        }
+
         return errors;
     }
 
@@ -179,6 +188,7 @@ public static partial class AcademicValidators
         var trimmedInstructor = NormalizeTypography(input.InstructorName);
         var trimmedDescription = NormalizeTypography(input.Description);
         var trimmedLetter = NormalizeTypography(input.FinalLetterGrade).ToUpperInvariant();
+        var trimmedColor = input.ColorHex?.Trim().ToUpperInvariant();
 
         return new CourseInput(
             CourseCode: NormalizeTypography(input.CourseCode),
@@ -189,7 +199,8 @@ public static partial class AcademicValidators
             SemesterId: input.SemesterId is > 0 ? input.SemesterId : null,
             TargetAttendancePercent: input.TargetAttendancePercent is { } target ? Math.Round(target, 1) : null,
             FinalLetterGrade: string.IsNullOrEmpty(trimmedLetter) ? null : trimmedLetter,
-            FinalNumericScore: input.FinalNumericScore is { } score ? Math.Round(score, 2) : null);
+            FinalNumericScore: input.FinalNumericScore is { } score ? Math.Round(score, 2) : null,
+            ColorHex: string.IsNullOrEmpty(trimmedColor) ? null : trimmedColor);
     }
 
     public static bool TryParseCreditHours(string text, out double value)
@@ -208,7 +219,8 @@ public static partial class AcademicValidators
         TimeSpan? startTime,
         TimeSpan? endTime,
         string? room,
-        out ClassScheduleInput? normalized)
+        out ClassScheduleInput? normalized,
+        AttendanceSessionType sessionKind = AttendanceSessionType.Lecture)
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -260,7 +272,8 @@ public static partial class AcademicValidators
                 DayOfWeek: dayOfWeek.Value,
                 StartTime: startOnly,
                 EndTime: endOnly,
-                Room: trimmedRoom);
+                Room: trimmedRoom,
+                SessionKind: Enum.IsDefined(sessionKind) ? sessionKind : AttendanceSessionType.Lecture);
         }
         else
         {
@@ -317,7 +330,8 @@ public static partial class AcademicValidators
             DayOfWeek: input.DayOfWeek,
             StartTime: new TimeOnly(input.StartTime.Hour, input.StartTime.Minute),
             EndTime: new TimeOnly(input.EndTime.Hour, input.EndTime.Minute),
-            Room: NormalizeTypography(input.Room));
+            Room: NormalizeTypography(input.Room),
+            SessionKind: Enum.IsDefined(input.SessionKind) ? input.SessionKind : AttendanceSessionType.Lecture);
     }
 
     public static IReadOnlyDictionary<string, string> ValidateAttendance(AttendanceInput input)

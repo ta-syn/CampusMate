@@ -127,7 +127,7 @@ public static class AvatarImageCodec
 
     private static byte[]? TryDownscaleToPng(byte[] rawBytes)
     {
-        if (Application.Current is null)
+        if (Application.Current is null || rawBytes.Length <= 36)
         {
             return null;
         }

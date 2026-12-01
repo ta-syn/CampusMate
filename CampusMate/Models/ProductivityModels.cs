@@ -11,7 +11,8 @@ public sealed record NoteInput(
     int? CourseId,
     string Title,
     string Content,
-    bool IsPinned);
+    bool IsPinned,
+    string? Tags = null);
 
 /// <summary>
 /// Validated transfer model for creating or updating a <see cref="StudyTask"/> record.
@@ -88,7 +89,7 @@ public enum StudyTaskSortOption
 /// </summary>
 public sealed record NoteListItem
 {
-    public NoteListItem(Note note)
+    public NoteListItem(Note note, string? activeSearchQuery = null)
     {
         SourceNote = note;
         Id = note.Id;
@@ -99,7 +100,11 @@ public sealed record NoteListItem
         CourseDisplay = HasCourse ? $"{CourseCode} — {CourseName}" : "Independent Note (No Course)";
         Title = note.Title;
         Content = note.Content;
-        ContentPreview = BuildContentPreview(note.Content);
+        ContentPreview = NoteSnippetHelper.ExtractMatchSnippet(note.Content, activeSearchQuery);
+        Tags = note.Tags ?? string.Empty;
+        TagList = NoteSnippetHelper.ParseTags(note.Tags);
+        HasTags = TagList.Count > 0;
+        TagsDisplay = string.Join("  ", TagList);
         IsPinned = note.IsPinned;
         PinStatusLabel = note.IsPinned ? "Pinned" : "Standard";
         PinActionLabel = note.IsPinned ? "Unpin" : "Pin";
@@ -119,18 +124,16 @@ public sealed record NoteListItem
     public string Title { get; }
     public string Content { get; }
     public string ContentPreview { get; }
+    public string Tags { get; }
+    public IReadOnlyList<string> TagList { get; }
+    public bool HasTags { get; }
+    public string TagsDisplay { get; }
     public bool IsPinned { get; }
     public string PinStatusLabel { get; }
     public string PinActionLabel { get; }
     public string CreatedAtDisplay { get; }
     public string UpdatedAtDisplay { get; }
     public string TimestampsSummary { get; }
-
-    private static string BuildContentPreview(string rawContent)
-    {
-        var singleLine = (rawContent ?? string.Empty).Replace("\r\n", " ").Replace('\n', ' ').Trim();
-        return singleLine.Length <= 150 ? singleLine : $"{singleLine[..147]}...";
-    }
 }
 
 /// <summary>

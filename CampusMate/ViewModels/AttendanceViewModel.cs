@@ -20,6 +20,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
     private readonly IAppPreferencesService? _preferencesService;
+    private readonly IDataExportService? _dataExportService;
 
     private CancellationTokenSource? _lookupCts;
     private bool _suppressAutoLookup;
@@ -52,7 +53,8 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public AttendanceViewModel(
         IAttendanceService attendanceService,
         ICourseService courseService,
-        IAppPreferencesService? preferencesService = null)
+        IAppPreferencesService? preferencesService = null,
+        IDataExportService? dataExportService = null)
         : base(
             section: AppSection.Attendance,
             title: "Attendance",
@@ -66,6 +68,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         _attendanceService = attendanceService;
         _courseService = courseService;
         _preferencesService = preferencesService;
+        _dataExportService = dataExportService;
 
         CourseOptions = [];
         SessionTypeOptions =
@@ -94,6 +97,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         CourseSummaries = [];
         AttendanceHistory = [];
         TodaysQuickMarkItems = [];
+        AttendanceChartPoints = [];
 
         _overallSummary = new OverallAttendanceSummary(
             TotalCourses: 0,
@@ -120,6 +124,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
         ToggleHistorySortCommand = new RelayCommand(() => SortHistoryAscending = !SortHistoryAscending);
         ClearHistoryFiltersCommand = new RelayCommand(ClearHistoryFilters, () => HasActiveHistoryFilters);
+        ExportAttendanceCsvCommand = new AsyncRelayCommand(() => ExportAttendanceCsvAsync(), () => _dataExportService is not null && CourseSummaries.Count > 0);
 
         QuickMarkPresentCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
             item => QuickMarkAsync(item, AttendanceStatus.Present), item => item is not null && !IsSaving);
@@ -144,6 +149,8 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public ObservableCollection<CourseAttendanceSummary> CourseSummaries { get; }
     public ObservableCollection<AttendanceHistoryItem> AttendanceHistory { get; }
     public ObservableCollection<QuickMarkScheduleItem> TodaysQuickMarkItems { get; }
+    public ObservableCollection<AttendanceBarPoint> AttendanceChartPoints { get; }
+    public IAsyncRelayCommand ExportAttendanceCsvCommand { get; }
 
     public bool HasTodaysQuickMarkItems => TodaysQuickMarkItems.Count > 0;
     public string TargetThresholdDisplay =>
@@ -827,6 +834,20 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             CourseSummaries.Add(summary);
         }
 
+        var courses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+        var courseMap = courses.ToDictionary(c => c.Id);
+        var bars = DashboardAnalyticsCalculator.BuildAttendanceBars(
+            coursesSummary,
+            courseMap,
+            _preferencesService?.LoadTargetAttendancePercent() ?? 75.0);
+        AttendanceChartPoints.Clear();
+        foreach (var bar in bars)
+        {
+            AttendanceChartPoints.Add(bar);
+        }
+
+        ExportAttendanceCsvCommand.NotifyCanExecuteChanged();
+
         TodaysQuickMarkItems.Clear();
         foreach (var q in quickMarks)
         {
@@ -837,6 +858,29 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(HasTodaysQuickMarkItems));
         OnPropertyChanged(nameof(TargetThresholdDisplay));
         await RefreshHistoryOnlyAsync(cancellationToken);
+    }
+
+    public async Task<bool> ExportAttendanceCsvAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || CourseSummaries.Count == 0)
+        {
+            return false;
+        }
+
+        var csv = _dataExportService.BuildAttendanceCsv(CourseSummaries.ToList());
+        var saved = await _dataExportService.ExportTextWithPickerAsync(
+            $"campusmate-attendance-{DateTime.Now:yyyyMMdd}.csv",
+            "Export Attendance Summary CSV",
+            "csv",
+            "CSV Spreadsheet",
+            csv,
+            cancellationToken);
+        if (saved)
+        {
+            ShowSuccess("Exported course attendance report to CSV.");
+        }
+
+        return saved;
     }
 
     private async Task RefreshHistoryOnlyAsync(CancellationToken cancellationToken)

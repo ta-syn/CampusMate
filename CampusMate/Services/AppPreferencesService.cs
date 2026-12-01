@@ -173,6 +173,42 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public bool LoadSidebarCollapsed()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.SidebarCollapsed ?? false;
+        }
+    }
+
+    public void SaveSidebarCollapsed(bool collapsed)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.SidebarCollapsed = collapsed;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public bool LoadDesktopNotificationsEnabled()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.DesktopNotificationsEnabled ?? false;
+        }
+    }
+
+    public void SaveDesktopNotificationsEnabled(bool enabled)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.DesktopNotificationsEnabled = enabled;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     private PreferencesPayload? ReadPayloadUnsafe()
     {
         try
@@ -232,5 +268,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
         public double? TargetAttendancePercent { get; set; }
         public double? LateAttendanceWeight { get; set; }
         public int? ActiveSemesterId { get; set; }
+        public bool? SidebarCollapsed { get; set; }
+        public bool? DesktopNotificationsEnabled { get; set; }
     }
 }

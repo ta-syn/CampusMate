@@ -19,6 +19,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 {
     private readonly INoteService _noteService;
     private readonly ICourseService _courseService;
+    private readonly IDataExportService? _dataExportService;
 
     private int? _editingNoteId;
     private NoteListItem? _pendingDeleteItem;
@@ -26,6 +27,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private string _originalTitle = string.Empty;
     private string _originalContent = string.Empty;
+    private string _originalTags = string.Empty;
     private int? _originalCourseId;
     private bool _originalIsPinned;
     private Action? _pendingDiscardAction;
@@ -33,14 +35,17 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     private bool _isEditorOpen;
     private bool _isDeleteConfirmVisible;
     private bool _isDiscardConfirmVisible;
+    private bool _isMarkdownPreviewOpen = true;
 
     private SelectionOption<int?> _selectedEditorCourse;
     private string _titleInput = string.Empty;
     private string _contentInput = string.Empty;
+    private string _tagsInput = string.Empty;
     private bool _isPinnedInput;
 
     private string _searchText = string.Empty;
     private SelectionOption<int?> _selectedCourseFilter;
+    private SelectionOption<string?> _selectedTagFilter;
     private NotePinFilter _selectedPinFilter = NotePinFilter.All;
     private SelectionOption<NoteSortOption> _selectedSortOption;
 
@@ -49,22 +54,25 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     private string? _courseError;
     private string? _titleError;
     private string? _contentError;
+    private string? _tagsError;
 
     public NotesViewModel(
         INoteService noteService,
-        ICourseService courseService)
+        ICourseService courseService,
+        IDataExportService? dataExportService = null)
         : base(
             section: AppSection.Notes,
             title: "Notes",
-            subtitle: "Course lecture notes, standalone study summaries, pinning & search",
+            subtitle: "Markdown lecture notes, #tags, live preview, pinning & snippet search",
             description:
-                "Capture, organize by course or standalone, pin exam cheat sheets, and search across notes.")
+                "Capture rich Markdown notes (up to 100k chars), organize with #tags, pin essentials, and export .md.")
     {
         ArgumentNullException.ThrowIfNull(noteService);
         ArgumentNullException.ThrowIfNull(courseService);
 
         _noteService = noteService;
         _courseService = courseService;
+        _dataExportService = dataExportService;
 
         EditorCourseOptions = [new(null, "Independent Note (No Course)")];
         _selectedEditorCourse = EditorCourseOptions[0];
@@ -75,6 +83,9 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
             new(0, "Independent Notes (No Course)")
         ];
         _selectedCourseFilter = FilterCourseOptions[0];
+
+        TagFilterOptions = [new(null, "All Tags")];
+        _selectedTagFilter = TagFilterOptions[0];
 
         SortOptions =
         [
@@ -109,6 +120,10 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         ShowPinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.PinnedOnly);
         ShowUnpinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.UnpinnedOnly);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
+        ToggleMarkdownPreviewCommand = new RelayCommand(() => IsMarkdownPreviewOpen = !IsMarkdownPreviewOpen);
+        ExportNoteMarkdownCommand = new AsyncRelayCommand<NoteListItem>(
+            ExportNoteMarkdownAsync,
+            item => item is not null && _dataExportService is not null);
 
         InitializationTask = LoadNotesAsync();
     }
@@ -120,6 +135,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     public ObservableCollection<SelectionOption<int?>> EditorCourseOptions { get; }
     public ObservableCollection<SelectionOption<int?>> FilterCourseOptions { get; }
+    public ObservableCollection<SelectionOption<string?>> TagFilterOptions { get; }
     public IReadOnlyList<SelectionOption<NoteSortOption>> SortOptions { get; }
 
     public ObservableCollection<NoteListItem> PinnedNotes { get; }
@@ -205,8 +221,23 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         IsEditorOpen &&
         (!string.Equals(TitleInput, _originalTitle, StringComparison.Ordinal) ||
          !string.Equals(ContentInput, _originalContent, StringComparison.Ordinal) ||
+         !string.Equals(TagsInput, _originalTags, StringComparison.Ordinal) ||
          SelectedEditorCourse.Value != _originalCourseId ||
          IsPinnedInput != _originalIsPinned);
+
+    public bool IsMarkdownPreviewOpen
+    {
+        get => _isMarkdownPreviewOpen;
+        set
+        {
+            if (SetProperty(ref _isMarkdownPreviewOpen, value))
+            {
+                OnPropertyChanged(nameof(MarkdownPreviewToggleLabel));
+            }
+        }
+    }
+
+    public string MarkdownPreviewToggleLabel => IsMarkdownPreviewOpen ? "Hide Preview" : "Live Markdown";
 
     public bool ShowEmptyNotesState => !IsLoading && Summary.TotalCount == 0 && !IsEditorOpen;
     public bool ShowNoPinnedNotesState => !IsLoading && Summary.TotalCount > 0 && SelectedPinFilter == NotePinFilter.PinnedOnly && FilteredNotes.Count == 0;
@@ -271,6 +302,33 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
             {
                 ContentError = null;
                 OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public string TagsInput
+    {
+        get => _tagsInput;
+        set
+        {
+            if (SetProperty(ref _tagsInput, value ?? string.Empty))
+            {
+                TagsError = null;
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+    }
+
+    public SelectionOption<string?> SelectedTagFilter
+    {
+        get => _selectedTagFilter;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedTagFilter, value))
+            {
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
             }
         }
     }
@@ -352,11 +410,15 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     public bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(SearchText) ||
         SelectedCourseFilter.Value.HasValue ||
+        !string.IsNullOrWhiteSpace(SelectedTagFilter.Value) ||
         SelectedPinFilter != NotePinFilter.All;
 
     public string? CourseError { get => _courseError; private set => SetProperty(ref _courseError, value); }
     public string? TitleError { get => _titleError; private set => SetProperty(ref _titleError, value); }
     public string? ContentError { get => _contentError; private set => SetProperty(ref _contentError, value); }
+    public string? TagsError { get => _tagsError; private set => SetProperty(ref _tagsError, value); }
+    public IRelayCommand ToggleMarkdownPreviewCommand { get; }
+    public IAsyncRelayCommand<NoteListItem> ExportNoteMarkdownCommand { get; }
 
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginCreateNoteCommand { get; }
@@ -486,7 +548,8 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
             CourseId: SelectedEditorCourse.Value,
             Title: TitleInput,
             Content: ContentInput,
-            IsPinned: IsPinnedInput);
+            IsPinned: IsPinnedInput,
+            Tags: TagsInput);
 
         var errors = AcademicValidators.ValidateNote(input);
         if (errors.Count > 0)
@@ -649,10 +712,12 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     {
         _searchText = string.Empty;
         _selectedCourseFilter = FilterCourseOptions[0];
+        _selectedTagFilter = TagFilterOptions[0];
         _selectedPinFilter = NotePinFilter.All;
 
         OnPropertyChanged(nameof(SearchText));
         OnPropertyChanged(nameof(SelectedCourseFilter));
+        OnPropertyChanged(nameof(SelectedTagFilter));
         OnPropertyChanged(nameof(SelectedPinFilter));
         OnPropertyChanged(nameof(IsAllPinFilterSelected));
         OnPropertyChanged(nameof(IsPinnedFilterSelected));
@@ -676,11 +741,13 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         _originalCourseId = defaultCourse.Value;
         _originalTitle = string.Empty;
         _originalContent = string.Empty;
+        _originalTags = string.Empty;
         _originalIsPinned = false;
 
         SelectedEditorCourse = defaultCourse;
         TitleInput = string.Empty;
         ContentInput = string.Empty;
+        TagsInput = string.Empty;
         IsPinnedInput = false;
         NotifyEditorModeProperties();
         IsEditorOpen = true;
@@ -698,11 +765,13 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         _originalCourseId = targetCourse.Value;
         _originalTitle = item.Title;
         _originalContent = item.Content;
+        _originalTags = item.Tags;
         _originalIsPinned = item.IsPinned;
 
         SelectedEditorCourse = targetCourse;
         TitleInput = item.Title;
         ContentInput = item.Content;
+        TagsInput = item.Tags;
         IsPinnedInput = item.IsPinned;
         NotifyEditorModeProperties();
         IsEditorOpen = true;
@@ -715,6 +784,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         _editingNoteId = null;
         _originalTitle = string.Empty;
         _originalContent = string.Empty;
+        _originalTags = string.Empty;
         _originalCourseId = null;
         _originalIsPinned = false;
         NotifyEditorModeProperties();
@@ -759,8 +829,26 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private async Task RefreshSummariesAndListAsync(CancellationToken cancellationToken)
     {
-        var (summary, _) = await _noteService.GetNotesOverviewAsync(cancellationToken);
+        var (summary, allNotes) = await _noteService.GetNotesOverviewAsync(cancellationToken);
         Summary = summary;
+
+        var currentTag = SelectedTagFilter.Value;
+        var distinctTags = allNotes
+            .SelectMany(n => n.TagList)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        TagFilterOptions.Clear();
+        TagFilterOptions.Add(new(null, "All Tags"));
+        foreach (var tag in distinctTags)
+        {
+            TagFilterOptions.Add(new(tag, tag));
+        }
+
+        _selectedTagFilter = TagFilterOptions.FirstOrDefault(t => string.Equals(t.Value, currentTag, StringComparison.OrdinalIgnoreCase))
+            ?? TagFilterOptions[0];
+        OnPropertyChanged(nameof(SelectedTagFilter));
 
         PinnedNotes.Clear();
         foreach (var pinned in summary.PinnedNotes)
@@ -778,6 +866,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
             courseFilter: SelectedCourseFilter.Value,
             pinFilter: SelectedPinFilter,
             sortBy: SelectedSortOption.Value,
+            tagFilter: SelectedTagFilter.Value,
             cancellationToken: cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -815,6 +904,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         CourseError = errors.GetValueOrDefault(nameof(Note.CourseId));
         TitleError = errors.GetValueOrDefault(nameof(Note.Title));
         ContentError = errors.GetValueOrDefault(nameof(Note.Content));
+        TagsError = errors.GetValueOrDefault(nameof(Note.Tags));
     }
 
     private void ClearValidationErrors()
@@ -822,5 +912,35 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         CourseError = null;
         TitleError = null;
         ContentError = null;
+        TagsError = null;
+    }
+
+    public async Task<bool> ExportNoteMarkdownAsync(NoteListItem? item, CancellationToken cancellationToken = default)
+    {
+        if (item is null || _dataExportService is null)
+        {
+            return false;
+        }
+
+        var safeTitle = new string(item.Title.Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '-').ToArray()).Trim('-');
+        if (string.IsNullOrWhiteSpace(safeTitle))
+        {
+            safeTitle = "study-note";
+        }
+
+        var md = _dataExportService.BuildNoteMarkdown(item);
+        var saved = await _dataExportService.ExportTextWithPickerAsync(
+            $"{safeTitle}.md",
+            "Export Markdown Note",
+            "md",
+            "Markdown Document",
+            md,
+            cancellationToken);
+        if (saved)
+        {
+            ShowSuccess($"Exported \"{item.Title}\" as Markdown (.md).");
+        }
+
+        return saved;
     }
 }

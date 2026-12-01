@@ -14,6 +14,7 @@ public sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignmen
         builder.Property(a => a.Title).IsRequired().HasMaxLength(160);
         builder.Property(a => a.Description).HasMaxLength(2000);
         builder.Property(a => a.DueDate).IsRequired();
+        builder.Property(a => a.DueTime);
 
         builder.Property(a => a.Status)
             .IsRequired()

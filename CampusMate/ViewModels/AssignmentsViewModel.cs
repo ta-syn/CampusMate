@@ -19,6 +19,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
 {
     private readonly IAssignmentService _assignmentService;
     private readonly ICourseService _courseService;
+    private readonly IDataExportService? _dataExportService;
 
     private DateTime? _simulatedNow;
     private int? _editingAssignmentId;
@@ -32,6 +33,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
     private string _titleInput = string.Empty;
     private string _descriptionInput = string.Empty;
     private DateTime? _dueDateInput = DateTime.Today.AddDays(3);
+    private TimeSpan? _dueTimeInput;
     private TaskPriority _selectedPriorityInput = TaskPriority.Medium;
     private AssignmentStatus _selectedStatusInput = AssignmentStatus.Pending;
     private string _obtainedMarksInput = string.Empty;
@@ -58,7 +60,8 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
 
     public AssignmentsViewModel(
         IAssignmentService assignmentService,
-        ICourseService courseService)
+        ICourseService courseService,
+        IDataExportService? dataExportService = null)
         : base(
             section: AppSection.Assignments,
             title: "Assignments",
@@ -71,6 +74,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
 
         _assignmentService = assignmentService;
         _courseService = courseService;
+        _dataExportService = dataExportService;
 
         CourseOptions = [];
         FilterCourseOptions = [new(0, "All Courses")];
@@ -134,7 +138,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         SelectPendingStatusCommand = new RelayCommand(() => SelectedStatusInput = AssignmentStatus.Pending);
         SelectInProgressStatusCommand = new RelayCommand(() => SelectedStatusInput = AssignmentStatus.InProgress);
         SelectSubmittedStatusCommand = new RelayCommand(() => SelectedStatusInput = AssignmentStatus.Submitted);
+        ClearDueTimeCommand = new RelayCommand(() => DueTimeInput = null);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
+        ExportAssignmentsCsvCommand = new AsyncRelayCommand(() => ExportAssignmentsCsvAsync(), () => _dataExportService is not null && FilteredAssignments.Count > 0);
 
         InitializationTask = LoadAssignmentsAsync();
     }
@@ -288,6 +294,22 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
             }
         }
     }
+
+    public TimeSpan? DueTimeInput
+    {
+        get => _dueTimeInput;
+        set
+        {
+            if (SetProperty(ref _dueTimeInput, value))
+            {
+                OnPropertyChanged(nameof(HasDueTimeInput));
+            }
+        }
+    }
+
+    public bool HasDueTimeInput => _dueTimeInput.HasValue;
+    public IRelayCommand ClearDueTimeCommand { get; }
+    public IAsyncRelayCommand ExportAssignmentsCsvCommand { get; }
 
     public string ObtainedMarksInput
     {
@@ -500,6 +522,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         TitleInput = string.Empty;
         DescriptionInput = string.Empty;
         DueDateInput = (_simulatedNow ?? DateTime.Today).AddDays(3);
+        DueTimeInput = null;
         SelectedPriorityInput = TaskPriority.Medium;
         SelectedStatusInput = AssignmentStatus.Pending;
         ObtainedMarksInput = string.Empty;
@@ -523,6 +546,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         TitleInput = item.Title;
         DescriptionInput = item.Description;
         DueDateInput = item.DueDate.ToDateTime(TimeOnly.MinValue);
+        DueTimeInput = item.DueTime?.ToTimeSpan();
         SelectedPriorityInput = item.Priority;
         SelectedStatusInput = item.StoredStatus is AssignmentStatus.Pending or AssignmentStatus.InProgress or AssignmentStatus.Submitted
             ? item.StoredStatus
@@ -542,6 +566,29 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         }
 
         SelectedAssignmentDetail = SelectedAssignmentDetail?.Id == item.Id ? null : item;
+    }
+
+    public async Task<bool> ExportAssignmentsCsvAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || FilteredAssignments.Count == 0)
+        {
+            return false;
+        }
+
+        var csv = _dataExportService.BuildAssignmentsCsv(FilteredAssignments.ToList());
+        var saved = await _dataExportService.ExportTextWithPickerAsync(
+            $"campusmate-assignments-{DateTime.Now:yyyyMMdd}.csv",
+            "Export Assignments CSV",
+            "csv",
+            "CSV Spreadsheet",
+            csv,
+            cancellationToken);
+        if (saved)
+        {
+            ShowSuccess("Exported assignments list to CSV.");
+        }
+
+        return saved;
     }
 
     public void CancelForm()
@@ -585,7 +632,8 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
             Status: SelectedStatusInput,
             ObtainedMarks: obtainedMarks,
             MaxMarks: maxMarks,
-            WeightPercentage: weightPercentage);
+            WeightPercentage: weightPercentage,
+            DueTime: DueTimeInput.HasValue ? TimeOnly.FromTimeSpan(DueTimeInput.Value) : null);
 
         var errors = new Dictionary<string, string>(AcademicValidators.ValidateAssignment(input), StringComparer.Ordinal);
         foreach (var pair in parseErrors)

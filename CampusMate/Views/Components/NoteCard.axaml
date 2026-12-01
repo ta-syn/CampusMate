@@ -70,9 +70,18 @@
                 </StackPanel>
             </Grid>
 
-            <TextBlock Classes="meta-text"
-                       FontSize="11.5"
-                       Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0"
+                           Classes="meta-text"
+                           FontSize="11.5"
+                           Text="{Binding TimestampsSummary, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+                <TextBlock Grid.Column="1"
+                           Classes="meta-text"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource PrimaryBrush}"
+                           IsVisible="{Binding HasTags, RelativeSource={RelativeSource AncestorType=components:NoteCard}}"
+                           Text="{Binding TagsDisplay, RelativeSource={RelativeSource AncestorType=components:NoteCard}}" />
+            </Grid>
         </StackPanel>
     </Border>
 

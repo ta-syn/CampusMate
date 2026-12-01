@@ -21,4 +21,8 @@ public interface IAppPreferencesService
     void SaveLateAttendanceWeight(double weight);
     int? LoadActiveSemesterId();
     void SaveActiveSemesterId(int? semesterId);
+    bool LoadSidebarCollapsed();
+    void SaveSidebarCollapsed(bool collapsed);
+    bool LoadDesktopNotificationsEnabled();
+    void SaveDesktopNotificationsEnabled(bool enabled);
 }

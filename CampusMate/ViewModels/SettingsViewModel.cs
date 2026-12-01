@@ -25,12 +25,23 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly IAppPreferencesService? _preferencesService;
     private readonly IAppUpdateService? _appUpdateService;
     private readonly IExternalLauncherService? _externalLauncherService;
+    private readonly IDataExportService? _dataExportService;
+    private readonly ICourseService? _courseService;
+    private readonly IClassRoutineService? _routineService;
+    private readonly IAssignmentService? _assignmentService;
+    private readonly IExamService? _examService;
+    private readonly ISemesterService? _semesterService;
 
     private CancellationTokenSource? _updateCheckCts;
     private bool _cleanedUp;
     private bool _isBusy;
     private bool _isCheckingForUpdates;
     private bool _autoCheckForUpdates;
+    private bool _desktopNotificationsEnabled;
+    private bool _isDownloadingUpdate;
+    private double _updateDownloadProgress;
+    private string? _updateDownloadMessage;
+    private string? _verifiedInstallerPath;
     private bool _isPasswordFormOpen;
     private bool _isRecoveryFormOpen;
     private bool _isRestoreConfirmVisible;
@@ -64,14 +75,20 @@ public sealed class SettingsViewModel : PageViewModelBase
         IDatabaseFilePicker? databaseFilePicker = null,
         IAppPreferencesService? preferencesService = null,
         IAppUpdateService? appUpdateService = null,
-        IExternalLauncherService? externalLauncherService = null)
+        IExternalLauncherService? externalLauncherService = null,
+        IDataExportService? dataExportService = null,
+        ICourseService? courseService = null,
+        IClassRoutineService? routineService = null,
+        IAssignmentService? assignmentService = null,
+        IExamService? examService = null,
+        ISemesterService? semesterService = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Appearance, account password, app updates, SQLite backup/restore & environment health",
+            subtitle: "Appearance, notifications, exports, verified updates & SQLite backup",
             description:
-                "Switch between Obsidian Light, Dark, and System themes live, update your local account password, " +
-                "check GitHub Releases for app updates, and export or restore verified SQLite backups cleanly.")
+                "Switch between Obsidian Light/Dark/System themes, export academic calendars/reports, " +
+                "verify SHA-256 app updates, and export or restore WAL-safe SQLite backups.")
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
@@ -88,7 +105,14 @@ public sealed class SettingsViewModel : PageViewModelBase
         _preferencesService = preferencesService;
         _appUpdateService = appUpdateService;
         _externalLauncherService = externalLauncherService;
+        _dataExportService = dataExportService;
+        _courseService = courseService;
+        _routineService = routineService;
+        _assignmentService = assignmentService;
+        _examService = examService;
+        _semesterService = semesterService;
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
+        _desktopNotificationsEnabled = preferencesService?.LoadDesktopNotificationsEnabled() ?? false;
 
         GradeScaleOptions =
         [
@@ -155,6 +179,18 @@ public sealed class SettingsViewModel : PageViewModelBase
         OpenReleaseNotesCommand = new AsyncRelayCommand(
             OpenReleaseNotesAsync,
             () => CanViewReleaseNotes);
+        DownloadAndVerifyUpdateCommand = new AsyncRelayCommand(
+            () => DownloadAndVerifyUpdateAsync(),
+            () => IsUpdateAvailable && !IsDownloadingUpdate && _appUpdateService is not null);
+        OpenVerifiedInstallerCommand = new RelayCommand(
+            OpenVerifiedInstallerFolder,
+            () => HasVerifiedInstallerReady);
+        ExportAcademicReportHtmlCommand = new AsyncRelayCommand(
+            () => ExportAcademicReportHtmlAsync(),
+            () => !IsBusy && _dataExportService is not null && _courseService is not null);
+        ExportAcademicIcsCommand = new AsyncRelayCommand(
+            () => ExportAcademicIcsAsync(),
+            () => !IsBusy && _dataExportService is not null && _routineService is not null);
 
         ExportBackupCommand = new AsyncRelayCommand(() => ExportBackupInteractiveAsync(), () => !IsBusy);
         BrowseRestoreBackupCommand = new AsyncRelayCommand(() => BrowseRestoreBackupAsync(), () => !IsBusy);
@@ -168,6 +204,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         if (_appUpdateService is not null)
         {
             _appUpdateService.UpdateStateChanged += OnUpdateStateChanged;
+            _appUpdateService.DownloadStateChanged += OnDownloadStateChanged;
         }
     }
 
@@ -349,6 +386,10 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
     public IAsyncRelayCommand DownloadUpdateCommand { get; }
     public IAsyncRelayCommand OpenReleaseNotesCommand { get; }
+    public IAsyncRelayCommand DownloadAndVerifyUpdateCommand { get; }
+    public IRelayCommand OpenVerifiedInstallerCommand { get; }
+    public IAsyncRelayCommand ExportAcademicReportHtmlCommand { get; }
+    public IAsyncRelayCommand ExportAcademicIcsCommand { get; }
     public IRelayCommand ExportBackupCommand { get; }
     public IRelayCommand BrowseRestoreBackupCommand { get; }
     public IRelayCommand ConfirmRestoreCommand { get; }
@@ -409,6 +450,55 @@ public sealed class SettingsViewModel : PageViewModelBase
             }
         }
     }
+
+    public bool DesktopNotificationsEnabled
+    {
+        get => _desktopNotificationsEnabled;
+        set
+        {
+            if (SetProperty(ref _desktopNotificationsEnabled, value))
+            {
+                _preferencesService?.SaveDesktopNotificationsEnabled(value);
+                ShowSuccess(value
+                    ? "Desktop OS reminders enabled for upcoming classes, exams & focus sessions."
+                    : "Desktop OS alerts muted (in-app notification bell stays active).");
+            }
+        }
+    }
+
+    public bool IsDownloadingUpdate
+    {
+        get => _isDownloadingUpdate;
+        private set
+        {
+            if (SetProperty(ref _isDownloadingUpdate, value))
+            {
+                DownloadAndVerifyUpdateCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public double UpdateDownloadProgress
+    {
+        get => _updateDownloadProgress;
+        private set => SetProperty(ref _updateDownloadProgress, value);
+    }
+
+    public string? UpdateDownloadMessage
+    {
+        get => _updateDownloadMessage;
+        private set
+        {
+            if (SetProperty(ref _updateDownloadMessage, value))
+            {
+                OnPropertyChanged(nameof(HasUpdateDownloadStatus));
+            }
+        }
+    }
+
+    public bool HasUpdateDownloadStatus => !string.IsNullOrWhiteSpace(_updateDownloadMessage);
+    public bool HasVerifiedInstallerReady => !string.IsNullOrWhiteSpace(_verifiedInstallerPath) && File.Exists(_verifiedInstallerPath);
+    public string VerifiedInstallerFileName => string.IsNullOrWhiteSpace(_verifiedInstallerPath) ? string.Empty : Path.GetFileName(_verifiedInstallerPath);
 
     public bool IsCheckingForUpdates
     {
@@ -858,6 +948,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         if (_appUpdateService is not null)
         {
             _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
+            _appUpdateService.DownloadStateChanged -= OnDownloadStateChanged;
         }
 
         _cleanedUp = true;
@@ -927,6 +1018,184 @@ public sealed class SettingsViewModel : PageViewModelBase
             targetUri,
             "Opened CampusMate release notes in your browser.",
             "Could not open the GitHub Release page in your browser.");
+    }
+
+    public async Task<AppUpdateDownloadResult?> DownloadAndVerifyUpdateAsync(CancellationToken cancellationToken = default)
+    {
+        if (_appUpdateService is null || IsDownloadingUpdate || !IsUpdateAvailable)
+        {
+            return null;
+        }
+
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0.02;
+        UpdateDownloadMessage = "Preparing SHA-256 verified release download...";
+
+        try
+        {
+            var updatesDir = Path.Combine(
+                Path.GetDirectoryName(DatabasePath) ?? Path.GetTempPath(),
+                "Updates");
+            var progress = new Progress<double>(fraction => UpdateDownloadProgress = fraction);
+            var result = await _appUpdateService.DownloadAndVerifyUpdateAsync(updatesDir, progress, cancellationToken);
+
+            UpdateDownloadProgress = result.ProgressFraction;
+            UpdateDownloadMessage = result.StatusMessage;
+
+            if (result.ChecksumVerified && !string.IsNullOrWhiteSpace(result.DownloadedFilePath))
+            {
+                _verifiedInstallerPath = result.DownloadedFilePath;
+                OnPropertyChanged(nameof(HasVerifiedInstallerReady));
+                OnPropertyChanged(nameof(VerifiedInstallerFileName));
+                OpenVerifiedInstallerCommand.NotifyCanExecuteChanged();
+                ShowSuccess(result.StatusMessage);
+            }
+            else
+            {
+                ShowError(result.StatusMessage);
+            }
+
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateDownloadMessage = "Update download cancelled.";
+            return null;
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    public void OpenVerifiedInstallerFolder()
+    {
+        if (string.IsNullOrWhiteSpace(_verifiedInstallerPath) || !File.Exists(_verifiedInstallerPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var directory = Path.GetDirectoryName(_verifiedInstallerPath);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = _verifiedInstallerPath,
+                    UseShellExecute = true
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Saved installer at \"{_verifiedInstallerPath}\" (could not launch: {ex.Message}).");
+        }
+    }
+
+    public async Task<bool> ExportAcademicReportHtmlAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || _courseService is null || IsBusy)
+        {
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var (courses, termGpa, _) = await _courseService.GetCourseGradebookAsync(cancellationToken: cancellationToken);
+            var schedules = _routineService is not null
+                ? await _routineService.GetAllSchedulesAsync(cancellationToken)
+                : Array.Empty<ClassScheduleItem>();
+            var assignments = _assignmentService is not null
+                ? (await _assignmentService.GetAssignmentOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : Array.Empty<AssignmentListItem>();
+            var exams = _examService is not null
+                ? (await _examService.GetExamOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : Array.Empty<ExamListItem>();
+            var activeSem = _semesterService is not null
+                ? (_semesterService.ActiveWorkspaceSemesterId is { } activeSemId
+                    ? await _semesterService.GetSemesterByIdAsync(activeSemId, cancellationToken)
+                    : await _semesterService.GetCurrentSemesterAsync(cancellationToken))
+                : null;
+
+            var html = _dataExportService.BuildAcademicReportHtml(
+                _authService.CurrentStudent,
+                activeSem,
+                termGpa,
+                courses,
+                schedules,
+                assignments,
+                exams);
+
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-summary-{DateTime.Now:yyyyMMdd}.html",
+                "Export Printable Academic Report (.html)",
+                "html",
+                "HTML Academic Report",
+                html,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported printable Academic Summary report (.html).");
+            }
+
+            return saved;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> ExportAcademicIcsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || _routineService is null || IsBusy)
+        {
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var schedules = await _routineService.GetAllSchedulesAsync(cancellationToken);
+            var assignments = _assignmentService is not null
+                ? (await _assignmentService.GetAssignmentOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : null;
+            var exams = _examService is not null
+                ? (await _examService.GetExamOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : null;
+
+            var ics = IcsCalendarSerializer.SerializeAcademicCalendar(schedules, assignments, exams);
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-calendar-{DateTime.Now:yyyyMMdd}.ics",
+                "Export Academic Calendar (.ics)",
+                "ics",
+                "iCalendar File",
+                ics,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported class routine & deadlines to iCalendar (.ics).");
+            }
+
+            return saved;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void OnDownloadStateChanged(AppUpdateDownloadResult state)
+    {
+        if (_cleanedUp)
+        {
+            return;
+        }
+
+        UpdateDownloadProgress = state.ProgressFraction;
+        UpdateDownloadMessage = state.StatusMessage;
     }
 
     private async Task OpenReleaseDestinationAsync(Uri? uri, string successMessage, string errorMessage)
@@ -1025,6 +1294,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(UpdateDownloadButtonLabel));
         OnPropertyChanged(nameof(UpdateLastCheckedText));
         DownloadUpdateCommand.NotifyCanExecuteChanged();
+        DownloadAndVerifyUpdateCommand.NotifyCanExecuteChanged();
         OpenReleaseNotesCommand.NotifyCanExecuteChanged();
     }
 }

@@ -67,6 +67,10 @@ public static partial class AcademicValidators
             ? AssignmentStatus.Submitted
             : input.Status;
 
+        var normalizedDueTime = input.DueTime is { } dt
+            ? new TimeOnly(dt.Hour, dt.Minute)
+            : (TimeOnly?)null;
+
         return new AssignmentInput(
             CourseId: input.CourseId,
             Title: NormalizeTypography(input.Title),
@@ -76,7 +80,8 @@ public static partial class AcademicValidators
             Status: normalizedStatus,
             ObtainedMarks: input.ObtainedMarks is { } marks ? Math.Round(marks, 2) : null,
             MaxMarks: input.MaxMarks is { } max ? Math.Round(max, 2) : null,
-            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null);
+            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null,
+            DueTime: normalizedDueTime);
     }
 
     public static IReadOnlyDictionary<string, string> ValidateExam(ExamInput input)
@@ -125,6 +130,13 @@ public static partial class AcademicValidators
             errors[nameof(Exam.Notes)] = $"Notes cannot exceed {ExamNotesMaxLength} characters.";
         }
 
+        if (input.DurationMinutes is { } duration &&
+            (duration < ExamMinDurationMinutes || duration > ExamMaxDurationMinutes))
+        {
+            errors[nameof(Exam.DurationMinutes)] =
+                $"Exam duration must be between {ExamMinDurationMinutes} and {ExamMaxDurationMinutes} minutes.";
+        }
+
         ValidateAssessmentScoreFields(errors, input.ObtainedMarks, input.MaxMarks, input.WeightPercentage);
 
         return errors;
@@ -136,6 +148,9 @@ public static partial class AcademicValidators
 
         var trimmedLocation = NormalizeTypography(input.Location);
         var trimmedNotes = NormalizeTypography(input.Notes);
+        var normalizedStart = input.StartTime is { } st
+            ? new TimeOnly(st.Hour, st.Minute)
+            : (TimeOnly?)null;
 
         return new ExamInput(
             CourseId: input.CourseId,
@@ -146,7 +161,9 @@ public static partial class AcademicValidators
             Notes: string.IsNullOrEmpty(trimmedNotes) ? null : trimmedNotes,
             ObtainedMarks: input.ObtainedMarks is { } marks ? Math.Round(marks, 2) : null,
             MaxMarks: input.MaxMarks is { } max ? Math.Round(max, 2) : null,
-            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null);
+            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null,
+            StartTime: normalizedStart,
+            DurationMinutes: input.DurationMinutes);
     }
 
     public static IReadOnlyDictionary<string, string> ValidateNote(NoteInput input)
@@ -187,6 +204,12 @@ public static partial class AcademicValidators
             errors[nameof(Note.Content)] = $"Note content cannot exceed {NoteContentMaxLength} characters.";
         }
 
+        var rawTags = input.Tags?.Trim();
+        if (!string.IsNullOrEmpty(rawTags) && rawTags.Length > NoteTagsMaxLength)
+        {
+            errors[nameof(Note.Tags)] = $"Tags cannot exceed {NoteTagsMaxLength} characters.";
+        }
+
         return errors;
     }
 
@@ -198,7 +221,8 @@ public static partial class AcademicValidators
             CourseId: input.CourseId is > 0 ? input.CourseId : null,
             Title: NormalizeTypography(input.Title),
             Content: input.Content.TrimEnd(),
-            IsPinned: input.IsPinned);
+            IsPinned: input.IsPinned,
+            Tags: NoteSnippetHelper.NormalizeTagsString(input.Tags));
     }
 
     public static IReadOnlyDictionary<string, string> ValidateStudyTask(StudyTaskInput input)

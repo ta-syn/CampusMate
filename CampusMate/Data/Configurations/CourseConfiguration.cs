@@ -24,6 +24,7 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(c => c.TargetAttendancePercent);
         builder.Property(c => c.FinalLetterGrade).HasMaxLength(8);
         builder.Property(c => c.FinalNumericScore);
+        builder.Property(c => c.ColorHex).HasMaxLength(16);
         builder.Property(c => c.CreatedAt).IsRequired();
         builder.Property(c => c.UpdatedAt).IsRequired();
 

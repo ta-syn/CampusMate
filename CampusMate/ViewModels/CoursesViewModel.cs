@@ -19,6 +19,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
 {
     private readonly ICourseService _courseService;
     private readonly ISemesterService? _semesterService;
+    private readonly IDataExportService? _dataExportService;
 
     private int? _editingCourseId;
     private CourseListItem? _pendingDeleteCourse;
@@ -49,6 +50,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
     private string _targetAttendanceInput = string.Empty;
     private string _finalLetterGradeInput = string.Empty;
     private string _finalNumericScoreInput = string.Empty;
+    private string _colorHexInput = CourseColorPalette.Presets[0].Hex;
 
     private string _semesterNameInput = string.Empty;
     private DateTime? _semesterStartDateInput;
@@ -70,7 +72,8 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
 
     public CoursesViewModel(
         ICourseService courseService,
-        ISemesterService? semesterService = null)
+        ISemesterService? semesterService = null,
+        IDataExportService? dataExportService = null)
         : base(
             section: AppSection.Courses,
             title: "Courses",
@@ -81,6 +84,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         ArgumentNullException.ThrowIfNull(courseService);
         _courseService = courseService;
         _semesterService = semesterService;
+        _dataExportService = dataExportService;
 
         CreditFilterOptions =
         [
@@ -121,6 +125,11 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         SetCurrentSemesterCommand = new AsyncRelayCommand<SemesterListItem>(SetCurrentSemesterAsync, s => s is not null && !IsSaving);
         ToggleArchiveSemesterCommand = new AsyncRelayCommand<SemesterListItem>(ToggleArchiveSemesterAsync, s => s is not null && !IsSaving);
         DeleteSemesterCommand = new AsyncRelayCommand<SemesterListItem>(DeleteSemesterAsync, s => s is not null && !IsSaving);
+        SelectColorPresetCommand = new RelayCommand<string>(hex =>
+        {
+            if (!string.IsNullOrWhiteSpace(hex)) ColorHexInput = hex;
+        });
+        ExportCoursesCsvCommand = new AsyncRelayCommand(() => ExportCoursesCsvAsync(), () => _dataExportService is not null && FilteredCourses.Count > 0);
 
         InitializationTask = LoadCoursesAsync();
     }
@@ -347,6 +356,16 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         set { if (SetProperty(ref _finalNumericScoreInput, value)) FinalNumericScoreError = null; }
     }
 
+    public string ColorHexInput
+    {
+        get => _colorHexInput;
+        set { if (SetProperty(ref _colorHexInput, value ?? string.Empty)) ColorHexError = null; }
+    }
+
+    public IReadOnlyList<(string Name, string Hex)> ColorPresets => CourseColorPalette.Presets;
+    public string? ColorHexError { get => _colorHexError; private set => SetProperty(ref _colorHexError, value); }
+    private string? _colorHexError;
+
     public string SemesterNameInput
     {
         get => _semesterNameInput;
@@ -396,6 +415,8 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
     public IAsyncRelayCommand<SemesterListItem> SetCurrentSemesterCommand { get; }
     public IAsyncRelayCommand<SemesterListItem> ToggleArchiveSemesterCommand { get; }
     public IAsyncRelayCommand<SemesterListItem> DeleteSemesterCommand { get; }
+    public IRelayCommand<string> SelectColorPresetCommand { get; }
+    public IAsyncRelayCommand ExportCoursesCsvCommand { get; }
 
     public Task LoadCoursesAsync(CancellationToken cancellationToken = default) =>
         RunLoadAsync(RefreshCourseCollectionAsync, externalCancellationToken: cancellationToken);
@@ -431,6 +452,8 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         TargetAttendanceInput = string.Empty;
         FinalLetterGradeInput = string.Empty;
         FinalNumericScoreInput = string.Empty;
+        ColorHexInput = CourseColorPalette.Presets[FilteredCourses.Count % CourseColorPalette.Presets.Count].Hex;
+        ColorHexError = null;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -455,6 +478,8 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         TargetAttendanceInput = item.TargetAttendancePercent?.ToString("0.#") ?? string.Empty;
         FinalLetterGradeInput = item.FinalLetterGrade ?? string.Empty;
         FinalNumericScoreInput = item.FinalNumericScore?.ToString("0.##") ?? string.Empty;
+        ColorHexInput = item.ConfiguredColorHex ?? item.ColorHex;
+        ColorHexError = null;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -501,11 +526,13 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
             semesterId: SelectedCourseSemester.Value,
             targetAttendanceText: TargetAttendanceInput,
             finalLetterGrade: FinalLetterGradeInput,
-            finalNumericScoreText: FinalNumericScoreInput);
+            finalNumericScoreText: FinalNumericScoreInput,
+            colorHex: ColorHexInput);
 
         if (errors.Count > 0 || normalizedInput is null)
         {
             ApplyFieldErrors(errors);
+            ColorHexError = errors.GetValueOrDefault(nameof(Course.ColorHex));
             ShowError("Please fix the highlighted course fields before saving.");
             return false;
         }
@@ -534,6 +561,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         catch (InputValidationException ex)
         {
             ApplyFieldErrors(ex.FieldErrors);
+            ColorHexError = ex.FieldErrors.GetValueOrDefault(nameof(Course.ColorHex));
             ShowError(ex.UserMessage);
             return false;
         }
@@ -546,6 +574,29 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         {
             IsSaving = false;
         }
+    }
+
+    public async Task<bool> ExportCoursesCsvAsync(CancellationToken cancellationToken = default)
+    {
+        if (_dataExportService is null || FilteredCourses.Count == 0)
+        {
+            return false;
+        }
+
+        var csv = _dataExportService.BuildCoursesCsv(FilteredCourses.ToList());
+        var saved = await _dataExportService.ExportTextWithPickerAsync(
+            $"campusmate-courses-{DateTime.Now:yyyyMMdd}.csv",
+            "Export Courses CSV",
+            "csv",
+            "CSV Spreadsheet",
+            csv,
+            cancellationToken);
+        if (saved)
+        {
+            ShowSuccess("Exported courses & gradebook summary to CSV.");
+        }
+
+        return saved;
     }
 
     public async Task RequestDeleteCourseAsync(CourseListItem? item, CancellationToken cancellationToken = default)

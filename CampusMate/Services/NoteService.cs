@@ -27,11 +27,20 @@ public sealed class NoteService : INoteService
         _semesterService = semesterService;
     }
 
-    public async Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
+    public Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
         string? searchText = null,
         int? courseFilter = null,
         NotePinFilter pinFilter = NotePinFilter.All,
         NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
+        CancellationToken cancellationToken = default) =>
+        GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, tagFilter: null, cancellationToken);
+
+    public async Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
+        string? searchText,
+        int? courseFilter,
+        NotePinFilter pinFilter,
+        NoteSortOption sortBy,
+        string? tagFilter,
         CancellationToken cancellationToken = default)
     {
         try
@@ -66,8 +75,16 @@ public sealed class NoteService : INoteService
                 query = query.Where(n =>
                     EF.Functions.Like(n.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
                     EF.Functions.Like(n.Content, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (n.Tags != null && EF.Functions.Like(n.Tags, pattern, AcademicValidators.LikeEscapeCharacter)) ||
                     (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
                     (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)));
+            }
+
+            var normalizedTag = NoteSnippetHelper.NormalizeTagsString(tagFilter);
+            if (!string.IsNullOrEmpty(normalizedTag))
+            {
+                var tagPattern = AcademicValidators.BuildContainsLikePattern(normalizedTag);
+                query = query.Where(n => n.Tags != null && EF.Functions.Like(n.Tags, tagPattern, AcademicValidators.LikeEscapeCharacter));
             }
 
             query = sortBy switch
@@ -80,7 +97,14 @@ public sealed class NoteService : INoteService
             };
 
             var rows = await query.ToListAsync(cancellationToken);
-            var projected = rows.Select(n => new NoteListItem(n));
+            if (!string.IsNullOrEmpty(normalizedTag))
+            {
+                rows = rows
+                    .Where(n => NoteSnippetHelper.ParseTags(n.Tags).Contains(normalizedTag, StringComparer.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
+            var projected = rows.Select(n => new NoteListItem(n, searchText));
 
             // Keep Title sorts locale-predictable via StringComparer.OrdinalIgnoreCase on client projection
             return sortBy switch
@@ -247,6 +271,7 @@ public sealed class NoteService : INoteService
                 CourseId = normalized.CourseId,
                 Title = normalized.Title,
                 Content = normalized.Content,
+                Tags = normalized.Tags,
                 IsPinned = normalized.IsPinned,
                 CreatedAt = nowUtc,
                 UpdatedAt = nowUtc
@@ -296,6 +321,7 @@ public sealed class NoteService : INoteService
             existing.CourseId = normalized.CourseId;
             existing.Title = normalized.Title;
             existing.Content = normalized.Content;
+            existing.Tags = normalized.Tags;
             existing.IsPinned = normalized.IsPinned;
             existing.UpdatedAt = DateTime.UtcNow;
 

@@ -13,6 +13,7 @@ public sealed class Assignment
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public DateTime DueDate { get; set; }
+    public TimeOnly? DueTime { get; set; }
     public AssignmentStatus Status { get; set; } = AssignmentStatus.Pending;
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     public double? ObtainedMarks { get; set; }

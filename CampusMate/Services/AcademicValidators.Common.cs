@@ -27,6 +27,7 @@ public static partial class AcademicValidators
     public const int CourseNameMaxLength = 140;
     public const int InstructorNameMaxLength = 120;
     public const int CourseDescriptionMaxLength = 1000;
+    public const int CourseColorHexMaxLength = 16;
     public const double MinCreditHours = 0.0;
     public const double MaxCreditHours = 10.0;
 
@@ -38,9 +39,12 @@ public static partial class AcademicValidators
     public const int ExamTitleMaxLength = 160;
     public const int ExamLocationMaxLength = 120;
     public const int ExamNotesMaxLength = 1500;
+    public const int ExamMinDurationMinutes = 5;
+    public const int ExamMaxDurationMinutes = 600;
 
     public const int NoteTitleMaxLength = 160;
-    public const int NoteContentMaxLength = 10000;
+    public const int NoteContentMaxLength = 100000;
+    public const int NoteTagsMaxLength = 500;
     public const int StudyTaskTitleMaxLength = 160;
     public const int StudyTaskDescriptionMaxLength = 1000;
     public const string LikeEscapeCharacter = "\\";

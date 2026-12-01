@@ -49,7 +49,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
                 await SearchCoursesAsync(context, pattern, escape, perModuleFetchLimit, cancellationToken),
                 await SearchAssignmentsAsync(context, pattern, escape, perModuleFetchLimit, todayLocal, cancellationToken),
                 await SearchExamsAsync(context, pattern, escape, perModuleFetchLimit, cancellationToken),
-                await SearchNotesAsync(context, pattern, escape, perModuleFetchLimit, cancellationToken),
+                await SearchNotesAsync(context, query, pattern, escape, perModuleFetchLimit, cancellationToken),
                 await SearchSchedulesAsync(context, pattern, escape, perModuleFetchLimit, cancellationToken),
                 await SearchStudyTasksAsync(context, pattern, escape, perModuleFetchLimit, todayLocal, cancellationToken),
                 await SearchAttendancesAsync(context, pattern, escape, perModuleFetchLimit, cancellationToken)
@@ -217,6 +217,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
 
     private static async Task<IReadOnlyList<GlobalSearchResultItem>> SearchNotesAsync(
         CampusMateDbContext context,
+        string rawQuery,
         string pattern,
         string escape,
         int takeCount,
@@ -227,6 +228,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
             .Where(n =>
                 EF.Functions.Like(n.Title, pattern, escape) ||
                 EF.Functions.Like(n.Content, pattern, escape) ||
+                (n.Tags != null && EF.Functions.Like(n.Tags, pattern, escape)) ||
                 (n.Course != null && (
                     EF.Functions.Like(n.Course.CourseCode, pattern, escape) ||
                     EF.Functions.Like(n.Course.CourseName, pattern, escape))))
@@ -237,6 +239,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
                 n.Id,
                 n.Title,
                 n.Content,
+                n.Tags,
                 n.IsPinned,
                 CourseCode = n.Course != null ? n.Course.CourseCode : null
             })
@@ -246,8 +249,9 @@ public sealed class GlobalSearchService : IGlobalSearchService
         return notes.Select(n =>
         {
             var prefix = string.IsNullOrWhiteSpace(n.CourseCode) ? "Standalone note" : n.CourseCode;
-            var preview = BuildPreviewSnippet(n.Content);
-            var subtitle = string.IsNullOrEmpty(preview) ? prefix : $"{prefix} · {preview}";
+            var preview = NoteSnippetHelper.ExtractMatchSnippet(n.Content, rawQuery, maxLength: 68);
+            var tagsSuffix = string.IsNullOrWhiteSpace(n.Tags) ? string.Empty : $" · {n.Tags}";
+            var subtitle = string.IsNullOrEmpty(preview) ? $"{prefix}{tagsSuffix}" : $"{prefix} · {preview}";
 
             return new GlobalSearchResultItem(
                 RecordId: n.Id,

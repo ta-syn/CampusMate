@@ -107,9 +107,18 @@
                                 <TextBlock Classes="meta-text" Text="{Binding CourseDisplay}" />
                                 <TextBlock Classes="section-title" Text="{Binding Title}" />
                                 <TextBlock Classes="meta-text" Text="{Binding TimestampsSummary}" />
+                                <TextBlock Classes="meta-text"
+                                           IsVisible="{Binding HasTags}"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           Text="{Binding TagsDisplay}" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                <Button Classes="secondary-btn compact-btn"
+                                        AutomationProperties.Name="Export note as Markdown"
+                                        Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).ExportNoteMarkdownCommand}"
+                                        CommandParameter="{Binding}"
+                                        Content="Export .md" />
                                 <Button Classes="secondary-btn compact-btn"
                                         AutomationProperties.Name="Pin or unpin opened note"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).TogglePinCommand}"
@@ -127,12 +136,8 @@
                             </StackPanel>
                         </Grid>
 
-                        <Border Classes="cm-elevated-card" Padding="16">
-                            <TextBlock Classes="body-text"
-                                       FontSize="14"
-                                       LineHeight="22"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding Content}" />
+                        <Border Classes="cm-elevated-card" Padding="18">
+                            <components:MarkdownNoteView MarkdownText="{Binding Content}" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -159,7 +164,7 @@
                                     Content="Clear" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,*,*,1.35*" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="*,*,*,1.15*,1.15*" ColumnSpacing="10">
                             <Button Grid.Column="0"
                                     Classes="cm-choice-btn"
                                     Classes.active-primary="{Binding IsAllPinFilterSelected}"
@@ -186,6 +191,12 @@
                                       AutomationProperties.Name="Filter notes by course"
                                       ItemsSource="{Binding FilterCourseOptions}"
                                       SelectedItem="{Binding SelectedCourseFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="4"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter notes by tag"
+                                      ItemsSource="{Binding TagFilterOptions}"
+                                      SelectedItem="{Binding SelectedTagFilter, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -210,6 +221,8 @@
                                                          Title="{Binding Title}"
                                                          ContentPreview="{Binding ContentPreview}"
                                                          TimestampsSummary="{Binding TimestampsSummary}"
+                                                         TagsDisplay="{Binding TagsDisplay}"
+                                                         HasTags="{Binding HasTags}"
                                                          IsPinned="{Binding IsPinned}"
                                                          PinActionLabel="{Binding PinActionLabel}"
                                                          HasCourse="{Binding HasCourse}"
@@ -290,6 +303,8 @@
                                                  Title="{Binding Title}"
                                                  ContentPreview="{Binding ContentPreview}"
                                                  TimestampsSummary="{Binding TimestampsSummary}"
+                                                 TagsDisplay="{Binding TagsDisplay}"
+                                                 HasTags="{Binding HasTags}"
                                                  IsPinned="{Binding IsPinned}"
                                                  PinActionLabel="{Binding PinActionLabel}"
                                                  HasCourse="{Binding HasCourse}"

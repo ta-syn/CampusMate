@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
@@ -19,6 +20,8 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
 {
     private readonly IDashboardService _dashboardService;
     private readonly IDatabaseInitializer _databaseInitializer;
+    private readonly IStudyPlannerService? _studyPlannerService;
+    private readonly IAppPreferencesService? _preferencesService;
 
     private string _currentDateLabel = DateTime.Now.ToString("dddd, MMMM d, yyyy");
     private string _studentContextLabel = "Local SQLite Active";
@@ -62,7 +65,9 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public DashboardViewModel(
         IAppInfoService appInfoService,
         IDashboardService dashboardService,
-        IDatabaseInitializer databaseInitializer)
+        IDatabaseInitializer databaseInitializer,
+        IStudyPlannerService? studyPlannerService = null,
+        IAppPreferencesService? preferencesService = null)
         : base(
             section: AppSection.Dashboard,
             title: $"Welcome to {appInfoService.ApplicationName}",
@@ -76,6 +81,8 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
 
         _dashboardService = dashboardService;
         _databaseInitializer = databaseInitializer;
+        _studyPlannerService = studyPlannerService;
+        _preferencesService = preferencesService;
 
         GreetingHeading = $"Welcome to {appInfoService.ApplicationName}";
         GreetingSubheading = appInfoService.Subtitle;
@@ -89,6 +96,9 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         RecentNotes = [];
         TodayStudyTasks = [];
         UpcomingStudyTasks = [];
+        AttendanceBars = [];
+        StudyHeatmapCells = [];
+        WorkloadPoints = [];
 
         RefreshCommand = new AsyncRelayCommand(() => LoadDashboardAsync());
         InitializationTask = LoadDashboardAsync();
@@ -166,6 +176,12 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public ObservableCollection<NoteListItem> RecentNotes { get; }
     public ObservableCollection<StudyTaskListItem> TodayStudyTasks { get; }
     public ObservableCollection<StudyTaskListItem> UpcomingStudyTasks { get; }
+    public ObservableCollection<AttendanceBarPoint> AttendanceBars { get; }
+    public ObservableCollection<StudyHeatmapCell> StudyHeatmapCells { get; }
+    public ObservableCollection<WorkloadDayPoint> WorkloadPoints { get; }
+
+    public bool HasAttendanceChart => AttendanceBars.Count > 0;
+    public bool HasWorkloadChart => WorkloadPoints.Any(p => p.TotalItems > 0);
 
     public IAsyncRelayCommand RefreshCommand { get; }
 
@@ -300,6 +316,47 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
                 CumulativeCgpaBreakdown = cgpa.BreakdownSummary;
                 CumulativeCgpaTone = cgpa.Tone;
             }
+
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentTimestamp);
+            var coursesById = new Dictionary<int, Course>();
+            foreach (var c in snapshot.EnrolledCourses)
+            {
+                coursesById[c.Id] = c;
+            }
+
+            var targetPct = _preferencesService?.LoadTargetAttendancePercent() ?? 75.0;
+            var bars = DashboardAnalyticsCalculator.BuildAttendanceBars(snapshot.CourseAttendanceOverview, coursesById, targetPct);
+            AttendanceBars.Clear();
+            foreach (var bar in bars)
+            {
+                AttendanceBars.Add(bar);
+            }
+
+            IReadOnlyList<StudyTaskListItem> heatmapSourceTasks = _studyPlannerService is not null
+                ? (await _studyPlannerService.GetPlannerOverviewAsync(currentDateTime: nowOverride, cancellationToken: linkedToken)).AllTasks
+                : snapshot.TodayStudyTasks.Concat(snapshot.UpcomingStudyTasks).ToList();
+
+            var heatmap = DashboardAnalyticsCalculator.BuildStudyHeatmap(heatmapSourceTasks, todayLocal, weeks: 16);
+            StudyHeatmapCells.Clear();
+            foreach (var cell in heatmap)
+            {
+                StudyHeatmapCells.Add(cell);
+            }
+
+            var workload = DashboardAnalyticsCalculator.BuildUpcomingWorkload(
+                snapshot.UpcomingAssignments,
+                snapshot.UpcomingExams,
+                heatmapSourceTasks,
+                todayLocal,
+                days: 14);
+            WorkloadPoints.Clear();
+            foreach (var wp in workload)
+            {
+                WorkloadPoints.Add(wp);
+            }
+
+            OnPropertyChanged(nameof(HasAttendanceChart));
+            OnPropertyChanged(nameof(HasWorkloadChart));
 
             OnPropertyChanged(nameof(HasClassesToday));
             OnPropertyChanged(nameof(HasNoClassesToday));

@@ -12,6 +12,8 @@ public sealed class Exam
     public int CourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public DateTime ExamDate { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public int? DurationMinutes { get; set; }
     public ExamType ExamType { get; set; } = ExamType.Midterm;
     public string? Location { get; set; }
     public string? Notes { get; set; }

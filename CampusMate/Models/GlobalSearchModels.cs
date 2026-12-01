@@ -11,7 +11,9 @@ public sealed record GlobalSearchResultItem(
     string Title,
     string Subtitle,
     string BadgeText,
-    SemanticTone Tone)
+    SemanticTone Tone,
+    string? CommandActionKey = null)
 {
+    public bool IsActionCommand => !string.IsNullOrEmpty(CommandActionKey);
     public string AccessibilityLabel => $"{ModuleLabel}: {Title}. {Subtitle}";
 }

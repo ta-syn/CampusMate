@@ -92,6 +92,15 @@
                 </components:FormField>
             </Grid>
 
+            <components:FormField Label="Session Type"
+                                  IsRequired="False"
+                                  HelperText="Class format shown on Visual Weekly Grid &amp; .ics calendar">
+                <ComboBox Classes="cm-select"
+                          AutomationProperties.Name="Schedule Session Type"
+                          ItemsSource="{Binding SessionKindOptions}"
+                          SelectedItem="{Binding SelectedSessionKindOption, Mode=TwoWay}" />
+            </components:FormField>
+
             <Border Classes="cm-divider" />
 
             <StackPanel Orientation="Horizontal"

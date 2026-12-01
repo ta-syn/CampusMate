@@ -31,6 +31,17 @@
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Export Assignments CSV"
+                                    ToolTip.Tip="Export visible assignments list to CSV"
+                                    Command="{Binding ExportAssignmentsCsvCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                    <TextBlock Text="Export CSV" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
                             <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"

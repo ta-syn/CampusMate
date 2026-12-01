@@ -31,6 +31,32 @@
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">
+                            <Button Classes="secondary-btn compact-btn"
+                                    AutomationProperties.Name="Grid View"
+                                    ToolTip.Tip="Visual 7-day calendar grid"
+                                    Command="{Binding SetGridViewModeCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <PathIcon Width="13" Height="13" Data="{StaticResource IconCalendarGrid}" />
+                                    <TextBlock Text="Grid" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="secondary-btn compact-btn"
+                                    AutomationProperties.Name="List View"
+                                    ToolTip.Tip="Detailed weekly schedule list"
+                                    Command="{Binding SetListViewModeCommand}"
+                                    Content="List" />
+
+                            <Button Classes="secondary-btn"
+                                    AutomationProperties.Name="Export Schedule (.ics)"
+                                    ToolTip.Tip="Export weekly classes and deadlines to Apple/Google Calendar (.ics)"
+                                    Command="{Binding ExportIcsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconDownload}" />
+                                    <TextBlock Text="Export .ics" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
                             <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
@@ -143,8 +169,20 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 7-Day Grouped Weekly Timetable (Saturday -> Friday) -->
-                <Border Classes="cm-card" IsVisible="{Binding ShowRoutineContent}">
+                <!-- Visual Weekly Calendar Grid View -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowTimeGridView}">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Weekly Visual Timetable Grid"
+                                                  Subtitle="Color-coded by course · click any block to edit class time or session type"
+                                                  BadgeText="7-Day Grid"
+                                                  BadgeTone="Accent" />
+                        <components:RoutineTimeGrid WeeklyGroups="{Binding WeeklyGroups}"
+                                                    EditCommand="{Binding BeginEditScheduleCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 7-Day Grouped Weekly Timetable List (Saturday -> Friday) -->
+                <Border Classes="cm-card" IsVisible="{Binding ShowWeeklyListView}">
                     <StackPanel Spacing="16">
                         <components:SectionHeader Title="Weekly Timetable"
                                                   Subtitle="Sorted chronologically within each weekday (Saturday through Friday)"
