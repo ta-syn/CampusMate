@@ -504,6 +504,42 @@ public class HeadlessUiRenderTests
                 else if (section == AppSection.Settings)
                 {
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "settings-patterns-dark.png"));
+
+                    // Showcase ShareBox themes across Settings & Dashboard, then restore Obsidian Dark
+                    themeService.SetColorTheme(AppColorTheme.RoyalIndigo);
+                    themeService.SetTheme(AppThemeMode.Dark);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "theme-royal-indigo-settings-dark.png"));
+
+                    themeService.SetColorTheme(AppColorTheme.SunsetGlow);
+                    themeService.SetTheme(AppThemeMode.Light);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "theme-sunset-glow-light.png"));
+
+                    mainVm.NavigateCommand.Execute(AppSection.Dashboard);
+                    if (mainVm.CurrentPage is DashboardViewModel themeDashVm)
+                    {
+                        await themeDashVm.InitializationTask;
+                    }
+
+                    themeService.SetColorTheme(AppColorTheme.EmeraldLuxe);
+                    themeService.SetTheme(AppThemeMode.Light);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "theme-emerald-luxe-light.png"));
+
+                    themeService.SetColorTheme(AppColorTheme.MidnightPurple);
+                    themeService.SetTheme(AppThemeMode.Dark);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "theme-midnight-purple-dark.png"));
+
+                    themeService.SetColorTheme(AppColorTheme.Obsidian);
+                    themeService.SetTheme(AppThemeMode.Dark);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
                 }
             }
 

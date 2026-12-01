@@ -6,15 +6,20 @@
 
     <Button x:Name="PickerTriggerButton"
             Classes="secondary-btn compact-btn"
+            Padding="8,5"
             Click="OnPickerTriggerClicked"
             AutomationProperties.Name="Select Application Color Theme"
             ToolTip.Tip="Switch across 10 curated color themes cleanly">
-        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
             <Ellipse Width="9"
                      Height="9"
                      Fill="{Binding ActivePrimaryBrush, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}"
                      VerticalAlignment="Center" />
             <TextBlock Text="{Binding ActiveThemeName, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}"
+                       MaxWidth="78"
+                       MaxLines="1"
+                       TextWrapping="NoWrap"
+                       TextTrimming="CharacterEllipsis"
                        FontSize="12"
                        FontWeight="SemiBold"
                        VerticalAlignment="Center" />

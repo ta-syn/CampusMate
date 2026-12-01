@@ -12,10 +12,11 @@
 
     <Border Classes="topbar-panel"
             infra:ResponsiveShellBehavior.EnableShellIntegration="True">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <!-- Left: Compact Sidebar Toggle + Active Section Title & Subtitle -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Classes="secondary-btn compact-btn"
+            <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">
+                <Button Grid.Column="0"
+                        Classes="secondary-btn compact-btn"
                         Padding="8,7"
                         VerticalAlignment="Center"
                         Command="{Binding ToggleSidebarCommand}"
@@ -26,22 +27,26 @@
                               Data="{StaticResource IconSidebarToggle}" />
                 </Button>
 
-                <StackPanel Spacing="2" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Classes="page-title"
-                               FontSize="20"
+                               FontSize="18.5"
+                               MaxLines="1"
+                               TextWrapping="NoWrap"
                                TextTrimming="CharacterEllipsis"
                                Text="{Binding CurrentPageTitle}" />
                     <TextBlock Classes="meta-text"
-                               FontSize="12.5"
+                               FontSize="12"
+                               MaxLines="1"
+                               TextWrapping="NoWrap"
                                TextTrimming="CharacterEllipsis"
                                Text="{Binding CurrentPageSubtitle}" />
                 </StackPanel>
-            </StackPanel>
+            </Grid>
 
             <!-- Right: Focus Timer Pill, Semester Scope, Command Palette Search, Notification Bell, Theme & Profile -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
-                        Spacing="10"
+                        Spacing="6"
                         VerticalAlignment="Center">
                 <!-- Active Focus / Pomodoro HUD Pill -->
                 <Border IsVisible="{Binding ShowFocusTimerPill}"
@@ -76,6 +81,7 @@
 
                 <ComboBox Classes="cm-select"
                           Width="{Binding HeaderSemesterWidth}"
+                          Padding="8,6"
                           IsVisible="{Binding HasWorkspaceSemesters}"
                           AutomationProperties.Name="Active Workspace Semester"
                           ToolTip.Tip="Switch active semester scope across Dashboard, Courses, Routine, Attendance, Assignments &amp; Exams"
@@ -91,6 +97,7 @@
 
                 <!-- Notification Bell + Unread Badge -->
                 <Button Classes="secondary-btn compact-btn"
+                        Padding="8,5"
                         Command="{Binding ToggleNotificationInboxCommand}"
                         AutomationProperties.Name="Notifications Inbox"
                         ToolTip.Tip="View class, assignment, exam &amp; attendance reminders">
@@ -142,6 +149,7 @@
                                           SystemCommand="{Binding SetSystemThemeCommand}" />
 
                 <Button Classes="secondary-btn compact-btn"
+                        Padding="8,5"
                         Command="{Binding OpenProfileCommand}"
                         AutomationProperties.Name="Open Student Profile"
                         ToolTip.Tip="Jump to Student Profile">

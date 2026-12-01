@@ -105,14 +105,14 @@ public sealed class PhaseEightTrayAndUiPolishTests : IDisposable
         var mainVm = _provider.GetRequiredService<MainViewModel>();
         mainVm.UpdateViewportWidth(1280);
         Assert.False(mainVm.IsCompactViewport);
-        Assert.Equal(224.0, mainVm.HeaderSearchFieldWidth);
-        Assert.Equal(170.0, mainVm.HeaderSemesterWidth);
+        Assert.Equal(138.0, mainVm.HeaderSearchFieldWidth);
+        Assert.Equal(122.0, mainVm.HeaderSemesterWidth);
 
         mainVm.UpdateViewportWidth(920);
         Assert.True(mainVm.IsCompactViewport);
         Assert.True(mainVm.EffectiveSidebarCollapsed);
-        Assert.Equal(168.0, mainVm.HeaderSearchFieldWidth);
-        Assert.Equal(132.0, mainVm.HeaderSemesterWidth);
+        Assert.Equal(124.0, mainVm.HeaderSearchFieldWidth);
+        Assert.Equal(110.0, mainVm.HeaderSemesterWidth);
     }
 
     [AvaloniaFact]

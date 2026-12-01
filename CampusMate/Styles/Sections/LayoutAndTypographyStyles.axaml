@@ -86,7 +86,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="24,14" />
+        <Setter Property="Padding" Value="18,12" />
     </Style>
 
     <Style Selector="Border.sidebar-footer">

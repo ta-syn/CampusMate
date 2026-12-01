@@ -248,8 +248,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public bool SidebarExpandedVisible => !EffectiveSidebarCollapsed;
     public string SidebarToggleTooltip => _isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar";
     public bool IsCompactViewport => _isViewportCompact;
-    public double HeaderSearchFieldWidth => _isViewportCompact ? 168.0 : 224.0;
-    public double HeaderSemesterWidth => _isViewportCompact ? 132.0 : 170.0;
+    public double HeaderSearchFieldWidth => _isViewportCompact ? 124.0 : 138.0;
+    public double HeaderSemesterWidth => _isViewportCompact ? 110.0 : 122.0;
 
     public void UpdateViewportWidth(double windowWidth)
     {
@@ -1105,8 +1105,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
                 }
 
                 var activeId = _semesterService.ActiveWorkspaceSemesterId ?? 0;
-                SelectedWorkspaceSemester = WorkspaceSemesterOptions.FirstOrDefault(o => o.Value == activeId)
+                var nextSelected = WorkspaceSemesterOptions.FirstOrDefault(o => o.Value == activeId)
                     ?? WorkspaceSemesterOptions[0];
+                // Force PropertyChanged after Clear()+Add() so ComboBox re-binds even when record equality matches.
+                _selectedWorkspaceSemester = nextSelected;
+                OnPropertyChanged(nameof(SelectedWorkspaceSemester));
                 OnPropertyChanged(nameof(HasWorkspaceSemesters));
             }
             finally
