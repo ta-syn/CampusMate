@@ -293,4 +293,40 @@ public sealed class AssignmentManagementTests : IDisposable
         Assert.True(await vm.ConfirmDeleteAsync(ct));
         Assert.Equal(0, vm.Summary.TotalCount);
     }
+
+    [Fact]
+    public async Task AssignmentsViewModel_QuickMarkSubmitted_PreservesDetailDrawerEvenWhenStatusFilteredOut()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var courseService = _provider.GetRequiredService<ICourseService>();
+        var assignmentService = _provider.GetRequiredService<IAssignmentService>();
+        var course = await courseService.CreateCourseAsync(
+            new CourseInput("CSE 412", "Software Architecture", 3.0, null, null), ct);
+
+        var created = await assignmentService.CreateAssignmentAsync(new AssignmentInput(
+            course.Id,
+            "Architecture ADR",
+            "Document offline sync boundaries",
+            new DateOnly(2026, 12, 15),
+            TaskPriority.High,
+            AssignmentStatus.Pending), ct);
+
+        var vm = _provider.GetRequiredService<AssignmentsViewModel>();
+        await vm.LoadAssignmentsAsync(new DateTime(2026, 12, 10, 9, 0, 0), ct);
+
+        vm.SelectedStatusFilter = vm.StatusFilterOptions.First(o => o.Value == AssignmentFilterOption.Pending);
+        await vm.PendingQueryTask;
+
+        var pendingItem = Assert.Single(vm.FilteredAssignments);
+        vm.ToggleOrShowDetails(pendingItem);
+        Assert.True(vm.IsDetailOpen);
+
+        await vm.QuickMarkSubmittedAsync(pendingItem, ct);
+
+        Assert.Empty(vm.FilteredAssignments);
+        Assert.True(vm.IsDetailOpen);
+        Assert.NotNull(vm.SelectedAssignmentDetail);
+        Assert.Equal(created.Id, vm.SelectedAssignmentDetail.Id);
+        Assert.Equal(AssignmentStatus.Submitted, vm.SelectedAssignmentDetail.StoredStatus);
+    }
 }

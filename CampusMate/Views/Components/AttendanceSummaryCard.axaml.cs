@@ -57,6 +57,7 @@ public partial class AttendanceSummaryCard : UserControl
     private void ApplyProgressTone()
     {
         AttendanceBar.Classes.Set("tone-success", StatusTone == SemanticTone.Success);
-        AttendanceBar.Classes.Set("tone-warning", StatusTone == SemanticTone.Warning || StatusTone == SemanticTone.Danger);
+        AttendanceBar.Classes.Set("tone-warning", StatusTone == SemanticTone.Warning);
+        AttendanceBar.Classes.Set("tone-danger", StatusTone == SemanticTone.Danger);
     }
 }

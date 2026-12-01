@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -59,22 +60,21 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             throw new InputValidationException("The active local SQLite database file does not exist yet.");
         }
 
+        var destDir = Path.GetDirectoryName(fullDestination);
+        var tempDestination = Path.Combine(
+            string.IsNullOrWhiteSpace(destDir) ? Path.GetTempPath() : destDir,
+            $".{Path.GetFileName(fullDestination)}.{Guid.NewGuid():N}.tmp");
+
         try
         {
-            var destDir = Path.GetDirectoryName(fullDestination);
             if (!string.IsNullOrWhiteSpace(destDir))
             {
                 Directory.CreateDirectory(destDir);
             }
 
-            if (File.Exists(fullDestination))
-            {
-                File.Delete(fullDestination);
-            }
+            await Task.Run(() => CopySqliteDatabase(fullSource, tempDestination), cancellationToken);
 
-            await Task.Run(() => CopySqliteDatabase(fullSource, fullDestination), cancellationToken);
-
-            var info = new FileInfo(fullDestination);
+            var info = new FileInfo(tempDestination);
             if (!info.Exists || info.Length < MinimumValidSqliteBytes)
             {
                 throw new DatabaseOperationException(
@@ -82,6 +82,9 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
                     "Backup export did not produce a readable SQLite file.",
                     $"Exported length was {(info.Exists ? info.Length : 0)} bytes.");
             }
+
+            SqliteConnection.ClearAllPools();
+            File.Move(tempDestination, fullDestination, overwrite: true);
 
             return new DatabaseBackupSummary(fullDestination, info.Length, DateTime.UtcNow);
         }
@@ -96,6 +99,10 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "DatabaseBackupService.ExportBackupAsync");
+        }
+        finally
+        {
+            DeleteFileQuietly(tempDestination);
         }
     }
 
@@ -156,7 +163,8 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
                 await Task.Run(() => CopySqliteDatabase(fullSource, fullTarget), cancellationToken);
                 var status = await _databaseInitializer.InitializeAsync(cancellationToken);
 
-                _authService.Logout();
+                _authService.Logout(
+                    "Backup restored and migrated safely. Sign in with the restored student account to continue.");
 
                 return new DatabaseRestoreSummary(
                     SourceFilePath: fullSource,
@@ -164,7 +172,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
                     TableCount: status.TableCount,
                     RequiresReauthentication: true);
             }
-            catch (Exception restoreEx) when (hasRollbackCopy && restoreEx is not OperationCanceledException)
+            catch (Exception) when (hasRollbackCopy)
             {
                 SqliteConnection.ClearAllPools();
                 TryRestoreRollbackSnapshot(rollbackCopyPath, fullTarget);
@@ -214,12 +222,23 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
 
         using (var integrityCmd = connection.CreateCommand())
         {
-            integrityCmd.CommandText = "PRAGMA quick_check;";
+            integrityCmd.CommandText = "PRAGMA integrity_check;";
             var result = integrityCmd.ExecuteScalar()?.ToString();
             if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
             {
                 throw new InputValidationException(
                     "The selected SQLite backup failed integrity verification and cannot be restored.");
+            }
+        }
+
+        using (var fkCmd = connection.CreateCommand())
+        {
+            fkCmd.CommandText = "PRAGMA foreign_key_check;";
+            using var fkReader = fkCmd.ExecuteReader();
+            if (fkReader.Read())
+            {
+                throw new InputValidationException(
+                    "The selected SQLite backup contains broken foreign-key references and cannot be restored.");
             }
         }
 
@@ -237,10 +256,23 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             }
         }
 
-        if (!tables.Contains("Courses") || (!tables.Contains("Students") && !tables.Contains("__EFMigrationsHistory")))
+        string[] requiredTables =
+        [
+            "Students",
+            "Courses",
+            "ClassSchedules",
+            "Attendances",
+            "Assignments",
+            "Exams",
+            "Notes",
+            "StudyTasks",
+            "__EFMigrationsHistory"
+        ];
+
+        if (requiredTables.Any(required => !tables.Contains(required)))
         {
             throw new InputValidationException(
-                "The selected SQLite file does not contain CampusMate academic tables.");
+                "The selected SQLite file is missing one or more required CampusMate tables.");
         }
     }
 

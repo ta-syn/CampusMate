@@ -96,14 +96,15 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="8"
+                        TabIndex="7"
+                        IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel study task form"
                         Command="{Binding CancelFormCommand}"
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="7"
+                        TabIndex="8"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save study task"
                         Command="{Binding SaveTaskCommand}"

@@ -20,6 +20,7 @@ public sealed class ExamsViewModel : PageViewModelBase
     private readonly IExamService _examService;
     private readonly ICourseService _courseService;
 
+    private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _queryCts;
     private DateTime? _simulatedNow;
     private int? _editingExamId;
@@ -447,11 +448,21 @@ public sealed class ExamsViewModel : PageViewModelBase
 
     public async Task LoadExamsAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
+        var loadCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         _simulatedNow = nowOverride;
         IsLoading = true;
         try
         {
-            await RefreshCoursesAndDataAsync(cancellationToken);
+            await RefreshCoursesAndDataAsync(linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+        {
+            // Superseded by a newer refresh or navigation away.
         }
         catch (DatabaseOperationException ex)
         {
@@ -459,7 +470,10 @@ public sealed class ExamsViewModel : PageViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
+            {
+                IsLoading = false;
+            }
         }
     }
 
@@ -605,6 +619,10 @@ public sealed class ExamsViewModel : PageViewModelBase
 
     public override void OnNavigatedFrom()
     {
+        var loadCts = Interlocked.Exchange(ref _loadCts, null);
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+
         _queryCts?.Cancel();
         _queryCts?.Dispose();
         _queryCts = null;

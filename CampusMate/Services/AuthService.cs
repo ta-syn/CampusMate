@@ -17,6 +17,7 @@ public sealed class AuthService : IAuthService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
     private Student? _currentStudent;
+    private string? _pendingPostLogoutNotice;
 
     public AuthService(IDbContextFactory<CampusMateDbContext> contextFactory)
     {
@@ -265,7 +266,7 @@ public sealed class AuthService : IAuthService
 
             if (_currentStudent?.Id == existing.Id)
             {
-                _currentStudent = existing;
+                SetAuthenticatedStudent(existing);
             }
         }
         catch (OperationCanceledException)
@@ -291,7 +292,18 @@ public sealed class AuthService : IAuthService
         }
     }
 
-    public void Logout() => SetAuthenticatedStudent(null);
+    public void Logout(string? noticeMessage = null)
+    {
+        _pendingPostLogoutNotice = string.IsNullOrWhiteSpace(noticeMessage) ? null : noticeMessage.Trim();
+        SetAuthenticatedStudent(null);
+    }
+
+    public string? ConsumePostLogoutNotice()
+    {
+        var notice = _pendingPostLogoutNotice;
+        _pendingPostLogoutNotice = null;
+        return notice;
+    }
 
     private void SetAuthenticatedStudent(Student? student)
     {

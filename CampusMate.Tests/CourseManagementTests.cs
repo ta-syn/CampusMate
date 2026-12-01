@@ -276,4 +276,19 @@ public sealed class CourseManagementTests : IDisposable
         Assert.True(await vm.ConfirmDeleteAsync(ct));
         Assert.Equal(1, vm.TotalCourseCount);
     }
+
+    [Fact]
+    public async Task CourseService_SearchesByDescriptionText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var courseService = _provider.GetRequiredService<ICourseService>();
+        await courseService.CreateCourseAsync(
+            new CourseInput("CSE 430", "Machine Learning", 3.0, "Dr. Karim", "Gradient descent and neural networks"), ct);
+        await courseService.CreateCourseAsync(
+            new CourseInput("ENG 102", "Composition", 3.0, "Ms. Rahman", "Academic essay structure"), ct);
+
+        var matches = await courseService.GetCoursesAsync(searchText: "neural", cancellationToken: ct);
+        var match = Assert.Single(matches);
+        Assert.Equal("CSE 430", match.CourseCode);
+    }
 }

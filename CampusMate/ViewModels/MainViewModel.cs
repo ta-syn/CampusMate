@@ -272,7 +272,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     private void Navigate(AppSection section)
     {
-        if (!IsAuthenticated)
+        if (!IsAuthenticated || (CurrentSection == section && CurrentPage is not null))
         {
             return;
         }
@@ -536,6 +536,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
         }
 
+        AuthViewModel.OnNavigatedFrom();
         _navigationService.Reset();
     }
 }

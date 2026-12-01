@@ -3,6 +3,7 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:infra="using:CampusMate.Infrastructure"
              x:Class="CampusMate.Views.Dashboard.DashboardView"
              x:DataType="vm:DashboardViewModel">
 
@@ -43,6 +44,7 @@
                         <Button Classes="secondary-btn compact-btn refresh-btn"
                                 HorizontalAlignment="Right"
                                 IsEnabled="{Binding !IsLoading}"
+                                infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                 AutomationProperties.Name="Refresh dashboard"
                                 Command="{Binding RefreshCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

@@ -525,6 +525,44 @@ public sealed class DatabaseTests : IDisposable
             Assert.Equal(2, restoredCourses.Count);
             Assert.Contains(restoredCourses, c => c.Id == coreCourse.Id && c.CourseCode == "CSE 4100");
             Assert.Contains(restoredCourses, c => c.CourseCode == "MAT 3101");
+
+            // 5. Post-logout notice message is queued on AuthService when restore completes
+            auth.Logout();
+            var restore2NoticeBefore = auth.ConsumePostLogoutNotice();
+            Assert.Null(restore2NoticeBefore);
+
+            Assert.True(await auth.LoginAsync("23-53919-3", "Backup@Pass1", ct) is { Succeeded: true });
+            var backupService = _provider.GetRequiredService<IDatabaseBackupService>();
+            var restoreSummary = await backupService.RestoreBackupAsync(backupFilePath, ct);
+            Assert.True(restoreSummary.RequiresReauthentication);
+            var notice = auth.ConsumePostLogoutNotice();
+            Assert.False(string.IsNullOrWhiteSpace(notice));
+            Assert.Null(auth.ConsumePostLogoutNotice());
+
+            // 6. Backup with broken foreign-key row (PRAGMA foreign_key_check) is rejected cleanly
+            var fkBrokenPath = Path.Combine(tempWorkDir, "broken-fk-backup.db");
+            await backupService.ExportBackupAsync(fkBrokenPath, ct);
+            var fkConnStr = new SqliteConnectionStringBuilder
+            {
+                DataSource = fkBrokenPath,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false
+            }.ConnectionString;
+            using (var fkConn = new SqliteConnection(fkConnStr))
+            {
+                await fkConn.OpenAsync(ct);
+                using var fkCmd = fkConn.CreateCommand();
+                fkCmd.CommandText = """
+                    PRAGMA foreign_keys = OFF;
+                    INSERT INTO Notes (CourseId, Title, Content, IsPinned, CreatedAt, UpdatedAt)
+                    VALUES (999999, 'Orphaned Note', 'Broken FK reference', 0, '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');
+                    """;
+                await fkCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            Assert.True(await auth.LoginAsync("23-53919-3", "Backup@Pass1", ct) is { Succeeded: true });
+            await Assert.ThrowsAsync<InputValidationException>(() => backupService.RestoreBackupAsync(fkBrokenPath, ct));
+            Assert.True(auth.IsAuthenticated);
         }
         finally
         {

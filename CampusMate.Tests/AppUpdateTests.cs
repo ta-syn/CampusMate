@@ -468,6 +468,92 @@ public class AppUpdateTests
         }
     }
 
+    [Fact]
+    public async Task AppUpdateService_RejectsArm64OnIntelMac_SkipsPrerelease_ClearsStaleFields_AndStripsInlineMarkdown()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var mode = 0;
+
+        using var handler = new StubHttpMessageHandler(_ =>
+        {
+            if (mode == 0)
+            {
+                const string x64MacArm64OnlyJson = """
+                {
+                  "tag_name": "v2.0.0",
+                  "name": "CampusMate v2.0.0",
+                  "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0",
+                  "draft": false,
+                  "prerelease": false,
+                  "body": "## What is New\n- Support **[macOS Release Notes](https://github.com/ta-syn/CampusMate)** with `SQLite WAL` speedups",
+                  "assets": [
+                    {
+                      "name": "CampusMate-2.0.0-osx-arm64.dmg",
+                      "state": "uploaded",
+                      "browser_download_url": "https://github.com/ta-syn/CampusMate/releases/download/v2.0.0/CampusMate-2.0.0-osx-arm64.dmg"
+                    }
+                  ]
+                }
+                """;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(x64MacArm64OnlyJson, Encoding.UTF8, "application/json")
+                };
+            }
+
+            if (mode == 1)
+            {
+                const string prereleaseJson = """
+                {
+                  "tag_name": "v2.1.0-rc.1",
+                  "name": "Pre-release",
+                  "html_url": "https://github.com/ta-syn/CampusMate/releases/tag/v2.1.0-rc.1",
+                  "draft": false,
+                  "prerelease": true,
+                  "assets": []
+                }
+                """;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(prereleaseJson, Encoding.UTF8, "application/json")
+                };
+            }
+
+            throw new HttpRequestException("Offline now");
+        });
+
+        using var service = new AppUpdateService(
+            new StubAppInfoService("1.2.0"),
+            handler,
+            targetPlatformOverride: OSPlatform.OSX,
+            targetArchitectureOverride: Architecture.X64);
+
+        var updateResult = await service.CheckForUpdatesAsync(isUserInitiated: true, ct);
+        Assert.Equal(AppUpdateStatus.UpdateAvailable, updateResult.Status);
+        // Intel macOS must NOT pick an arm64-only .dmg binary asset; falls back cleanly to release page.
+        Assert.Null(updateResult.DownloadAssetName);
+        Assert.Equal(new Uri("https://github.com/ta-syn/CampusMate/releases/tag/v2.0.0"), updateResult.DownloadUri);
+        Assert.NotNull(updateResult.ReleaseNotesSummary);
+        Assert.DoesNotContain("**", updateResult.ReleaseNotesSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("`", updateResult.ReleaseNotesSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("](", updateResult.ReleaseNotesSummary, StringComparison.Ordinal);
+        Assert.Contains("macOS Release Notes", updateResult.ReleaseNotesSummary, StringComparison.Ordinal);
+        Assert.Contains("SQLite WAL", updateResult.ReleaseNotesSummary, StringComparison.Ordinal);
+
+        mode = 1;
+        var prereleaseResult = await service.CheckForUpdatesAsync(isUserInitiated: true, ct);
+        Assert.Equal(AppUpdateStatus.UpToDate, prereleaseResult.Status);
+
+        mode = 2;
+        var offlineResult = await service.CheckForUpdatesAsync(isUserInitiated: true, ct);
+        Assert.Equal(AppUpdateStatus.OfflineOrError, offlineResult.Status);
+        Assert.Null(offlineResult.LatestVersion);
+        Assert.Null(offlineResult.ReleaseTitle);
+        Assert.Null(offlineResult.ReleaseNotesSummary);
+        Assert.Null(offlineResult.DownloadAssetName);
+        Assert.Equal(new Uri("https://github.com/ta-syn/CampusMate/releases"), offlineResult.DownloadUri);
+    }
+
     private static string CreateTempDbPath() =>
         Path.Combine(Path.GetTempPath(), "CampusMateTests", $"updates_{Guid.NewGuid():N}.db");
 

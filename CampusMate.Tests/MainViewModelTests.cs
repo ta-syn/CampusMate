@@ -155,5 +155,17 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Contains(nameof(MainViewModel.CurrentPageTitle), changedProperties);
         Assert.Contains(nameof(MainViewModel.CurrentPageSubtitle), changedProperties);
         Assert.Contains(nameof(MainViewModel.StatusMessage), changedProperties);
+
+        // Re-selecting the already active section is a no-op and does not reset/remount CurrentPage
+        var activePageBefore = mainVm.CurrentPage;
+        mainVm.NavigateCommand.Execute(AppSection.Settings);
+        Assert.Same(activePageBefore, mainVm.CurrentPage);
+
+        // Dispose unsubscribes AuthViewModel from ThemeService cleanly
+        var authChangedNotifications = 0;
+        mainVm.AuthViewModel.PropertyChanged += (_, _) => authChangedNotifications++;
+        mainVm.Dispose();
+        provider.GetRequiredService<IThemeService>().ToggleTheme();
+        Assert.Equal(0, authChangedNotifications);
     }
 }

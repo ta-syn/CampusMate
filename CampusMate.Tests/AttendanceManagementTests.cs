@@ -197,4 +197,37 @@ public sealed class AttendanceManagementTests : IDisposable
         await vm.PendingHistoryQueryTask;
         Assert.Single(vm.AttendanceHistory);
     }
+
+    [Fact]
+    public async Task AttendanceViewModel_DoesNotOverwriteUserModifiedStatusOrRemarksDuringLookup()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var courseService = _provider.GetRequiredService<ICourseService>();
+        var attendanceService = _provider.GetRequiredService<IAttendanceService>();
+        var course = await courseService.CreateCourseAsync(
+            new CourseInput("CSE 409", "Distributed Systems", 3.0, null, null), ct);
+
+        var targetDate = new DateOnly(2026, 11, 20);
+        await attendanceService.CreateAttendanceAsync(new AttendanceInput(
+            course.Id,
+            targetDate,
+            AttendanceStatus.Present,
+            "Original saved note"), ct);
+
+        var vm = _provider.GetRequiredService<AttendanceViewModel>();
+        await vm.InitializationTask;
+
+        vm.SelectedFormCourse = vm.CourseOptions.First(o => o.Value == course.Id);
+        vm.ClassDateInput = targetDate.ToDateTime(TimeOnly.MinValue);
+
+        // User changes status & remarks right away before a background lookup/load finishes
+        vm.SelectedStatusInput = AttendanceStatus.Absent;
+        vm.RemarksInput = "My unsaved edit";
+
+        await vm.LoadAttendanceAsync(ct);
+
+        Assert.True(vm.IsExistingRecordLoaded);
+        Assert.Equal(AttendanceStatus.Absent, vm.SelectedStatusInput);
+        Assert.Equal("My unsaved edit", vm.RemarksInput);
+    }
 }

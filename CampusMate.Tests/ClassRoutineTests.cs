@@ -199,4 +199,27 @@ public sealed class ClassRoutineTests : IDisposable
         Assert.True(await vm.ConfirmDeleteAsync(ct));
         Assert.Equal(0, vm.TotalWeeklyCount);
     }
+
+    [Fact]
+    public void AcademicValidators_NormalizesSubMinuteTimes_AndRejectsSubMinuteSameMinuteEnd()
+    {
+        var normalized = AcademicValidators.NormalizeClassSchedule(new ClassScheduleInput(
+            CourseId: 1,
+            DayOfWeek: DayOfWeek.Monday,
+            StartTime: new TimeOnly(9, 15, 22),
+            EndTime: new TimeOnly(10, 45, 59),
+            Room: "Room 101"));
+        Assert.Equal(new TimeOnly(9, 15), normalized.StartTime);
+        Assert.Equal(new TimeOnly(10, 45), normalized.EndTime);
+
+        // 09:00:00 -> 09:00:45 collapses to same minute after minute normalization -> rejected cleanly
+        var errors = AcademicValidators.ValidateClassSchedule(new ClassScheduleInput(
+            CourseId: 1,
+            DayOfWeek: DayOfWeek.Monday,
+            StartTime: new TimeOnly(9, 0, 0),
+            EndTime: new TimeOnly(9, 0, 45),
+            Room: "Room 101"));
+
+        Assert.True(errors.ContainsKey(nameof(ClassSchedule.EndTime)));
+    }
 }

@@ -6,6 +6,7 @@
     <Border x:Name="BackdropRoot"
             Classes="cm-modal-backdrop"
             Padding="24"
+            PointerPressed="OnBackdropPointerPressed"
             IsVisible="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}">
         <Border Classes="cm-modal"
                 MaxWidth="460"
@@ -39,13 +40,17 @@
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Right"
                             Spacing="10">
-                    <Button Classes="secondary-btn"
+                    <Button x:Name="CancelButton"
+                            Classes="secondary-btn"
+                            TabIndex="1"
                             IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
                             AutomationProperties.Name="Cancel confirmation"
                             Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
                             Content="{Binding CancelText, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}" />
 
-                    <Button Classes="danger-btn"
+                    <Button x:Name="ConfirmButton"
+                            Classes="danger-btn"
+                            TabIndex="2"
                             IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"
                             AutomationProperties.Name="Confirm destructive action"
                             Command="{Binding ConfirmCommand, RelativeSource={RelativeSource AncestorType=local:ConfirmationDialog}}"

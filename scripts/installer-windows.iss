@@ -19,6 +19,8 @@
 
 [Setup]
 AppId={{8C7F94E2-3B1A-4D7E-9A41-2A774011E901}
+AppMutex=CampusMateDesktopSingleMutex
+CloseApplications=yes
 AppName=CampusMate
 AppVersion={#MyAppVersion}
 AppVerName=CampusMate v{#MyAppVersion}

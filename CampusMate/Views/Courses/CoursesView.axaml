@@ -3,6 +3,7 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:infra="using:CampusMate.Infrastructure"
              x:Name="CoursesRoot"
              x:Class="CampusMate.Views.Courses.CoursesView"
              x:DataType="vm:CoursesViewModel">
@@ -35,6 +36,7 @@
                                     VerticalAlignment="Center">
                             <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
+                                    infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                     AutomationProperties.Name="Refresh courses"
                                     Command="{Binding RefreshCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

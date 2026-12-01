@@ -251,7 +251,6 @@ public sealed class NoteService : INoteService
             }
 
             existing.IsPinned = isPinned;
-            existing.UpdatedAt = DateTime.UtcNow;
             await context.SaveChangesAsync(cancellationToken);
             return existing;
         }

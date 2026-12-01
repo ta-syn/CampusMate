@@ -20,9 +20,11 @@ public sealed class AttendanceViewModel : PageViewModelBase
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
 
+    private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _historyQueryCts;
     private CancellationTokenSource? _lookupCts;
     private bool _suppressAutoLookup;
+    private bool _userModifiedFormInputs;
     private int? _editingAttendanceId;
     private AttendanceHistoryItem? _pendingDeleteItem;
 
@@ -135,6 +137,9 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 OnPropertyChanged(nameof(OverallStatusTone));
                 OnPropertyChanged(nameof(OverallProgressValue));
                 OnPropertyChanged(nameof(HasAnyAttendanceRecords));
+                OnPropertyChanged(nameof(IsOverallAttendanceGood));
+                OnPropertyChanged(nameof(IsOverallAttendanceWarning));
+                OnPropertyChanged(nameof(IsOverallAttendanceDanger));
             }
         }
     }
@@ -201,6 +206,9 @@ public sealed class AttendanceViewModel : PageViewModelBase
     public string OverallBreakdownDisplay => OverallSummary.BreakdownSummary;
     public SemanticTone OverallStatusTone => OverallSummary.StatusTone;
     public double OverallProgressValue => OverallSummary.OverallPercentage ?? 0;
+    public bool IsOverallAttendanceGood => OverallStatusTone == SemanticTone.Success;
+    public bool IsOverallAttendanceWarning => OverallStatusTone == SemanticTone.Warning;
+    public bool IsOverallAttendanceDanger => OverallStatusTone == SemanticTone.Danger;
 
     public string FormTitle => IsExistingRecordLoaded ? "Update Attendance Record" : "Mark Class Attendance";
     public string FormModeBadge => IsExistingRecordLoaded ? "Update Mode" : "New Entry";
@@ -224,6 +232,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 CourseError = null;
                 if (!_suppressAutoLookup)
                 {
+                    _userModifiedFormInputs = false;
                     TriggerExistingRecordLookup();
                 }
             }
@@ -240,6 +249,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 ClassDateError = null;
                 if (!_suppressAutoLookup)
                 {
+                    _userModifiedFormInputs = false;
                     TriggerExistingRecordLookup();
                 }
             }
@@ -253,6 +263,11 @@ public sealed class AttendanceViewModel : PageViewModelBase
         {
             if (SetProperty(ref _selectedStatusInput, value))
             {
+                if (!_suppressAutoLookup)
+                {
+                    _userModifiedFormInputs = true;
+                }
+
                 StatusError = null;
                 OnPropertyChanged(nameof(IsPresentSelected));
                 OnPropertyChanged(nameof(IsAbsentSelected));
@@ -272,6 +287,11 @@ public sealed class AttendanceViewModel : PageViewModelBase
         {
             if (SetProperty(ref _remarksInput, value))
             {
+                if (!_suppressAutoLookup)
+                {
+                    _userModifiedFormInputs = true;
+                }
+
                 RemarksError = null;
             }
         }
@@ -376,11 +396,21 @@ public sealed class AttendanceViewModel : PageViewModelBase
 
     public async Task LoadAttendanceAsync(CancellationToken cancellationToken = default)
     {
+        var loadCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         IsLoading = true;
         try
         {
-            await RefreshCoursesAndDataAsync(cancellationToken);
-            await CheckExistingRecordForFormAsync(cancellationToken);
+            await RefreshCoursesAndDataAsync(linkedCts.Token);
+            await CheckExistingRecordForFormAsync(linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+        {
+            // Superseded by a newer refresh or navigation away.
         }
         catch (DatabaseOperationException ex)
         {
@@ -388,7 +418,10 @@ public sealed class AttendanceViewModel : PageViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
+            {
+                IsLoading = false;
+            }
         }
     }
 
@@ -440,6 +473,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 ShowSuccess($"Saved {saved.Status} attendance for {SelectedFormCourse?.Label ?? "course"} on {saved.ClassDate:MMM d, yyyy}.");
             }
 
+            _userModifiedFormInputs = false;
             await RefreshSummariesAndHistoryAsync(cancellationToken);
             return true;
         }
@@ -488,6 +522,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
                 : AttendanceStatus.Present;
             RemarksInput = item.Remarks;
             IsExistingRecordLoaded = true;
+            _userModifiedFormInputs = false;
         }
         finally
         {
@@ -501,13 +536,27 @@ public sealed class AttendanceViewModel : PageViewModelBase
         FeedbackMessage = null;
         _editingAttendanceId = null;
         IsExistingRecordLoaded = false;
-        SelectedStatusInput = AttendanceStatus.Present;
-        RemarksInput = string.Empty;
+        _suppressAutoLookup = true;
+        try
+        {
+            SelectedStatusInput = AttendanceStatus.Present;
+            RemarksInput = string.Empty;
+        }
+        finally
+        {
+            _suppressAutoLookup = false;
+        }
+
+        _userModifiedFormInputs = false;
         TriggerExistingRecordLookup();
     }
 
     public override void OnNavigatedFrom()
     {
+        var loadCts = Interlocked.Exchange(ref _loadCts, null);
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+
         _historyQueryCts?.Cancel();
         _historyQueryCts?.Dispose();
         _historyQueryCts = null;
@@ -621,11 +670,24 @@ public sealed class AttendanceViewModel : PageViewModelBase
             if (existing is not null)
             {
                 _editingAttendanceId = existing.Id;
-                SelectedStatusInput = existing.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late
-                    ? existing.Status
-                    : AttendanceStatus.Present;
-                RemarksInput = existing.Remarks ?? string.Empty;
                 IsExistingRecordLoaded = true;
+
+                // Do not clobber status/remarks the user already started editing before the async lookup completed.
+                if (!_userModifiedFormInputs)
+                {
+                    _suppressAutoLookup = true;
+                    try
+                    {
+                        SelectedStatusInput = existing.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late
+                            ? existing.Status
+                            : AttendanceStatus.Present;
+                        RemarksInput = existing.Remarks ?? string.Empty;
+                    }
+                    finally
+                    {
+                        _suppressAutoLookup = false;
+                    }
+                }
             }
             else
             {

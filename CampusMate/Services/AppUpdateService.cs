@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Models;
@@ -104,12 +105,17 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
 
             var currentVersion = AppUpdateVersionComparer.NormalizeVersionTag(_appInfoService.Version) ?? _appInfoService.Version;
-            var checkingState = CurrentState with
-            {
-                Status = AppUpdateStatus.Checking,
-                CurrentVersion = currentVersion,
-                StatusMessage = "Checking GitHub Releases for updates..."
-            };
+            var checkingState = new AppUpdateCheckResult(
+                Status: AppUpdateStatus.Checking,
+                CurrentVersion: currentVersion,
+                LatestVersion: null,
+                ReleaseTitle: null,
+                ReleaseNotesSummary: null,
+                ReleasePageUri: ReleasesFallbackUri,
+                DownloadUri: ReleasesFallbackUri,
+                DownloadAssetName: null,
+                CheckedAtUtc: CurrentState.CheckedAtUtc,
+                StatusMessage: "Checking GitHub Releases for updates...");
             PublishState(checkingState);
 
             try
@@ -157,13 +163,17 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
                     ? "Could not reach GitHub Releases right now. Check your internet connection and try again."
                     : "Automatic check skipped while offline or unreachable.";
 
-                var offlineResult = CurrentState with
-                {
-                    Status = AppUpdateStatus.OfflineOrError,
-                    CurrentVersion = currentVersion,
-                    CheckedAtUtc = DateTimeOffset.UtcNow,
-                    StatusMessage = errorMessage
-                };
+                var offlineResult = new AppUpdateCheckResult(
+                    Status: AppUpdateStatus.OfflineOrError,
+                    CurrentVersion: currentVersion,
+                    LatestVersion: null,
+                    ReleaseTitle: null,
+                    ReleaseNotesSummary: null,
+                    ReleasePageUri: ReleasesFallbackUri,
+                    DownloadUri: ReleasesFallbackUri,
+                    DownloadAssetName: null,
+                    CheckedAtUtc: DateTimeOffset.UtcNow,
+                    StatusMessage: errorMessage);
                 PublishState(offlineResult);
                 return offlineResult;
             }
@@ -222,7 +232,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
         var builder = new StringBuilder();
         foreach (var rawLine in lines)
         {
-            var cleaned = rawLine.TrimStart('#', '*', '-', ' ', '\t').Trim();
+            var cleaned = CleanMarkdownLine(rawLine);
             if (string.IsNullOrWhiteSpace(cleaned))
             {
                 continue;
@@ -262,7 +272,7 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
     {
         var now = DateTimeOffset.UtcNow;
 
-        if (release is null || release.Draft)
+        if (release is null || release.Draft || release.Prerelease)
         {
             return new AppUpdateCheckResult(
                 Status: AppUpdateStatus.UpToDate,
@@ -415,19 +425,33 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
                 return 0;
             }
 
-            var isX64Only = lower.Contains("x64", StringComparison.Ordinal) &&
-                            !lower.Contains("arm64", StringComparison.Ordinal) &&
-                            !lower.Contains("universal", StringComparison.Ordinal);
-            if (targetArchitecture == Architecture.Arm64 && isX64Only)
+            var isUniversal = lower.Contains("universal", StringComparison.Ordinal);
+            var hasArm64 = lower.Contains("arm64", StringComparison.Ordinal) ||
+                           lower.Contains("apple-silicon", StringComparison.Ordinal);
+            var hasX64 = lower.Contains("x64", StringComparison.Ordinal) ||
+                         lower.Contains("intel", StringComparison.Ordinal);
+
+            var isX64Only = hasX64 && !hasArm64 && !isUniversal;
+            var isArm64Only = hasArm64 && !hasX64 && !isUniversal;
+
+            if ((targetArchitecture == Architecture.Arm64 && isX64Only) ||
+                (targetArchitecture == Architecture.X64 && isArm64Only))
             {
                 return 0;
             }
 
             var archBoost = 0;
-            if (lower.Contains("arm64", StringComparison.Ordinal) ||
-                lower.Contains("apple-silicon", StringComparison.Ordinal))
+            if (targetArchitecture == Architecture.Arm64 && hasArm64)
             {
-                archBoost += targetArchitecture == Architecture.Arm64 ? 20 : 5;
+                archBoost += 20;
+            }
+            else if (targetArchitecture == Architecture.X64 && hasX64)
+            {
+                archBoost += 20;
+            }
+            else if (isUniversal)
+            {
+                archBoost += 15;
             }
             else if (lower.Contains("osx", StringComparison.Ordinal) ||
                      lower.Contains("mac", StringComparison.Ordinal))
@@ -637,8 +661,29 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
         [JsonPropertyName("draft")]
         public bool Draft { get; set; }
 
+        [JsonPropertyName("prerelease")]
+        public bool Prerelease { get; set; }
+
         [JsonPropertyName("assets")]
         public List<GitHubReleaseAssetDto>? Assets { get; set; }
+    }
+
+    private static string CleanMarkdownLine(string rawLine)
+    {
+        var line = rawLine.TrimStart('#', '*', '-', ' ', '\t').Trim();
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return string.Empty;
+        }
+
+        // Convert [label](url) -> label cleanly before stripping inline formatting tokens.
+        line = Regex.Replace(line, @"\[([^\]]+)\]\([^)]+\)", "$1");
+        line = line.Replace("`", string.Empty, StringComparison.Ordinal);
+        line = Regex.Replace(line, @"\*\*(.+?)\*\*", "$1");
+        line = Regex.Replace(line, @"__(.+?)__", "$1");
+        line = Regex.Replace(line, @"(?<!\w)\*(.+?)\*(?!\w)", "$1");
+        line = Regex.Replace(line, @"\s{2,}", " ");
+        return line.Trim();
     }
 
     private sealed class GitHubReleaseAssetDto

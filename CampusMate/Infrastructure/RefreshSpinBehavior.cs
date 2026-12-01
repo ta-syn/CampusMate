@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -96,6 +97,8 @@ public static class RefreshSpinBehavior
 
         state.HandlersAttached = true;
         button.AddHandler(Button.ClickEvent, OnButtonClicked, RoutingStrategies.Bubble);
+        button.AttachedToVisualTree += OnButtonAttachedToVisualTree;
+        button.Loaded += OnButtonLoaded;
         button.DetachedFromVisualTree += OnButtonDetachedFromVisualTree;
     }
 
@@ -108,8 +111,40 @@ public static class RefreshSpinBehavior
 
         state.HandlersAttached = false;
         button.RemoveHandler(Button.ClickEvent, OnButtonClicked);
+        button.AttachedToVisualTree -= OnButtonAttachedToVisualTree;
+        button.Loaded -= OnButtonLoaded;
         button.DetachedFromVisualTree -= OnButtonDetachedFromVisualTree;
         CancelCurrentSpin(state, FindRefreshIcon(button));
+    }
+
+    private static void OnButtonAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is Button button)
+        {
+            TryStartKeepSpinningIfNeeded(button);
+        }
+    }
+
+    private static void OnButtonLoaded(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button)
+        {
+            TryStartKeepSpinningIfNeeded(button);
+        }
+    }
+
+    private static void TryStartKeepSpinningIfNeeded(Button button)
+    {
+        if (!GetKeepSpinning(button))
+        {
+            return;
+        }
+
+        var state = GetOrCreateState(button);
+        if (!state.IsClickPulseActive && state.SpinCts is null)
+        {
+            StartContinuousSpin(button, state);
+        }
     }
 
     private static void OnButtonDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -139,13 +174,13 @@ public static class RefreshSpinBehavior
 
     private static void StartSingleSpin(Button button, SpinState state)
     {
-        state.SpinCount++;
         var icon = FindRefreshIcon(button);
         if (icon is null)
         {
             return;
         }
 
+        state.SpinCount++;
         CancelCurrentSpin(state, icon);
         var cts = new CancellationTokenSource();
         state.SpinCts = cts;
@@ -156,13 +191,13 @@ public static class RefreshSpinBehavior
 
     private static void StartContinuousSpin(Button button, SpinState state)
     {
-        state.SpinCount++;
         var icon = FindRefreshIcon(button);
         if (icon is null)
         {
             return;
         }
 
+        state.SpinCount++;
         CancelCurrentSpin(state, icon);
         var cts = new CancellationTokenSource();
         state.SpinCts = cts;
@@ -207,6 +242,10 @@ public static class RefreshSpinBehavior
         catch (OperationCanceledException)
         {
             // Expected when re-clicked rapidly or detached from visual tree.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"RefreshSpinBehavior single spin stopped: {ex.Message}");
         }
         finally
         {
@@ -261,6 +300,10 @@ public static class RefreshSpinBehavior
         catch (OperationCanceledException)
         {
             // Expected when async check finishes or visual detaches.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"RefreshSpinBehavior continuous spin stopped: {ex.Message}");
         }
         finally
         {

@@ -47,6 +47,7 @@ public sealed class AuthViewModel : BaseViewModel
     private string? _confirmPasswordError;
 
     private string? _errorBannerMessage;
+    private string? _noticeBannerMessage;
 
     public AuthViewModel(
         IAuthService authService,
@@ -69,6 +70,7 @@ public sealed class AuthViewModel : BaseViewModel
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         DismissErrorCommand = new RelayCommand(() => ErrorBannerMessage = null);
+        DismissNoticeCommand = new RelayCommand(() => NoticeBannerMessage = null);
 
         _themeService.ThemeChanged += OnThemeChanged;
     }
@@ -182,6 +184,20 @@ public sealed class AuthViewModel : BaseViewModel
 
     public bool HasErrorBanner => !string.IsNullOrWhiteSpace(ErrorBannerMessage);
 
+    public string? NoticeBannerMessage
+    {
+        get => _noticeBannerMessage;
+        private set
+        {
+            if (SetProperty(ref _noticeBannerMessage, value))
+            {
+                OnPropertyChanged(nameof(HasNoticeBanner));
+            }
+        }
+    }
+
+    public bool HasNoticeBanner => !string.IsNullOrWhiteSpace(NoticeBannerMessage);
+
     public IAsyncRelayCommand SubmitLoginCommand { get; }
     public IAsyncRelayCommand SubmitRegistrationCommand { get; }
     public IAsyncRelayCommand SubmitSetPasswordCommand { get; }
@@ -190,13 +206,13 @@ public sealed class AuthViewModel : BaseViewModel
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand DismissErrorCommand { get; }
+    public IRelayCommand DismissNoticeCommand { get; }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         ClearErrors();
-        LoginPassword = string.Empty;
-        PasswordInput = string.Empty;
-        ConfirmPasswordInput = string.Empty;
+        ClearSensitiveAndRegistrationInputs();
+        NoticeBannerMessage = _authService.ConsumePostLogoutNotice();
 
         try
         {
@@ -253,8 +269,8 @@ public sealed class AuthViewModel : BaseViewModel
         try
         {
             await _authService.RegisterAsync(input, cancellationToken);
-            PasswordInput = string.Empty;
-            ConfirmPasswordInput = string.Empty;
+            ClearSensitiveAndRegistrationInputs();
+            NoticeBannerMessage = null;
             return true;
         }
         catch (InputValidationException ex)
@@ -357,6 +373,7 @@ public sealed class AuthViewModel : BaseViewModel
             }
 
             LoginPassword = string.Empty;
+            NoticeBannerMessage = null;
             return true;
         }
         catch (InputValidationException ex)
@@ -394,6 +411,19 @@ public sealed class AuthViewModel : BaseViewModel
         PasswordError = null;
         ConfirmPasswordError = null;
         ErrorBannerMessage = null;
+    }
+
+    private void ClearSensitiveAndRegistrationInputs()
+    {
+        LoginPassword = string.Empty;
+        FullNameInput = string.Empty;
+        StudentIdInput = string.Empty;
+        EmailInput = string.Empty;
+        DepartmentInput = string.Empty;
+        UniversityInput = string.Empty;
+        SemesterInput = string.Empty;
+        PasswordInput = string.Empty;
+        ConfirmPasswordInput = string.Empty;
     }
 
     private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)

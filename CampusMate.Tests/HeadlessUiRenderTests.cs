@@ -1102,6 +1102,72 @@ public class HeadlessUiRenderTests
         }
     }
 
+    [AvaloniaFact]
+    public void ConfirmationDialog_DismissesOnEscapeAndBackdropClick_AndAttendanceProgressAppliesDangerTone()
+    {
+        var cancelClicks = 0;
+        var dialog = new ConfirmationDialog
+        {
+            IsOpen = true,
+            Title = "Delete Record",
+            Message = "Proceed?",
+            CancelCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => cancelClicks++)
+        };
+
+        var card = new AttendanceSummaryCard
+        {
+            CourseCode = "CSE 401",
+            CourseName = "Compilers",
+            PercentageDisplay = "50%",
+            ProgressValue = 50,
+            StatusTone = SemanticTone.Danger
+        };
+
+        var window = new Window
+        {
+            Width = 800,
+            Height = 600,
+            Content = new StackPanel
+            {
+                Children = { card, dialog }
+            }
+        };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        // Danger ProgressBar receives distinct tone-danger class (not warning amber)
+        var progressBar = card.GetVisualDescendants().OfType<ProgressBar>().Single();
+        Assert.Contains("tone-danger", progressBar.Classes);
+        Assert.DoesNotContain("tone-warning", progressBar.Classes);
+
+        // Escape dismisses open ConfirmationDialog
+        dialog.RaiseEvent(new KeyEventArgs
+        {
+            RoutedEvent = InputElement.KeyDownEvent,
+            Key = Key.Escape
+        });
+        Assert.Equal(1, cancelClicks);
+
+        // RefreshSpinBehavior starts spinning upon visual tree attach when KeepSpinning was already true
+        var refreshBtn = new Button
+        {
+            Content = new PathIcon()
+        };
+        RefreshSpinBehavior.SetKeepSpinning(refreshBtn, true);
+        Assert.Equal(0, RefreshSpinBehavior.GetSpinCount(refreshBtn));
+
+        ((StackPanel)window.Content).Children.Add(refreshBtn);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, RefreshSpinBehavior.GetSpinCount(refreshBtn));
+
+        RefreshSpinBehavior.SetKeepSpinning(refreshBtn, false);
+        window.Close();
+    }
+
     private sealed class InlineHttpMessageHandler(string jsonBody) : System.Net.Http.HttpMessageHandler
     {
         protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(

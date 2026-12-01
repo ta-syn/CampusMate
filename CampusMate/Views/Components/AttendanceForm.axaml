@@ -109,14 +109,14 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="8"
+                        TabIndex="7"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Reset attendance fields"
                         Command="{Binding ResetFormCommand}"
                         Content="Clear" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="7"
+                        TabIndex="8"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save attendance record"
                         Command="{Binding SaveAttendanceCommand}"

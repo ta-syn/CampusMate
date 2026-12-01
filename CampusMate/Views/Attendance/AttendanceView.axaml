@@ -3,6 +3,7 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:infra="using:CampusMate.Infrastructure"
              x:Name="AttendanceRoot"
              x:Class="CampusMate.Views.Attendance.AttendanceView"
              x:DataType="vm:AttendanceViewModel">
@@ -30,6 +31,7 @@
                                 Classes="secondary-btn refresh-btn"
                                 VerticalAlignment="Center"
                                 IsEnabled="{Binding !IsLoading}"
+                                infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                 AutomationProperties.Name="Refresh attendance"
                                 Command="{Binding RefreshCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -69,6 +71,9 @@
                                                       BadgeTone="{Binding OverallStatusTone}" />
 
                             <ProgressBar Classes="cm-progress"
+                                         Classes.tone-success="{Binding IsOverallAttendanceGood}"
+                                         Classes.tone-warning="{Binding IsOverallAttendanceWarning}"
+                                         Classes.tone-danger="{Binding IsOverallAttendanceDanger}"
                                          Minimum="0"
                                          Maximum="100"
                                          Value="{Binding OverallProgressValue}" />

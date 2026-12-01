@@ -252,4 +252,22 @@ public sealed class StudyPlannerTests : IDisposable
         vm.SelectWeekBoundaryDay(endOfWeek: false);
         Assert.Equal(new DateOnly(2026, 12, 28), vm.SelectedDayDate);
     }
+
+    [Fact]
+    public async Task StudyPlannerViewModel_ExcludesUnscheduledTasksFromOverdueAndUpcomingQueue()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var plannerService = _provider.GetRequiredService<IStudyPlannerService>();
+        var dec30 = new DateTime(2026, 12, 30, 10, 0, 0);
+
+        await plannerService.CreateTaskAsync(new StudyTaskInput("Unscheduled Backlog Item", null, null, TaskPriority.Low, false), ct);
+        await plannerService.CreateTaskAsync(new StudyTaskInput("Dated Upcoming Item", null, new DateOnly(2026, 12, 31), TaskPriority.High, false), ct);
+
+        var vm = _provider.GetRequiredService<StudyPlannerViewModel>();
+        await vm.LoadPlannerAsync(dec30, ct);
+
+        Assert.Equal(2, vm.FilteredTasks.Count);
+        var queueItem = Assert.Single(vm.OverdueAndUpcomingTasks);
+        Assert.Equal("Dated Upcoming Item", queueItem.Title);
+    }
 }

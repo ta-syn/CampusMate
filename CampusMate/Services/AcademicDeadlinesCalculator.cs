@@ -274,41 +274,54 @@ public static class AcademicDeadlinesCalculator
         IReadOnlyList<ExamListItem> exams,
         int maxCount = 5)
     {
-        var alerts = new List<DeadlineAlertItem>();
+        var candidates = new List<(int UrgencyTier, DateOnly SortDate, int SecondaryPriority, DeadlineAlertItem Alert)>();
 
         foreach (var item in assignments
-            .Where(a => a.DeadlineState is AssignmentDeadlineState.Overdue or AssignmentDeadlineState.DueToday or AssignmentDeadlineState.DueTomorrow)
-            .OrderBy(a => a.DueDate)
-            .ThenByDescending(a => a.Priority))
+            .Where(a => a.DeadlineState is AssignmentDeadlineState.Overdue or AssignmentDeadlineState.DueToday or AssignmentDeadlineState.DueTomorrow))
         {
-            var badge = item.DeadlineState switch
+            var (tier, badge) = item.DeadlineState switch
             {
-                AssignmentDeadlineState.Overdue => "OVERDUE ASSIGNMENT",
-                AssignmentDeadlineState.DueToday => "ASSIGNMENT DUE TODAY",
-                _ => "ASSIGNMENT DUE TOMORROW"
+                AssignmentDeadlineState.DueToday => (1, "ASSIGNMENT DUE TODAY"),
+                AssignmentDeadlineState.DueTomorrow => (3, "ASSIGNMENT DUE TOMORROW"),
+                _ => (4, "OVERDUE ASSIGNMENT")
             };
 
-            alerts.Add(new DeadlineAlertItem(
-                CategoryBadge: badge,
-                Title: item.Title,
-                CourseCode: item.CourseCode,
-                DueOrExamLabel: $"{item.DeadlineLabel} · {item.DueDateDisplay}",
-                Tone: item.DeadlineTone));
+            candidates.Add((
+                tier,
+                item.DueDate,
+                -(int)item.Priority,
+                new DeadlineAlertItem(
+                    CategoryBadge: badge,
+                    Title: item.Title,
+                    CourseCode: item.CourseCode,
+                    DueOrExamLabel: $"{item.DeadlineLabel} · {item.DueDateDisplay}",
+                    Tone: item.DeadlineTone)));
         }
 
-        foreach (var exam in exams
-            .Where(e => e.DaysUntilExam is 0 or 1)
-            .OrderBy(e => e.ExamDate))
+        foreach (var exam in exams.Where(e => e.DaysUntilExam is 0 or 1))
         {
-            var badge = exam.DaysUntilExam == 0 ? "EXAM TODAY" : "EXAM TOMORROW";
-            alerts.Add(new DeadlineAlertItem(
-                CategoryBadge: badge,
-                Title: exam.Title,
-                CourseCode: exam.CourseCode,
-                DueOrExamLabel: $"{exam.CountdownLabel} · {exam.ExamTypeLabel} · {exam.LocationDisplay}",
-                Tone: exam.CountdownTone));
+            var (tier, badge) = exam.DaysUntilExam == 0
+                ? (0, "EXAM TODAY")
+                : (2, "EXAM TOMORROW");
+
+            candidates.Add((
+                tier,
+                exam.ExamDate,
+                0,
+                new DeadlineAlertItem(
+                    CategoryBadge: badge,
+                    Title: exam.Title,
+                    CourseCode: exam.CourseCode,
+                    DueOrExamLabel: $"{exam.CountdownLabel} · {exam.ExamTypeLabel} · {exam.LocationDisplay}",
+                    Tone: exam.CountdownTone)));
         }
 
-        return alerts.Take(Math.Max(1, maxCount)).ToList();
+        return candidates
+            .OrderBy(c => c.UrgencyTier)
+            .ThenBy(c => c.SortDate)
+            .ThenBy(c => c.SecondaryPriority)
+            .Select(c => c.Alert)
+            .Take(Math.Max(1, maxCount))
+            .ToList();
     }
 }

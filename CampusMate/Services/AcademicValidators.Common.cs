@@ -61,7 +61,7 @@ public static partial class AcademicValidators
 
     private static TimeSpan NormalizeMinutePrecision(TimeSpan raw)
     {
-        var totalMinutes = ((int)raw.TotalMinutes % (24 * 60) + (24 * 60)) % (24 * 60);
+        var totalMinutes = Math.Clamp((int)raw.TotalMinutes, 0, (24 * 60) - 1);
         return TimeSpan.FromMinutes(totalMinutes);
     }
 

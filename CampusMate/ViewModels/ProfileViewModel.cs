@@ -19,6 +19,7 @@ public sealed class ProfileViewModel : PageViewModelBase
     private readonly IStudentService _studentService;
     private readonly IProfileImagePicker? _imagePicker;
 
+    private CancellationTokenSource? _loadCts;
     private Student? _activeStudent;
     private byte[]? _pendingAvatarData;
     private bool _hasPendingAvatarChange;
@@ -309,10 +310,20 @@ public sealed class ProfileViewModel : PageViewModelBase
 
     public async Task LoadProfileAsync(CancellationToken cancellationToken = default)
     {
+        var loadCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         IsLoading = true;
         try
         {
-            ActiveStudent = await _studentService.GetActiveProfileAsync(cancellationToken);
+            ActiveStudent = await _studentService.GetActiveProfileAsync(linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+        {
+            // Superseded by a newer refresh or navigation away.
         }
         catch (DatabaseOperationException ex)
         {
@@ -320,8 +331,18 @@ public sealed class ProfileViewModel : PageViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
+            {
+                IsLoading = false;
+            }
         }
+    }
+
+    public override void OnNavigatedFrom()
+    {
+        var loadCts = Interlocked.Exchange(ref _loadCts, null);
+        loadCts?.Cancel();
+        loadCts?.Dispose();
     }
 
     public void BeginCreate()

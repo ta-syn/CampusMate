@@ -3,6 +3,7 @@
              xmlns:vm="using:CampusMate.ViewModels"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:infra="using:CampusMate.Infrastructure"
              x:Name="StudyPlannerRoot"
              x:Class="CampusMate.Views.StudyPlanner.StudyPlannerView"
              x:DataType="vm:StudyPlannerViewModel">
@@ -32,6 +33,7 @@
                                     VerticalAlignment="Center">
                             <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
+                                    infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                     AutomationProperties.Name="Refresh study planner"
                                     Command="{Binding RefreshCommand}">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

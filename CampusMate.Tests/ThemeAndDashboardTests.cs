@@ -335,4 +335,47 @@ public sealed class ThemeAndDashboardTests : IDisposable
         Assert.Equal(AppThemeMode.System, settingsVm.CurrentThemeMode);
         Assert.StartsWith("System ·", settingsVm.ActiveThemeLabel);
     }
+
+    [Fact]
+    public void AcademicDeadlinesCalculator_BuildInAppReminders_PrioritizesTodayExamOverManyOverdueAssignments()
+    {
+        var today = new DateOnly(2026, 12, 10);
+        var course = new Course { Id = 1, CourseCode = "CSE 401", CourseName = "Compilers" };
+        var overdueAssignments = Enumerable.Range(1, 7)
+            .Select(i => AcademicDeadlinesCalculator.ToAssignmentListItem(
+                new Assignment
+                {
+                    Id = i,
+                    CourseId = 1,
+                    Course = course,
+                    Title = $"Old Overdue Assignment {i}",
+                    DueDate = today.AddDays(-i).ToDateTime(TimeOnly.MinValue),
+                    Priority = TaskPriority.High,
+                    Status = AssignmentStatus.Pending
+                },
+                today))
+            .ToList();
+
+        var examToday = AcademicDeadlinesCalculator.ToExamListItem(
+            new Exam
+            {
+                Id = 99,
+                CourseId = 1,
+                Course = course,
+                Title = "Final Examination",
+                ExamType = ExamType.Final,
+                ExamDate = today.ToDateTime(new TimeOnly(9, 0)),
+                Location = "Annex 302"
+            },
+            today);
+
+        var reminders = AcademicDeadlinesCalculator.BuildInAppReminders(
+            overdueAssignments,
+            [examToday],
+            maxCount: 5);
+
+        Assert.Equal(5, reminders.Count);
+        Assert.Equal("EXAM TODAY", reminders[0].CategoryBadge);
+        Assert.Equal("Final Examination", reminders[0].Title);
+    }
 }

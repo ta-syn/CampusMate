@@ -57,6 +57,10 @@
                                                Tone="Danger"
                                                DismissCommand="{Binding DismissErrorCommand}" />
 
+                    <components:FeedbackBanner Message="{Binding NoticeBannerMessage}"
+                                               Tone="Success"
+                                               DismissCommand="{Binding DismissNoticeCommand}" />
+
                     <!-- 1. LOGIN MODE -->
                     <StackPanel Spacing="16" IsVisible="{Binding IsLoginMode}">
                         <components:FormField Label="Student ID or Email"

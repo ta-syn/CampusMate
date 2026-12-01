@@ -19,6 +19,7 @@ public sealed class CoursesViewModel : PageViewModelBase
 {
     private readonly ICourseService _courseService;
 
+    private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _queryCts;
     private int? _editingCourseId;
     private CourseListItem? _pendingDeleteCourse;
@@ -65,8 +66,8 @@ public sealed class CoursesViewModel : PageViewModelBase
         CreditFilterOptions =
         [
             new(CourseCreditFilter.All, "All Credit Hours"),
-            new(CourseCreditFilter.UpToTwo, "1 – 2 Credits"),
-            new(CourseCreditFilter.Three, "3 Credits"),
+            new(CourseCreditFilter.UpToTwo, "Up to 2 Credits"),
+            new(CourseCreditFilter.Three, "2.5 – 3.5 Credits"),
             new(CourseCreditFilter.FourOrMore, "4+ Credits")
         ];
 
@@ -307,14 +308,20 @@ public sealed class CoursesViewModel : PageViewModelBase
 
     public async Task LoadCoursesAsync(CancellationToken cancellationToken = default)
     {
+        var loadCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         IsLoading = true;
         try
         {
-            await RefreshCourseCollectionAsync(cancellationToken);
+            await RefreshCourseCollectionAsync(linkedCts.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
         {
-            // Expected when a newer query supersedes an older filter query.
+            // Expected when a newer query or refresh supersedes an older one.
         }
         catch (DatabaseOperationException ex)
         {
@@ -322,7 +329,10 @@ public sealed class CoursesViewModel : PageViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
+            {
+                IsLoading = false;
+            }
         }
     }
 
@@ -527,6 +537,10 @@ public sealed class CoursesViewModel : PageViewModelBase
 
     public override void OnNavigatedFrom()
     {
+        var loadCts = Interlocked.Exchange(ref _loadCts, null);
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+
         _queryCts?.Cancel();
         _queryCts?.Dispose();
         _queryCts = null;
@@ -558,16 +572,26 @@ public sealed class CoursesViewModel : PageViewModelBase
 
     private async Task RefreshCourseCollectionAsync(CancellationToken cancellationToken)
     {
-        var allCourses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
-        var filtered = (string.IsNullOrWhiteSpace(SearchText) && SelectedCreditFilter.Value == CourseCreditFilter.All)
-            ? await _courseService.GetCoursesAsync(
+        var isUnfiltered = string.IsNullOrWhiteSpace(SearchText) && SelectedCreditFilter.Value == CourseCreditFilter.All;
+        IReadOnlyList<Course> filtered;
+        IReadOnlyList<Course> allCourses;
+
+        if (isUnfiltered)
+        {
+            filtered = await _courseService.GetCoursesAsync(
                 sortBy: SelectedSortOption.Value,
-                cancellationToken: cancellationToken)
-            : await _courseService.GetCoursesAsync(
+                cancellationToken: cancellationToken);
+            allCourses = filtered;
+        }
+        else
+        {
+            allCourses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+            filtered = await _courseService.GetCoursesAsync(
                 searchText: SearchText,
                 creditFilter: SelectedCreditFilter.Value,
                 sortBy: SelectedSortOption.Value,
                 cancellationToken: cancellationToken);
+        }
 
         cancellationToken.ThrowIfCancellationRequested();
 

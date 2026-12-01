@@ -25,6 +25,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly IAppUpdateService? _appUpdateService;
     private readonly IExternalLauncherService? _externalLauncherService;
 
+    private CancellationTokenSource? _updateCheckCts;
     private bool _cleanedUp;
     private bool _isBusy;
     private bool _isCheckingForUpdates;
@@ -659,6 +660,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         // Clear sensitive backing fields silently during navigation teardown so disposed listeners
         // or post-navigation observers do not receive extra PropertyChanged notifications.
         ClearPasswordSecretsSilently();
+
+        var updateCts = Interlocked.Exchange(ref _updateCheckCts, null);
+        updateCts?.Cancel();
+        updateCts?.Dispose();
+
         _themeService.ThemeChanged -= OnThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
         if (_appUpdateService is not null)
@@ -671,15 +677,21 @@ public sealed class SettingsViewModel : PageViewModelBase
 
     public async Task CheckForUpdatesAsync(CancellationToken cancellationToken = default)
     {
-        if (_appUpdateService is null || IsCheckingForUpdates)
+        if (_appUpdateService is null || IsCheckingForUpdates || _cleanedUp)
         {
             return;
         }
 
+        var updateCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _updateCheckCts, updateCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(updateCts.Token, cancellationToken);
         IsCheckingForUpdates = true;
         try
         {
-            var result = await _appUpdateService.CheckForUpdatesAsync(isUserInitiated: true, cancellationToken);
+            var result = await _appUpdateService.CheckForUpdatesAsync(isUserInitiated: true, linkedCts.Token);
             if (_cleanedUp)
             {
                 return;
@@ -704,7 +716,10 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
         finally
         {
-            IsCheckingForUpdates = false;
+            if (!_cleanedUp && (ReferenceEquals(_updateCheckCts, updateCts) || _updateCheckCts is null))
+            {
+                IsCheckingForUpdates = false;
+            }
         }
     }
 

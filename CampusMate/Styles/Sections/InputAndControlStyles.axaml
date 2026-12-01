@@ -166,6 +166,10 @@
         <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
 
+    <Style Selector="ProgressBar.cm-progress.tone-danger">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
     <Style Selector="TimePicker.cm-time">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />

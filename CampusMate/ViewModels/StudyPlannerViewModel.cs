@@ -20,6 +20,7 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
 {
     private readonly IStudyPlannerService _plannerService;
 
+    private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _queryCts;
     private DateTime? _simulatedNow;
     private DateOnly _currentWeekStartMonday;
@@ -424,10 +425,20 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
             OnPropertyChanged(nameof(SelectedDayLabel));
         }
 
+        var loadCts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
+        previous?.Cancel();
+        previous?.Dispose();
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         IsLoading = true;
         try
         {
-            await RefreshAllPlannerDataAsync(cancellationToken);
+            await RefreshAllPlannerDataAsync(linkedCts.Token);
+        }
+        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+        {
+            // Superseded by a newer refresh or navigation away.
         }
         catch (DatabaseOperationException ex)
         {
@@ -435,7 +446,10 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         }
         finally
         {
-            IsLoading = false;
+            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
+            {
+                IsLoading = false;
+            }
         }
     }
 
@@ -717,6 +731,10 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
 
     public override void OnNavigatedFrom()
     {
+        var loadCts = Interlocked.Exchange(ref _loadCts, null);
+        loadCts?.Cancel();
+        loadCts?.Dispose();
+
         _queryCts?.Cancel();
         _queryCts?.Dispose();
         _queryCts = null;
@@ -774,8 +792,8 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
 
         OverdueAndUpcomingTasks.Clear();
         foreach (var task in _allLoadedTasks
-            .Where(t => !t.IsCompleted && t.DueDate != todayLocal)
-            .OrderBy(t => t.DueDate ?? DateOnly.MaxValue)
+            .Where(t => !t.IsCompleted && t.DueDate.HasValue && t.DueDate.Value != todayLocal)
+            .OrderBy(t => t.DueDate!.Value)
             .ThenByDescending(t => t.Priority))
         {
             OverdueAndUpcomingTasks.Add(task);

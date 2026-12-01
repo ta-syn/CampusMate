@@ -1,6 +1,9 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace CampusMate.Views.Components;
 
@@ -36,10 +39,25 @@ public partial class ConfirmationDialog : UserControl
     public static readonly StyledProperty<ICommand?> CancelCommandProperty =
         AvaloniaProperty.Register<ConfirmationDialog, ICommand?>(nameof(CancelCommand));
 
+    private TopLevel? _hookedTopLevel;
+
     public ConfirmationDialog()
     {
         InitializeComponent();
+        Focusable = true;
         UpdateDialogVisibility();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UpdateTopLevelEscapeHook();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UnhookTopLevelEscape();
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -51,10 +69,92 @@ public partial class ConfirmationDialog : UserControl
         }
     }
 
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Escape && IsOpen && !IsBusy && TryInvokeCancel())
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!IsOpen || IsBusy)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(e.Source, BackdropRoot) && TryInvokeCancel())
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && IsOpen && !IsBusy && TryInvokeCancel())
+        {
+            e.Handled = true;
+        }
+    }
+
     private void UpdateDialogVisibility()
     {
         IsVisible = IsOpen;
         IsHitTestVisible = IsOpen;
+        UpdateTopLevelEscapeHook();
+
+        if (IsOpen)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsOpen)
+                {
+                    CancelButton?.Focus();
+                }
+            }, DispatcherPriority.Input);
+        }
+    }
+
+    private void UpdateTopLevelEscapeHook()
+    {
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (!IsOpen || topLevel is null)
+        {
+            UnhookTopLevelEscape();
+            return;
+        }
+
+        if (ReferenceEquals(_hookedTopLevel, topLevel))
+        {
+            return;
+        }
+
+        UnhookTopLevelEscape();
+        _hookedTopLevel = topLevel;
+        _hookedTopLevel.AddHandler(KeyDownEvent, OnTopLevelKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    private void UnhookTopLevelEscape()
+    {
+        if (_hookedTopLevel is not null)
+        {
+            _hookedTopLevel.RemoveHandler(KeyDownEvent, OnTopLevelKeyDown);
+            _hookedTopLevel = null;
+        }
+    }
+
+    private bool TryInvokeCancel()
+    {
+        var command = CancelCommand;
+        if (command is null || !command.CanExecute(null))
+        {
+            return false;
+        }
+
+        command.Execute(null);
+        return true;
     }
 
     public bool IsOpen

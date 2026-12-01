@@ -185,4 +185,20 @@ public sealed class NotesManagementTests : IDisposable
         Assert.True(await vm.ConfirmDeleteAsync(ct));
         Assert.Empty(vm.FilteredNotes);
     }
+
+    [Fact]
+    public async Task NoteService_SetNotePinnedAsync_PreservesUpdatedAtTimestamp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var noteService = _provider.GetRequiredService<INoteService>();
+
+        var created = await noteService.CreateNoteAsync(
+            new NoteInput(null, "Immutable Edit Timestamp", "Original body text", false), ct);
+
+        await Task.Delay(25, ct);
+        var pinned = await noteService.SetNotePinnedAsync(created.Id, true, ct);
+
+        Assert.True(pinned.IsPinned);
+        Assert.Equal(created.UpdatedAt, pinned.UpdatedAt);
+    }
 }

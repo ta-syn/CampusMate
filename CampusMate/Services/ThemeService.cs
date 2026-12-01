@@ -129,11 +129,18 @@ public sealed class ThemeService : IThemeService, IDisposable
             if (Dispatcher.UIThread.CheckAccess())
             {
                 app.RequestedThemeVariant = variant;
+                ThemeChanged?.Invoke(mode);
             }
             else
             {
-                Dispatcher.UIThread.Post(() => app.RequestedThemeVariant = variant);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    app.RequestedThemeVariant = variant;
+                    ThemeChanged?.Invoke(mode);
+                });
             }
+
+            return;
         }
 
         ThemeChanged?.Invoke(mode);

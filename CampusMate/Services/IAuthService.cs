@@ -22,5 +22,6 @@ public interface IAuthService
     Task<LoginResult> LoginAsync(string identifier, string password, CancellationToken cancellationToken = default);
     Task ChangePasswordAsync(int studentId, string currentPassword, string newPassword, string confirmPassword, CancellationToken cancellationToken = default);
     void SyncAuthenticatedStudent(Student student);
-    void Logout();
+    void Logout(string? noticeMessage = null);
+    string? ConsumePostLogoutNotice();
 }

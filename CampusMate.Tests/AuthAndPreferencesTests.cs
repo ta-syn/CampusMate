@@ -313,4 +313,46 @@ public sealed class AuthAndPreferencesTests : IDisposable
         Assert.Equal(string.Empty, settingsVm.NewPasswordInput);
         Assert.Equal(string.Empty, settingsVm.ConfirmNewPasswordInput);
     }
+
+    [Fact]
+    public async Task AuthViewModel_ClearsRegistrationInputs_AndChangePasswordFiresAuthStateChanged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var provider = await BuildProviderAsync(CreateTempDbPath(), ct);
+        var auth = provider.GetRequiredService<IAuthService>();
+        var authVm = provider.GetRequiredService<AuthViewModel>();
+        await authVm.InitializeAsync(ct);
+
+        authVm.FullNameInput = "Stale Name";
+        authVm.StudentIdInput = "99-99999-9";
+        authVm.EmailInput = "stale@uni.edu";
+        authVm.DepartmentInput = "CSE";
+        authVm.UniversityInput = "Uni";
+        authVm.SemesterInput = "Fall";
+
+        await authVm.InitializeAsync(ct);
+        Assert.Equal(string.Empty, authVm.FullNameInput);
+        Assert.Equal(string.Empty, authVm.StudentIdInput);
+        Assert.Equal(string.Empty, authVm.EmailInput);
+        Assert.Equal(string.Empty, authVm.DepartmentInput);
+        Assert.Equal(string.Empty, authVm.UniversityInput);
+        Assert.Equal(string.Empty, authVm.SemesterInput);
+
+        var reg = await auth.RegisterAsync(new RegisterStudentInput(
+            "Nishan", "23-53919-3", "nishan@uni.edu", "CSE", "AIUB", "Fall 2026",
+            "OldPass#1", "OldPass#1"), ct);
+
+        Student? notifiedStudent = null;
+        auth.AuthStateChanged += s => notifiedStudent = s;
+        await auth.ChangePasswordAsync(reg.Id, "OldPass#1", "NewPass#1", "NewPass#1", ct);
+        Assert.NotNull(notifiedStudent);
+        Assert.Equal("23-53919-3", notifiedStudent.StudentId);
+
+        auth.Logout("Backup restored safely.");
+        await authVm.InitializeAsync(ct);
+        Assert.Equal("Backup restored safely.", authVm.NoticeBannerMessage);
+        Assert.True(authVm.HasNoticeBanner);
+        // Consumed once
+        Assert.Null(auth.ConsumePostLogoutNotice());
+    }
 }

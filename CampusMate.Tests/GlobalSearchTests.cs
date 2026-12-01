@@ -336,4 +336,35 @@ public sealed class GlobalSearchTests : IDisposable
 
         window.Close();
     }
+
+    [Fact]
+    public async Task GlobalSearchService_SortsSchedulesChronologicallyByUniversityWeek_AndRaisesModuleCap()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var provider = CreateSeededProvider(out var cseCourse, out _);
+        var routineSvc = provider.GetRequiredService<IClassRoutineService>();
+        var noteSvc = provider.GetRequiredService<INoteService>();
+        var searchSvc = provider.GetRequiredService<IGlobalSearchService>();
+
+        // Insert Monday after Saturday/Sunday without overlapping seeded 09:30-11:00 Monday slot
+        await routineSvc.CreateScheduleAsync(new ClassScheduleInput(
+            cseCourse.Id, DayOfWeek.Monday, new TimeOnly(16, 0), new TimeOnly(17, 30), "Room Lab-401"), ct);
+        await routineSvc.CreateScheduleAsync(new ClassScheduleInput(
+            cseCourse.Id, DayOfWeek.Sunday, new TimeOnly(11, 0), new TimeOnly(12, 30), "Room Lab-401"), ct);
+        await routineSvc.CreateScheduleAsync(new ClassScheduleInput(
+            cseCourse.Id, DayOfWeek.Saturday, new TimeOnly(14, 0), new TimeOnly(15, 30), "Room Lab-401"), ct);
+
+        var scheduleHits = await searchSvc.SearchAsync("Lab-401", maxResults: 10, cancellationToken: ct);
+        Assert.Equal(3, scheduleHits.Count);
+        Assert.Equal(["Sat", "Sun", "Mon"], scheduleHits.Select(r => r.BadgeText).ToArray());
+
+        // Verify a single module with 8 matching notes surfaces > 6 results cleanly within limit
+        for (var i = 1; i <= 8; i++)
+        {
+            await noteSvc.CreateNoteAsync(new NoteInput(cseCourse.Id, $"DeepSearchToken Note {i}", "Body text", false), ct);
+        }
+
+        var noteHits = await searchSvc.SearchAsync("DeepSearchToken", maxResults: 15, cancellationToken: ct);
+        Assert.Equal(8, noteHits.Count);
+    }
 }

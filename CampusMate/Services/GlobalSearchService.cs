@@ -35,7 +35,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
         }
 
         var limit = Math.Clamp(maxResults, 1, 50);
-        var perModuleFetchLimit = Math.Min(limit, 6);
+        var perModuleFetchLimit = Math.Min(limit, 20);
         var pattern = AcademicValidators.BuildContainsLikePattern(query);
         var escape = AcademicValidators.LikeEscapeCharacter;
         var todayLocal = DateOnly.FromDateTime(DateTime.Today);
@@ -274,8 +274,7 @@ public sealed class GlobalSearchService : IGlobalSearchService
                 EF.Functions.Like(s.Room, pattern, escape) ||
                 EF.Functions.Like(s.Course.CourseCode, pattern, escape) ||
                 EF.Functions.Like(s.Course.CourseName, pattern, escape))
-            .OrderBy(s => s.DayOfWeek)
-            .ThenBy(s => s.StartTime)
+            .OrderBy(s => s.StartTime)
             .Select(s => new
             {
                 s.Id,
@@ -285,22 +284,41 @@ public sealed class GlobalSearchService : IGlobalSearchService
                 s.Room,
                 CourseCode = s.Course.CourseCode
             })
-            .Take(takeCount)
             .ToListAsync(cancellationToken);
 
-        return schedules.Select(s =>
+        return schedules
+            .OrderBy(s => GetUniversityWeekdayRank(s.DayOfWeek))
+            .ThenBy(s => s.StartTime)
+            .ThenBy(s => s.CourseCode, StringComparer.OrdinalIgnoreCase)
+            .Take(takeCount)
+            .Select(s =>
+            {
+                var timeRange = $"{ClassScheduleItem.FormatTime(s.StartTime)} – {ClassScheduleItem.FormatTime(s.EndTime)}";
+                return new GlobalSearchResultItem(
+                    RecordId: s.Id,
+                    Section: AppSection.Routine,
+                    ModuleLabel: "Class Routine",
+                    IconKey: "IconRoutine",
+                    Title: $"{s.CourseCode} · {s.DayOfWeek}",
+                    Subtitle: $"{timeRange} · {s.Room}",
+                    BadgeText: s.DayOfWeek.ToString()[..3],
+                    Tone: SemanticTone.Accent);
+            })
+            .ToList();
+    }
+
+    private static int GetUniversityWeekdayRank(DayOfWeek day)
+    {
+        var order = AttendanceCalculator.UniversityWeekOrder;
+        for (var i = 0; i < order.Count; i++)
         {
-            var timeRange = $"{ClassScheduleItem.FormatTime(s.StartTime)} – {ClassScheduleItem.FormatTime(s.EndTime)}";
-            return new GlobalSearchResultItem(
-                RecordId: s.Id,
-                Section: AppSection.Routine,
-                ModuleLabel: "Class Routine",
-                IconKey: "IconRoutine",
-                Title: $"{s.CourseCode} · {s.DayOfWeek}",
-                Subtitle: $"{timeRange} · {s.Room}",
-                BadgeText: s.DayOfWeek.ToString()[..3],
-                Tone: SemanticTone.Accent);
-        }).ToList();
+            if (order[i] == day)
+            {
+                return i;
+            }
+        }
+
+        return int.MaxValue;
     }
 
     private static async Task<IReadOnlyList<GlobalSearchResultItem>> SearchStudyTasksAsync(

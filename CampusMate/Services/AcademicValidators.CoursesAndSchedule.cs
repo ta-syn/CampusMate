@@ -219,7 +219,9 @@ public static partial class AcademicValidators
             errors[nameof(ClassSchedule.DayOfWeek)] = "Select a valid weekday.";
         }
 
-        if (input.EndTime <= input.StartTime)
+        var normalizedStart = new TimeOnly(input.StartTime.Hour, input.StartTime.Minute);
+        var normalizedEnd = new TimeOnly(input.EndTime.Hour, input.EndTime.Minute);
+        if (normalizedEnd <= normalizedStart)
         {
             errors[nameof(ClassSchedule.EndTime)] = "End time must be later than start time.";
         }

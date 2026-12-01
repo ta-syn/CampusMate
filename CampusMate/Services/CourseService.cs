@@ -49,7 +49,8 @@ public sealed class CourseService : ICourseService
                 query = query.Where(c =>
                     EF.Functions.Like(c.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter) ||
                     EF.Functions.Like(c.CourseName, pattern, AcademicValidators.LikeEscapeCharacter) ||
-                    (c.InstructorName != null && EF.Functions.Like(c.InstructorName, pattern, AcademicValidators.LikeEscapeCharacter)));
+                    (c.InstructorName != null && EF.Functions.Like(c.InstructorName, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (c.Description != null && EF.Functions.Like(c.Description, pattern, AcademicValidators.LikeEscapeCharacter)));
             }
 
             query = sortBy switch
