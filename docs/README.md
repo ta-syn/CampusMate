@@ -22,7 +22,7 @@
 | **`docs/phase-03/`** | Design System Tokens (`10` ShareBox Themes · `Light`/`Dark`/`System`), Vector Icons, Reusable Control Kit & XAML Guide | `2` | [03_UI_UX_DESIGN_SYSTEM.md](./phase-03/03_UI_UX_DESIGN_SYSTEM.md) |
 | **`docs/phase-02/`** | Layered Architecture, Navigation Routing, `ViewLocator`, DI & MVVM Patterns | `2` | [02_PROJECT_ARCHITECTURE.md](./phase-02/02_PROJECT_ARCHITECTURE.md) |
 | **`docs/phase-01/`** | `.NET 10` & Avalonia Cross-Platform Environment Setup | `2` | [01_ENVIRONMENT_SETUP.md](./phase-01/01_ENVIRONMENT_SETUP.md) |
-| **`docs/screenshots/`** | Verified Light & Dark Headless Skia PNG UI Captures (Auth, Command Palette, Forms & Views) | `28 PNGs` | [auth-login-dark.png](./screenshots/auth-login-dark.png) |
+| **`docs/screenshots/`** | Verified Light, Dark & Multi-Theme Headless Skia PNG UI Captures (Auth, Command Palette, Forms, Views & ShareBox Themes) | `32 PNGs` | [auth-login-dark.png](./screenshots/auth-login-dark.png) |
 
 ---
 

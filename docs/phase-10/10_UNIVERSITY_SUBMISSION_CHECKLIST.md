@@ -11,7 +11,7 @@
 - [x] **Automated Test Suite (`CampusMate.Tests`):** **`32` `.cs` files (`10,386` LOC across `30` test suites)** achieving **`183 / 183` passing tests** (`0` failed, `0` skipped) on isolated SQLCipher temp DBs.
 - [x] **Root Showcase & Security Docs:** [README.md](../../README.md), [SECURITY.md](../../SECURITY.md), [CONTRIBUTING.md](../../CONTRIBUTING.md), [explanation.md](../../explanation.md), & [COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md](../../COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md).
 - [x] **Audit, Reference & Phase Guides (`135` repo `.md` docs / `129` in `docs/`):** `6` reports in `docs/audit/` (**`9.5 / 10` honest final score**), `18` manuals in `docs/reference/` (`ADR-01`–`ADR-31`), and `104` phase guides (`docs/phase-01..10/`) with **`0` broken links**.
-- [x] **Packaging & CI Pipelines:** `package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`, `ci.yml`, `release.yml`, and `28` Skia UI PNGs (`docs/screenshots/`).
+- [x] **Packaging & CI Pipelines:** `package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`, `ci.yml`, `release.yml`, and `32` Skia UI PNGs (`docs/screenshots/`).
 
 ---
 

@@ -146,7 +146,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── REUSABLE_COMPONENTS.md
 │   │   ├── TECHNOLOGY_STACK.md
 │   │   └── THEME_SYSTEM.md
-│   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা ২৮টি PNG স্ক্রিনশট
+│   └── screenshots/                        # Avalonia Headless Skia দ্বারা ক্যাপচার করা ৩২টি PNG স্ক্রিনশট
 │       ├── assignment-form-light.png
 │       ├── assignments-dark.png
 │       ├── assignments-light.png
@@ -174,7 +174,11 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       ├── settings-patterns-dark.png
 │       ├── study-planner-dark.png
 │       ├── study-planner-light.png
-│       └── study-task-form-light.png
+│       ├── study-task-form-light.png
+│       ├── theme-emerald-luxe-light.png
+│       ├── theme-midnight-purple-dark.png
+│       ├── theme-royal-indigo-settings-dark.png
+│       └── theme-sunset-glow-light.png
 ├── CampusMate/                             # মূল Avalonia C# ডেস্কটপ অ্যাপ (.NET 10 LTS)
 │   ├── CampusMate.csproj
 │   ├── Program.cs
@@ -361,7 +365,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
     ├── MainViewModelTests.cs
     ├── ViewLocatorAndDiTests.cs
     ├── ThemeAndDashboardTests.cs
-    ├── HeadlessUiRenderTests.cs            # Render, Light/Dark parity, resize & 28 PNG captures
+    ├── HeadlessUiRenderTests.cs            # Render, Light/Dark parity, resize & 32 PNG captures
     ├── GlobalSearchTests.cs                # Cross-module search, SQL escape, Bangla UTF-8 & Cmd+K
     ├── DatabaseTests.cs                    # Isolated SQLCipher persistence, constraints & WAL backup
     ├── StudentProfileManagementTests.cs    # Student service, multi-profile & avatar codec tests
@@ -411,5 +415,5 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 | **`CampusMate/ViewModels/`** | `BaseViewModel`, `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `ThemeOptionViewModel`, `MainViewModel`, `AuthViewModel`, and page ViewModels (`19` files). |
 | **`CampusMate/Views/` & `Styles/`** | `45` Views/Components `.axaml` + `9` Style `.axaml` + `App.axaml` = **`55` `.axaml` files** (`ColorThemePicker` & all theme-aware surfaces verified). |
 | **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification (`32` `.cs` files / `30` test suites / **`183 / 183` passing tests**). |
-| **`docs/` & `docs/screenshots/`** | `129` guides in `docs/` (`135` repo `.md` total incl. `.github/PULL_REQUEST_TEMPLATE.md`) + `28` Skia screenshots. |
+| **`docs/` & `docs/screenshots/`** | `129` guides in `docs/` (`135` repo `.md` total incl. `.github/PULL_REQUEST_TEMPLATE.md`) + `32` Skia screenshots. |
 | **`scripts/` & `releases/`** | Multi-platform packaging scripts (`package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`) outputting to git-ignored `releases/`. |

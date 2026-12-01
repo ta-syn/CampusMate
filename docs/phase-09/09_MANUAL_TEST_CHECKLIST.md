@@ -1,7 +1,7 @@
 # 09 — Manual End-to-End Test Checklist (Hands-On Guide — English + বাংলা)
 
 > **সৎ যাচাই ও ম্যানুয়াল টেস্টিং চেকলিস্ট**
-> **Honest Disclosure:** Automated integration tests (`176/176`), Skia PNG pixel captures (`28`), and standalone binary launches passed cleanly (`LOG_BYTES=0`). **Live human desktop interaction (mouse clicking, trackpad scrolling, VoiceOver/Narrator narration, and physical desktop restarts — including first-launch check on a physical Windows PC) stay marked `Not Manually Tested (Pending User Walkthrough)` until you test these `16` steps yourself.**
+> **Honest Disclosure:** Automated integration tests (`183/183`), Skia PNG pixel captures (`32`), and standalone binary launches passed cleanly (`LOG_BYTES=0`). **Live human desktop interaction (mouse clicking, trackpad scrolling, VoiceOver/Narrator narration, and physical desktop restarts — including first-launch check on a physical Windows PC) stay marked `Not Manually Tested (Pending User Walkthrough)` until you test these `16` steps yourself.**
 
 **বাংলা নির্দেশনা (ভাইভার আগে নিজের ম্যাক-এ যেভাবে টেস্ট করবেন):**
 নিচের কমান্ডটি চালিয়ে (অথবা `releases/CampusMate.app` ওপেন করে) প্রফেসরের সামনে দেখানোর আগে নিজে হাতে নিচের **১৬টি ধাপ** একবার মিলিয়ে দেখুন:

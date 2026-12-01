@@ -173,12 +173,21 @@ dotnet run --project CampusMate/CampusMate.csproj
 |---|---|
 | ![Study Planner Dark](docs/screenshots/study-planner-dark.png) | ![Profile Light](docs/screenshots/profile-light.png) |
 
-| Settings: Theme, Password & Backup (Dark) | Course Form Validation (Dark) |
+| Settings: 10 Themes, Password & Sync (Dark) | Course Form Validation (Dark) |
 |---|---|
 | ![Settings Dark](docs/screenshots/settings-patterns-dark.png) | ![Course Form Dark](docs/screenshots/course-form-dark.png) |
 
+### 10-Theme ShareBox Showcase (Instant Runtime Switching)
+| Royal Indigo (Dark) | Midnight Purple (Dark) |
+|---|---|
+| ![Royal Indigo Settings Dark](docs/screenshots/theme-royal-indigo-settings-dark.png) | ![Midnight Purple Dashboard Dark](docs/screenshots/theme-midnight-purple-dark.png) |
+
+| Emerald Luxe (Light) | Sunset Glow (Light) |
+|---|---|
+| ![Emerald Luxe Dashboard Light](docs/screenshots/theme-emerald-luxe-light.png) | ![Sunset Glow Settings Light](docs/screenshots/theme-sunset-glow-light.png) |
+
 <details>
-<summary><strong>Browse All Remaining Light Mode & Form Modal Captures (28 Verified Skia PNGs Total)</strong></summary>
+<summary><strong>Browse All Remaining Light Mode & Form Modal Captures (32 Verified Skia PNGs Total)</strong></summary>
 
 | Courses (Light) | Routine (Light) |
 |---|---|
