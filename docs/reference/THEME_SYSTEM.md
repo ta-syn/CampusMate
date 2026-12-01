@@ -1,34 +1,50 @@
-# Obsidian Theme System Guide — CampusMate (`Light` / `Dark` / `System`)
+# 10-Theme Design System Guide — CampusMate (`ShareBox Series 22.1–22.10` · `Light` / `Dark` / `System`)
 
-এই গাইডে **CampusMate**-এর নতুন **Obsidian Minimalist Black, Graphite & Silver** ডিজাইন সিস্টেম কীভাবে কাজ করে, `ObsidianLight.axaml` ও `ObsidianDark.axaml` কীভাবে সাজানো, `ThemeService` কীভাবে স্টার্টআপে flash ছাড়াই `Light` / `Dark` / `System` সিঙ্ক করে, এবং `Fluent2` ডিফল্ট কন্ট্রোলগুলোকে কীভাবে ডার্ক-মোড-সেফ করা হয়েছে তা **English + বাংলা**-তে বোঝানো হয়েছে।
-
----
-
-## 1. Obsidian Theme Architecture (`4` Core Layers)
-
-1. **`Styles/Themes/ObsidianLight.axaml` & `Styles/Themes/ObsidianDark.axaml`:**  
-   - **Light Mode:** `AppBackground #F7F7F8`, `Foreground #18181B`, `Surface #FFFFFF`, `SurfaceElevated #F4F4F5`, `Muted #EDEDEF`, `Border #E4E4E7`, `InputBorder #71717A`, `FocusRing #3F3F46`, `Primary #18181B` (`PrimaryForeground #FFFFFF`), `HeroTint #F4F4F5`, `Info #0369A1`, `Success #0F9D68`, `Warning #B45309`, `Destructive #DC2626`, soft subtle shadows (`#1209090B`).
-   - **Dark Mode:** `AppBackground #09090B`, `Foreground #F4F4F5`, `Surface #111113`, `SurfaceElevated #1A1A1D`, `Muted #222225`, `Border #303035`, `InputBorder #6B6B76`, `FocusRing #D4D4D8`, inverted `Primary #E4E4E7` (`PrimaryForeground #09090B`), `HeroTint #161619`, `Info #60A5FA`, `Success #34D399`, `Warning #FBBF24`, `Destructive #F87171`, deep shadows (`#73000000` / `#99000000`).
-2. **`Styles/Tokens.axaml`:** Defines CornerRadius scale (`Small=6`, `Medium=8`, `Large=12`, `ExtraLarge=16`), typography stacks (`SansFontFamily` using `Inter, SF Pro Text, Segoe UI Variable` & `MonoFontFamily`), and includes `<ResourceInclude x:Key="Light" ... />` + `<ResourceInclude x:Key="Dark" ... />` inside `ThemeDictionaries`.
-3. **`Styles/AppStyles.axaml`:** Applies `1px` crisp borders, card hover lift (`BorderHoverBrush` ~36% blend toward `Primary`), `Border.cm-hero` (`ExtraLargeCornerRadius=16`), `Border.cm-modal`, `Button.primary-btn` / `secondary-btn` / `cm-seg-btn` (`150ms` transitions + `2px FocusRing`), and built-in `TextBox`, `ComboBox`, `CalendarDatePicker`, `TimePicker`, `CheckBox`, `ScrollBar`, and `ToolTip` overrides blocking OS blue/white leaks.
-4. **`Services/ThemeService.cs`, `AppPreferencesService.cs` & `Views/Components/ThemeSwitcher.axaml`:**  
-   - Resolves `IThemeService` synchronously inside [App.axaml.cs](../../CampusMate/App.axaml.cs) **before** creating `MainWindow` (`RequestedThemeVariant="Default"` in `App.axaml`), preventing any white/dark flash on launch!
-   - When `AppThemeMode.System` is selected (default on first launch), subscribes live to `Application.Current.ActualThemeVariantChanged` and `PlatformSettings.ColorValuesChanged`, updating `EffectiveTheme`, `IsDarkTheme`, macOS window frame, and UI views instantly when OS appearance changes.
-   - Persists `Light` / `Dark` / `System` cleanly inside `campusmate.db.prefs.json`.
+এই গাইডে **CampusMate**-এর সম্পূর্ণ **১০-থিম ডিজাইন সিস্টেম** (`ShareBox Series 22.1–22.10`, ডিফল্ট হিসেবে **Obsidian `22.6`** সংরক্ষিত), প্রতিটি থিমের Light ও Dark প্যালেট, স্টার্টআপে flash ছাড়াই `ThemeService` কীভাবে থিম লোড করে, `ColorThemePicker` + `SettingsView` + Command Palette কীভাবে সাথে সাথে পুরো অ্যাপ (চার্ট, Markdown নোটস ও Fluent2 কন্ট্রোলসহ) আপডেট করে তা **English + বাংলা**-তে বোঝানো হয়েছে।
 
 ---
 
-## 2. How Theme Switching Works Live (`Light` / `Dark` / `Auto`)
+## 1. All 10 Supported Flagship Themes (`ThemeCatalog.cs`)
 
-1. ইউজার `AppHeader`, `AuthView`, বা `SettingsView`-তে থাকা reusable `<components:ThemeSwitcher />` সেগমেন্টেড পিল (`Light` | `Dark` | `Auto`) থেকে যেকোনো মোড বেছে নেন।
-2. `ThemeService.SetTheme(AppThemeMode)` পছন্দের মান JSON ফাইলে সেভ করে, UI থ্রেডে (`Dispatcher.UIThread`) `Application.Current.RequestedThemeVariant`-এ (`ThemeVariant.Light`, `ThemeVariant.Dark`, বা `ThemeVariant.Default`) বসিয়ে দেয় এবং `ThemeChanged` ইভেন্ট ছোড়ে।
-3. সব রঙ `{DynamicResource ...}` দিয়ে বাঁধা থাকায় রিস্টার্ট ছাড়াই পর্দার প্রতিটি অংশ, macOS টাইটেল বার, কার্ড ও গ্লোবাল সার্চ ওভারলে তাৎক্ষণিকভাবে নতুন প্যালেটে রূপান্তরিত হয়।
+Every theme includes calibrated **Light** (`L > 0.72`) and **Dark** (`L < 0.12`) semantic palettes across 41 color tokens (plus hover/active blends, navigation states, choice pills, elevation shadows, chart tokens `Chart1`–`Chart4`, and Fluent2 control overrides):
+
+| Series | `AppColorTheme` | Theme Name | Preview Identity (`Primary` / `Secondary` / `Accent`) | Default |
+|---|---|---|---|---|
+| `22.1` | `RoyalIndigo` | **Royal Indigo** | `#4F46E5` / `#7C3AED` / `#2563EB` | No |
+| `22.2` | `EmeraldLuxe` | **Emerald Luxe** | `#059669` / `#0D9488` / `#10B981` | No |
+| `22.3` | `OceanBlue` | **Ocean Blue** | `#0284C7` / `#2563EB` / `#0EA5E9` | No |
+| `22.4` | `RoseQuartz` | **Rose Quartz** | `#E11D48` / `#DB2777` / `#F43F5E` | No |
+| `22.5` | `MidnightPurple` | **Midnight Purple** | `#7C3AED` / `#6D28D9` / `#8B5CF6` | No |
+| `22.6` | `Obsidian` | **Obsidian** | `#18181B` / `#52525B` / `#E4E4E7` | **Yes (Default)** |
+| `22.7` | `SunsetGlow` | **Sunset Glow** | `#EA580C` / `#F59E0B` / `#F97316` | No |
+| `22.8` | `ArcticTeal` | **Arctic Teal** | `#0D9488` / `#0891B2` / `#14B8A6` | No |
+| `22.9` | `Champagne` | **Champagne** | `#B45309` / `#CA8A04` / `#D97706` | No |
+| `22.10` | `MidnightOcean` | **Midnight Ocean** | `#1D4ED8` / `#0EA5E9` / `#3B82F6` | No |
 
 ---
 
-## 3. Common Theme Problems Avoided (যে ভুলগুলো প্রতিরোধ করা হয়েছে)
+## 2. Multi-Layer Architecture (`Models`, `Services`, `Infrastructure`, `Styles`, `Views`)
 
-1. **Inverted Primary CTA Contrast:** Light-এ `#18181B`-এর ওপর `#FFFFFF` আর Dark-এ `#E4E4E7`-এর ওপর `#09090B` লেখা নিশ্চিত করা হয়েছে (`PrimaryButtonTextBrush`)।
-2. **Dark Mode `ComboBox` / `TextBox` / `Focus` Leaks:** `ObsidianLight.axaml` ও `ObsidianDark.axaml`-এ `SystemAccentColor`, `TextControl*`, `ComboBox*`, `CalendarView*`, `CheckBox*`, `ToolTip*`, ও `ScrollBarThumb*` কী ওভাররাইড করায় Dark Mode-এ ডিফল্ট নীল গ্লো বা সাদা ফ্লাইআউট দেখা যায় না।
-3. **Zero Startup Flash:** `App.axaml.cs`-এ `MainWindow` বানানোর আগেই `_serviceProvider.GetRequiredService<IThemeService>()` কল করা হয়।
-4. **Hover/Pressed ContentPresenter Contrast (`:pointerover`):** `Fluent2`-র ডিফল্ট `Button:pointerover /template/ ContentPresenter` সাদা `ButtonForegroundPointerOver` রঙ বসিয়ে দিত, ফলে Obsidian Dark মোডে সক্রিয় `Dark` বা `.primary-btn` বাটন হোভার করলে লেখা ও আইকন সাদার ওপর সাদা হয়ে অদৃশ্য হচ্ছিল। `AppStyles.axaml`-এ প্রতিটি বাটন ক্লাসের `/template/ ContentPresenter`-এ `:pointerover` ও `:pressed` `Foreground` (যেমন `PrimaryButtonTextBrush` `#09090B`/`#FFFFFF`) এবং `ObsidianDark`/`ObsidianLight`-এ `ButtonForegroundPointerOver`/`ButtonForegroundPressed` ওভাররাইড যুক্ত করে এটি স্থায়ীভাবে সমাধান করা হয়েছে।
+1. **`Models/ThemeModels.cs` & `Services/ThemeCatalog.cs`:**
+   - `AppColorTheme` (`0..9`), `ThemePreviewSwatches`, `ThemePaletteSpec` (41 semantic hex tokens), and `ThemeDefinition`.
+   - `ThemeCatalog.AllThemes` holds the exact 10 ShareBox palettes; `ParseOrDefault` falls back safely to `AppColorTheme.Obsidian` when saved values are missing or unrecognized.
+2. **`Styles/Themes/ObsidianLight.axaml` & `Styles/Themes/ObsidianDark.axaml` (+ `Tokens.axaml`):**
+   - Preserved verbatim for **Obsidian** default boot (`Light` `#F7F7F8` / `#18181B`, `Dark` `#09090B` / `#E4E4E7`) with matching `BrandSecondaryBrush`, `BrandInfoAccentBrush`, and `Chart1Brush`–`Chart4Brush` keys across both `.axaml` files.
+3. **`Infrastructure/ThemeResourceDictionaryBuilder.cs`:**
+   - Dynamically constructs a Light & Dark `ThemeDictionaries` `ResourceDictionary` container (`BuildThemeContainer` / `BuildPaletteDictionary`) for whichever theme is selected — populating every semantic brush, nav highlight, `cm-choice-btn` active pill, `CardBoxShadow` / `CardHoverBoxShadow` / `ElevatedBoxShadow`, chart color, and `Fluent2` override (`SystemAccentColorBrush`, `TextControl*`, `ComboBox*`, `FlyoutPresenter*`, `ToolTip*`, `ScrollBarThumb*`, `Calendar*`, `CheckBox*`, `Button*`).
+4. **`Infrastructure/ThemeResourceHelper.cs`:**
+   - Shared helper used by custom drawing controls (`AttendanceTrendChart`, `WorkloadTimelineChart`, `StudyHoursDonutChart`, `StudyHeatmapControl`) and `MarkdownNoteView` to resolve brushes via `TryFindResource` and subscribe cleanly to `ActualThemeVariantChanged` + `Application.Current.ResourcesChanged` (detaching on visual tree detach to avoid memory leaks).
+5. **`Services/ThemeService.cs` & `AppPreferencesService.cs`:**
+   - `App.axaml.cs` resolves `IThemeService` synchronously **before** instantiating `MainWindow`, applying both saved `ThemeMode` (`Light` / `Dark` / `System`) and saved `ColorTheme` (`"royal-indigo"` … `"midnight-ocean"`) inside `Application.Current.Resources.MergedDictionaries` with zero startup flash.
+   - `ThemeService` swaps only its tracked `_activeDynamicThemeDict` container on runtime switches, raises `ColorThemeChanged` & `ThemeChanged`, cleans up `_activeDynamicThemeDict` in `Dispose()`, and persists preferences atomically in `campusmate.db.prefs.json`.
+6. **Three Integrated Selection Surfaces (`UI`):**
+   - **`ColorThemePicker.axaml` (in `AppHeader` & `AuthView`):** Compact swatch pill + Flyout popover displaying all 10 palettes alongside `<components:ThemeSwitcher />` (`Light` | `Dark` | `Auto`).
+   - **`SettingsView.axaml` -> Appearance & Theme:** 2-column visual showcase of all 10 theme cards (`cm-theme-card`) with Light/Dark surface chips, Primary/Secondary/Accent dots, Series code badges, taglines, and live active indicators (`ThemeOptionViewModel`).
+   - **Command Palette (`Cmd+K` / `Ctrl+K` / `>`):** Includes `>Apply <Theme> Theme` and `>Switch to Dark/Light/System` commands.
+
+---
+
+## 3. Verification & Contrast Guarantees
+
+- **Zero Flash & Zero Page Reload:** Switching themes updates every `{DynamicResource}`, Skia chart, Markdown checklist, popup, and sidebar highlight live without closing modals or reloading ViewModels.
+- **Automated `TenThemesSystemTests` Coverage:** Validates exact 10-theme catalog definitions, WCAG AA/AAA contrast ratios (`Foreground/Background >= 7.0`, `PrimaryForeground/Primary >= 3.5`, `WarningForeground/WarningSoft >= 4.5`), presence of all `72+` required brush/shadow keys in Light & Dark for every theme, `.prefs.json` persistence + corrupt-JSON fallback, and **Avalonia Headless Skia pixel verification** across all 10 themes in both Light and Dark modes.

@@ -17,7 +17,7 @@
 | ORM & Migrations | EF Core (`Sqlite.Core`, `Design`) + `CampusMateCompiledQueries` | `10.0.15` | Active (`9` additive migrations + snapshot) |
 | Encrypted Database | **SQLCipher AES-256** (`SQLitePCLRaw.bundle_e_sqlcipher`) + WAL + `.dbkey` | `2.1.11` | Active (`10` relational tables) |
 | Security & Sync | `PBKDF2-SHA256` (`v2$` `600k` iter), `AES-256-GCM` `.cmvault` sync + `SyncTombstone`, `0600` ACLs | Native `.NET 10` Crypto | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`176 / 176` passing tests** across `29` suites) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`183 / 183` passing tests** across `30` suites) |
 | Packaging & CI | macOS (`osx-arm64` `.app`/`.dmg`/`.zip`, `codesign`) & Windows (`win-x64` `.zip` + Inno Setup `-setup.exe`) | Dual-OS GitHub Actions | Active |
 | Dependency Security | NuGet Transitive Vulnerability Audit | `0` vulnerable packages | Verified |
 
@@ -37,4 +37,4 @@
 - Serverless এনক্রিপ্টেড রিলেশনাল ডাটাবেস: `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `Microsoft.Data.Sqlite.Core` (`10.0.15`) + **SQLCipher (`2.1.11`)**, `SqliteHardeningInterceptor` (`foreign_keys`, `busy_timeout`, `synchronous`, `temp_store`, `secure_delete`), **১০টি টেবিল**, **৯টি মাইগ্রেশন**, `১২টি` `CHECK` constraint, `EF.CompileAsyncQuery`, ও `<components:PagerBar />` SQL paging।
 
 ## 5. xUnit v3 (`3.2.2`) & Avalonia Headless Testing (`12.2.0`)
-- **`CampusMate.Tests/`** (`31` `.cs` ফাইল, `29` টেস্ট স্যুইট, **`176 / 176` পাসিং টেস্ট**): `v2$` `600k` PBKDF2 + Recovery Key lockout, live SQLCipher + lossless upgrade, `.cmvault` AES-256-GCM bi-directional merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-math/Pomodoro/Risk Radar/Copilot, Global Search/Command Palette (`Cmd+K` / `>`), Skia headless UI rendering, GC leak proof, এবং zero-PII diagnostics (vulnerability scan: **`0` vulnerable packages**)।
+- **`CampusMate.Tests/`** (`32` `.cs` ফাইল, `30` টেস্ট স্যুইট, **`183 / 183` পাসিং টেস্ট**): **10-Theme ShareBox System** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default, Light & Dark Skia pixel checks), `KeepMeSignedIn`, `v2$` `600k` PBKDF2 + Recovery Key lockout, live SQLCipher + lossless upgrade, `.cmvault` AES-256-GCM bi-directional merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-math/Pomodoro/Risk Radar/Copilot, Global Search/Command Palette (`Cmd+K` / `>`), Skia headless UI rendering, GC leak proof, এবং zero-PII diagnostics।

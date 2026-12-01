@@ -319,17 +319,17 @@ public sealed class ThemeAndDashboardTests : IDisposable
 
         // Settings release version, local storage paths & theme switching stay verified
         var settingsVm = provider.GetRequiredService<SettingsViewModel>();
-        Assert.Equal("1.2.0", settingsVm.AppVersion);
+        Assert.Equal("1.3.0", settingsVm.AppVersion);
         Assert.EndsWith(".prefs.json", settingsVm.PreferencesPath, StringComparison.OrdinalIgnoreCase);
         settingsVm.SetDarkThemeCommand.Execute(null);
         Assert.Equal(AppThemeMode.Dark, settingsVm.CurrentThemeMode);
         Assert.True(settingsVm.IsDarkTheme);
-        Assert.Equal("Obsidian Dark (#09090B)", settingsVm.ActiveThemeLabel);
+        Assert.Equal("Obsidian · Dark", settingsVm.ActiveThemeLabel);
 
         settingsVm.SetLightThemeCommand.Execute(null);
         Assert.Equal(AppThemeMode.Light, settingsVm.CurrentThemeMode);
         Assert.True(settingsVm.IsLightTheme);
-        Assert.Equal("Obsidian Light (#F7F7F8)", settingsVm.ActiveThemeLabel);
+        Assert.Equal("Obsidian · Light", settingsVm.ActiveThemeLabel);
 
         settingsVm.SetSystemThemeCommand.Execute(null);
         Assert.Equal(AppThemeMode.System, settingsVm.CurrentThemeMode);

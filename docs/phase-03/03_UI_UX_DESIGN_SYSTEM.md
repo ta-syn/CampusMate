@@ -72,3 +72,10 @@ MacOS-এ crisp readability নিশ্চিত করতে bundled **Inter**
   3. **Elevated Surface (`ElevatedSurfaceBrush`):** কার্ডের ভেতরের schedule items, database notice box, search field ও footer (`CornerRadius: 8–12`)।
 - **Corner Radius Tokens:** Cards `12`, Nav items `9`, Buttons & Inputs `8`, Status badges `999` (pill)।
 - **Borders over heavy shadows:** Excess drop-shadow এড়িয়ে `BorderSubtleBrush` (`1px`) ব্যবহার করা হয়েছে — এতে Light ও Dark উভয় থিমেই ইন্টারফেস আধুনিক ও ঝকঝকে থাকে।
+
+---
+
+## 6. Evolution to the 10-Theme ShareBox Palette System (`ThemeCatalog`)
+
+- `ObsidianLight.axaml` ও `ObsidianDark.axaml` ডিফল্ট **Obsidian (`22.6`)** বেসলাইন হিসেবে সংরক্ষিত রেখে, পরবর্তীতে [ThemeCatalog.cs](../../CampusMate/Services/ThemeCatalog.cs) এবং [ThemeResourceDictionaryBuilder.cs](../../CampusMate/Infrastructure/ThemeResourceDictionaryBuilder.cs)-এর মাধ্যমে **ShareBox Series `22.1`–`22.10`**-এর মোট **১০টি পূর্ণাঙ্গ থিম** (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) যুক্ত করা হয়েছে।
+- হেডারের `<components:ColorThemePicker />`, Settings-এর ১০টি ভিজ্যুয়াল থিম কার্ড এবং `Cmd+K` / `>` Command Palette থেকে তাৎক্ষণিকভাবে যেকোনো থিম ও Light/Dark/System মোড পরিবর্তন করা যায় — যা কাস্টম Skia চার্ট ও Markdown নোটসসহ সমগ্র অ্যাপে সাথে সাথে প্রতিফলিত হয়। বিস্তারিত গাইড দেখুন [THEME_SYSTEM.md](../reference/THEME_SYSTEM.md)।

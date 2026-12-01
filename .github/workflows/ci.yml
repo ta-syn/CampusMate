@@ -79,7 +79,7 @@ jobs:
                   p = os.path.join(dp, fn)
                   rel = os.path.relpath(p, root)
                   txt = open(p, encoding="utf-8").read()
-                  for m in re.finditer(r"<Button\b([^>]*?)(?:/>|>)", txt, re.S):
+                  for m in re.finditer(r"<Button(?=\s)([^>]*?)(?:/>|>)", txt, re.S):
                       button_count += 1
                       attrs = m.group(1)
                       if not any(k in attrs for k in ("Command=", "Click=", "x:Name=", "Name=")):

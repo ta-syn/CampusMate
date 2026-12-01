@@ -16,7 +16,7 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$csproj = Get-Content $ProjectFile
     $Version = ($csproj.Project.PropertyGroup.Version | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
     if ([string]::IsNullOrWhiteSpace($Version)) {
-        $Version = "1.2.0"
+        $Version = "1.3.0"
     }
 }
 

@@ -248,6 +248,18 @@
 
 ---
 
+## ADR-30 (Persistent Auth Session): Optional `KeepMeSignedIn` Session Restoration Beside Explicit Sign Out / Lock
+- **Decision:** [IAppPreferencesService.cs](../../CampusMate/Services/IAppPreferencesService.cs), [AuthService.cs](../../CampusMate/Services/AuthService.cs), [AuthViewModel.cs](../../CampusMate/ViewModels/AuthViewModel.cs), এবং [SettingsViewModel.cs](../../CampusMate/ViewModels/SettingsViewModel.cs)-এ `KeepMeSignedIn` (ডিফল্ট `true`) সেশন সুরক্ষা যুক্ত করা হয়েছে, যাতে অ্যাপ বন্ধ করে পুনরায় খুললে ব্যবহারকারীকে প্রতিবার নতুন করে পাসওয়ার্ড টাইপ করতে না হয়; তবে ম্যানুয়াল **Sign Out / Lock** অথবা ব্যাকআপ রিস্টোর করলে সেভ করা সেশন সাথে সাথে ক্লিয়ার হয়ে অ্যাপ পুনরায় লক হয়।
+- **Reason:** ডেস্কটপ ডেইলি-ড্রাইভার অ্যাপ হিসেবে প্রতিবার উইন্ডো বন্ধ করে খুললেই পুনরায় লগইন চাওয়া অপ্রয়োজনীয় ঘর্ষণ তৈরি করছিল, আবার লক/সিকিউরিটি কনট্রোল ব্যবহারকারীর হাতেই থাকা জরুরি।
+
+---
+
+## ADR-31 (10-Theme Design System): Exact 10 ShareBox Palettes (`Series 22.1–22.10`), Dynamic `ResourceDictionary` Swapping & Live Chart Invalidation
+- **Decision:** ডিফল্ট **Obsidian (`22.6`)** প্যালেট ([ObsidianLight.axaml](../../CampusMate/Styles/Themes/ObsidianLight.axaml) / [ObsidianDark.axaml](../../CampusMate/Styles/Themes/ObsidianDark.axaml)) হুবহু অক্ষুণ্ণ রেখে [ThemeCatalog.cs](../../CampusMate/Services/ThemeCatalog.cs), [ThemeResourceDictionaryBuilder.cs](../../CampusMate/Infrastructure/ThemeResourceDictionaryBuilder.cs), [ThemeResourceHelper.cs](../../CampusMate/Infrastructure/ThemeResourceHelper.cs), এবং [ColorThemePicker.axaml](../../CampusMate/Views/Components/ColorThemePicker.axaml) যুক্ত করা হয়েছে — যা ShareBox রেফারেন্সের **১০টি থিম** (`Royal Indigo` থেকে `Midnight Ocean`) Light ও Dark উভয় পোলারিটিতে সাপোর্ট করে।
+- **Benefits:** রিস্টার্ট বা পেজ রিলোড ছাড়াই হেডার Flyout, `AuthView`, `SettingsView` (১০টি কার্ড), Command Palette, ৪টি চার্ট এবং Markdown নোটস তাৎক্ষণিকভাবে রঙে রূপান্তরিত হয়, `campusmate.db.prefs.json`-এ সংরক্ষিত থাকে, এবং [TenThemesSystemTests.cs](../../CampusMate.Tests/TenThemesSystemTests.cs)-এ স্কিয়া পিক্সেল ভেরিফিকেশনসহ প্রমাণিত (`183/183` পাসিং টেস্ট)।
+
+---
+
 ## ADR-30 (Phase XI): Real SQL Pagination (`PagedResult<T>` + `PagerBar`), `EF.CompileAsyncQuery`, & Strict `latest-recommended` Analyzers
 - **Decision:** `SqliteQueryExtensions` (`ExecutePagedAsync` / `SlicePaged`) ও `<components:PagerBar />`, `CampusMateCompiledQueries` (`EF.CompileAsyncQuery`), cached `JsonSerializerOptions`, `IDisposable` ক্লিনআপ, এবং `Directory.Build.props`-এ `<EnableNETAnalyzers>true</EnableNETAnalyzers>` (`latest-recommended`, `<Deterministic>true</Deterministic>`) চালু করা হয়েছে (**0 warnings**)।
 

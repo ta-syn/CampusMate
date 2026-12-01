@@ -1,7 +1,7 @@
 # 10 — Cross-Module Global Search Architecture, Focus Styling Fix & Complete Walkthrough (English + বাংলা)
 
 > **ক্যাম্পাসমেট হেডার গ্লোবাল সার্চ / Command Palette (`Cmd+K` / `>`) ও Focus রঙের সমাধান গাইড**
-> Explains step by step how **CampusMate (`v1.2.0+` / `1105976`)** queries academic tables from the top header Command Palette (`Cmd+K` / `Ctrl+K` / `>` quick actions) with `RecordId` deep-linking, debounces keystrokes safely, renders balanced cross-module hits inside `MainWindow`, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
+> Explains step by step how **CampusMate (`v1.3.0`)** queries academic tables from the top header Command Palette (`Cmd+K` / `Ctrl+K` / `>` quick actions) with `RecordId` deep-linking, debounces keystrokes safely, renders balanced cross-module hits inside `MainWindow`, fixes the **Avalonia `Fluent2` pink/dark focus underline defect** inside `SearchField`, and verifies every behavior in `GlobalSearchTests` + Skia screenshots (`global-search-dark.png`).
 
 ![CampusMate Live Header Global Search Overlay in Dark Theme](../screenshots/global-search-dark.png)
 

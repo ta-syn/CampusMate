@@ -1,11 +1,11 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.0"
+  #define MyAppVersion "1.3.0"
 #endif
 #ifndef MyAppArch
   #define MyAppArch "x64compatible"
 #endif
 #ifndef MyOutputBaseFilename
-  #define MyOutputBaseFilename "CampusMate-1.2.0-win-x64-setup"
+  #define MyOutputBaseFilename "CampusMate-1.3.0-win-x64-setup"
 #endif
 #ifndef MyRepoRoot
   #define MyRepoRoot ".."

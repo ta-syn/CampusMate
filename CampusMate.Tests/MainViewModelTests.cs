@@ -54,10 +54,12 @@ public sealed class MainViewModelTests : IDisposable
         var mainVm = provider.GetRequiredService<MainViewModel>();
         await mainVm.AuthInitializationTask;
 
+        var appInfo = provider.GetRequiredService<IAppInfoService>();
+        Assert.Equal("1.3.0", appInfo.Version);
         Assert.Equal("CampusMate", mainVm.WindowTitle);
         Assert.Equal("Your Personal University Life Manager", mainVm.AppSubtitle);
-        Assert.Contains("v1.2.0", mainVm.AppVersionLabel);
-        Assert.Equal("Release v1.2.0 · Ready", mainVm.PhaseBadge);
+        Assert.Contains($"v{appInfo.Version}", mainVm.AppVersionLabel);
+        Assert.Equal($"Release v{appInfo.Version} · Ready", mainVm.PhaseBadge);
 
         // Fresh empty database requires registration first and blocks workspace routes until signed in
         Assert.False(mainVm.IsAuthenticated);

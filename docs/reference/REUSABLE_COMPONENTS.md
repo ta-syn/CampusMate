@@ -39,10 +39,10 @@
 - **Properties:** `Text`, `Tone` (`Neutral`, `Primary`, `Accent`, `Success`, `Warning`, `Danger`), `ShowDot`।
 - **Reuse Example:** `<components:StatusBadge Text="Due Soon" Tone="Warning" />`
 
-### 4. `AppHeader` & `ThemeSwitcher`
-- **File Location:** `CampusMate/Views/Components/AppHeader.axaml` (+ `.cs`) এবং `ThemeSwitcher.axaml` (+ `.cs`)
-- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, live Cross-Module **Global search** (`GlobalSearchText` -> floating `MainWindow` overlay), shared 3-way segmented **`ThemeSwitcher` (`Light` | `Dark` | `Auto`)**, এবং Profile shortcut রাখে।
-- **DataContext / Properties:** `AppHeader` ব্যবহার করে `MainViewModel` (`CurrentPageTitle`, `GlobalSearchText`, `ReopenGlobalSearchCommand`, `CurrentThemeMode`, `SetLightThemeCommand`, `SetDarkThemeCommand`, `SetSystemThemeCommand`, `OpenProfileCommand`); আর `ThemeSwitcher` ব্যবহার হয় `AuthView`, `AppHeader`, ও `SettingsView`-তে (`SelectedMode`, `LightCommand`, `DarkCommand`, `SystemCommand`)।
+### 4. `AppHeader`, `ThemeSwitcher` & `ColorThemePicker`
+- **File Location:** `CampusMate/Views/Components/AppHeader.axaml` (+ `.cs`), `ThemeSwitcher.axaml` (+ `.cs`), এবং `ColorThemePicker.axaml` (+ `.cs`)
+- **Purpose:** মূল shell-এর reusable top header — Active Page Title, Subtitle, live Cross-Module **Global search** (`GlobalSearchText` -> floating `MainWindow` overlay), shared 3-way segmented **`ThemeSwitcher` (`Light` | `Dark` | `Auto`)**, ১০-থিম ভিজ্যুয়াল সোয়াচ ফ্লাইআউট **`ColorThemePicker`**, Notification Bell ইনবক্স, Update ব্যাজ এবং Profile shortcut রাখে।
+- **DataContext / Properties:** `AppHeader` ব্যবহার করে `MainViewModel` (`CurrentThemeMode`, `ColorThemeOptions`, `ActiveColorThemeName`, `ActiveColorThemeSeriesCode`, `ActivePrimarySwatchBrush`, `SelectColorThemeCommand`, `SetLightThemeCommand`, `SetDarkThemeCommand`, `SetSystemThemeCommand`); আর `ThemeSwitcher` ও `ColorThemePicker` উভয়ই `AuthView` এবং `AppHeader`-এ ব্যবহৃত হয় (এবং Settings-এ `ThemeSwitcher` + ১০টি `.cm-theme-card` কার্ড)।
 
 ### 5. `SearchField`
 - **File Location:** `CampusMate/Views/Components/SearchField.axaml` (+ `.cs`)

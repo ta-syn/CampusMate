@@ -7,10 +7,10 @@
 
 ## A. Core Repository, Packaging & Documentation Deliverables
 
-- [x] **Application Source Code (Phases I–XII):** **`234` `.cs` files (`44,854` LOC)**, **`54` `.axaml` files (`10,206` LOC)**, `10` SQLCipher entities, **`9` additive migrations** + snapshot, & `Directory.Build.props` (`latest-recommended` analyzers).
-- [x] **Automated Test Suite (`CampusMate.Tests`):** **`31` `.cs` files (`9,719` LOC across `29` test suites)** achieving **`176 / 176` passing tests** (`0` failed, `0` skipped) on isolated SQLCipher temp DBs.
+- [x] **Application Source Code (Phases I–XII + 10-Theme System):** **`240` `.cs` files (`47,198` LOC)**, **`55` `.axaml` files (`10,611` LOC)**, `10` SQLCipher entities, **`9` additive migrations** + snapshot, & `Directory.Build.props` (`latest-recommended` analyzers).
+- [x] **Automated Test Suite (`CampusMate.Tests`):** **`32` `.cs` files (`10,386` LOC across `30` test suites)** achieving **`183 / 183` passing tests** (`0` failed, `0` skipped) on isolated SQLCipher temp DBs.
 - [x] **Root Showcase & Security Docs:** [README.md](../../README.md), [SECURITY.md](../../SECURITY.md), [CONTRIBUTING.md](../../CONTRIBUTING.md), [explanation.md](../../explanation.md), & [COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md](../../COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md).
-- [x] **Audit, Reference & Phase Guides (`135` `.md` docs total):** `6` reports in `docs/audit/` (**`9.5 / 10` honest final score**), `18` manuals in `docs/reference/` (`ADR-01`–`ADR-31`), and `104` phase guides (`docs/phase-01..10/`) with **`0` broken links**.
+- [x] **Audit, Reference & Phase Guides (`135` repo `.md` docs / `129` in `docs/`):** `6` reports in `docs/audit/` (**`9.5 / 10` honest final score**), `18` manuals in `docs/reference/` (`ADR-01`–`ADR-31`), and `104` phase guides (`docs/phase-01..10/`) with **`0` broken links**.
 - [x] **Packaging & CI Pipelines:** `package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`, `ci.yml`, `release.yml`, and `28` Skia UI PNGs (`docs/screenshots/`).
 
 ---
@@ -19,8 +19,8 @@
 
 - [x] **`dotnet format --verify-no-changes`:** Exits `0` (`CLEAN`)
 - [x] **Debug & Non-Incremental Release Builds (`latest-recommended`):** **`0 Warning(s), 0 Error(s)`**
-- [x] **`176 / 176` Automated Tests Passing:** SQLCipher (`2.1.11`), `.dbkey`, `0600` ACLs, `600k` PBKDF2 + lockouts + Recovery Key, `.cmvault` merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-Math/Calendar/Pomodoro/Risk Radar/Copilot, Global Search, Skia renders, & GC proofs.
-- [x] **NuGet Security & AXAML Scan:** **`0` vulnerable packages**; **`220 / 220` `<Button>` elements across `54` `.axaml` files** verified cleanly.
+- [x] **`183 / 183` Automated Tests Passing:** **10 ShareBox Themes (`Light` & `Dark` Skia pixels)**, `KeepMeSignedIn`, SQLCipher (`2.1.11`), `.dbkey`, `0600` ACLs, `600k` PBKDF2 + lockouts + Recovery Key, `.cmvault` merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-Math/Calendar/Pomodoro/Risk Radar/Copilot, Global Search, Skia renders, & GC proofs.
+- [x] **Accessibility & Clean Code:** **`223 / 223` `<Button>` elements across `55` `.axaml` files** verified cleanly (`0` CI failures; `0` build warnings in Debug & Release).
 - [ ] **Optional Physical Windows Check & Live VoiceOver/Narrator Audio:** Walk through [09_MANUAL_TEST_CHECKLIST.md](../phase-09/09_MANUAL_TEST_CHECKLIST.md) on physical Windows 10/11 hardware and live screen reader audio if required.
 
 ---

@@ -214,17 +214,20 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │       ├── 20261201173355_AddPhaseTenCheckConstraintsAndIndexes.cs
 │   │       ├── 20261201180314_AddPhaseTwelveSyncIdsAndTombstones.cs
 │   │       └── CampusMateDbContextModelSnapshot.cs
-│   ├── Infrastructure/                     # 8 files (DI, ViewLocator, FileSecurityHelper, etc.)
+│   ├── Infrastructure/                     # 10 files (DI, ViewLocator, ThemeDictionaryBuilder, ThemeResourceHelper, FileSecurityHelper, etc.)
 │   │   ├── FileSecurityHelper.cs           # Enforces 0600 POSIX / user-only Windows ACLs
 │   │   ├── IconResourceConverter.cs        # IconKey -> StreamGeometry IValueConverter
 │   │   ├── RefreshSpinBehavior.cs          # Attached clockwise spin on refresh buttons + active spin loop
 │   │   ├── SecureCredentialStore.cs        # Local keystore with IDisposable cleanup
 │   │   ├── ServiceRegistration.cs          # DI + AddDbContextFactory registration
+│   │   ├── ThemeResourceDictionaryBuilder.cs # Generates Light & Dark ResourceDictionaries for all 10 ShareBox themes
+│   │   ├── ThemeResourceHelper.cs          # Shared chart/Markdown brush resolver & live theme refresh helper
 │   │   ├── TopLevelResolver.cs             # Shared Avalonia TopLevel / StorageProvider resolver
 │   │   └── ViewLocator.cs                  # Explicit ViewModel -> View resolver
-│   ├── Models/
+│   ├── Models/                             # 38 files incl. 10 Entities, Auth, Update, VaultSync, Calendar, ThemeModels, etc.
 │   │   ├── AppSection.cs                   # ১০টি navigation section enum
 │   │   ├── AppThemeMode.cs                 # Light / Dark / System enum
+│   │   ├── ThemeModels.cs                  # AppColorTheme (10 ShareBox themes), ThemePreviewSwatches, ThemePaletteSpec, ThemeDefinition
 │   │   ├── AppUpdateModels.cs              # AppUpdateStatus, AppUpdateCheckResult & SemVer comparer
 │   │   ├── AuthModels.cs                   # AuthMode, RegisterStudentInput, AuthStartupState, LoginResult
 │   │   ├── AcademicInputs.cs               # StudentInput, CourseInput, Filters, Sort (Phase 05)
@@ -277,21 +280,23 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   ├── IStudyPlannerService.cs & StudyPlannerService.cs
 │   │   ├── IProfileImagePicker.cs & ProfileImagePickerService.cs
 │   │   ├── ProfileAvatarPickResult.cs & AvatarImageCodec.cs
-│   │   └── IThemeService.cs & ThemeService.cs
+│   │   ├── ThemeCatalog.cs                 # Exact 10 ShareBox themes (Series 22.1–22.10, Obsidian default)
+│   │   └── IThemeService.cs & ThemeService.cs # 10-theme dynamic dictionary swapper + Light/Dark/System sync
 │   ├── Styles/
 │   │   ├── Sections/
 │   │   │   ├── BadgeAndSurfaceStyles.axaml # Cards, hero panels, alerts & SemanticTone badges
-│   │   │   ├── ButtonAndChoiceStyles.axaml # 150ms CTA transitions, choice pills & contrast rules
+│   │   │   ├── ButtonAndChoiceStyles.axaml # 150ms CTA transitions, choice pills, .cm-theme-card / .cm-theme-pill & contrast rules
 │   │   │   ├── InputAndControlStyles.axaml # Form inputs, SearchShell Fluent2 overrides & ComboBox styles
 │   │   │   └── LayoutAndTypographyStyles.axaml # Page canvas, sidebar spacing, typography & table chrome
 │   │   ├── Themes/
-│   │   │   ├── ObsidianDark.axaml          # Obsidian Dark palette (#09090B canvas, #111113 surface, #E4E4E7 primary)
-│   │   │   └── ObsidianLight.axaml         # Obsidian Light palette (#F7F7F8 canvas, #FFFFFF surface, #18181B primary)
+│   │   │   ├── ObsidianDark.axaml          # Default Obsidian Dark palette (#09090B canvas, #111113 surface, #E4E4E7 primary)
+│   │   │   └── ObsidianLight.axaml         # Default Obsidian Light palette (#F7F7F8 canvas, #FFFFFF surface, #18181B primary)
 │   │   ├── Tokens.axaml                    # Radii (6/8/12/16), Sans/Mono FontFamily & ThemeDictionaries includes
-│   │   ├── Icons.axaml                     # Vector StreamGeometry icon paths (+ IconSystem, IconKey, IconDownload, IconUpload)
+│   │   ├── Icons.axaml                     # Vector StreamGeometry icon paths (+ IconPalette, IconSystem, IconKey, IconDownload, IconUpload)
 │   │   └── AppStyles.axaml                 # Thin <StyleInclude> aggregator loading Styles/Sections/*.axaml
-│   ├── ViewModels/
-│   │   ├── AuthViewModel.cs                # Offline Registration, Sign In & Legacy Upgrade gate
+│   ├── ViewModels/                         # 19 files incl. ThemeOptionViewModel & WorkspacePageViewModelBase
+│   │   ├── AuthViewModel.cs                # Offline Registration, Sign In, KeepMeSignedIn & ColorThemeOptions
+│   │   ├── ThemeOptionViewModel.cs         # 10-theme selector item with visual swatches & active state
 │   │   ├── BaseViewModel.cs
 │   │   ├── PageViewModelBase.cs
 │   │   ├── NavigationGroupViewModel.cs     # MAIN, ACADEMICS, PRODUCTIVITY, SYSTEM groups
@@ -340,12 +345,14 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │       │   ├── StudyTaskCard.axaml(.cs)
 │       │   ├── StudyTaskForm.axaml(.cs)
 │       │   ├── SummaryCard.axaml(.cs)
-│       │   └── ThemeSwitcher.axaml(.cs)      # Shared Obsidian Light | Dark | Auto segmented control
+│       │   ├── ColorThemePicker.axaml(.cs) # Compact 10-theme swatch Flyout selector (AppHeader & AuthView)
+│       │   └── ThemeSwitcher.axaml(.cs)      # Shared Light | Dark | Auto segmented control
 │       └── (Dashboard..Settings)/*View.axaml(.cs)
-└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (31 .cs files, 29 suites, 176 passing tests)
+└── CampusMate.Tests/                       # xunit.v3 + Avalonia.Headless.XUnit (32 .cs files, 30 suites, 183 passing tests)
     ├── CampusMate.Tests.csproj
     ├── AvaloniaUiStateCollection.cs        # Serializes global Application.Current tests
     ├── TestAppBuilder.cs                   # Skia + Headless test application setup
+    ├── TenThemesSystemTests.cs             # 10 ShareBox themes, contrast, persistence & Light/Dark Skia pixel checks
     ├── AcademicIntelligencePhaseThreeTests.cs # Multi-semester, GPA/CGPA, skip math & linked study
     ├── AppUpdateTests.cs                   # SemVer 2.0, mocked GitHub HTTP, SHA256SUMS, URL allow-list
     ├── AuthAndPreferencesTests.cs          # 600k PBKDF2 hashing, lockout, Recovery Key & prefs
@@ -398,11 +405,11 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 | **`CampusMate/`** | Core desktop application project (`234` `.cs` files / `44,854` LOC + `54` `.axaml` files / `10,206` LOC). |
 | **`CampusMate/Assets/`** | Branded custom application icons (`CampusMate.icns`, `campusmate.ico`, and `brand-mark.png`). |
 | **`CampusMate/Data/`** | EF Core `CampusMateDbContext`, `CampusMateCompiledQueries`, `SqliteCipherHelper`, `SqliteHardeningInterceptor`, `SqliteQueryExtensions`, `DatabaseErrorTranslator`, `10` Entity configs, and **`9` additive migrations** + snapshot. |
-| **`CampusMate/Infrastructure/`** | Dependency Injection wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, `TopLevelResolver.cs`, `RefreshSpinBehavior.cs`, `FileSecurityHelper.cs`, `SecureCredentialStore.cs` (`8` files). |
-| **`CampusMate/Models/`** | `10` SQLCipher entities, Auth/Sync/Paging/Calendar/RiskRadar/Copilot/Backup DTOs & enums (`37` files). |
-| **`CampusMate/Services/`** | Pure calculators, `PasswordHasher` (`600k` + lockout), `EncryptedVaultService` (`.cmvault` AES-256-GCM merge), `AppUpdateService` (`SHA256SUMS.txt`), `DatabaseBackupService`, `ReminderSchedulerService`, `PomodoroService`, `AcademicAdvisorService`, `AcademicCopilotService`, validators (`78` files). |
-| **`CampusMate/ViewModels/`** | `BaseViewModel`, `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `MainViewModel`, `AuthViewModel`, and page ViewModels (`18` files). |
-| **`CampusMate/Views/` & `Styles/`** | `44` Views/Components `.axaml` + `9` Style `.axaml` + `App.axaml` = **`54` `.axaml` files** (`220/220` `<Button>` accessibility verified). |
-| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification (`31` `.cs` files / `29` test suites / **`176 / 176` passing tests**). |
-| **`docs/` & `docs/screenshots/`** | `129` guides in `docs/` (`135` repo `.md` total) + `28` Skia screenshots. |
+│   ├── **`CampusMate/Infrastructure/`** | DI wiring (`ServiceRegistration.cs`), `ViewLocator.cs`, `ThemeResourceDictionaryBuilder.cs`, `ThemeResourceHelper.cs`, `TopLevelResolver.cs`, `RefreshSpinBehavior.cs`, `FileSecurityHelper.cs`, `SecureCredentialStore.cs` (`10` files). |
+| **`CampusMate/Models/`** | `10` SQLCipher entities, Auth/Sync/Paging/Calendar/RiskRadar/Theme/Copilot/Backup DTOs & enums (`38` files). |
+| **`CampusMate/Services/`** | Pure calculators, `ThemeCatalog` (10 ShareBox themes), `ThemeService`, `PasswordHasher` (`600k` + lockout), `EncryptedVaultService` (`.cmvault` AES-256-GCM merge), `AppUpdateService` (`SHA256SUMS.txt`), `DatabaseBackupService`, `ReminderSchedulerService`, `PomodoroService`, `AcademicAdvisorService`, `AcademicCopilotService`, validators (`79` files). |
+| **`CampusMate/ViewModels/`** | `BaseViewModel`, `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `ThemeOptionViewModel`, `MainViewModel`, `AuthViewModel`, and page ViewModels (`19` files). |
+| **`CampusMate/Views/` & `Styles/`** | `45` Views/Components `.axaml` + `9` Style `.axaml` + `App.axaml` = **`55` `.axaml` files** (`ColorThemePicker` & all theme-aware surfaces verified). |
+| **`CampusMate.Tests/`** | Isolated `xunit.v3` + `Avalonia.Headless.XUnit` verification (`32` `.cs` files / `30` test suites / **`183 / 183` passing tests**). |
+| **`docs/` & `docs/screenshots/`** | `129` guides in `docs/` (`135` repo `.md` total incl. `.github/PULL_REQUEST_TEMPLATE.md`) + `28` Skia screenshots. |
 | **`scripts/` & `releases/`** | Multi-platform packaging scripts (`package-macos.sh`, `package-windows.ps1`, `installer-windows.iss`) outputting to git-ignored `releases/`. |

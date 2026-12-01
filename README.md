@@ -2,7 +2,7 @@
 
 <img src="CampusMate/Assets/brand-mark.png" alt="CampusMate Titanium Obsidian Logo" width="112" />
 
-# CampusMate — Student Life Manager (`v1.2.0+`)
+# CampusMate — Student Life Manager (`v1.3.0`)
 
 **Offline-first cross-platform desktop workspace for macOS & Windows built with C#, .NET 10.0 LTS, Avalonia UI 12.2, MVVM, EF Core 10, SQLCipher, and AES-256-GCM E2EE Snapshots.**
 *বিশ্ববিদ্যালয়ের শিক্ষার্থীদের একাধিক সেমিস্টার, GPA/CGPA, কোর্স, রুটিন, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট, পরীক্ষা, Markdown নোটস, Pomodoro ফোকাস, ও ক্যালেন্ডার পরিচালনার সম্পূর্ণ অফলাইন ও এনক্রিপ্টেড ডেস্কটপ অ্যাপ।*
@@ -13,7 +13,7 @@
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20x64-18181B?style=flat-square&logo=windows&logoColor=white)
 ![DotNet](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![SQLCipher](https://img.shields.io/badge/Database-SQLCipher%20AES--256-0F766E?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-176%20Passing-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-183%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
 [**What's Included**](#whats-new--upgraded-across-phases-ixii) ·
@@ -41,10 +41,10 @@ University students often split timetables across PDFs, attendance across spread
 - **No `.NET` Runtime Needed for End Users (Published `v1.2.0` Self-Contained Sizes):**
   - **macOS (`osx-arm64`):** `CampusMate.app` = **`123.1 MB` (`117.4 MiB`)** · `.dmg` installer = **`48.6 MB` (`46.4 MiB`)** · portable `.zip` = **`48.3 MB` (`46.0 MiB`)**
   - **Windows (`win-x64`):** Inno Setup `-setup.exe` wizard = **`37.0 MB` (`35.3 MiB`)** · portable `.zip` = **`49.7 MB` (`47.4 MiB`)** (`CampusMate.exe` installed = **`114.3 MB` / `109.0 MiB`**)
-- **Obsidian Design System:** High-contrast Light (`#F7F7F8`) & Dark (`#09090B`) themes with live OS (`Auto`) sync, **2-second** Obsidian startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
+- **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Complete 10-theme Light/Dark/System engine preserving **Obsidian (`22.6`)** as default (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) with instant header `<components:ColorThemePicker />`, 10 Settings preview cards, `Cmd+K`/`>` palette switching, **2-second** startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 theme-aware native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
 
-### What's New & Upgraded Across Phases I–XII
-- **Live SQLCipher & Hardened Auth (`1105976`):** Runtime DB upgraded to live **SQLCipher (`2.1.11`)** with per-workspace 256-bit `.dbkey`, `SqliteHardeningInterceptor`, `12` DB `CHECK` constraints, `v2$` **600,000-iter PBKDF2-SHA256**, 5-attempt / 30s lockout on both password sign-in and 24-char offline **Recovery Key** resets, zeroed KDF buffers, and `256 MB` `.cmvault` bounds.
+### What's New & Upgraded Across Phases I–XII + Latest Releases
+- **Live SQLCipher, `KeepMeSignedIn` & Hardened Auth:** Runtime DB upgraded to live **SQLCipher (`2.1.11`)** with per-workspace 256-bit `.dbkey`, `SqliteHardeningInterceptor`, `12` DB `CHECK` constraints, `v2$` **600,000-iter PBKDF2-SHA256**, 5-attempt / 30s lockout on both password sign-in and 24-char offline **Recovery Key** resets, zeroed KDF buffers, convenient `KeepMeSignedIn` local session restoration until manual **Sign Out / Lock**, and `256 MB` `.cmvault` bounds.
 - **Multi-Semester Academic Brain:** True `Semester` scoping & archive filters, multi-scale **GPA / CGPA Gradebook** (`AIUB`, `UGC`, `US`), multi-session `(CourseId, ClassDate, SessionType)` + `Excused` attendance with **"Can I Skip / Must Attend"** margin math & 1-click check-in, **Academic Risk Radar** with 1-click Schedule Block, and opt-in **BYOK / Local Ollama AI Copilot** (HTTPS/loopback guarded).
 - **Rich Productivity Workspace & Unified Calendar:** Unified **30-day Monthly Calendar Grid**, **7-day Routine Timetable**, **Pomodoro Focus Timer HUD** + logs, **Markdown Notes** with `#tags` + Flashcards, **`.ics` two-way import/export**, **Bell Notification Center** with durable `.prefs.json` state + OS desktop alerts, and **Multi-Profile isolated workspaces** (`profiles.json`).
 - **True SQL Paging, Performance & Polish:** `PagedResult<T>` + `SqliteQueryExtensions` + `<components:PagerBar />` across Assignments, Exams, Study Planner, Notes, and Attendance History; `EF.CompileAsyncQuery` (`CampusMateCompiledQueries`); atomic `StudyPlannerService` batch actions; dirty-form `TryLeavePage` navigation guards; 4-step empty Dashboard `ShowFirstRunChecklist`; `CompactAndOptimizeAsync` DB maintenance; and zero-PII `BuildDiagnosticsReportAsync` in Settings.
@@ -75,7 +75,7 @@ University students often split timetables across PDFs, attendance across spread
 | **Windows Portable `.zip`** | Windows (`win-x64`) | **`49.7 MB`** (`47.4 MiB`, `49,656,385` B CI; `114.3 MB` `.exe`) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64.zip) |
 | **Verification Checksums** | All | `390` B SHA-256 manifest | [**View `v1.2.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/SHA256SUMS.txt) |
 
-> **Note:** Pre-built GitHub binaries currently reflect tag `v1.2.0`; building directly from `main` (`1105976`) includes all **Phases VIII–XII** upgrades (`SQLCipher`, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` merge sync, `DatabaseErrorTranslator`, and `176/176` tests).
+> **Note:** Pre-built GitHub binaries currently reflect tag `v1.2.0`; building from `main` (`v1.3.0` target) includes all **Phases VIII–XII** upgrades (`SQLCipher`, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` merge sync, `DatabaseErrorTranslator`), `KeepMeSignedIn` session convenience, the **10-Theme ShareBox System**, and **`183 / 183`** passing tests.
 
 ### 3. Install & First Launch (`macOS` & `Windows`)
 
@@ -95,7 +95,7 @@ University students often split timetables across PDFs, attendance across spread
 3. **Quick First-Run Workflow (ব্যবহারের সহজ ধাপ):**
    1. **Register Offline & Save Your Recovery Key:** Create your student profile with Student ID, email, academic details & password, then save your 24-character offline **Recovery Key**.
    2. **Follow the 4-Step Dashboard Checklist:** Add courses for your active Semester, import or create **Class Routine** slots (`.ics` supported), log **Attendance** (`1-click` today check-in), and create **Assignments**, **Exams**, **Markdown Notes**, or **Study Tasks**.
-   3. **Navigate Fast:** Press **`Cmd + K`** (macOS) / **`Ctrl + K`** (Windows) for Global Search, type **`>`** for quick actions, switch Light/Dark/System themes, or use **Settings** for **Merge Sync... (`.cmvault`)**, **Compact & Optimize DB**, and **Zero-PII Diagnostics**.
+   3. **Navigate Fast:** Press **`Cmd + K`** (macOS) / **`Ctrl + K`** (Windows) for Global Search, type **`>`** for quick actions (including **`>Apply <Theme>`**), switch any of the **10 curated themes** (`ColorThemePicker` or **Settings**), or run **Merge Sync... (`.cmvault`)**, **Compact & Optimize DB**, and **Zero-PII Diagnostics**.
 
 ---
 
@@ -120,7 +120,7 @@ dotnet format CampusMate.sln --verify-no-changes
 dotnet build CampusMate.sln -c Debug --no-restore
 dotnet build CampusMate.sln -c Release --no-restore --no-incremental
 
-# 3. Run all 176 automated unit, SQLCipher, Skia UI & sync tests (isolated temp DBs only)
+# 3. Run all 183 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
 dotnet test CampusMate.sln -c Debug --no-build
 
 # 4. Verify zero vulnerable transitive NuGet dependencies
@@ -234,7 +234,7 @@ CampusMate enforces strict **4-Layer MVVM** separation (`Views -> ViewModels -> 
 
 ```mermaid
 flowchart LR
-    Views["Views (54 AXAML + Compiled Bindings + PagerBar + Splash)"] --> VMs["ViewModels (WorkspacePageViewModelBase + TryLeavePage)"]
+    Views["Views (55 AXAML + 10-Theme Picker + PagerBar + Splash)"] --> VMs["ViewModels (WorkspacePageViewModelBase + TryLeavePage)"]
     VMs --> Services["Services (Auth, SQLCipher Backup, .cmvault Sync, AppUpdateService)"]
     Services --> SQLite[("SQLCipher AES-256 WAL + .dbkey + .prefs.json (0600 ACL)")]
 ```
@@ -248,21 +248,21 @@ flowchart LR
 | **UI Framework** | `Avalonia UI 12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp 3.119.4` | Native macOS & Windows desktop UI, compiled `x:DataType` bindings, native charts & bounded image decoding |
 | **MVVM & DI** | `CommunityToolkit.Mvvm 8.4.2` · `Microsoft.Extensions.DependencyInjection 10.0.15` | Observable commands, Singletons vs Transient workspaces |
 | **Database & Crypto** | `EF Core 10.0.15` (`Sqlite.Core`) + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11` | `10` relational tables, `9` additive migrations, `12` DB `CHECK` constraints, `SqliteHardeningInterceptor`, AES-256-GCM `.cmvault` sync |
-| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`176 / 176` passing tests** (`29` test suites / `31` test `.cs` files) + Skia pixel checks |
+| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`183 / 183` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
 
 ```text
 CampusMate/
 ├── .github/workflows/                # ci.yml (Docs, macOS & Windows CI) & release.yml (Dual-OS Tag Release)
-├── CampusMate/                       # Main Avalonia desktop app (234 .cs files, 54 .axaml files)
+├── CampusMate/                       # Main Avalonia desktop app (240 .cs files, 55 .axaml files)
 │   ├── Assets/                       # CampusMate.icns, campusmate.ico & brand-mark.png
 │   ├── Data/                         # DbContext, CompiledQueries, SqlCipherHelper, Interceptor, 10 Configs, 9 Migrations + Snapshot
-│   ├── Infrastructure/               # ServiceRegistration, ViewLocator, TopLevelResolver, RefreshSpinBehavior, FileSecurityHelper (8 files)
-│   ├── Models/                       # 10 Entities, Auth, AppUpdate, VaultSync, Calendar, Paging, RiskRadar, Copilot DTOs (37 files)
-│   ├── Services/                     # Auth (600k + Lockout), VaultSync, Paging, Backup, Advisor, Pomodoro, Update, Validators (78 files)
+│   ├── Infrastructure/               # ServiceRegistration, ViewLocator, ThemeResourceDictionaryBuilder, ThemeResourceHelper, etc. (10 files)
+│   ├── Models/                       # 10 Entities, Auth, AppUpdate, VaultSync, ThemeModels, Calendar, Paging, RiskRadar, Copilot DTOs (38 files)
+│   ├── Services/                     # Auth (600k + Lockout + KeepMeSignedIn), ThemeCatalog, ThemeService, VaultSync, Paging, Backup, etc. (79 files)
 │   ├── Styles/                       # Tokens.axaml, ObsidianLight/Dark, Icons.axaml, AppStyles + Sections/ (9 .axaml files)
-│   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, Page VMs (18 files)
-│   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. PagerBar/Charts (44 .axaml files)
-├── CampusMate.Tests/                 # 31 .cs files (29 test suites, 176 passing unit, SQLCipher, Skia, GC & sync tests)
+│   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, ThemeOptionVM, Page VMs (19 files)
+│   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. ColorThemePicker/PagerBar/Charts (45 .axaml files)
+├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 183 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
 ├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
 ├── scripts/                          # package-macos.sh, package-windows.ps1 & installer-windows.iss
 ├── Directory.Build.props             # EnableNETAnalyzers=true, latest-recommended, Deterministic=true
@@ -281,6 +281,7 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 | Document | Focus |
 |---|---|
 | [`docs/README.md`](docs/README.md) | **Master Hub** across all `129` guides in `docs/` (`phase-01..10/`, `reference/`, `audit/`) |
+| [`docs/reference/THEME_SYSTEM.md`](docs/reference/THEME_SYSTEM.md) | **10-Theme ShareBox Design System (`22.1`–`22.10` · Light/Dark/System)** |
 | [`docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md`](docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md) | **Complete Engineering Audit & Honest Evaluation (`9.5 / 10`)** |
 | [`COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md`](COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md) | **Baseline (`6.8 / 10`) -> Completed Phases I–XII (`9.5 / 10`) Master Roadmap** |
 | [`explanation.md`](explanation.md) | **Plain-Language Guide** explaining architecture, fixes & final readiness |
@@ -288,7 +289,7 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 | [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md) | Detailed macOS (`.dmg`/`.zip`) & Windows (`-setup.exe`/`.zip`) install guide |
 | [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) | Complete student user manual across all modules |
 | [`docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md`](docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md) | SQLCipher live encryption, WAL backup/restore & `.cmvault` E2EE merge sync |
-| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build (`0` warnings), **`176`-test suite**, security & package checks |
+| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build (`0` warnings), **`183`-test suite**, security & 10-theme Skia checks |
 | [`docs/phase-10/10_SYSTEM_ARCHITECTURE.md`](docs/phase-10/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM design, `WorkspacePageViewModelBase`, DI lifetimes & cleanup |
 | [`docs/reference/ARCHITECTURE_DECISIONS.md`](docs/reference/ARCHITECTURE_DECISIONS.md) | Architecture Decision Log (`ADR-01`–`ADR-31`) |
 

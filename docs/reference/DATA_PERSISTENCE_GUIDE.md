@@ -9,7 +9,7 @@
 1. **Application Storage Outside Source/App Bundle:**
    - macOS: `~/Library/Application Support/CampusMate/`
    - Windows: `%LocalAppData%\CampusMate\`
-   - সংরক্ষিত ফাইলসমূহ: SQLCipher-এনক্রিপ্টেড `campusmate.db` (+ `-wal`, `-shm`), per-workspace 256-bit `<db>.dbkey`, `campusmate.db.prefs.json` (থিম, `AutoCheckUpdates`, ও `ReminderPersistedState`), `.secrets.json` / `.keystore` (BYOK AI key), এবং `profiles.json` (মাল্টি-প্রোফাইল তালিকা)। এই সব সংবেদনশীল ফাইলে `FileSecurityHelper` দিয়ে POSIX `0600` (অথবা Windows user-only ACL) প্রয়োগ করা হয়।
+   - সংরক্ষিত ফাইলসমূহ: SQLCipher-এনক্রিপ্টেড `campusmate.db` (+ `-wal`, `-shm`), per-workspace 256-bit `<db>.dbkey`, `campusmate.db.prefs.json` (`ThemeMode`, `ColorTheme`, `KeepMeSignedIn`, `AutoCheckUpdates`, ও `ReminderPersistedState`), `.secrets.json` / `.keystore` (BYOK AI key), এবং `profiles.json` (মাল্টি-প্রোফাইল তালিকা)। এই সব সংবেদনশীল ফাইলে `FileSecurityHelper` দিয়ে POSIX `0600` (অথবা Windows user-only ACL) প্রয়োগ করা হয়।
 2. **Startup SQLCipher Provisioning & Migrations:**
    - অ্যাপ চালুর সময় [App.axaml.cs](../../CampusMate/App.axaml.cs) অ্যাসিঙ্ক `InitializeDesktopShellAsync` (`2s` splashসহ) `IDatabaseInitializer.InitializeAsync()` কল করে।
    - `[ModuleInitializer]` `Batteries_V2.Init()` সক্রিয় হওয়ার পর `SqliteCipherHelper` legacy plaintext DB থাকলে কোনো ডেটা না হারিয়েই SQLCipher AES-256-এ রূপান্তর করে, `SqliteHardeningInterceptor` PRAGMA (`foreign_keys = ON`, `busy_timeout = 5000`, `synchronous = NORMAL`, `temp_store = MEMORY`, `secure_delete = ON`) চালায় এবং EF Core **৯টি additive migration** আপ্লাই করে।
@@ -31,7 +31,7 @@
 
 ## 4. Test Database Isolation
 
-অটোমেটেড টেস্ট (`CampusMate.Tests/`, **`176 / 176` tests**) কখনোই আসল ইউজার AppData ডাটাবেস ব্যবহার করে না। `ServiceRegistration.ConfigureServices(services, customDatabaseFilePath)` প্রতিটি টেস্টের জন্য `Path.GetTempPath()`-এ আলাদা টেম্পোরারি `.db` + `.dbkey` তৈরি করে এবং `Dispose()`-এ পরিষ্কার করে দেয়।
+অটোমেটেড টেস্ট (`CampusMate.Tests/`, **`183 / 183` tests**) কখনোই আসল ইউজার AppData ডাটাবেস ব্যবহার করে না। `ServiceRegistration.ConfigureServices(services, customDatabaseFilePath)` প্রতিটি টেস্টের জন্য `Path.GetTempPath()`-এ আলাদা টেম্পোরারি `.db` + `.dbkey` তৈরি করে এবং `Dispose()`-এ পরিষ্কার করে দেয়।
 
 ---
 
