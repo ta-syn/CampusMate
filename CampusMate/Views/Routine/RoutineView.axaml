@@ -48,6 +48,17 @@
                                     Content="List" />
 
                             <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding HasCourses}"
+                                    AutomationProperties.Name="Import Schedule (.ics)"
+                                    ToolTip.Tip="Import recurring class slots from an Apple, Google, or Outlook .ics calendar"
+                                    Command="{Binding ImportIcsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconUpload}" />
+                                    <TextBlock Text="Import .ics" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Classes="secondary-btn"
                                     AutomationProperties.Name="Export Schedule (.ics)"
                                     ToolTip.Tip="Export weekly classes and deadlines to Apple/Google Calendar (.ics)"
                                     Command="{Binding ExportIcsCommand}">

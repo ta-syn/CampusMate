@@ -617,15 +617,17 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Full Filtered Task Cards List -->
-                <ItemsControl IsVisible="{Binding ShowTasksList}"
-                              ItemsSource="{Binding FilteredTasks}">
-                    <ItemsControl.ItemsPanel>
+                <!-- Virtualized Full Filtered Task Cards List -->
+                <ListBox Classes="cm-virtual-list cm-card-list"
+                         MaxHeight="680"
+                         IsVisible="{Binding ShowTasksList}"
+                         ItemsSource="{Binding FilteredTasks}">
+                    <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Spacing="12" />
+                            <VirtualizingStackPanel />
                         </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:StudyTaskListItem">
                             <components:StudyTaskCard Title="{Binding Title}"
                                                       Description="{Binding Description}"
@@ -649,8 +651,8 @@
                                                       EditCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).BeginEditTaskCommand}"
                                                       DeleteCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).RequestDeleteTaskCommand}" />
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </StackPanel>
         </components:PageContainer>
 

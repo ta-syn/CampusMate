@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Security;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -450,6 +452,23 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
                 psi.ArgumentList.Add(script);
                 using var process = Process.Start(psi);
             }
+            else if (OperatingSystem.IsWindows())
+            {
+                var script = BuildWindowsToastPowerShellScript(safeTitle, safeBody);
+                var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                var psi = new ProcessStartInfo("powershell.exe")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                };
+                psi.ArgumentList.Add("-NoProfile");
+                psi.ArgumentList.Add("-NonInteractive");
+                psi.ArgumentList.Add("-WindowStyle");
+                psi.ArgumentList.Add("Hidden");
+                psi.ArgumentList.Add("-EncodedCommand");
+                psi.ArgumentList.Add(encoded);
+                using var process = Process.Start(psi);
+            }
             else if (OperatingSystem.IsLinux())
             {
                 var psi = new ProcessStartInfo("notify-send")
@@ -477,4 +496,20 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
     private static string EscapeAppleScript(string input) =>
         input.Replace("\\", "\\\\", StringComparison.Ordinal)
              .Replace("\"", "\\\"", StringComparison.Ordinal);
+
+    public static string BuildWindowsToastPowerShellScript(string title, string message)
+    {
+        var xmlTitle = SecurityElement.Escape(SanitizeSingleLine(title, 80)) ?? "CampusMate Reminder";
+        var xmlBody = SecurityElement.Escape(SanitizeSingleLine(message, 180)) ?? string.Empty;
+
+        return
+            "$ErrorActionPreference = 'SilentlyContinue'\n" +
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null\n" +
+            "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null\n" +
+            "$xml = New-Object Windows.Data.Xml.Dom.XmlDocument\n" +
+            "$xml.LoadXml(\"<toast><visual><binding template='ToastText02'><text id='1'>" + xmlTitle + "</text><text id='2'>" + xmlBody + "</text></binding></visual></toast>\")\n" +
+            "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)\n" +
+            "$appId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'\n" +
+            "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($toast)";
+    }
 }

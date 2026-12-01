@@ -211,43 +211,47 @@
                                                       BadgeText="{Binding HistorySortButtonLabel}"
                                                       BadgeTone="Neutral" />
 
-                            <!-- Filter & Search Controls -->
-                            <Grid ColumnDefinitions="1.4*,1*,0.9*,1*,Auto,Auto" ColumnSpacing="10">
-                                <components:SearchField Grid.Column="0"
-                                                        Placeholder="Search course or remarks..."
-                                                        Text="{Binding HistorySearchText, Mode=TwoWay}" />
+                            <!-- Responsive 2-Row Filter & Search Controls (Zero Crowding at 920px+) -->
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                    <components:SearchField Grid.Column="0"
+                                                            Placeholder="Search course or remarks..."
+                                                            Text="{Binding HistorySearchText, Mode=TwoWay}" />
 
-                                <ComboBox Grid.Column="1"
-                                          Classes="cm-select"
-                                          AutomationProperties.Name="Filter history by course"
-                                          ItemsSource="{Binding FilterCourseOptions}"
-                                          SelectedItem="{Binding SelectedHistoryCourseFilter, Mode=TwoWay}" />
+                                    <Button Grid.Column="1"
+                                            Classes="secondary-btn"
+                                            AutomationProperties.Name="Toggle date sort order"
+                                            Command="{Binding ToggleHistorySortCommand}"
+                                            Content="{Binding HistorySortButtonLabel}" />
 
-                                <ComboBox Grid.Column="2"
-                                          Classes="cm-select"
-                                          AutomationProperties.Name="Filter history by status"
-                                          ItemsSource="{Binding StatusFilterOptions}"
-                                          SelectedItem="{Binding SelectedHistoryStatusFilter, Mode=TwoWay}" />
+                                    <Button Grid.Column="2"
+                                            Classes="secondary-btn"
+                                            IsEnabled="{Binding HasActiveHistoryFilters}"
+                                            AutomationProperties.Name="Clear attendance filters"
+                                            Command="{Binding ClearHistoryFiltersCommand}"
+                                            Content="Clear" />
+                                </Grid>
 
-                                <CalendarDatePicker Grid.Column="3"
-                                                    Classes="cm-date"
-                                                    AutomationProperties.Name="Filter history by date"
-                                                    PlaceholderText="Filter date"
-                                                    SelectedDate="{Binding HistoryDateFilter, Mode=TwoWay}" />
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                                    <ComboBox Grid.Column="0"
+                                              Classes="cm-select"
+                                              AutomationProperties.Name="Filter history by course"
+                                              ItemsSource="{Binding FilterCourseOptions}"
+                                              SelectedItem="{Binding SelectedHistoryCourseFilter, Mode=TwoWay}" />
 
-                                <Button Grid.Column="4"
-                                        Classes="secondary-btn"
-                                        AutomationProperties.Name="Toggle date sort order"
-                                        Command="{Binding ToggleHistorySortCommand}"
-                                        Content="{Binding HistorySortButtonLabel}" />
+                                    <ComboBox Grid.Column="1"
+                                              Classes="cm-select"
+                                              AutomationProperties.Name="Filter history by status"
+                                              ItemsSource="{Binding StatusFilterOptions}"
+                                              SelectedItem="{Binding SelectedHistoryStatusFilter, Mode=TwoWay}" />
 
-                                <Button Grid.Column="5"
-                                        Classes="secondary-btn"
-                                        IsEnabled="{Binding HasActiveHistoryFilters}"
-                                        AutomationProperties.Name="Clear attendance filters"
-                                        Command="{Binding ClearHistoryFiltersCommand}"
-                                        Content="Clear" />
-                            </Grid>
+                                    <CalendarDatePicker Grid.Column="2"
+                                                        Classes="cm-date"
+                                                        AutomationProperties.Name="Filter history by date"
+                                                        PlaceholderText="Filter date"
+                                                        SelectedDate="{Binding HistoryDateFilter, Mode=TwoWay}" />
+                                </Grid>
+                            </StackPanel>
 
                             <!-- Empty Attendance History -->
                             <components:EmptyState IsVisible="{Binding ShowEmptyHistoryState}"

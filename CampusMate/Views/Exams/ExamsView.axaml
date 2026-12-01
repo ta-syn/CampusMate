@@ -295,13 +295,15 @@
                                                   BadgeText="{Binding CompletedCountDisplay}"
                                                   BadgeTone="Neutral" />
 
-                        <ItemsControl ItemsSource="{Binding CompletedExams}">
-                            <ItemsControl.ItemsPanel>
+                        <ListBox Classes="cm-virtual-list cm-card-list"
+                                 MaxHeight="520"
+                                 ItemsSource="{Binding CompletedExams}">
+                            <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <StackPanel Spacing="10" />
+                                    <VirtualizingStackPanel />
                                 </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="models:ExamListItem">
                                     <components:ExamCard CourseCode="{Binding CourseCode}"
                                                          CourseName="{Binding CourseName}"
@@ -323,8 +325,8 @@
                                                          EditCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).BeginEditExamCommand}"
                                                          DeleteCommand="{Binding #ExamsRoot.((vm:ExamsViewModel)DataContext).RequestDeleteExamCommand}" />
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </StackPanel>
                 </Border>
             </StackPanel>

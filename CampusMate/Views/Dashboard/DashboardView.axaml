@@ -270,15 +270,27 @@
                 </Border>
             </Grid>
 
-            <Border Classes="cm-card">
-                <StackPanel Spacing="10">
-                    <components:SectionHeader Title="Study Consistency Heatmap"
-                                              Subtitle="16-week rolling study completions and Pomodoro focus intensity"
-                                              BadgeText="{Binding StudySummaryBadgeText}"
-                                              BadgeTone="{Binding StudySummaryBadgeTone}" />
-                    <charts:StudyHeatmapControl Cells="{Binding StudyHeatmapCells}" />
-                </StackPanel>
-            </Border>
+            <Grid ColumnDefinitions="1.6*,1*" ColumnSpacing="16">
+                <Border Grid.Column="0" Classes="cm-card">
+                    <StackPanel Spacing="10">
+                        <components:SectionHeader Title="Study Consistency Heatmap"
+                                                  Subtitle="52-week rolling study completions and Pomodoro focus intensity"
+                                                  BadgeText="{Binding StudySummaryBadgeText}"
+                                                  BadgeTone="{Binding StudySummaryBadgeTone}" />
+                        <charts:StudyHeatmapControl Cells="{Binding StudyHeatmapCells}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="cm-card">
+                    <StackPanel Spacing="10">
+                        <components:SectionHeader Title="Study Effort by Course"
+                                                  Subtitle="Distribution of logged focus &amp; study block time"
+                                                  BadgeText="Course Mix"
+                                                  BadgeTone="Primary" />
+                        <charts:StudyHoursDonutChart Items="{Binding StudyHoursShares}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <!-- C & D. Live Today's Schedule + Live Attendance Overview -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">

@@ -37,3 +37,19 @@ public sealed record WorkloadDayPoint(
 {
     public int TotalItems => AssignmentCount + ExamCount + StudyTaskCount;
 }
+
+/// <summary>
+/// Course-level share of logged Pomodoro focus / completed study time for the Donut chart.
+/// </summary>
+public sealed record CourseStudySharePoint(
+    int? CourseId,
+    string CourseCode,
+    string CourseName,
+    int Minutes,
+    double ShareFraction,
+    string ColorHex)
+{
+    public string HoursDisplay => Minutes >= 60
+        ? $"{Minutes / 60}h {Minutes % 60}m"
+        : $"{Minutes}m";
+}

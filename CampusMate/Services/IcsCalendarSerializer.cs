@@ -2,15 +2,28 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
 
 /// <summary>
-/// Pure RFC-5545 iCalendar (.ics) serializer for CampusMate recurring weekly class schedules,
+/// Parsed class schedule event extracted from an RFC-5545 `.ics` file prior to course matching.
+/// </summary>
+public sealed record ParsedIcsScheduleEvent(
+    string Summary,
+    string? CourseCodeHint,
+    DayOfWeek DayOfWeek,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    string Room,
+    AttendanceSessionType SessionKind);
+
+/// <summary>
+/// Pure RFC-5545 iCalendar (.ics) serializer &amp; parser for CampusMate recurring weekly class schedules,
 /// assignment deadlines, and scheduled exams. Compatible with Apple Calendar, Google Calendar, and Outlook.
 /// </summary>
-public static class IcsCalendarSerializer
+public static partial class IcsCalendarSerializer
 {
     public static string SerializeAcademicCalendar(
         IReadOnlyList<ClassScheduleItem> schedules,
@@ -188,4 +201,216 @@ public static class IcsCalendarSerializer
             first = false;
         }
     }
+
+    public static IReadOnlyList<ParsedIcsScheduleEvent> ParseIcsSchedules(string? rawIcsContent)
+    {
+        if (string.IsNullOrWhiteSpace(rawIcsContent))
+        {
+            return [];
+        }
+
+        // Unfold RFC-5545 wrapped lines (CRLF + space/tab or LF + space/tab).
+        var unfolded = Regex.Replace(
+            rawIcsContent.Replace("\r\n", "\n", StringComparison.Ordinal),
+            @"\n[ \t]",
+            string.Empty);
+
+        var results = new List<ParsedIcsScheduleEvent>();
+        var inEvent = false;
+        var props = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var rawLine in unfolded.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = rawLine.TrimEnd('\r');
+            if (line.Equals("BEGIN:VEVENT", StringComparison.OrdinalIgnoreCase))
+            {
+                inEvent = true;
+                props.Clear();
+                continue;
+            }
+
+            if (line.Equals("END:VEVENT", StringComparison.OrdinalIgnoreCase))
+            {
+                if (inEvent)
+                {
+                    AppendParsedEvent(props, results);
+                }
+
+                inEvent = false;
+                props.Clear();
+                continue;
+            }
+
+            if (!inEvent)
+            {
+                continue;
+            }
+
+            var colonIdx = line.IndexOf(':');
+            if (colonIdx <= 0)
+            {
+                continue;
+            }
+
+            var keyPart = line[..colonIdx];
+            var semiIdx = keyPart.IndexOf(';');
+            var propName = (semiIdx >= 0 ? keyPart[..semiIdx] : keyPart).Trim();
+            var value = line[(colonIdx + 1)..];
+            props[propName] = value;
+        }
+
+        return results;
+    }
+
+    private static void AppendParsedEvent(
+        IReadOnlyDictionary<string, string> props,
+        List<ParsedIcsScheduleEvent> results)
+    {
+        var summary = props.TryGetValue("SUMMARY", out var rawSummary)
+            ? UnescapeText(rawSummary).Trim()
+            : string.Empty;
+
+        if (string.IsNullOrWhiteSpace(summary) ||
+            summary.StartsWith("Assignment:", StringComparison.OrdinalIgnoreCase) ||
+            summary.StartsWith("Exam:", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (!props.TryGetValue("DTSTART", out var rawStart) || !TryParseIcsDateTime(rawStart, out var startDt))
+        {
+            return;
+        }
+
+        DateTime endDt;
+        if (!props.TryGetValue("DTEND", out var rawEnd) || !TryParseIcsDateTime(rawEnd, out endDt))
+        {
+            endDt = startDt.AddHours(1);
+        }
+
+        var startTime = TimeOnly.FromDateTime(startDt);
+        var endTime = TimeOnly.FromDateTime(endDt);
+        if (endTime <= startTime)
+        {
+            return;
+        }
+
+        var rawLocation = props.TryGetValue("LOCATION", out var loc) ? UnescapeText(loc).Trim() : string.Empty;
+        var room = rawLocation.Length >= 2 ? rawLocation[..Math.Min(rawLocation.Length, 40)] : "TBA";
+
+        var sessionKind = summary.Contains("Lab", StringComparison.OrdinalIgnoreCase)
+            ? AttendanceSessionType.Lab
+            : summary.Contains("Tutorial", StringComparison.OrdinalIgnoreCase)
+                ? AttendanceSessionType.Tutorial
+                : AttendanceSessionType.Lecture;
+
+        string? codeHint = null;
+        var bracketMatch = BracketCourseCodeRegex().Match(summary);
+        if (bracketMatch.Success)
+        {
+            codeHint = bracketMatch.Groups[1].Value.Trim();
+        }
+        else
+        {
+            var tokenMatch = LeadingCourseCodeRegex().Match(summary);
+            if (tokenMatch.Success)
+            {
+                codeHint = tokenMatch.Groups[1].Value.Trim();
+            }
+        }
+
+        var weekdays = new List<DayOfWeek>();
+        if (props.TryGetValue("RRULE", out var rrule))
+        {
+            var byDayMatch = ByDayRegex().Match(rrule);
+            if (byDayMatch.Success)
+            {
+                foreach (var code in byDayMatch.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (TryParseRfc5545Day(code, out var mapped))
+                    {
+                        weekdays.Add(mapped);
+                    }
+                }
+            }
+        }
+
+        if (weekdays.Count == 0)
+        {
+            weekdays.Add(startDt.DayOfWeek);
+        }
+
+        foreach (var day in weekdays)
+        {
+            results.Add(new ParsedIcsScheduleEvent(
+                Summary: summary,
+                CourseCodeHint: codeHint,
+                DayOfWeek: day,
+                StartTime: startTime,
+                EndTime: endTime,
+                Room: room,
+                SessionKind: sessionKind));
+        }
+    }
+
+    private static bool TryParseIcsDateTime(string raw, out DateTime parsed)
+    {
+        var clean = raw.Trim();
+        if (clean.EndsWith("Z", StringComparison.OrdinalIgnoreCase) &&
+            DateTime.TryParseExact(
+                clean,
+                "yyyyMMdd'T'HHmmss'Z'",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var utcDt))
+        {
+            parsed = utcDt.ToLocalTime();
+            return true;
+        }
+
+        return DateTime.TryParseExact(
+            clean,
+            ["yyyyMMdd'T'HHmmss", "yyyyMMdd"],
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeLocal,
+            out parsed);
+    }
+
+    private static bool TryParseRfc5545Day(string code, out DayOfWeek day)
+    {
+        switch (code.Trim().ToUpperInvariant())
+        {
+            case "SU": day = DayOfWeek.Sunday; return true;
+            case "MO": day = DayOfWeek.Monday; return true;
+            case "TU": day = DayOfWeek.Tuesday; return true;
+            case "WE": day = DayOfWeek.Wednesday; return true;
+            case "TH": day = DayOfWeek.Thursday; return true;
+            case "FR": day = DayOfWeek.Friday; return true;
+            case "SA": day = DayOfWeek.Saturday; return true;
+            default: day = default; return false;
+        }
+    }
+
+    public static string UnescapeText(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw))
+        {
+            return string.Empty;
+        }
+
+        return raw
+            .Replace("\\n", "\n", StringComparison.OrdinalIgnoreCase)
+            .Replace("\\;", ";", StringComparison.Ordinal)
+            .Replace("\\,", ",", StringComparison.Ordinal)
+            .Replace("\\\\", "\\", StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"^\[([A-Za-z]{2,8}\s?\d{2,5}[A-Za-z]?)\]")]
+    private static partial Regex BracketCourseCodeRegex();
+
+    [GeneratedRegex(@"^([A-Za-z]{2,6}\s?\d{3,4}[A-Za-z]?)\b")]
+    private static partial Regex LeadingCourseCodeRegex();
+
+    [GeneratedRegex(@"BYDAY=([A-Z,]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex ByDayRegex();
 }

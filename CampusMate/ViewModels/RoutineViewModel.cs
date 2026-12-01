@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -103,6 +104,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         SetListViewModeCommand = new RelayCommand(() => IsTimeGridMode = false);
         SetGridViewModeCommand = new RelayCommand(() => IsTimeGridMode = true);
         ExportIcsCommand = new AsyncRelayCommand(() => ExportCalendarIcsAsync(), () => _dataExportService is not null && TotalWeeklyCount > 0);
+        ImportIcsCommand = new AsyncRelayCommand(() => ImportCalendarIcsAsync(), () => _dataExportService is not null && HasCourses && !IsSaving);
 
         InitializationTask = LoadRoutineAsync();
     }
@@ -140,17 +142,20 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
     public IRelayCommand SetListViewModeCommand { get; }
     public IRelayCommand SetGridViewModeCommand { get; }
     public IAsyncRelayCommand ExportIcsCommand { get; }
+    public IAsyncRelayCommand ImportIcsCommand { get; }
 
     protected override void OnIsLoadingChanged(bool isLoading)
     {
         NotifyStateProperties();
         BeginAddScheduleCommand.NotifyCanExecuteChanged();
+        ImportIcsCommand.NotifyCanExecuteChanged();
     }
 
     protected override void OnIsSavingChanged(bool isSaving)
     {
         OnPropertyChanged(nameof(SaveButtonLabel));
         BeginAddScheduleCommand.NotifyCanExecuteChanged();
+        ImportIcsCommand.NotifyCanExecuteChanged();
         BeginEditScheduleCommand.NotifyCanExecuteChanged();
         CancelFormCommand.NotifyCanExecuteChanged();
         SaveScheduleCommand.NotifyCanExecuteChanged();
@@ -578,6 +583,110 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         }
 
         return saved;
+    }
+
+    public async Task<int> ImportCalendarIcsAsync(
+        string? sourceFilePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (IsSaving || !HasCourses)
+        {
+            return 0;
+        }
+
+        var targetPath = sourceFilePath;
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            if (_dataExportService is null)
+            {
+                ShowError("File open dialog is unavailable right now.");
+                return 0;
+            }
+
+            targetPath = await _dataExportService.PickOpenFilePathAsync(
+                "Import Academic Calendar (.ics)",
+                "ics",
+                "iCalendar File",
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(targetPath))
+            {
+                return 0;
+            }
+        }
+
+        if (!File.Exists(targetPath))
+        {
+            ShowError("The selected calendar (.ics) file could not be found.");
+            return 0;
+        }
+
+        var fileInfo = new FileInfo(targetPath);
+        if (fileInfo.Length > 2 * 1024 * 1024)
+        {
+            ShowError("Calendar file exceeds the 2 MB safety limit.");
+            return 0;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var icsContent = await File.ReadAllTextAsync(targetPath, cancellationToken);
+            var parsedEvents = IcsCalendarSerializer.ParseIcsSchedules(icsContent);
+            if (parsedEvents.Count == 0)
+            {
+                ShowError("No valid recurring or timed class events were found inside the selected .ics file.");
+                return 0;
+            }
+
+            var importedCount = 0;
+            var skippedCount = 0;
+
+            foreach (var ev in parsedEvents.Take(50))
+            {
+                var matchedCourse = !string.IsNullOrWhiteSpace(ev.CourseCodeHint)
+                    ? CourseOptions.FirstOrDefault(c =>
+                        c.Label.Contains(ev.CourseCodeHint, StringComparison.OrdinalIgnoreCase))
+                    : null;
+
+                var courseOption = matchedCourse ?? CourseOptions[0];
+                try
+                {
+                    await _routineService.CreateScheduleAsync(
+                        new ClassScheduleInput(
+                            CourseId: courseOption.Value,
+                            DayOfWeek: ev.DayOfWeek,
+                            StartTime: ev.StartTime,
+                            EndTime: ev.EndTime,
+                            Room: ev.Room,
+                            SessionKind: ev.SessionKind),
+                        cancellationToken);
+                    importedCount++;
+                }
+                catch (InputValidationException)
+                {
+                    // Overlap or duplicate slot skipped cleanly without aborting remaining valid events.
+                    skippedCount++;
+                }
+            }
+
+            await LoadRoutineAsync(cancellationToken: cancellationToken);
+
+            if (importedCount > 0)
+            {
+                var skipNote = skippedCount > 0 ? $" ({skippedCount} duplicate/conflicting slot(s) skipped)" : string.Empty;
+                ShowSuccess($"Imported {importedCount} class schedule slot(s) from .ics{skipNote}.");
+            }
+            else
+            {
+                ShowError("All calendar events conflicted with existing class slots or failed validation.");
+            }
+
+            return importedCount;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
     }
 
     private void UpdateTodayBanner(IReadOnlyList<ClassScheduleItem> todayList)

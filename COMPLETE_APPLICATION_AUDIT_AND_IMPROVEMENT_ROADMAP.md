@@ -200,7 +200,7 @@ However, inspecting the actual code line by line exposes **critical gaps separat
 
 #### A5. Fix `AppUpdateService` macOS x64 Asset Bug, Stale Error State & Raw Markdown Release Notes (`B-05`, `B-06`)
 1. **Feature name:** Accurate Multi-Arch Update Selector & Clean Markdown-Stripped Release Notes
-2. **Detailed explanation:** Rejects `arm64`-only assets on `OSPlatform.OSX` + `Architecture.X64`, resets download fields when checks enter `OfflineOrError`/`Checking`, filters `prerelease` tags from DTO, and strips inline Markdown (`**bold**`, `` `code` ``, `[text](url)`) in `SummarizeReleaseNotes`.
+2. **Detailed explanation:** Rejects `arm64`-only assets on `OSPlatform.OSX` + `Architecture.X64`, resets download fields when checks enter `OfflineOrError`/`Checking`, filters `prerelease` tags from DTO, and strips inline Markdown (`**bold**`, `` `code` ``, `` `[label](https://...)` ``) in `SummarizeReleaseNotes`.
 3. **Why it is needed:** Prevents Intel Mac users from being offered wrong binaries, prevents stale green download state after going offline, and eliminates ugly `**` / `` ` `` artifacts visible right now in `SettingsView`.
 4. **What problem it solves:** Solves Bugs `B-05` and `B-06`.
 5. **How it will work:** Add explicit `arm64` rejection under `OSPlatform.OSX` + `Architecture.X64` in `ScoreAssetPriority`; reset `LatestVersion`/`DownloadUri`/etc. on non-`UpdateAvailable` states unless keeping cached info deliberately; add regex cleanup (`Regex.Replace`) in `SummarizeReleaseNotes`.

@@ -105,6 +105,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         AttendanceBars = [];
         StudyHeatmapCells = [];
         WorkloadPoints = [];
+        StudyHoursShares = [];
         AdvisorSignals = [];
         AdvisorSuggestions = [];
 
@@ -190,11 +191,13 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public ObservableCollection<AttendanceBarPoint> AttendanceBars { get; }
     public ObservableCollection<StudyHeatmapCell> StudyHeatmapCells { get; }
     public ObservableCollection<WorkloadDayPoint> WorkloadPoints { get; }
+    public ObservableCollection<CourseStudySharePoint> StudyHoursShares { get; }
     public ObservableCollection<AdvisorRiskSignal> AdvisorSignals { get; }
     public ObservableCollection<AdvisorStudySuggestion> AdvisorSuggestions { get; }
 
     public bool HasAttendanceChart => AttendanceBars.Count > 0;
     public bool HasWorkloadChart => WorkloadPoints.Any(p => p.TotalItems > 0);
+    public bool HasStudyHoursChart => StudyHoursShares.Count > 0;
     public bool HasAdvisorSignals => AdvisorSignals.Count > 0;
     public bool HasAdvisorSuggestions => AdvisorSuggestions.Count > 0;
     public string AdvisorHeadline { get => _advisorHeadline; private set => SetProperty(ref _advisorHeadline, value); }
@@ -366,11 +369,18 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
                 ? (await _studyPlannerService.GetPlannerOverviewAsync(currentDateTime: nowOverride, cancellationToken: linkedToken)).AllTasks
                 : snapshot.TodayStudyTasks.Concat(snapshot.UpcomingStudyTasks).ToList();
 
-            var heatmap = DashboardAnalyticsCalculator.BuildStudyHeatmap(heatmapSourceTasks, todayLocal, weeks: 16);
+            var heatmap = DashboardAnalyticsCalculator.BuildStudyHeatmap(heatmapSourceTasks, todayLocal, weeks: 52);
             StudyHeatmapCells.Clear();
             foreach (var cell in heatmap)
             {
                 StudyHeatmapCells.Add(cell);
+            }
+
+            var shares = DashboardAnalyticsCalculator.BuildStudyHoursDistribution(heatmapSourceTasks, coursesById);
+            StudyHoursShares.Clear();
+            foreach (var share in shares)
+            {
+                StudyHoursShares.Add(share);
             }
 
             var workload = DashboardAnalyticsCalculator.BuildUpcomingWorkload(
@@ -387,6 +397,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
 
             OnPropertyChanged(nameof(HasAttendanceChart));
             OnPropertyChanged(nameof(HasWorkloadChart));
+            OnPropertyChanged(nameof(HasStudyHoursChart));
 
             var advisorSnapshot = _advisorService is not null
                 ? await _advisorService.AnalyzeWorkspaceAsync(todayLocal, linkedToken)

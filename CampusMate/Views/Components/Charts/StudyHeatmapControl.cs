@@ -79,11 +79,11 @@ public sealed class StudyHeatmapControl : Control
         const double leftPad = 26;
         const double topPad = 10;
         const double rightPad = 6;
-        const double gap = 3;
+        var gap = weeks > 26 ? 2.0 : 3.0;
 
         var cellSizeByW = Math.Floor((bounds.Width - leftPad - rightPad - ((weeks - 1) * gap)) / weeks);
         var cellSizeByH = Math.Floor((bounds.Height - topPad - 20 - (6 * gap)) / 7);
-        var cellSize = Math.Clamp(Math.Min(cellSizeByW, cellSizeByH), 8, 16);
+        var cellSize = Math.Clamp(Math.Min(cellSizeByW, cellSizeByH), 5, 16);
 
         var dayLabels = new[] { "Mon", "", "Wed", "", "Fri", "", "Sun" };
         for (var row = 0; row < 7; row++)

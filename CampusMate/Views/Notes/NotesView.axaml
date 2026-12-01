@@ -340,15 +340,17 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Filtered Notes List -->
-                <ItemsControl IsVisible="{Binding ShowNotesList}"
-                              ItemsSource="{Binding FilteredNotes}">
-                    <ItemsControl.ItemsPanel>
+                <!-- Virtualized Filtered Notes List -->
+                <ListBox Classes="cm-virtual-list cm-card-list"
+                         MaxHeight="680"
+                         IsVisible="{Binding ShowNotesList}"
+                         ItemsSource="{Binding FilteredNotes}">
+                    <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Spacing="12" />
+                            <VirtualizingStackPanel />
                         </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:NoteListItem">
                             <components:NoteCard CourseCode="{Binding CourseCode}"
                                                  Title="{Binding Title}"
@@ -365,8 +367,8 @@
                                                  EditCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).BeginEditNoteCommand}"
                                                  DeleteCommand="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).RequestDeleteNoteCommand}" />
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </StackPanel>
         </components:PageContainer>
 
