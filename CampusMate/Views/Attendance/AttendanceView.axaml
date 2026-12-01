@@ -203,8 +203,15 @@
                                         </Grid>
                                     </Border>
 
-                                    <ItemsControl ItemsSource="{Binding AttendanceHistory}">
-                                        <ItemsControl.ItemTemplate>
+                                    <ListBox Classes="cm-virtual-list"
+                                             MaxHeight="520"
+                                             ItemsSource="{Binding AttendanceHistory}">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="models:AttendanceHistoryItem">
                                                 <Border Classes="cm-table-row">
                                                     <Grid ColumnDefinitions="130,*,120,Auto,Auto" ColumnSpacing="12">
@@ -251,8 +258,8 @@
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

@@ -15,17 +15,13 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Course CRUD, live search, credit filtering, sorting,
 /// validation, and safe foreign-key-aware deletion backed by SQLite.
 /// </summary>
-public sealed class CoursesViewModel : PageViewModelBase
+public sealed class CoursesViewModel : WorkspacePageViewModelBase
 {
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _queryCts;
     private int? _editingCourseId;
     private CourseListItem? _pendingDeleteCourse;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
 
@@ -48,8 +44,6 @@ public sealed class CoursesViewModel : PageViewModelBase
     private string? _instructorNameError;
     private string? _descriptionError;
 
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
     private string? _deleteWarningNote;
 
     public CoursesViewModel(ICourseService courseService)
@@ -93,50 +87,35 @@ public sealed class CoursesViewModel : PageViewModelBase
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteCourse is not null && !IsSaving);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadCoursesAsync();
     }
 
     public Task InitializationTask { get; }
 
-    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingQueryTask => QueryCoordinator.PendingTask;
 
     public ObservableCollection<CourseListItem> FilteredCourses { get; }
 
     public IReadOnlyList<SelectionOption<CourseCreditFilter>> CreditFilterOptions { get; }
     public IReadOnlyList<SelectionOption<CourseSortOption>> SortOptions { get; }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateComputedProperties();
-                BeginAddCourseCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateComputedProperties();
+        BeginAddCourseCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginAddCourseCommand.NotifyCanExecuteChanged();
-                BeginEditCourseCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveCourseCommand.NotifyCanExecuteChanged();
-                RequestDeleteCourseCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginAddCourseCommand.NotifyCanExecuteChanged();
+        BeginEditCourseCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveCourseCommand.NotifyCanExecuteChanged();
+        RequestDeleteCourseCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -292,9 +271,6 @@ public sealed class CoursesViewModel : PageViewModelBase
     public string? InstructorNameError { get => _instructorNameError; private set => SetProperty(ref _instructorNameError, value); }
     public string? DescriptionError { get => _descriptionError; private set => SetProperty(ref _descriptionError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginAddCourseCommand { get; }
     public IRelayCommand<CourseListItem> BeginEditCourseCommand { get; }
@@ -304,35 +280,22 @@ public sealed class CoursesViewModel : PageViewModelBase
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadCoursesAsync(CancellationToken cancellationToken = default)
+    public Task LoadCoursesAsync(CancellationToken cancellationToken = default) =>
+        RunLoadAsync(RefreshCourseCollectionAsync, externalCancellationToken: cancellationToken);
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
+        if (parameter is not int courseId || courseId <= 0)
+        {
+            return;
+        }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+        await InitializationTask;
+        var match = FilteredCourses.FirstOrDefault(c => c.Id == courseId);
+        if (match is not null)
         {
-            await RefreshCourseCollectionAsync(linkedCts.Token);
-        }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
-        {
-            // Expected when a newer query or refresh supersedes an older one.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            BeginEditCourse(match);
         }
     }
 
@@ -535,40 +498,8 @@ public sealed class CoursesViewModel : PageViewModelBase
         }
     }
 
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = null;
-    }
-
-    private void TriggerFilterReload()
-    {
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = new CancellationTokenSource();
-        PendingQueryTask = RunFilterReloadSafeAsync(_queryCts.Token);
-    }
-
-    private async Task RunFilterReloadSafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshCourseCollectionAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by a newer search/filter change.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerFilterReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshCourseCollectionAsync, ShowError);
 
     private async Task RefreshCourseCollectionAsync(CancellationToken cancellationToken)
     {
@@ -639,17 +570,5 @@ public sealed class CoursesViewModel : PageViewModelBase
         CreditHoursError = null;
         InstructorNameError = null;
         DescriptionError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

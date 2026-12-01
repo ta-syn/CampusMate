@@ -57,20 +57,37 @@ public sealed class DashboardService : IDashboardService
     {
         var now = currentDateTime ?? DateTime.Now;
         var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(now);
+        var weekStartMonday = ProductivityCalculator.GetMondayOfWeek(todayLocal);
 
-        var student = await _studentService.GetActiveProfileAsync(cancellationToken);
-        var courses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
-        var weeklyRoutine = await _routineService.GetWeeklyRoutineAsync(now, cancellationToken);
+        var studentTask = _studentService.GetActiveIdentitySummaryAsync(cancellationToken);
+        var coursesTask = _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+        var routineTask = _routineService.GetWeeklyRoutineAsync(now, cancellationToken);
+        var attendanceTask = _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
+        var assignmentTask = _assignmentService.GetAssignmentOverviewAsync(now, cancellationToken);
+        var examTask = _examService.GetExamOverviewAsync(now, cancellationToken);
+        var noteSummaryTask = _noteService.GetNotesDashboardSummaryAsync(cancellationToken);
+        var studyTask = _studyPlannerService.GetPlannerOverviewAsync(weekStartMonday, now, cancellationToken);
+
+        await Task.WhenAll(
+            studentTask,
+            coursesTask,
+            routineTask,
+            attendanceTask,
+            assignmentTask,
+            examTask,
+            noteSummaryTask,
+            studyTask);
+
+        var student = studentTask.Result;
+        var courses = coursesTask.Result;
+        var weeklyRoutine = routineTask.Result;
         IReadOnlyList<ClassScheduleItem> todaysClasses =
             weeklyRoutine.FirstOrDefault(day => day.IsToday)?.Classes ?? [];
-        var (courseAttendance, overallAttendance) = await _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
-        var (assignmentSummary, allAssignments) = await _assignmentService.GetAssignmentOverviewAsync(now, cancellationToken);
-        var (examSummary, allExams) = await _examService.GetExamOverviewAsync(now, cancellationToken);
-        var (noteSummary, _) = await _noteService.GetNotesOverviewAsync(cancellationToken);
-        var (studySummary, allStudyTasks) = await _studyPlannerService.GetPlannerOverviewAsync(
-            ProductivityCalculator.GetMondayOfWeek(todayLocal),
-            now,
-            cancellationToken);
+        var (courseAttendance, overallAttendance) = attendanceTask.Result;
+        var (assignmentSummary, allAssignments) = assignmentTask.Result;
+        var (examSummary, allExams) = examTask.Result;
+        var noteSummary = noteSummaryTask.Result;
+        var (studySummary, allStudyTasks) = studyTask.Result;
 
         var totalCredits = courses.Sum(c => c.CreditHours);
         var totalWeeklySlots = weeklyRoutine.Sum(d => d.Classes.Count);

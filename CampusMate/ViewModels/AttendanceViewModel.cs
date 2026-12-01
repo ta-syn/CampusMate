@@ -15,21 +15,17 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing attendance marking (Present/Absent/Late), duplicate course+date detection,
 /// editing/deletion, weighted overall &amp; course-wise summaries, and filtered history.
 /// </summary>
-public sealed class AttendanceViewModel : PageViewModelBase
+public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 {
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _historyQueryCts;
     private CancellationTokenSource? _lookupCts;
     private bool _suppressAutoLookup;
     private bool _userModifiedFormInputs;
     private int? _editingAttendanceId;
     private AttendanceHistoryItem? _pendingDeleteItem;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isExistingRecordLoaded;
     private bool _isDeleteConfirmVisible;
 
@@ -50,9 +46,6 @@ public sealed class AttendanceViewModel : PageViewModelBase
     private string? _classDateError;
     private string? _statusError;
     private string? _remarksError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public AttendanceViewModel(
         IAttendanceService attendanceService,
@@ -110,13 +103,12 @@ public sealed class AttendanceViewModel : PageViewModelBase
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
         ToggleHistorySortCommand = new RelayCommand(() => SortHistoryAscending = !SortHistoryAscending);
         ClearHistoryFiltersCommand = new RelayCommand(ClearHistoryFilters, () => HasActiveHistoryFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadAttendanceAsync();
     }
 
     public Task InitializationTask { get; }
-    public Task PendingHistoryQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingHistoryQueryTask => QueryCoordinator.PendingTask;
 
     public ObservableCollection<SelectionOption<int>> CourseOptions { get; }
     public ObservableCollection<SelectionOption<int>> FilterCourseOptions { get; }
@@ -144,34 +136,17 @@ public sealed class AttendanceViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
-    {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-            }
-        }
-    }
+    protected override void OnIsLoadingChanged(bool isLoading) => NotifyStateProperties();
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                SaveAttendanceCommand.NotifyCanExecuteChanged();
-                ResetFormCommand.NotifyCanExecuteChanged();
-                BeginEditHistoryCommand.NotifyCanExecuteChanged();
-                RequestDeleteHistoryCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        SaveAttendanceCommand.NotifyCanExecuteChanged();
+        ResetFormCommand.NotifyCanExecuteChanged();
+        BeginEditHistoryCommand.NotifyCanExecuteChanged();
+        RequestDeleteHistoryCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsExistingRecordLoaded
@@ -377,9 +352,6 @@ public sealed class AttendanceViewModel : PageViewModelBase
     public string? StatusError { get => _statusError; private set => SetProperty(ref _statusError, value); }
     public string? RemarksError { get => _remarksError; private set => SetProperty(ref _remarksError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand SelectPresentCommand { get; }
     public IRelayCommand SelectAbsentCommand { get; }
@@ -392,36 +364,27 @@ public sealed class AttendanceViewModel : PageViewModelBase
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
     public IRelayCommand ToggleHistorySortCommand { get; }
     public IRelayCommand ClearHistoryFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadAttendanceAsync(CancellationToken cancellationToken = default)
+    public Task LoadAttendanceAsync(CancellationToken cancellationToken = default) =>
+        RunLoadAsync(async linkedToken =>
+        {
+            await RefreshCoursesAndDataAsync(linkedToken);
+            await CheckExistingRecordForFormAsync(linkedToken);
+        }, externalCancellationToken: cancellationToken);
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
+        if (parameter is not int attendanceId || attendanceId <= 0)
+        {
+            return;
+        }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+        await InitializationTask;
+        var match = AttendanceHistory.FirstOrDefault(a => a.Id == attendanceId)
+            ?? await _attendanceService.GetAttendanceByIdAsync(attendanceId);
+        if (match is not null)
         {
-            await RefreshCoursesAndDataAsync(linkedCts.Token);
-            await CheckExistingRecordForFormAsync(linkedCts.Token);
-        }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
-        {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            BeginEditHistory(match);
         }
     }
 
@@ -553,14 +516,7 @@ public sealed class AttendanceViewModel : PageViewModelBase
 
     public override void OnNavigatedFrom()
     {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _historyQueryCts?.Cancel();
-        _historyQueryCts?.Dispose();
-        _historyQueryCts = null;
-
+        base.OnNavigatedFrom();
         CancelPendingRecordLookup();
     }
 
@@ -719,29 +675,8 @@ public sealed class AttendanceViewModel : PageViewModelBase
         _lookupCts = null;
     }
 
-    private void TriggerHistoryReload()
-    {
-        _historyQueryCts?.Cancel();
-        _historyQueryCts?.Dispose();
-        _historyQueryCts = new CancellationTokenSource();
-        PendingHistoryQueryTask = RunHistoryReloadSafeAsync(_historyQueryCts.Token);
-    }
-
-    private async Task RunHistoryReloadSafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshHistoryOnlyAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer filter input.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerHistoryReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshHistoryOnlyAsync, ShowError);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -846,17 +781,5 @@ public sealed class AttendanceViewModel : PageViewModelBase
         ClassDateError = null;
         StatusError = null;
         RemarksError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

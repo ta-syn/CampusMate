@@ -15,13 +15,11 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Note CRUD, optional Course association, SQLite-backed pinning,
 /// text search, sorting, reading drawer, and unsaved-change protection.
 /// </summary>
-public sealed class NotesViewModel : PageViewModelBase
+public sealed class NotesViewModel : WorkspacePageViewModelBase
 {
     private readonly INoteService _noteService;
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _queryCts;
     private int? _editingNoteId;
     private NoteListItem? _pendingDeleteItem;
     private NoteListItem? _selectedNoteReader;
@@ -32,8 +30,6 @@ public sealed class NotesViewModel : PageViewModelBase
     private bool _originalIsPinned;
     private Action? _pendingDiscardAction;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isEditorOpen;
     private bool _isDeleteConfirmVisible;
     private bool _isDiscardConfirmVisible;
@@ -53,9 +49,6 @@ public sealed class NotesViewModel : PageViewModelBase
     private string? _courseError;
     private string? _titleError;
     private string? _contentError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public NotesViewModel(
         INoteService noteService,
@@ -116,13 +109,13 @@ public sealed class NotesViewModel : PageViewModelBase
         ShowPinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.PinnedOnly);
         ShowUnpinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.UnpinnedOnly);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadNotesAsync();
     }
 
     public Task InitializationTask { get; }
-    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingQueryTask => QueryCoordinator.PendingTask;
+    public override bool HasPendingUnsavedChanges => HasUnsavedChanges;
 
     public ObservableCollection<SelectionOption<int?>> EditorCourseOptions { get; }
     public ObservableCollection<SelectionOption<int?>> FilterCourseOptions { get; }
@@ -160,38 +153,24 @@ public sealed class NotesViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-                BeginCreateNoteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateProperties();
+        BeginCreateNoteCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginCreateNoteCommand.NotifyCanExecuteChanged();
-                BeginEditNoteCommand.NotifyCanExecuteChanged();
-                TogglePinCommand.NotifyCanExecuteChanged();
-                ToggleEditorPinCommand.NotifyCanExecuteChanged();
-                SaveNoteCommand.NotifyCanExecuteChanged();
-                CancelEditorCommand.NotifyCanExecuteChanged();
-                RequestDeleteNoteCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginCreateNoteCommand.NotifyCanExecuteChanged();
+        BeginEditNoteCommand.NotifyCanExecuteChanged();
+        TogglePinCommand.NotifyCanExecuteChanged();
+        ToggleEditorPinCommand.NotifyCanExecuteChanged();
+        SaveNoteCommand.NotifyCanExecuteChanged();
+        CancelEditorCommand.NotifyCanExecuteChanged();
+        RequestDeleteNoteCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsEditorOpen
@@ -378,9 +357,6 @@ public sealed class NotesViewModel : PageViewModelBase
     public string? TitleError { get => _titleError; private set => SetProperty(ref _titleError, value); }
     public string? ContentError { get => _contentError; private set => SetProperty(ref _contentError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginCreateNoteCommand { get; }
     public IRelayCommand<NoteListItem> ReadNoteCommand { get; }
@@ -399,36 +375,42 @@ public sealed class NotesViewModel : PageViewModelBase
     public IRelayCommand ShowPinnedNotesFilterCommand { get; }
     public IRelayCommand ShowUnpinnedNotesFilterCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadNotesAsync(CancellationToken cancellationToken = default)
+    public Task LoadNotesAsync(CancellationToken cancellationToken = default) =>
+        RunLoadAsync(RefreshCoursesAndDataAsync, externalCancellationToken: cancellationToken);
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
+        if (parameter is not int noteId || noteId <= 0)
+        {
+            return;
+        }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+        await InitializationTask;
+        var match = FilteredNotes.FirstOrDefault(n => n.Id == noteId)
+            ?? PinnedNotes.FirstOrDefault(n => n.Id == noteId)
+            ?? await _noteService.GetNoteByIdAsync(noteId);
+        if (match is not null)
         {
-            await RefreshCoursesAndDataAsync(linkedCts.Token);
+            SelectedNoteReader = match;
         }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+    }
+
+    public override bool TryLeavePage(Action continueNavigation)
+    {
+        ArgumentNullException.ThrowIfNull(continueNavigation);
+        if (!HasUnsavedChanges)
         {
-            // Superseded by a newer refresh or navigation away.
+            return true;
         }
-        catch (DatabaseOperationException ex)
+
+        _pendingDiscardAction = () =>
         {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
-        }
+            CloseEditorInternal();
+            continueNavigation();
+        };
+        IsDiscardConfirmVisible = true;
+        return false;
     }
 
     public void BeginCreateNote()
@@ -739,40 +721,8 @@ public sealed class NotesViewModel : PageViewModelBase
         OnPropertyChanged(nameof(HasUnsavedChanges));
     }
 
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = null;
-    }
-
-    private void TriggerQueryReload()
-    {
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = new CancellationTokenSource();
-        PendingQueryTask = RunFilterQuerySafeAsync(_queryCts.Token);
-    }
-
-    private async Task RunFilterQuerySafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshFilteredListOnlyAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer search keystroke.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerQueryReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -871,17 +821,5 @@ public sealed class NotesViewModel : PageViewModelBase
         CourseError = null;
         TitleError = null;
         ContentError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

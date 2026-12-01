@@ -14,17 +14,14 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing CampusMate's single active Student Profile with SQLite persistence,
 /// field-level validation, delete confirmation, and loading/empty/success/error UI states.
 /// </summary>
-public sealed class ProfileViewModel : PageViewModelBase
+public sealed class ProfileViewModel : WorkspacePageViewModelBase
 {
     private readonly IStudentService _studentService;
     private readonly IProfileImagePicker? _imagePicker;
 
-    private CancellationTokenSource? _loadCts;
     private Student? _activeStudent;
     private byte[]? _pendingAvatarData;
     private bool _hasPendingAvatarChange;
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isEditMode;
     private bool _isDeleteConfirmVisible;
@@ -42,9 +39,6 @@ public sealed class ProfileViewModel : PageViewModelBase
     private string? _departmentError;
     private string? _universityError;
     private string? _semesterError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public ProfileViewModel(IStudentService studentService, IProfileImagePicker? imagePicker = null)
         : base(
@@ -69,7 +63,6 @@ public sealed class ProfileViewModel : PageViewModelBase
         RequestDeleteCommand = new RelayCommand(RequestDelete, () => HasProfile && !IsSaving);
         CancelDeleteCommand = new RelayCommand(() => IsDeleteConfirmVisible = false, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(DeleteProfileAsync, () => HasProfile && !IsSaving);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadProfileAsync();
     }
@@ -105,42 +98,28 @@ public sealed class ProfileViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                OnPropertyChanged(nameof(ShowEmptyState));
-                OnPropertyChanged(nameof(ShowProfileCard));
-                BeginCreateCommand.NotifyCanExecuteChanged();
-                BeginEditCommand.NotifyCanExecuteChanged();
-                UploadAvatarCommand.NotifyCanExecuteChanged();
-                RemoveAvatarCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(ShowEmptyState));
+        OnPropertyChanged(nameof(ShowProfileCard));
+        BeginCreateCommand.NotifyCanExecuteChanged();
+        BeginEditCommand.NotifyCanExecuteChanged();
+        UploadAvatarCommand.NotifyCanExecuteChanged();
+        RemoveAvatarCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginCreateCommand.NotifyCanExecuteChanged();
-                BeginEditCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveProfileCommand.NotifyCanExecuteChanged();
-                UploadAvatarCommand.NotifyCanExecuteChanged();
-                RemoveAvatarCommand.NotifyCanExecuteChanged();
-                RequestDeleteCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginCreateCommand.NotifyCanExecuteChanged();
+        BeginEditCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveProfileCommand.NotifyCanExecuteChanged();
+        UploadAvatarCommand.NotifyCanExecuteChanged();
+        RemoveAvatarCommand.NotifyCanExecuteChanged();
+        RequestDeleteCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -293,9 +272,6 @@ public sealed class ProfileViewModel : PageViewModelBase
     public string? UniversityError { get => _universityError; private set => SetProperty(ref _universityError, value); }
     public string? SemesterError { get => _semesterError; private set => SetProperty(ref _semesterError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginCreateCommand { get; }
     public IRelayCommand BeginEditCommand { get; }
@@ -306,44 +282,12 @@ public sealed class ProfileViewModel : PageViewModelBase
     public IRelayCommand RequestDeleteCommand { get; }
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadProfileAsync(CancellationToken cancellationToken = default)
-    {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
-
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+    public Task LoadProfileAsync(CancellationToken cancellationToken = default) =>
+        RunLoadAsync(async linkedToken =>
         {
-            ActiveStudent = await _studentService.GetActiveProfileAsync(linkedCts.Token);
-        }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
-        {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
-        }
-    }
-
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-    }
+            ActiveStudent = await _studentService.GetActiveProfileAsync(linkedToken);
+        }, externalCancellationToken: cancellationToken);
 
     public void BeginCreate()
     {
@@ -606,18 +550,6 @@ public sealed class ProfileViewModel : PageViewModelBase
         DepartmentError = null;
         UniversityError = null;
         SemesterError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 
     internal static string BuildInitials(string? fullName)

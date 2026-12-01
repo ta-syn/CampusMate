@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using CampusMate.ViewModels;
 
 namespace CampusMate.Tests;
@@ -29,5 +31,42 @@ public class BaseViewModelTests
         Assert.Single(changedProperties);
         Assert.Equal(nameof(SampleViewModel.Title), changedProperties[0]);
         Assert.Equal("Updated", vm.Title);
+    }
+
+    [Fact]
+    public async Task FilterableQueryCoordinator_CancelsSupersededQueriesCleanly()
+    {
+        var coordinator = new FilterableQueryCoordinator();
+        var firstWasCanceled = false;
+        var secondCompleted = false;
+        var startedFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var firstTask = coordinator.RunAsync(async ct =>
+        {
+            startedFirst.TrySetResult();
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            }
+            catch (OperationCanceledException)
+            {
+                firstWasCanceled = true;
+                throw;
+            }
+        }, _ => { });
+
+        await startedFirst.Task;
+
+        var secondTask = coordinator.RunAsync(ct =>
+        {
+            ct.ThrowIfCancellationRequested();
+            secondCompleted = true;
+            return Task.CompletedTask;
+        }, _ => { });
+
+        await Task.WhenAll(firstTask, secondTask);
+        Assert.True(firstWasCanceled);
+        Assert.True(secondCompleted);
+        coordinator.Cancel();
     }
 }

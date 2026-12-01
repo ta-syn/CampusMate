@@ -25,7 +25,10 @@ public static partial class AcademicValidators
             AssignmentTitleMaxLength,
             "Assignment title is required.",
             $"Title cannot exceed {AssignmentTitleMaxLength} characters.",
-            "Enter a meaningful assignment title using letters (at least 2 letters).");
+            "Enter a meaningful assignment title using letters.",
+            minLength: 1,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         var description = input.Description?.Trim();
         if (!string.IsNullOrEmpty(description) && description.Length > AssignmentDescriptionMaxLength)
@@ -57,14 +60,14 @@ public static partial class AcademicValidators
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var trimmedDescription = input.Description?.Trim();
+        var trimmedDescription = NormalizeTypography(input.Description);
         var normalizedStatus = input.Status == AssignmentStatus.Completed
             ? AssignmentStatus.Submitted
             : input.Status;
 
         return new AssignmentInput(
             CourseId: input.CourseId,
-            Title: input.Title.Trim(),
+            Title: NormalizeTypography(input.Title),
             Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
             DueDate: input.DueDate,
             Priority: input.Priority,
@@ -89,7 +92,10 @@ public static partial class AcademicValidators
             ExamTitleMaxLength,
             "Exam title is required.",
             $"Exam title cannot exceed {ExamTitleMaxLength} characters.",
-            "Enter a meaningful exam title using letters (at least 2 letters).");
+            "Enter a meaningful exam title using letters.",
+            minLength: 1,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         if (!Enum.IsDefined(input.ExamType))
         {
@@ -121,12 +127,12 @@ public static partial class AcademicValidators
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var trimmedLocation = input.Location?.Trim();
-        var trimmedNotes = input.Notes?.Trim();
+        var trimmedLocation = NormalizeTypography(input.Location);
+        var trimmedNotes = NormalizeTypography(input.Notes);
 
         return new ExamInput(
             CourseId: input.CourseId,
-            Title: input.Title.Trim(),
+            Title: NormalizeTypography(input.Title),
             ExamType: input.ExamType,
             ExamDate: input.ExamDate,
             Location: string.IsNullOrEmpty(trimmedLocation) ? null : trimmedLocation,
@@ -151,7 +157,10 @@ public static partial class AcademicValidators
             NoteTitleMaxLength,
             "Note title is required.",
             $"Note title cannot exceed {NoteTitleMaxLength} characters.",
-            "Enter a meaningful note title using letters (at least 2 letters).");
+            "Enter a meaningful note title using letters.",
+            minLength: 1,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         var normalizedContent = (input.Content ?? string.Empty).TrimEnd();
         var trimmedContent = normalizedContent.Trim();
@@ -177,7 +186,7 @@ public static partial class AcademicValidators
 
         return new NoteInput(
             CourseId: input.CourseId is > 0 ? input.CourseId : null,
-            Title: input.Title.Trim(),
+            Title: NormalizeTypography(input.Title),
             Content: input.Content.TrimEnd(),
             IsPinned: input.IsPinned);
     }
@@ -195,7 +204,10 @@ public static partial class AcademicValidators
             StudyTaskTitleMaxLength,
             "Task title is required.",
             $"Task title cannot exceed {StudyTaskTitleMaxLength} characters.",
-            "Enter a meaningful task title using letters (at least 2 letters).");
+            "Enter a meaningful task title using letters.",
+            minLength: 1,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         var description = input.Description?.Trim();
         if (!string.IsNullOrEmpty(description) && description.Length > StudyTaskDescriptionMaxLength)
@@ -225,9 +237,9 @@ public static partial class AcademicValidators
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var trimmedDescription = input.Description?.Trim();
+        var trimmedDescription = NormalizeTypography(input.Description);
         return new StudyTaskInput(
-            Title: input.Title.Trim(),
+            Title: NormalizeTypography(input.Title),
             Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
             DueDate: input.DueDate,
             Priority: input.Priority,

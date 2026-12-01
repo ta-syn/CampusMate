@@ -47,6 +47,31 @@ public sealed class StudentService : IStudentService
         }
     }
 
+    public async Task<StudentIdentityProjection?> GetActiveIdentitySummaryAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            return await context.Students
+                .AsNoTracking()
+                .OrderBy(s => s.Id)
+                .Select(s => new StudentIdentityProjection(
+                    s.FullName,
+                    s.StudentId,
+                    s.Department,
+                    s.Semester))
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "StudentService.GetActiveIdentitySummaryAsync");
+        }
+    }
+
     public async Task<Student> CreateProfileAsync(StudentInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -228,24 +253,24 @@ public sealed class StudentService : IStudentService
         StudentInput input,
         CancellationToken cancellationToken)
     {
-        var upperStudentId = input.StudentId.ToUpperInvariant();
-        var upperEmail = input.Email.ToUpperInvariant();
-
-        var existingRecords = await context.Students
+        // Students.StudentId and Students.Email use COLLATE NOCASE unique indexes, so equality leverages indexes.
+        var matching = await context.Students
             .AsNoTracking()
-            .Where(s => !excludeId.HasValue || s.Id != excludeId.Value)
+            .Where(s =>
+                (!excludeId.HasValue || s.Id != excludeId.Value) &&
+                (s.StudentId == input.StudentId || s.Email == input.Email))
             .Select(s => new { s.StudentId, s.Email })
             .ToListAsync(cancellationToken);
 
         var fieldErrors = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        if (existingRecords.Any(s => s.StudentId.ToUpperInvariant() == upperStudentId))
+        if (matching.Any(s => string.Equals(s.StudentId, input.StudentId, StringComparison.OrdinalIgnoreCase)))
         {
             fieldErrors[nameof(Student.StudentId)] =
                 $"A student profile with ID '{input.StudentId}' already exists.";
         }
 
-        if (existingRecords.Any(s => s.Email.ToUpperInvariant() == upperEmail))
+        if (matching.Any(s => string.Equals(s.Email, input.Email, StringComparison.OrdinalIgnoreCase)))
         {
             fieldErrors[nameof(Student.Email)] =
                 $"A student profile with email '{input.Email}' already exists.";

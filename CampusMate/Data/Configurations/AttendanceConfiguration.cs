@@ -22,6 +22,7 @@ public sealed class AttendanceConfiguration : IEntityTypeConfiguration<Attendanc
 
         // Enforce at most one attendance entry per course per calendar date
         builder.HasIndex(a => new { a.CourseId, a.ClassDate }).IsUnique();
+        builder.HasIndex(a => a.ClassDate);
 
         builder.HasOne(a => a.Course)
             .WithMany(c => c.Attendances)

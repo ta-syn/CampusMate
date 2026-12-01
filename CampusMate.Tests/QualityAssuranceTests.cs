@@ -539,4 +539,41 @@ public sealed class QualityAssuranceTests : IDisposable
         mainVm.Dispose();
         themeSvc.Dispose();
     }
+
+    [Fact]
+    public void PragmaticValidators_AcceptCurlyApostrophesShortCodesTwoLetterUniversityAndFiveDigitId()
+    {
+        var futureDate = DateOnly.FromDateTime(DateTime.Today.AddDays(5));
+
+        var validStudent = new StudentInput(
+            FullName: "O\u2019Connor Hasan",
+            StudentId: "235391",
+            Email: "oconnor@du.ac.bd",
+            Department: "CSE",
+            University: "DU",
+            Semester: "Fall 2026");
+
+        Assert.Empty(AcademicValidators.ValidateStudent(validStudent));
+        var normalizedStudent = AcademicValidators.NormalizeStudent(validStudent);
+        Assert.Equal("O'Connor Hasan", normalizedStudent.FullName);
+
+        // Short codes & titles ("C#", "Q1", "AI") + 0-credit courses pass cleanly
+        Assert.Empty(AcademicValidators.ValidateCourse(new CourseInput("C#", "C# Lab", 0.0, null, null)));
+        Assert.Empty(AcademicValidators.ValidateAssignment(new AssignmentInput(1, "Q1", null, futureDate, TaskPriority.Medium, AssignmentStatus.Pending)));
+        Assert.Empty(AcademicValidators.ValidateExam(new ExamInput(1, "Q1", ExamType.Quiz, futureDate, null, null)));
+        Assert.Empty(AcademicValidators.ValidateNote(new NoteInput(null, "AI", "Neural nets summary", false)));
+        Assert.Empty(AcademicValidators.ValidateStudyTask(new StudyTaskInput("Q1", null, futureDate, TaskPriority.Low, false)));
+
+        // Repeated dummy numbers and punctuation-only titles remain rejected
+        var repeatedIdErrors = AcademicValidators.ValidateStudent(validStudent with { StudentId = "111111" });
+        Assert.Contains(nameof(Student.StudentId), repeatedIdErrors.Keys);
+
+        var numericOnlyCourseErrors = AcademicValidators.ValidateCourse(new CourseInput("11", "11", 3.0, null, null));
+        Assert.Contains(nameof(Course.CourseCode), numericOnlyCourseErrors.Keys);
+        Assert.Contains(nameof(Course.CourseName), numericOnlyCourseErrors.Keys);
+
+        var punctuationAssignmentErrors = AcademicValidators.ValidateAssignment(
+            new AssignmentInput(1, "---", null, futureDate, TaskPriority.Medium, AssignmentStatus.Pending));
+        Assert.Contains(nameof(Assignment.Title), punctuationAssignmentErrors.Keys);
+    }
 }

@@ -24,6 +24,7 @@ public sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
         builder.Property(e => e.CreatedAt).IsRequired();
 
         builder.HasIndex(e => new { e.CourseId, e.ExamDate });
+        builder.HasIndex(e => e.ExamDate);
 
         builder.HasOne(e => e.Course)
             .WithMany(c => c.Exams)

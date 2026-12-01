@@ -31,8 +31,10 @@ public sealed class SettingsViewModel : PageViewModelBase
     private bool _isCheckingForUpdates;
     private bool _autoCheckForUpdates;
     private bool _isPasswordFormOpen;
+    private bool _isRecoveryFormOpen;
     private bool _isRestoreConfirmVisible;
     private string? _pendingRestoreSourcePath;
+    private string? _generatedRecoveryKey;
 
     private string _currentPasswordInput = string.Empty;
     private string _newPasswordInput = string.Empty;
@@ -101,6 +103,12 @@ public sealed class SettingsViewModel : PageViewModelBase
         OpenPasswordFormCommand = new RelayCommand(OpenPasswordForm, () => CanOpenPasswordForm && !IsBusy);
         CancelPasswordFormCommand = new RelayCommand(CancelPasswordForm, () => !IsBusy);
         SubmitChangePasswordCommand = new AsyncRelayCommand(() => SubmitChangePasswordAsync(), () => !IsBusy);
+        OpenRecoveryFormCommand = new RelayCommand(OpenRecoveryForm, () => CanOpenPasswordForm && !IsBusy);
+        CancelRecoveryFormCommand = new RelayCommand(CancelRecoveryForm, () => !IsBusy);
+        RegenerateRecoveryKeyCommand = new AsyncRelayCommand(() => RegenerateRecoveryKeyAsync(), () => !IsBusy);
+        DismissGeneratedRecoveryKeyCommand = new RelayCommand(() => GeneratedRecoveryKey = null);
+
+        _generatedRecoveryKey = _authService.ConsumeNewlyGeneratedRecoveryKey();
 
         CheckForUpdatesCommand = new AsyncRelayCommand(
             () => CheckForUpdatesAsync(),
@@ -152,7 +160,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         ") and copy campusmate.db manually.";
 
     public string AccountOwnerSummary => _authService.CurrentStudent is { } student
-        ? $"Signed in as {student.FullName} ({student.StudentId}) · Protected by 100,000-iter PBKDF2-SHA256"
+        ? $"Signed in as {student.FullName} ({student.StudentId}) · Protected by 600,000-iter PBKDF2-SHA256"
         : "Sign in with an active profile to update your local account password.";
 
     public bool CanOpenPasswordForm => _authService.CurrentStudent is not null;
@@ -191,6 +199,9 @@ public sealed class SettingsViewModel : PageViewModelBase
                 OpenPasswordFormCommand.NotifyCanExecuteChanged();
                 CancelPasswordFormCommand.NotifyCanExecuteChanged();
                 SubmitChangePasswordCommand.NotifyCanExecuteChanged();
+                OpenRecoveryFormCommand.NotifyCanExecuteChanged();
+                CancelRecoveryFormCommand.NotifyCanExecuteChanged();
+                RegenerateRecoveryKeyCommand.NotifyCanExecuteChanged();
                 ExportBackupCommand.NotifyCanExecuteChanged();
                 BrowseRestoreBackupCommand.NotifyCanExecuteChanged();
                 ConfirmRestoreCommand.NotifyCanExecuteChanged();
@@ -204,6 +215,26 @@ public sealed class SettingsViewModel : PageViewModelBase
         get => _isPasswordFormOpen;
         private set => SetProperty(ref _isPasswordFormOpen, value);
     }
+
+    public bool IsRecoveryFormOpen
+    {
+        get => _isRecoveryFormOpen;
+        private set => SetProperty(ref _isRecoveryFormOpen, value);
+    }
+
+    public string? GeneratedRecoveryKey
+    {
+        get => _generatedRecoveryKey;
+        private set
+        {
+            if (SetProperty(ref _generatedRecoveryKey, value))
+            {
+                OnPropertyChanged(nameof(HasGeneratedRecoveryKey));
+            }
+        }
+    }
+
+    public bool HasGeneratedRecoveryKey => !string.IsNullOrWhiteSpace(GeneratedRecoveryKey);
 
     public string CurrentPasswordInput
     {
@@ -275,6 +306,10 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand OpenPasswordFormCommand { get; }
     public IRelayCommand CancelPasswordFormCommand { get; }
     public IRelayCommand SubmitChangePasswordCommand { get; }
+    public IRelayCommand OpenRecoveryFormCommand { get; }
+    public IRelayCommand CancelRecoveryFormCommand { get; }
+    public IAsyncRelayCommand RegenerateRecoveryKeyCommand { get; }
+    public IRelayCommand DismissGeneratedRecoveryKeyCommand { get; }
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
     public IAsyncRelayCommand DownloadUpdateCommand { get; }
     public IAsyncRelayCommand OpenReleaseNotesCommand { get; }
@@ -472,6 +507,80 @@ public sealed class SettingsViewModel : PageViewModelBase
         {
             ShowError(ex.UserMessage);
             return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void OpenRecoveryForm()
+    {
+        if (!CanOpenPasswordForm || IsBusy)
+        {
+            return;
+        }
+
+        ClearPasswordInputsAndErrors();
+        IsPasswordFormOpen = false;
+        IsRecoveryFormOpen = true;
+    }
+
+    public void CancelRecoveryForm()
+    {
+        ClearPasswordInputsAndErrors();
+        IsRecoveryFormOpen = false;
+    }
+
+    public async Task<string?> RegenerateRecoveryKeyAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return null;
+        }
+
+        if (_authService.CurrentStudent is not { } currentStudent)
+        {
+            ShowError("Sign in with an active student profile before generating a recovery key.");
+            return null;
+        }
+
+        ClearPasswordErrors();
+        if (string.IsNullOrEmpty(CurrentPasswordInput))
+        {
+            CurrentPasswordError = "Current password is required to generate a recovery key.";
+            ShowError("Enter your current password to rotate the offline Recovery Key.");
+            return null;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var newKey = await _authService.RegenerateRecoveryKeyAsync(
+                currentStudent.Id,
+                CurrentPasswordInput,
+                cancellationToken);
+
+            ClearPasswordInputsAndErrors();
+            IsRecoveryFormOpen = false;
+            GeneratedRecoveryKey = newKey;
+            ShowSuccess("New 24-character offline Recovery Key generated. Save it in a safe place.");
+            return newKey;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyPasswordFieldErrors(ex.FieldErrors);
+            ShowError(ex.UserMessage);
+            return null;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return null;
         }
         finally
         {
@@ -765,6 +874,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         _currentPasswordInput = string.Empty;
         _newPasswordInput = string.Empty;
         _confirmNewPasswordInput = string.Empty;
+        _generatedRecoveryKey = null;
         _currentPasswordError = null;
         _newPasswordError = null;
         _confirmNewPasswordError = null;
@@ -820,6 +930,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(AccountOwnerSummary));
         OnPropertyChanged(nameof(CanOpenPasswordForm));
         OpenPasswordFormCommand.NotifyCanExecuteChanged();
+        OpenRecoveryFormCommand.NotifyCanExecuteChanged();
     }
 
     private void OnUpdateStateChanged(AppUpdateCheckResult _)

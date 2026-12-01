@@ -75,24 +75,24 @@ public sealed class CourseManagementTests : IDisposable
                 Description: null), ct));
         Assert.NotNull(dupEx.GetFieldError(nameof(Course.CourseCode)));
 
-        // 4. Invalid credit hours (0 and below MinCreditHours=0.5) prevented
+        // 4. Negative or over-max credit hours prevented while 0-credit pass/fail courses are supported cleanly
         var badCreditEx = await Assert.ThrowsAsync<InputValidationException>(() =>
             courseService.CreateCourseAsync(new CourseInput(
                 CourseCode: "CSE 3102",
                 CourseName: "Invalid Credit Course",
-                CreditHours: 0,
+                CreditHours: -0.5,
                 InstructorName: null,
                 Description: null), ct));
         Assert.NotNull(badCreditEx.GetFieldError(nameof(Course.CreditHours)));
 
-        var belowMinCreditEx = await Assert.ThrowsAsync<InputValidationException>(() =>
-            courseService.CreateCourseAsync(new CourseInput(
-                CourseCode: "CSE 3103",
-                CourseName: "Below Min Credit Course",
-                CreditHours: 0.25,
-                InstructorName: null,
-                Description: null), ct));
-        Assert.NotNull(belowMinCreditEx.GetFieldError(nameof(Course.CreditHours)));
+        var zeroCreditCourse = await courseService.CreateCourseAsync(new CourseInput(
+            CourseCode: "CSE 3103",
+            CourseName: "Zero Credit Seminar",
+            CreditHours: 0.0,
+            InstructorName: null,
+            Description: null), ct);
+        Assert.Equal(0.0, zeroCreditCourse.CreditHours);
+        Assert.True(await courseService.DeleteCourseAsync(zeroCreditCourse.Id, ct));
 
         // 5. Update course
         var updated = await courseService.UpdateCourseAsync(created.Id, new CourseInput(

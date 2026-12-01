@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using CampusMate.Models;
 using CampusMate.ViewModels;
 
@@ -13,9 +14,11 @@ public interface INavigationService
 
     AppSection CurrentSection { get; }
 
+    Task PendingNavigationTask { get; }
+
     event Action<AppSection, BaseViewModel>? CurrentPageChanged;
 
-    void NavigateTo(AppSection section);
+    void NavigateTo(AppSection section, object? parameter = null);
 
     void Reset();
 }

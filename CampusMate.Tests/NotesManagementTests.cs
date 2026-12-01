@@ -201,4 +201,37 @@ public sealed class NotesManagementTests : IDisposable
         Assert.True(pinned.IsPinned);
         Assert.Equal(created.UpdatedAt, pinned.UpdatedAt);
     }
+
+    [Fact]
+    public async Task NotesViewModel_TryLeavePage_PromptsDiscardConfirmationWhenDirty_AndPreservesOnCancel()
+    {
+        var vm = _provider.GetRequiredService<NotesViewModel>();
+        await vm.InitializationTask;
+
+        vm.BeginCreateNote();
+        vm.TitleInput = "Draft Unsaved Lecture Summary";
+        vm.ContentInput = "Important midterm theorem notes.";
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.True(vm.HasPendingUnsavedChanges);
+
+        var navigationCount = 0;
+        var canLeaveImmediately = vm.TryLeavePage(() => navigationCount++);
+        Assert.False(canLeaveImmediately);
+        Assert.True(vm.IsDiscardConfirmVisible);
+        Assert.Equal(0, navigationCount);
+
+        vm.CancelDiscardCommand.Execute(null);
+        Assert.False(vm.IsDiscardConfirmVisible);
+        Assert.True(vm.HasUnsavedChanges);
+        Assert.Equal("Draft Unsaved Lecture Summary", vm.TitleInput);
+        Assert.Equal(0, navigationCount);
+
+        Assert.False(vm.TryLeavePage(() => navigationCount++));
+        Assert.True(vm.IsDiscardConfirmVisible);
+
+        vm.ConfirmDiscardCommand.Execute(null);
+        Assert.False(vm.IsDiscardConfirmVisible);
+        Assert.False(vm.HasUnsavedChanges);
+        Assert.Equal(1, navigationCount);
+    }
 }

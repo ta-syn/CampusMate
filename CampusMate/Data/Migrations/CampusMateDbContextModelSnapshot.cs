@@ -56,7 +56,11 @@ namespace CampusMate.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DueDate");
+
                     b.HasIndex("CourseId", "DueDate");
+
+                    b.HasIndex("Status", "DueDate");
 
                     b.ToTable("Assignments", (string)null);
                 });
@@ -86,6 +90,8 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClassDate");
 
                     b.HasIndex("CourseId", "ClassDate")
                         .IsUnique();
@@ -123,6 +129,8 @@ namespace CampusMate.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DayOfWeek", "StartTime");
+
                     b.HasIndex("CourseId", "DayOfWeek", "StartTime");
 
                     b.ToTable("ClassSchedules", null, t =>
@@ -140,7 +148,8 @@ namespace CampusMate.Data.Migrations
                     b.Property<string>("CourseCode")
                         .IsRequired()
                         .HasMaxLength(24)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.Property<string>("CourseName")
                         .IsRequired()
@@ -171,7 +180,7 @@ namespace CampusMate.Data.Migrations
 
                     b.ToTable("Courses", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Courses_CreditHours", "\"CreditHours\" > 0 AND \"CreditHours\" <= 10");
+                            t.HasCheckConstraint("CK_Courses_CreditHours", "\"CreditHours\" >= 0 AND \"CreditHours\" <= 10");
                         });
                 });
 
@@ -209,6 +218,8 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ExamDate");
 
                     b.HasIndex("CourseId", "ExamDate");
 
@@ -274,11 +285,20 @@ namespace CampusMate.Data.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(160)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<int>("FailedLoginCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LockoutUntilUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")
@@ -286,6 +306,14 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordSalt")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecoveryKeyHash")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecoveryKeySalt")
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
@@ -297,7 +325,8 @@ namespace CampusMate.Data.Migrations
                     b.Property<string>("StudentId")
                         .IsRequired()
                         .HasMaxLength(40)
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.Property<string>("University")
                         .IsRequired()

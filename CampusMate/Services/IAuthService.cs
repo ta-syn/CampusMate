@@ -21,6 +21,9 @@ public interface IAuthService
     Task<Student> CompletePasswordSetupAsync(int studentId, string password, string confirmPassword, CancellationToken cancellationToken = default);
     Task<LoginResult> LoginAsync(string identifier, string password, CancellationToken cancellationToken = default);
     Task ChangePasswordAsync(int studentId, string currentPassword, string newPassword, string confirmPassword, CancellationToken cancellationToken = default);
+    Task<string> RegenerateRecoveryKeyAsync(int studentId, string currentPassword, CancellationToken cancellationToken = default);
+    Task ResetPasswordWithRecoveryKeyAsync(string identifier, string recoveryKey, string newPassword, string confirmPassword, CancellationToken cancellationToken = default);
+    string? ConsumeNewlyGeneratedRecoveryKey();
     void SyncAuthenticatedStudent(Student student);
     void Logout(string? noticeMessage = null);
     string? ConsumePostLogoutNotice();

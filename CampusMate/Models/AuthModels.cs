@@ -7,7 +7,8 @@ public enum AuthMode
 {
     Register = 0,
     Login = 1,
-    SetPassword = 2
+    SetPassword = 2,
+    Recover = 3
 }
 
 /// <summary>
@@ -37,3 +38,12 @@ public sealed record LoginResult(
     bool Succeeded,
     Student? Student,
     string? ErrorMessage);
+
+/// <summary>
+/// Lightweight active student projection avoiding avatar and auth blobs on Dashboard summaries.
+/// </summary>
+public sealed record StudentIdentityProjection(
+    string FullName,
+    string StudentId,
+    string Department,
+    string Semester);

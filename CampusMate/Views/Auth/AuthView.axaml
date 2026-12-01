@@ -103,19 +103,104 @@
                                            Text="100% offline SQLite storage · zero cloud credentials" />
                             </StackPanel>
 
-                            <Button Grid.Column="1"
-                                    Classes="primary-btn"
-                                    TabIndex="3"
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="ghost-btn compact-btn"
+                                        TabIndex="4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Recover forgotten password with recovery key"
+                                        Command="{Binding BeginRecoveryCommand}"
+                                        Content="Forgot Password?" />
+
+                                <Button Classes="primary-btn"
+                                        TabIndex="3"
+                                        IsDefault="True"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Sign In to CampusMate"
+                                        Command="{Binding SubmitLoginCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Width="15" Height="15" Data="{StaticResource IconLock}" />
+                                        <TextBlock Text="Sign In" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 2. OFFLINE RECOVERY KEY PASSWORD RESET MODE -->
+                    <StackPanel Spacing="16" IsVisible="{Binding IsRecoverMode}">
+                        <components:FormField Label="Student ID or Email"
+                                              IsRequired="True"
+                                              ErrorMessage="{Binding LoginIdentifierError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="1"
+                                     MaxLength="160"
+                                     AutomationProperties.Name="Recovery Student ID or Email"
+                                     PlaceholderText="e.g., 23-53919-3"
+                                     Text="{Binding LoginIdentifier, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <components:FormField Label="24-Character Offline Recovery Key"
+                                              IsRequired="True"
+                                              HelperText="Provided during setup or generated inside Settings → Account Security"
+                                              ErrorMessage="{Binding RecoveryKeyError}">
+                            <TextBox Classes="cm-input"
+                                     TabIndex="2"
+                                     MaxLength="64"
+                                     FontFamily="Consolas, SF Mono, monospace"
+                                     AutomationProperties.Name="Offline Recovery Key"
+                                     PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                                     Text="{Binding RecoveryKeyInput, Mode=TwoWay}" />
+                        </components:FormField>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="New Password"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding PasswordError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="3"
+                                         MaxLength="100"
+                                         PasswordChar="•"
+                                         AutomationProperties.Name="Recovery New Password"
+                                         PlaceholderText="Minimum 6 characters..."
+                                         Text="{Binding PasswordInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Confirm New Password"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding ConfirmPasswordError}">
+                                <TextBox Classes="cm-input"
+                                         TabIndex="4"
+                                         MaxLength="100"
+                                         PasswordChar="•"
+                                         AutomationProperties.Name="Confirm Recovery New Password"
+                                         PlaceholderText="Re-enter password..."
+                                         Text="{Binding ConfirmPasswordInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <Border Classes="cm-divider" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Spacing="10">
+                            <Button Classes="secondary-btn"
+                                    TabIndex="5"
+                                    IsCancel="True"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Back to sign in"
+                                    Command="{Binding CancelRecoveryCommand}"
+                                    Content="Back to Sign In" />
+
+                            <Button Classes="primary-btn"
+                                    TabIndex="6"
                                     IsDefault="True"
                                     IsEnabled="{Binding !IsBusy}"
-                                    AutomationProperties.Name="Sign In to CampusMate"
-                                    Command="{Binding SubmitLoginCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <PathIcon Width="15" Height="15" Data="{StaticResource IconLock}" />
-                                    <TextBlock Text="Sign In" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
+                                    AutomationProperties.Name="Reset password with recovery key"
+                                    Command="{Binding SubmitRecoveryResetCommand}"
+                                    Content="Reset Password" />
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- 2. LEGACY UPGRADE SET PASSWORD MODE -->

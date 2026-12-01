@@ -142,21 +142,27 @@ public sealed class AttendanceService : IAttendanceService
                 .OrderBy(c => c.CourseCode)
                 .ToListAsync(cancellationToken);
 
-            var allRecords = await context.Attendances
+            var countsByCourse = await context.Attendances
                 .AsNoTracking()
-                .ToListAsync(cancellationToken);
-
-            var recordsByCourse = allRecords
                 .GroupBy(a => a.CourseId)
-                .ToDictionary(g => g.Key, g => g.AsEnumerable());
+                .Select(g => new
+                {
+                    CourseId = g.Key,
+                    PresentCount = g.Count(a => a.Status == AttendanceStatus.Present),
+                    AbsentCount = g.Count(a => a.Status == AttendanceStatus.Absent),
+                    LateCount = g.Count(a => a.Status == AttendanceStatus.Late)
+                })
+                .ToDictionaryAsync(x => x.CourseId, cancellationToken);
 
             var courseSummaries = new List<CourseAttendanceSummary>(courses.Count);
             foreach (var course in courses)
             {
-                recordsByCourse.TryGetValue(course.Id, out var records);
-                courseSummaries.Add(AttendanceCalculator.CalculateCourseSummary(
+                countsByCourse.TryGetValue(course.Id, out var counts);
+                courseSummaries.Add(AttendanceCalculator.CalculateCourseSummaryFromCounts(
                     course,
-                    records ?? []));
+                    counts?.PresentCount ?? 0,
+                    counts?.AbsentCount ?? 0,
+                    counts?.LateCount ?? 0));
             }
 
             var overall = AttendanceCalculator.CalculateOverallSummary(courseSummaries);

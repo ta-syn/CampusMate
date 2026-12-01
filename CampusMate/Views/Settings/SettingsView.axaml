@@ -46,19 +46,96 @@
                                            Text="{Binding AccountOwnerSummary}" />
                             </StackPanel>
 
-                            <Button Grid.Column="1"
-                                    Classes="secondary-btn"
-                                    VerticalAlignment="Center"
-                                    IsVisible="{Binding !IsPasswordFormOpen}"
-                                    IsEnabled="{Binding CanOpenPasswordForm}"
-                                    AutomationProperties.Name="Change Account Password"
-                                    Command="{Binding OpenPasswordFormCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconKey}" />
-                                    <TextBlock Text="Change Password" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Button Classes="secondary-btn"
+                                        IsVisible="{Binding !IsRecoveryFormOpen}"
+                                        IsEnabled="{Binding CanOpenPasswordForm}"
+                                        AutomationProperties.Name="Manage Offline Recovery Key"
+                                        Command="{Binding OpenRecoveryFormCommand}"
+                                        Content="Recovery Key" />
+
+                                <Button Classes="secondary-btn"
+                                        IsVisible="{Binding !IsPasswordFormOpen}"
+                                        IsEnabled="{Binding CanOpenPasswordForm}"
+                                        AutomationProperties.Name="Change Account Password"
+                                        Command="{Binding OpenPasswordFormCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconKey}" />
+                                        <TextBlock Text="Change Password" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </Grid>
+
+                        <!-- Newly Generated Offline Recovery Key Display -->
+                        <Border Classes="cm-banner-warning"
+                                Padding="14"
+                                IsVisible="{Binding HasGeneratedRecoveryKey}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="4">
+                                    <TextBlock Classes="field-label"
+                                               Text="Save Your Offline Recovery Key" />
+                                    <TextBlock Classes="meta-text"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Text="Store this 24-character key safely. It lets you reset a forgotten password locally without internet:" />
+                                    <SelectableTextBlock FontFamily="Consolas, SF Mono, monospace"
+                                                         FontSize="14.5"
+                                                         FontWeight="SemiBold"
+                                                         Text="{Binding GeneratedRecoveryKey}" />
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Classes="ghost-btn compact-btn"
+                                        VerticalAlignment="Top"
+                                        AutomationProperties.Name="Hide Recovery Key"
+                                        Command="{Binding DismissGeneratedRecoveryKeyCommand}"
+                                        Content="Dismiss" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Inline Recovery Key Rotation Form -->
+                        <Border Classes="cm-elevated-card"
+                                Padding="18"
+                                IsVisible="{Binding IsRecoveryFormOpen}">
+                            <StackPanel Spacing="14">
+                                <TextBlock Classes="card-title"
+                                           FontSize="14.5"
+                                           Text="Rotate Offline Recovery Key" />
+                                <TextBlock Classes="meta-text"
+                                           TextWrapping="Wrap"
+                                           Text="Generating a new Recovery Key immediately invalidates any previous key." />
+
+                                <components:FormField Label="Confirm Current Password"
+                                                      IsRequired="True"
+                                                      ErrorMessage="{Binding CurrentPasswordError}">
+                                    <TextBox Classes="cm-input"
+                                             MaxLength="100"
+                                             PasswordChar="•"
+                                             RevealPassword="False"
+                                             AutomationProperties.Name="Current Password for Recovery Key"
+                                             PlaceholderText="Enter current password..."
+                                             Text="{Binding CurrentPasswordInput, Mode=TwoWay}" />
+                                </components:FormField>
+
+                                <StackPanel Orientation="Horizontal"
+                                            HorizontalAlignment="Right"
+                                            Spacing="10">
+                                    <Button Classes="secondary-btn"
+                                            IsCancel="True"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            Command="{Binding CancelRecoveryFormCommand}"
+                                            Content="Cancel" />
+                                    <Button Classes="primary-btn"
+                                            IsEnabled="{Binding !IsBusy}"
+                                            Command="{Binding RegenerateRecoveryKeyCommand}"
+                                            Content="Generate New Key" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
 
                         <!-- Inline Collapsible Change Password Form -->
                         <Border Classes="cm-elevated-card"

@@ -27,6 +27,9 @@ public interface INoteService
     Task<(NoteSummaryMetrics Summary, IReadOnlyList<NoteListItem> AllNotes)> GetNotesOverviewAsync(
         CancellationToken cancellationToken = default);
 
+    Task<NoteSummaryMetrics> GetNotesDashboardSummaryAsync(
+        CancellationToken cancellationToken = default);
+
     Task<Note> CreateNoteAsync(NoteInput input, CancellationToken cancellationToken = default);
 
     Task<Note> UpdateNoteAsync(int id, NoteInput input, CancellationToken cancellationToken = default);

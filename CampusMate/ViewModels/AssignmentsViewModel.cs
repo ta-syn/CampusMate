@@ -15,20 +15,16 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Course Assignments CRUD, calculated Overdue detection, search,
 /// status/priority/course filtering, sorting, detail inspection, and in-app deadline alerts.
 /// </summary>
-public sealed class AssignmentsViewModel : PageViewModelBase
+public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
 {
     private readonly IAssignmentService _assignmentService;
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _queryCts;
     private DateTime? _simulatedNow;
     private int? _editingAssignmentId;
     private AssignmentListItem? _pendingDeleteItem;
     private AssignmentListItem? _selectedAssignmentDetail;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
 
@@ -53,9 +49,6 @@ public sealed class AssignmentsViewModel : PageViewModelBase
     private string? _dueDateError;
     private string? _priorityError;
     private string? _statusError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public AssignmentsViewModel(
         IAssignmentService assignmentService,
@@ -136,13 +129,12 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         SelectInProgressStatusCommand = new RelayCommand(() => SelectedStatusInput = AssignmentStatus.InProgress);
         SelectSubmittedStatusCommand = new RelayCommand(() => SelectedStatusInput = AssignmentStatus.Submitted);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadAssignmentsAsync();
     }
 
     public Task InitializationTask { get; }
-    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingQueryTask => QueryCoordinator.PendingTask;
 
     public ObservableCollection<SelectionOption<int>> CourseOptions { get; }
     public ObservableCollection<SelectionOption<int>> FilterCourseOptions { get; }
@@ -185,37 +177,23 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-                BeginAddAssignmentCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateProperties();
+        BeginAddAssignmentCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginAddAssignmentCommand.NotifyCanExecuteChanged();
-                BeginEditAssignmentCommand.NotifyCanExecuteChanged();
-                QuickMarkSubmittedCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveAssignmentCommand.NotifyCanExecuteChanged();
-                RequestDeleteAssignmentCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginAddAssignmentCommand.NotifyCanExecuteChanged();
+        BeginEditAssignmentCommand.NotifyCanExecuteChanged();
+        QuickMarkSubmittedCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveAssignmentCommand.NotifyCanExecuteChanged();
+        RequestDeleteAssignmentCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -436,9 +414,6 @@ public sealed class AssignmentsViewModel : PageViewModelBase
     public string? PriorityError { get => _priorityError; private set => SetProperty(ref _priorityError, value); }
     public string? StatusError { get => _statusError; private set => SetProperty(ref _statusError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginAddAssignmentCommand { get; }
     public IRelayCommand<AssignmentListItem> BeginEditAssignmentCommand { get; }
@@ -457,36 +432,26 @@ public sealed class AssignmentsViewModel : PageViewModelBase
     public IRelayCommand SelectInProgressStatusCommand { get; }
     public IRelayCommand SelectSubmittedStatusCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadAssignmentsAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
+    public Task LoadAssignmentsAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
-
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         _simulatedNow = nowOverride;
-        IsLoading = true;
-        try
+        return RunLoadAsync(RefreshCoursesAndDataAsync, externalCancellationToken: cancellationToken);
+    }
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
+    {
+        if (parameter is not int assignmentId || assignmentId <= 0)
         {
-            await RefreshCoursesAndDataAsync(linkedCts.Token);
+            return;
         }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+
+        await InitializationTask;
+        var match = FilteredAssignments.FirstOrDefault(a => a.Id == assignmentId)
+            ?? await _assignmentService.GetAssignmentByIdAsync(assignmentId, _simulatedNow);
+        if (match is not null)
         {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            SelectedAssignmentDetail = match;
         }
     }
 
@@ -665,17 +630,6 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         }
     }
 
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = null;
-    }
-
     public void RequestDeleteAssignment(AssignmentListItem? item)
     {
         if (item is null || IsSaving)
@@ -765,29 +719,8 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         TriggerQueryReload();
     }
 
-    private void TriggerQueryReload()
-    {
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = new CancellationTokenSource();
-        PendingQueryTask = RunFilterQuerySafeAsync(_queryCts.Token);
-    }
-
-    private async Task RunFilterQuerySafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshFilteredListOnlyAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer filter input.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerQueryReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -896,17 +829,5 @@ public sealed class AssignmentsViewModel : PageViewModelBase
         DueDateError = null;
         PriorityError = null;
         StatusError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

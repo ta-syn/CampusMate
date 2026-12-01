@@ -275,14 +275,14 @@ public sealed class CourseService : ICourseService
         string courseCode,
         CancellationToken cancellationToken)
     {
-        var upperCode = courseCode.ToUpperInvariant();
-        var existingCodes = await context.Courses
+        // Courses.CourseCode uses COLLATE NOCASE unique index so direct equality matches case-insensitively in SQLite.
+        var duplicateExists = await context.Courses
             .AsNoTracking()
-            .Where(c => !excludeId.HasValue || c.Id != excludeId.Value)
-            .Select(c => c.CourseCode)
-            .ToListAsync(cancellationToken);
+            .AnyAsync(
+                c => (!excludeId.HasValue || c.Id != excludeId.Value) && c.CourseCode == courseCode,
+                cancellationToken);
 
-        if (existingCodes.Any(code => code.ToUpperInvariant() == upperCode))
+        if (duplicateExists)
         {
             throw new InputValidationException(
                 $"Course code '{courseCode}' already exists.",

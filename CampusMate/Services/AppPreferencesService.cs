@@ -101,6 +101,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
 
     private void WritePayloadUnsafe(PreferencesPayload payload)
     {
+        var tempPath = $"{_preferencesFilePath}.{Guid.NewGuid():N}.tmp";
         try
         {
             var directory = Path.GetDirectoryName(_preferencesFilePath);
@@ -110,11 +111,23 @@ public sealed class AppPreferencesService : IAppPreferencesService
             }
 
             var json = JsonSerializer.Serialize(payload, JsonOptions);
-            File.WriteAllText(_preferencesFilePath, json);
+            File.WriteAllText(tempPath, json);
+            File.Move(tempPath, _preferencesFilePath, overwrite: true);
         }
         catch (Exception ex)
         {
             Trace.TraceWarning($"Could not save preferences file '{_preferencesFilePath}': {ex.Message}");
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+                // Ignore temp cleanup races.
+            }
         }
     }
 

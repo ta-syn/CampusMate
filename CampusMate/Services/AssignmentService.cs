@@ -51,6 +51,17 @@ public sealed class AssignmentService : IAssignmentService
                 query = query.Where(a => a.Priority == priorityFilter.Value);
             }
 
+            query = statusFilter switch
+            {
+                AssignmentFilterOption.Pending => query.Where(a => a.Status == AssignmentStatus.Pending),
+                AssignmentFilterOption.InProgress => query.Where(a => a.Status == AssignmentStatus.InProgress),
+                AssignmentFilterOption.Submitted => query.Where(a =>
+                    a.Status == AssignmentStatus.Submitted || a.Status == AssignmentStatus.Completed),
+                AssignmentFilterOption.Overdue => query.Where(a =>
+                    a.Status != AssignmentStatus.Submitted && a.Status != AssignmentStatus.Completed),
+                _ => query
+            };
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 var pattern = AcademicValidators.BuildContainsLikePattern(searchText);

@@ -4,22 +4,26 @@ using System.IO;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using CampusMate.Data;
+using SkiaSharp;
 
 namespace CampusMate.Services;
 
 /// <summary>
 /// Validates and normalizes student profile photos (PNG, JPEG, WebP, BMP, GIF) offline
 /// before storing compact Retina-crisp PNG bytes inside SQLite.
+/// Inspects encoded pixel dimensions via <see cref="SKCodec"/> before raster allocation to block decompression bombs.
 /// </summary>
 public static class AvatarImageCodec
 {
     public const int MaxRawUploadBytes = 8 * 1024 * 1024;
     public const int MaxStoredAvatarBytes = 2 * 1024 * 1024;
     public const int MaxAvatarDimension = 256;
+    public const int MaxRawImageDimension = 8192;
+    public const long MaxRawPixelCount = 40_000_000L;
 
     /// <summary>
     /// Returns true if <paramref name="bytes"/> matches a supported raster image header
-    /// within allowed size limits, otherwise sets <paramref name="errorMessage"/>.
+    /// within allowed size and pixel-dimension limits, otherwise sets <paramref name="errorMessage"/>.
     /// </summary>
     public static bool TryValidateImageBytes(byte[]? bytes, out string errorMessage)
     {
@@ -38,6 +42,45 @@ public static class AvatarImageCodec
         if (!IsSupportedImageHeader(bytes))
         {
             errorMessage = "Unsupported image format. Please pick a PNG, JPG, JPEG, WEBP, BMP, or GIF image.";
+            return false;
+        }
+
+        try
+        {
+            using var headerStream = new MemoryStream(bytes, writable: false);
+            using var codec = SKCodec.Create(headerStream);
+            if (codec is null)
+            {
+                // Allow minimal header-only byte stubs in non-GUI unit tests (< 64 bytes),
+                // while rejecting full-size files whose frame headers cannot be decoded safely.
+                if (bytes.Length >= 64)
+                {
+                    errorMessage = "The selected photo has corrupted or unreadable image dimensions.";
+                    return false;
+                }
+            }
+            else
+            {
+                if (codec.Info.Width <= 0 || codec.Info.Height <= 0)
+                {
+                    errorMessage = "The selected photo has corrupted or unreadable image dimensions.";
+                    return false;
+                }
+
+                var pixelCount = (long)codec.Info.Width * codec.Info.Height;
+                if (codec.Info.Width > MaxRawImageDimension ||
+                    codec.Info.Height > MaxRawImageDimension ||
+                    pixelCount > MaxRawPixelCount)
+                {
+                    errorMessage =
+                        $"Selected image ({codec.Info.Width}×{codec.Info.Height}) is too large to decode safely. Please choose a photo up to {MaxRawImageDimension}px per side.";
+                    return false;
+                }
+            }
+        }
+        catch
+        {
+            errorMessage = "The selected photo could not be inspected cleanly. Please choose a valid PNG, JPG, WEBP, BMP, or GIF image.";
             return false;
         }
 

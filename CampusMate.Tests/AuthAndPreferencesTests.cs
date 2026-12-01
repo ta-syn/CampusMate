@@ -355,4 +355,86 @@ public sealed class AuthAndPreferencesTests : IDisposable
         // Consumed once
         Assert.Null(auth.ConsumePostLogoutNotice());
     }
+
+    [Fact]
+    public async Task AuthService_UpgradesLegacyHash_EnforcesCooldown_AndResetsViaRecoveryKey()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var provider = await BuildProviderAsync(CreateTempDbPath(), ct);
+        var auth = provider.GetRequiredService<IAuthService>();
+        var settingsVm = provider.GetRequiredService<SettingsViewModel>();
+
+        // 1. Register creates v2$600000$ hash and an initial 24-char recovery key
+        var reg = await auth.RegisterAsync(new RegisterStudentInput(
+            "Nishan Recover", "23-53919-3", "recover@uni.edu", "CSE", "AIUB", "Fall 2026",
+            "First@Pass1", "First@Pass1"), ct);
+        Assert.StartsWith("v2$600000$", reg.PasswordHash, StringComparison.Ordinal);
+
+        var initialRecoveryKey = auth.ConsumeNewlyGeneratedRecoveryKey();
+        Assert.False(string.IsNullOrWhiteSpace(initialRecoveryKey));
+        Assert.Null(auth.ConsumeNewlyGeneratedRecoveryKey());
+
+        // 2. Downgrade PasswordHash to legacy v1 format (100,000 iter) and verify login transparently upgrades to v2$600000$
+        var factory = provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
+        var legacySalt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+        var legacyHash = System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2(
+            System.Text.Encoding.UTF8.GetBytes("First@Pass1"),
+            legacySalt,
+            PasswordHasher.LegacyIterationCount,
+            System.Security.Cryptography.HashAlgorithmName.SHA256,
+            32);
+
+        await using (var ctx = await factory.CreateDbContextAsync(ct))
+        {
+            var dbStudent = await ctx.Students.FirstAsync(s => s.Id == reg.Id, ct);
+            dbStudent.PasswordHash = Convert.ToBase64String(legacyHash);
+            dbStudent.PasswordSalt = Convert.ToBase64String(legacySalt);
+            await ctx.SaveChangesAsync(ct);
+        }
+
+        auth.Logout();
+        Assert.True((await auth.LoginAsync("recover@uni.edu", "First@Pass1", ct)).Succeeded);
+        await using (var verifyCtx = await factory.CreateDbContextAsync(ct))
+        {
+            var upgradedStudent = await verifyCtx.Students.AsNoTracking().FirstAsync(s => s.Id == reg.Id, ct);
+            Assert.StartsWith("v2$600000$", upgradedStudent.PasswordHash, StringComparison.Ordinal);
+        }
+
+        // 3. Five consecutive failed logins trigger a temporary lockout cooldown even for valid password
+        auth.Logout();
+        for (var i = 0; i < 4; i++)
+        {
+            var fail = await auth.LoginAsync("23-53919-3", "WrongPass99", ct);
+            Assert.False(fail.Succeeded);
+            Assert.Contains("Invalid", fail.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var fifthFail = await auth.LoginAsync("23-53919-3", "WrongPass99", ct);
+        Assert.False(fifthFail.Succeeded);
+        Assert.Contains("Wait", fifthFail.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+
+        var blockedRightPass = await auth.LoginAsync("23-53919-3", "First@Pass1", ct);
+        Assert.False(blockedRightPass.Succeeded);
+        Assert.Contains("Wait", blockedRightPass.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+
+        // 4. Recovery Key resets password offline and clears lockout cleanly
+        var wrongKeyEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF", "Reset@Pass2", "Reset@Pass2", ct));
+        Assert.NotNull(wrongKeyEx.GetFieldError("RecoveryKey"));
+
+        await auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", initialRecoveryKey!, "Reset@Pass2", "Reset@Pass2", ct);
+        Assert.True((await auth.LoginAsync("23-53919-3", "Reset@Pass2", ct)).Succeeded);
+
+        // 5. Rotating recovery key via SettingsViewModel invalidates the old recovery key cleanly
+        settingsVm.CurrentPasswordInput = "Reset@Pass2";
+        var rotatedKey = await settingsVm.RegenerateRecoveryKeyAsync(ct);
+        Assert.False(string.IsNullOrWhiteSpace(rotatedKey));
+        Assert.NotEqual(initialRecoveryKey, rotatedKey);
+
+        auth.Logout();
+        await Assert.ThrowsAsync<InputValidationException>(() =>
+            auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", initialRecoveryKey!, "Final@Pass3", "Final@Pass3", ct));
+        await auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", rotatedKey!, "Final@Pass3", "Final@Pass3", ct);
+        Assert.True((await auth.LoginAsync("23-53919-3", "Final@Pass3", ct)).Succeeded);
+    }
 }

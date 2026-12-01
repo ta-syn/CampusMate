@@ -36,6 +36,7 @@ public sealed class AuthViewModel : BaseViewModel
     private string _semesterInput = string.Empty;
     private string _passwordInput = string.Empty;
     private string _confirmPasswordInput = string.Empty;
+    private string _recoveryKeyInput = string.Empty;
 
     private string? _fullNameError;
     private string? _studentIdError;
@@ -45,6 +46,7 @@ public sealed class AuthViewModel : BaseViewModel
     private string? _semesterError;
     private string? _passwordError;
     private string? _confirmPasswordError;
+    private string? _recoveryKeyError;
 
     private string? _errorBannerMessage;
     private string? _noticeBannerMessage;
@@ -65,6 +67,9 @@ public sealed class AuthViewModel : BaseViewModel
         SubmitLoginCommand = new AsyncRelayCommand(() => SubmitLoginAsync(), () => !IsBusy);
         SubmitRegistrationCommand = new AsyncRelayCommand(() => SubmitRegistrationAsync(), () => !IsBusy);
         SubmitSetPasswordCommand = new AsyncRelayCommand(() => SubmitSetPasswordAsync(), () => !IsBusy);
+        BeginRecoveryCommand = new RelayCommand(BeginRecovery, () => !IsBusy);
+        CancelRecoveryCommand = new RelayCommand(CancelRecovery, () => !IsBusy);
+        SubmitRecoveryResetCommand = new AsyncRelayCommand(() => SubmitRecoveryResetAsync(), () => !IsBusy);
         ToggleThemeCommand = new RelayCommand(() => _themeService.ToggleTheme());
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
@@ -88,6 +93,7 @@ public sealed class AuthViewModel : BaseViewModel
                 OnPropertyChanged(nameof(IsRegisterMode));
                 OnPropertyChanged(nameof(IsLoginMode));
                 OnPropertyChanged(nameof(IsSetPasswordMode));
+                OnPropertyChanged(nameof(IsRecoverMode));
                 OnPropertyChanged(nameof(HeaderTitle));
                 OnPropertyChanged(nameof(HeaderSubtitle));
                 OnPropertyChanged(nameof(ModeBadgeText));
@@ -98,11 +104,13 @@ public sealed class AuthViewModel : BaseViewModel
     public bool IsRegisterMode => Mode == AuthMode.Register;
     public bool IsLoginMode => Mode == AuthMode.Login;
     public bool IsSetPasswordMode => Mode == AuthMode.SetPassword;
+    public bool IsRecoverMode => Mode == AuthMode.Recover;
 
     public string HeaderTitle => Mode switch
     {
         AuthMode.Register => "Create Your CampusMate Account",
         AuthMode.SetPassword => "Protect Your Existing Profile",
+        AuthMode.Recover => "Reset Password with Recovery Key",
         _ => "Sign In to CampusMate"
     };
 
@@ -112,6 +120,7 @@ public sealed class AuthViewModel : BaseViewModel
         AuthMode.SetPassword => _existingStudent is null
             ? "Add an account password for local sign-in."
             : $"Profile found for {_existingStudent.FullName} ({_existingStudent.StudentId}). Create a password to continue safely.",
+        AuthMode.Recover => "Enter your Student ID / Email and the 24-character Recovery Key stored offline during account setup.",
         _ => _existingStudent is null
             ? "Sign in locally with your registered Student ID or Email and password."
             : $"Welcome back, {_existingStudent.FullName} ({_existingStudent.StudentId}). Enter your password to unlock CampusMate."
@@ -121,6 +130,7 @@ public sealed class AuthViewModel : BaseViewModel
     {
         AuthMode.Register => "First-Time Offline Setup",
         AuthMode.SetPassword => "Security Upgrade",
+        AuthMode.Recover => "Offline Key Recovery",
         _ => "Protected Local Access"
     };
 
@@ -143,6 +153,9 @@ public sealed class AuthViewModel : BaseViewModel
                 SubmitLoginCommand.NotifyCanExecuteChanged();
                 SubmitRegistrationCommand.NotifyCanExecuteChanged();
                 SubmitSetPasswordCommand.NotifyCanExecuteChanged();
+                BeginRecoveryCommand.NotifyCanExecuteChanged();
+                CancelRecoveryCommand.NotifyCanExecuteChanged();
+                SubmitRecoveryResetCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -160,6 +173,7 @@ public sealed class AuthViewModel : BaseViewModel
     public string SemesterInput { get => _semesterInput; set => SetProperty(ref _semesterInput, value ?? string.Empty); }
     public string PasswordInput { get => _passwordInput; set => SetProperty(ref _passwordInput, value ?? string.Empty); }
     public string ConfirmPasswordInput { get => _confirmPasswordInput; set => SetProperty(ref _confirmPasswordInput, value ?? string.Empty); }
+    public string RecoveryKeyInput { get => _recoveryKeyInput; set => SetProperty(ref _recoveryKeyInput, value ?? string.Empty); }
 
     public string? FullNameError { get => _fullNameError; private set => SetProperty(ref _fullNameError, value); }
     public string? StudentIdError { get => _studentIdError; private set => SetProperty(ref _studentIdError, value); }
@@ -169,6 +183,7 @@ public sealed class AuthViewModel : BaseViewModel
     public string? SemesterError { get => _semesterError; private set => SetProperty(ref _semesterError, value); }
     public string? PasswordError { get => _passwordError; private set => SetProperty(ref _passwordError, value); }
     public string? ConfirmPasswordError { get => _confirmPasswordError; private set => SetProperty(ref _confirmPasswordError, value); }
+    public string? RecoveryKeyError { get => _recoveryKeyError; private set => SetProperty(ref _recoveryKeyError, value); }
 
     public string? ErrorBannerMessage
     {
@@ -201,6 +216,9 @@ public sealed class AuthViewModel : BaseViewModel
     public IAsyncRelayCommand SubmitLoginCommand { get; }
     public IAsyncRelayCommand SubmitRegistrationCommand { get; }
     public IAsyncRelayCommand SubmitSetPasswordCommand { get; }
+    public IRelayCommand BeginRecoveryCommand { get; }
+    public IRelayCommand CancelRecoveryCommand { get; }
+    public IAsyncRelayCommand SubmitRecoveryResetCommand { get; }
     public IRelayCommand ToggleThemeCommand { get; }
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }
@@ -393,6 +411,82 @@ public sealed class AuthViewModel : BaseViewModel
         }
     }
 
+    public void BeginRecovery()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        ClearErrors();
+        NoticeBannerMessage = null;
+        LoginPassword = string.Empty;
+        PasswordInput = string.Empty;
+        ConfirmPasswordInput = string.Empty;
+        RecoveryKeyInput = string.Empty;
+        if (string.IsNullOrWhiteSpace(LoginIdentifier) && _existingStudent is not null)
+        {
+            LoginIdentifier = _existingStudent.StudentId;
+        }
+
+        Mode = AuthMode.Recover;
+    }
+
+    public void CancelRecovery()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        ClearErrors();
+        PasswordInput = string.Empty;
+        ConfirmPasswordInput = string.Empty;
+        RecoveryKeyInput = string.Empty;
+        Mode = AuthMode.Login;
+    }
+
+    public async Task<bool> SubmitRecoveryResetAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        ClearErrors();
+        NoticeBannerMessage = null;
+        IsBusy = true;
+        try
+        {
+            await _authService.ResetPasswordWithRecoveryKeyAsync(
+                LoginIdentifier,
+                RecoveryKeyInput,
+                PasswordInput,
+                ConfirmPasswordInput,
+                cancellationToken);
+
+            ClearSensitiveAndRegistrationInputs();
+            Mode = AuthMode.Login;
+            NoticeBannerMessage = "Password reset cleanly using your Recovery Key. Sign in with your new password.";
+            return true;
+        }
+        catch (InputValidationException ex)
+        {
+            ApplyFieldErrors(ex.FieldErrors);
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ErrorBannerMessage = ex.UserMessage;
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     public override void OnNavigatedFrom()
     {
         _themeService.ThemeChanged -= OnThemeChanged;
@@ -410,6 +504,7 @@ public sealed class AuthViewModel : BaseViewModel
         SemesterError = null;
         PasswordError = null;
         ConfirmPasswordError = null;
+        RecoveryKeyError = null;
         ErrorBannerMessage = null;
     }
 
@@ -424,6 +519,7 @@ public sealed class AuthViewModel : BaseViewModel
         SemesterInput = string.Empty;
         PasswordInput = string.Empty;
         ConfirmPasswordInput = string.Empty;
+        RecoveryKeyInput = string.Empty;
     }
 
     private void ApplyFieldErrors(IReadOnlyDictionary<string, string> errors)
@@ -438,6 +534,7 @@ public sealed class AuthViewModel : BaseViewModel
         SemesterError = GetError(errors, nameof(Student.Semester));
         PasswordError = GetError(errors, "Password");
         ConfirmPasswordError = GetError(errors, "ConfirmPassword");
+        RecoveryKeyError = GetError(errors, "RecoveryKey");
     }
 
     private static string? GetError(IReadOnlyDictionary<string, string> errors, string key) =>

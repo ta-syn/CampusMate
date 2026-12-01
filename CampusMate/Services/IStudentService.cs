@@ -15,6 +15,11 @@ public interface IStudentService
     Task<Student?> GetActiveProfileAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns lightweight student identity metadata without loading binary avatar data.
+    /// </summary>
+    Task<StudentIdentityProjection?> GetActiveIdentitySummaryAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Creates the student profile when none exists. Throws if validation fails or an active profile already exists.
     /// </summary>
     Task<Student> CreateProfileAsync(StudentInput input, CancellationToken cancellationToken = default);

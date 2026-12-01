@@ -29,6 +29,8 @@ public sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignmen
         builder.Property(a => a.UpdatedAt).IsRequired();
 
         builder.HasIndex(a => new { a.CourseId, a.DueDate });
+        builder.HasIndex(a => a.DueDate);
+        builder.HasIndex(a => new { a.Status, a.DueDate });
 
         builder.HasOne(a => a.Course)
             .WithMany(c => c.Assignments)

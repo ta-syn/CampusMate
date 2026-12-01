@@ -367,4 +367,43 @@ public sealed class GlobalSearchTests : IDisposable
         var noteHits = await searchSvc.SearchAsync("DeepSearchToken", maxResults: 15, cancellationToken: ct);
         Assert.Equal(8, noteHits.Count);
     }
+
+    [Fact]
+    public async Task MainViewModel_OpenGlobalSearchResult_DeepLinksDirectlyToRecordInTargetModule()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var provider = CreateSeededProvider(out var cseCourse, out _);
+        var noteSvc = provider.GetRequiredService<INoteService>();
+        var assignSvc = provider.GetRequiredService<IAssignmentService>();
+
+        var targetNote = await noteSvc.CreateNoteAsync(
+            new NoteInput(cseCourse.Id, "ACID Isolation DeepLink", "Serializable snapshot notes", false), ct);
+        var targetAssign = await assignSvc.CreateAssignmentAsync(
+            new AssignmentInput(cseCourse.Id, "ER Diagram DeepLink", "Deliverable", new DateOnly(2026, 12, 20), TaskPriority.High, AssignmentStatus.Pending), ct);
+
+        var mainVm = provider.GetRequiredService<MainViewModel>();
+        await mainVm.AuthInitializationTask;
+
+        var nav = provider.GetRequiredService<INavigationService>();
+        mainVm.GlobalSearchText = "ACID Isolation DeepLink";
+        await mainVm.PendingGlobalSearchTask;
+
+        var noteHit = Assert.Single(mainVm.GlobalSearchResults);
+        mainVm.OpenGlobalSearchResultCommand.Execute(noteHit);
+        await nav.PendingNavigationTask;
+
+        var notesVm = Assert.IsType<NotesViewModel>(mainVm.CurrentPage);
+        Assert.True(notesVm.IsReaderOpen);
+        Assert.Equal(targetNote.Id, notesVm.SelectedNoteReader?.Id);
+
+        mainVm.GlobalSearchText = "ER Diagram DeepLink";
+        await mainVm.PendingGlobalSearchTask;
+        var assignHit = Assert.Single(mainVm.GlobalSearchResults);
+        mainVm.OpenGlobalSearchResultCommand.Execute(assignHit);
+        await nav.PendingNavigationTask;
+
+        var assignmentsVm = Assert.IsType<AssignmentsViewModel>(mainVm.CurrentPage);
+        Assert.True(assignmentsVm.IsDetailOpen);
+        Assert.Equal(targetAssign.Id, assignmentsVm.SelectedAssignmentDetail?.Id);
+    }
 }

@@ -277,6 +277,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             return;
         }
 
+        if (CurrentPage is not null && !CurrentPage.TryLeavePage(() => _navigationService.NavigateTo(section)))
+        {
+            return;
+        }
+
         _navigationService.NavigateTo(section);
     }
 
@@ -292,8 +297,18 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
 
         IsGlobalSearchOpen = false;
-        _navigationService.NavigateTo(item.Section);
-        StatusMessage = $"Opened {item.ModuleLabel}: {item.Title}";
+        void PerformDeepLinkNavigation()
+        {
+            _navigationService.NavigateTo(item.Section, item.RecordId);
+            StatusMessage = $"Opened {item.ModuleLabel}: {item.Title}";
+        }
+
+        if (CurrentPage is not null && !CurrentPage.TryLeavePage(PerformDeepLinkNavigation))
+        {
+            return;
+        }
+
+        PerformDeepLinkNavigation();
     }
 
     private void ClearGlobalSearch()

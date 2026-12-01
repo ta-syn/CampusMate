@@ -15,20 +15,16 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Exams CRUD, upcoming vs completed schedule grouping,
 /// calendar-day countdowns, search/filtering/sorting, and in-app exam reminders.
 /// </summary>
-public sealed class ExamsViewModel : PageViewModelBase
+public sealed class ExamsViewModel : WorkspacePageViewModelBase
 {
     private readonly IExamService _examService;
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _queryCts;
     private DateTime? _simulatedNow;
     private int? _editingExamId;
     private ExamListItem? _pendingDeleteItem;
     private ExamListItem? _selectedExamDetail;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
 
@@ -53,9 +49,6 @@ public sealed class ExamsViewModel : PageViewModelBase
     private string? _examDateError;
     private string? _locationError;
     private string? _notesError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public ExamsViewModel(
         IExamService examService,
@@ -141,13 +134,12 @@ public sealed class ExamsViewModel : PageViewModelBase
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadExamsAsync();
     }
 
     public Task InitializationTask { get; }
-    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingQueryTask => QueryCoordinator.PendingTask;
 
     public ObservableCollection<SelectionOption<int>> CourseOptions { get; }
     public ObservableCollection<SelectionOption<int>> FilterCourseOptions { get; }
@@ -191,36 +183,22 @@ public sealed class ExamsViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-                BeginAddExamCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateProperties();
+        BeginAddExamCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginAddExamCommand.NotifyCanExecuteChanged();
-                BeginEditExamCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveExamCommand.NotifyCanExecuteChanged();
-                RequestDeleteExamCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginAddExamCommand.NotifyCanExecuteChanged();
+        BeginEditExamCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveExamCommand.NotifyCanExecuteChanged();
+        RequestDeleteExamCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -430,9 +408,6 @@ public sealed class ExamsViewModel : PageViewModelBase
     public string? LocationError { get => _locationError; private set => SetProperty(ref _locationError, value); }
     public string? NotesError { get => _notesError; private set => SetProperty(ref _notesError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginAddExamCommand { get; }
     public IRelayCommand<ExamListItem> BeginEditExamCommand { get; }
@@ -444,36 +419,27 @@ public sealed class ExamsViewModel : PageViewModelBase
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadExamsAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
+    public Task LoadExamsAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
-
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
         _simulatedNow = nowOverride;
-        IsLoading = true;
-        try
+        return RunLoadAsync(RefreshCoursesAndDataAsync, externalCancellationToken: cancellationToken);
+    }
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
+    {
+        if (parameter is not int examId || examId <= 0)
         {
-            await RefreshCoursesAndDataAsync(linkedCts.Token);
+            return;
         }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+
+        await InitializationTask;
+        var match = UpcomingExams.FirstOrDefault(e => e.Id == examId)
+            ?? CompletedExams.FirstOrDefault(e => e.Id == examId)
+            ?? await _examService.GetExamByIdAsync(examId, _simulatedNow);
+        if (match is not null)
         {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            SelectedExamDetail = match;
         }
     }
 
@@ -617,17 +583,6 @@ public sealed class ExamsViewModel : PageViewModelBase
         }
     }
 
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = null;
-    }
-
     public void RequestDeleteExam(ExamListItem? item)
     {
         if (item is null || IsSaving)
@@ -717,29 +672,8 @@ public sealed class ExamsViewModel : PageViewModelBase
         TriggerQueryReload();
     }
 
-    private void TriggerQueryReload()
-    {
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = new CancellationTokenSource();
-        PendingQueryTask = RunFilterQuerySafeAsync(_queryCts.Token);
-    }
-
-    private async Task RunFilterQuerySafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshFilteredListsOnlyAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer filter input.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerQueryReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshFilteredListsOnlyAsync, ShowError);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -859,17 +793,5 @@ public sealed class ExamsViewModel : PageViewModelBase
         ExamDateError = null;
         LocationError = null;
         NotesError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

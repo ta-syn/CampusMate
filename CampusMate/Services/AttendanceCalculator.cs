@@ -109,6 +109,20 @@ public static class AttendanceCalculator
             }
         }
 
+        return CalculateCourseSummaryFromCounts(course, present, absent, late);
+    }
+
+    /// <summary>
+    /// Computes the attendance summary for a single course directly from aggregated Present/Absent/Late counts.
+    /// </summary>
+    public static CourseAttendanceSummary CalculateCourseSummaryFromCounts(
+        Course course,
+        int present,
+        int absent,
+        int late)
+    {
+        ArgumentNullException.ThrowIfNull(course);
+
         var total = present + absent + late;
         var percentage = CalculatePercentage(present, absent, late);
         var formatted = FormatPercentage(percentage);

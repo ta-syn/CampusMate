@@ -51,6 +51,14 @@ public sealed class ExamService : IExamService
                 query = query.Where(e => e.ExamType == examTypeFilter.Value);
             }
 
+            // Narrow query window via IX_Exams_ExamDate index with a +/- 1 day timezone safety margin.
+            query = statusFilter switch
+            {
+                ExamStatusFilter.Upcoming => query.Where(e => e.ExamDate >= todayLocal.AddDays(-1).ToDateTime(TimeOnly.MinValue)),
+                ExamStatusFilter.Completed => query.Where(e => e.ExamDate <= todayLocal.AddDays(1).ToDateTime(TimeOnly.MaxValue)),
+                _ => query
+            };
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 var pattern = AcademicValidators.BuildContainsLikePattern(searchText);

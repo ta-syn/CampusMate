@@ -11,11 +11,11 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.ToTable("Courses", table =>
             table.HasCheckConstraint(
                 "CK_Courses_CreditHours",
-                "\"CreditHours\" > 0 AND \"CreditHours\" <= 10"));
+                "\"CreditHours\" >= 0 AND \"CreditHours\" <= 10"));
 
         builder.HasKey(c => c.Id);
 
-        builder.Property(c => c.CourseCode).IsRequired().HasMaxLength(24);
+        builder.Property(c => c.CourseCode).IsRequired().HasMaxLength(24).UseCollation("NOCASE");
         builder.Property(c => c.CourseName).IsRequired().HasMaxLength(140);
         builder.Property(c => c.CreditHours).IsRequired();
         builder.Property(c => c.InstructorName).HasMaxLength(120);

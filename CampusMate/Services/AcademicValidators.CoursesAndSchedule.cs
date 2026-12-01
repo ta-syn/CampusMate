@@ -68,10 +68,10 @@ public static partial class AcademicValidators
             CourseCodeMaxLength,
             "Course code is required.",
             $"Course code cannot exceed {CourseCodeMaxLength} characters.",
-            "Enter a valid course code (e.g., CSE 3101) using at least 2 letters.",
-            minLength: 3,
-            minLetters: 2,
-            minAlphanumerics: 3);
+            "Enter a valid course code (e.g., CSE 3101 or C# 101) using at least 1 letter.",
+            minLength: 2,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         ValidateRequiredMeaningfulText(
             errors,
@@ -80,7 +80,10 @@ public static partial class AcademicValidators
             CourseNameMaxLength,
             "Course name is required.",
             $"Course name cannot exceed {CourseNameMaxLength} characters.",
-            "Enter a meaningful course name using letters (at least 2 letters).");
+            "Enter a meaningful course name using letters.",
+            minLength: 1,
+            minLetters: 1,
+            minAlphanumerics: 1);
 
         if (!skipCreditRangeCheck)
         {
@@ -114,12 +117,12 @@ public static partial class AcademicValidators
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var trimmedInstructor = input.InstructorName?.Trim();
-        var trimmedDescription = input.Description?.Trim();
+        var trimmedInstructor = NormalizeTypography(input.InstructorName);
+        var trimmedDescription = NormalizeTypography(input.Description);
 
         return new CourseInput(
-            CourseCode: input.CourseCode.Trim(),
-            CourseName: input.CourseName.Trim(),
+            CourseCode: NormalizeTypography(input.CourseCode),
+            CourseName: NormalizeTypography(input.CourseName),
             CreditHours: Math.Round(input.CreditHours, 2),
             InstructorName: string.IsNullOrEmpty(trimmedInstructor) ? null : trimmedInstructor,
             Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription);
@@ -250,7 +253,7 @@ public static partial class AcademicValidators
             DayOfWeek: input.DayOfWeek,
             StartTime: new TimeOnly(input.StartTime.Hour, input.StartTime.Minute),
             EndTime: new TimeOnly(input.EndTime.Hour, input.EndTime.Minute),
-            Room: input.Room.Trim());
+            Room: NormalizeTypography(input.Room));
     }
 
     public static IReadOnlyDictionary<string, string> ValidateAttendance(AttendanceInput input)
@@ -288,7 +291,7 @@ public static partial class AcademicValidators
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var trimmedRemarks = input.Remarks?.Trim();
+        var trimmedRemarks = NormalizeTypography(input.Remarks);
         return new AttendanceInput(
             CourseId: input.CourseId,
             ClassDate: input.ClassDate,

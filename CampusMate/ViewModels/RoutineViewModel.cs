@@ -15,18 +15,15 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Class Routine CRUD, 7-day weekly grouping, Today's schedule status,
 /// and overlap conflict detection backed by SQLite.
 /// </summary>
-public sealed class RoutineViewModel : PageViewModelBase
+public sealed class RoutineViewModel : WorkspacePageViewModelBase
 {
     private readonly IClassRoutineService _routineService;
     private readonly ICourseService _courseService;
 
-    private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _overlapCts;
     private int? _editingScheduleId;
     private ClassScheduleItem? _pendingDeleteItem;
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
 
@@ -49,8 +46,6 @@ public sealed class RoutineViewModel : PageViewModelBase
     private SemanticTone _todayBadgeTone = SemanticTone.Neutral;
 
     private int _totalWeeklyCount;
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public RoutineViewModel(
         IClassRoutineService routineService,
@@ -85,7 +80,6 @@ public sealed class RoutineViewModel : PageViewModelBase
         RequestDeleteScheduleCommand = new RelayCommand<ClassScheduleItem>(RequestDeleteSchedule, item => item is not null && !IsSaving);
         CancelDeleteCommand = new RelayCommand(CancelDelete, () => !IsSaving);
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadRoutineAsync();
     }
@@ -97,36 +91,22 @@ public sealed class RoutineViewModel : PageViewModelBase
     public ObservableCollection<WeekdayScheduleGroup> WeeklyGroups { get; }
     public ObservableCollection<ClassScheduleItem> TodaysClasses { get; }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-                BeginAddScheduleCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateProperties();
+        BeginAddScheduleCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginAddScheduleCommand.NotifyCanExecuteChanged();
-                BeginEditScheduleCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveScheduleCommand.NotifyCanExecuteChanged();
-                RequestDeleteScheduleCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginAddScheduleCommand.NotifyCanExecuteChanged();
+        BeginEditScheduleCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveScheduleCommand.NotifyCanExecuteChanged();
+        RequestDeleteScheduleCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -259,9 +239,6 @@ public sealed class RoutineViewModel : PageViewModelBase
     public string? RoomError { get => _roomError; private set => SetProperty(ref _roomError, value); }
     public string? OverlapPreviewWarning { get => _overlapPreviewWarning; private set => SetProperty(ref _overlapPreviewWarning, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginAddScheduleCommand { get; }
     public IRelayCommand<ClassScheduleItem> BeginEditScheduleCommand { get; }
@@ -270,35 +247,24 @@ public sealed class RoutineViewModel : PageViewModelBase
     public IRelayCommand<ClassScheduleItem> RequestDeleteScheduleCommand { get; }
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadRoutineAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
+    public Task LoadRoutineAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default) =>
+        RunLoadAsync(linkedToken => RefreshDataInternalAsync(nowOverride, linkedToken), externalCancellationToken: cancellationToken);
+
+    public override async Task OnNavigatedToAsync(object? parameter = null)
     {
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
+        if (parameter is not int scheduleId || scheduleId <= 0)
+        {
+            return;
+        }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+        await InitializationTask;
+        var match = WeeklyGroups
+            .SelectMany(g => g.Classes)
+            .FirstOrDefault(c => c.Id == scheduleId);
+        if (match is not null)
         {
-            await RefreshDataInternalAsync(nowOverride, linkedCts.Token);
-        }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
-        {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            BeginEditSchedule(match);
         }
     }
 
@@ -560,10 +526,7 @@ public sealed class RoutineViewModel : PageViewModelBase
 
     public override void OnNavigatedFrom()
     {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
+        base.OnNavigatedFrom();
         CancelPendingOverlapCheck();
     }
 
@@ -664,17 +627,5 @@ public sealed class RoutineViewModel : PageViewModelBase
         StartTimeError = null;
         EndTimeError = null;
         RoomError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

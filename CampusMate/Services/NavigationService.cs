@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using CampusMate.Models;
 using CampusMate.ViewModels;
 
@@ -22,9 +24,11 @@ public sealed class NavigationService : INavigationService
 
     public AppSection CurrentSection { get; private set; }
 
+    public Task PendingNavigationTask { get; private set; } = Task.CompletedTask;
+
     public event Action<AppSection, BaseViewModel>? CurrentPageChanged;
 
-    public void NavigateTo(AppSection section)
+    public void NavigateTo(AppSection section, object? parameter = null)
     {
         var previousPage = CurrentPage;
         var nextPage = _viewModelFactory(section)
@@ -39,6 +43,8 @@ public sealed class NavigationService : INavigationService
         {
             previousPage?.OnNavigatedFrom();
         }
+
+        PendingNavigationTask = InvokeNavigatedToSafeAsync(nextPage, parameter);
     }
 
     public void Reset()
@@ -46,5 +52,21 @@ public sealed class NavigationService : INavigationService
         var previousPage = CurrentPage;
         CurrentPage = null;
         previousPage?.OnNavigatedFrom();
+    }
+
+    private static async Task InvokeNavigatedToSafeAsync(BaseViewModel page, object? parameter)
+    {
+        try
+        {
+            await page.OnNavigatedToAsync(parameter);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore cancellation when switching pages mid-navigation.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"NavigationService.OnNavigatedToAsync failed: {ex.Message}");
+        }
     }
 }

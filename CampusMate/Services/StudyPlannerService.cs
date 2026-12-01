@@ -43,6 +43,14 @@ public sealed class StudyPlannerService : IStudyPlannerService
                 query = query.Where(st => st.Priority == priorityFilter.Value);
             }
 
+            query = statusFilter switch
+            {
+                StudyTaskFilterOption.Pending => query.Where(st => !st.IsCompleted),
+                StudyTaskFilterOption.Completed => query.Where(st => st.IsCompleted),
+                StudyTaskFilterOption.Overdue => query.Where(st => !st.IsCompleted && st.DueDate != null),
+                _ => query
+            };
+
             if (!string.IsNullOrWhiteSpace(searchText))
             {
                 var pattern = AcademicValidators.BuildContainsLikePattern(searchText);

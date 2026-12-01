@@ -15,9 +15,13 @@ namespace CampusMate.Services;
 /// </summary>
 public sealed class AuthService : IAuthService
 {
+    private const int MaxFailedLoginAttempts = 5;
+    private const int LockoutCooldownSeconds = 30;
+
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
     private Student? _currentStudent;
     private string? _pendingPostLogoutNotice;
+    private string? _pendingNewRecoveryKey;
 
     public AuthService(IDbContextFactory<CampusMateDbContext> contextFactory)
     {
@@ -95,6 +99,8 @@ public sealed class AuthService : IAuthService
             await StudentService.EnsureUniqueIdentityAsync(context, excludeId: null, normalizedProfile, cancellationToken);
 
             var (hash, salt) = PasswordHasher.CreateHash(input.Password);
+            var rawRecoveryKey = PasswordHasher.GenerateRecoveryKey();
+            var (recoveryHash, recoverySalt) = PasswordHasher.CreateHash(PasswordHasher.NormalizeRecoveryKey(rawRecoveryKey));
             var now = DateTime.UtcNow;
 
             var student = new Student
@@ -107,6 +113,8 @@ public sealed class AuthService : IAuthService
                 Semester = normalizedProfile.Semester,
                 PasswordHash = hash,
                 PasswordSalt = salt,
+                RecoveryKeyHash = recoveryHash,
+                RecoveryKeySalt = recoverySalt,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -114,6 +122,7 @@ public sealed class AuthService : IAuthService
             context.Students.Add(student);
             await context.SaveChangesAsync(cancellationToken);
 
+            _pendingNewRecoveryKey = rawRecoveryKey;
             SetAuthenticatedStudent(student);
             return student;
         }
@@ -155,6 +164,17 @@ public sealed class AuthService : IAuthService
             var (hash, salt) = PasswordHasher.CreateHash(password);
             existing.PasswordHash = hash;
             existing.PasswordSalt = salt;
+            if (string.IsNullOrWhiteSpace(existing.RecoveryKeyHash) || string.IsNullOrWhiteSpace(existing.RecoveryKeySalt))
+            {
+                var rawRecoveryKey = PasswordHasher.GenerateRecoveryKey();
+                var (recoveryHash, recoverySalt) = PasswordHasher.CreateHash(PasswordHasher.NormalizeRecoveryKey(rawRecoveryKey));
+                existing.RecoveryKeyHash = recoveryHash;
+                existing.RecoveryKeySalt = recoverySalt;
+                _pendingNewRecoveryKey = rawRecoveryKey;
+            }
+
+            existing.FailedLoginCount = 0;
+            existing.LockoutUntilUtc = null;
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
@@ -187,23 +207,74 @@ public sealed class AuthService : IAuthService
             throw InputValidationException.FromErrors(errors);
         }
 
-        var normalizedIdentifier = identifier.Trim().ToUpperInvariant();
+        var trimmedIdentifier = identifier.Trim();
 
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var students = await context.Students.AsNoTracking().ToListAsync(cancellationToken);
+            var matched = await context.Students
+                .FirstOrDefaultAsync(
+                    s => s.StudentId == trimmedIdentifier || s.Email == trimmedIdentifier,
+                    cancellationToken);
 
-            var matched = students.FirstOrDefault(s =>
-                s.StudentId.Trim().ToUpperInvariant() == normalizedIdentifier ||
-                s.Email.Trim().ToUpperInvariant() == normalizedIdentifier);
-
-            if (matched is null || !PasswordHasher.Verify(password, matched.PasswordHash, matched.PasswordSalt))
+            if (matched is not null && matched.LockoutUntilUtc is { } lockoutUntil && lockoutUntil > DateTime.UtcNow)
             {
+                var remainingSeconds = Math.Max(1, (int)Math.Ceiling((lockoutUntil - DateTime.UtcNow).TotalSeconds));
+                return new LoginResult(
+                    Succeeded: false,
+                    Student: null,
+                    ErrorMessage: $"Too many failed login attempts. Wait {remainingSeconds}s before trying again.");
+            }
+
+            var needsUpgrade = false;
+            var isVerified = matched is not null &&
+                             PasswordHasher.Verify(password, matched.PasswordHash, matched.PasswordSalt, out needsUpgrade);
+
+            if (matched is null || !isVerified)
+            {
+                if (matched is not null)
+                {
+                    matched.FailedLoginCount++;
+                    if (matched.FailedLoginCount >= MaxFailedLoginAttempts)
+                    {
+                        matched.FailedLoginCount = 0;
+                        matched.LockoutUntilUtc = DateTime.UtcNow.AddSeconds(LockoutCooldownSeconds);
+                    }
+
+                    matched.UpdatedAt = DateTime.UtcNow;
+                    await context.SaveChangesAsync(cancellationToken);
+
+                    if (matched.LockoutUntilUtc is { } newLock && newLock > DateTime.UtcNow)
+                    {
+                        return new LoginResult(
+                            Succeeded: false,
+                            Student: null,
+                            ErrorMessage: $"Too many failed login attempts. Wait {LockoutCooldownSeconds}s before trying again.");
+                    }
+                }
+
                 return new LoginResult(
                     Succeeded: false,
                     Student: null,
                     ErrorMessage: "Invalid Student ID / email or password.");
+            }
+
+            var needsSave = matched.FailedLoginCount != 0 || matched.LockoutUntilUtc is not null;
+            matched.FailedLoginCount = 0;
+            matched.LockoutUntilUtc = null;
+
+            if (needsUpgrade)
+            {
+                var (upgradedHash, upgradedSalt) = PasswordHasher.CreateHash(password);
+                matched.PasswordHash = upgradedHash;
+                matched.PasswordSalt = upgradedSalt;
+                needsSave = true;
+            }
+
+            if (needsSave)
+            {
+                matched.UpdatedAt = DateTime.UtcNow;
+                await context.SaveChangesAsync(cancellationToken);
             }
 
             SetAuthenticatedStudent(matched);
@@ -281,6 +352,143 @@ public sealed class AuthService : IAuthService
         {
             throw DatabaseErrorTranslator.Translate(ex, "AuthService.ChangePasswordAsync");
         }
+    }
+
+    public async Task<string> RegenerateRecoveryKeyAsync(
+        int studentId,
+        string currentPassword,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(currentPassword))
+        {
+            throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["CurrentPassword"] = "Current password is required to generate a recovery key."
+            });
+        }
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Students.FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+            if (existing is null)
+            {
+                throw new InputValidationException("The student profile could not be found.");
+            }
+
+            if (!PasswordHasher.Verify(currentPassword, existing.PasswordHash, existing.PasswordSalt))
+            {
+                throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["CurrentPassword"] = "Current password is incorrect."
+                });
+            }
+
+            var rawRecoveryKey = PasswordHasher.GenerateRecoveryKey();
+            var (recoveryHash, recoverySalt) = PasswordHasher.CreateHash(PasswordHasher.NormalizeRecoveryKey(rawRecoveryKey));
+            existing.RecoveryKeyHash = recoveryHash;
+            existing.RecoveryKeySalt = recoverySalt;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            if (_currentStudent?.Id == existing.Id)
+            {
+                SetAuthenticatedStudent(existing);
+            }
+
+            return rawRecoveryKey;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "AuthService.RegenerateRecoveryKeyAsync");
+        }
+    }
+
+    public async Task ResetPasswordWithRecoveryKeyAsync(
+        string identifier,
+        string recoveryKey,
+        string newPassword,
+        string confirmPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = new Dictionary<string, string>(
+            AcademicValidators.ValidatePasswordPair(newPassword, confirmPassword, "Password", "ConfirmPassword"),
+            StringComparer.Ordinal);
+
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            errors["LoginIdentifier"] = "Enter your Student ID or email address.";
+        }
+
+        var normalizedKey = PasswordHasher.NormalizeRecoveryKey(recoveryKey);
+        if (normalizedKey.Length < 16)
+        {
+            errors["RecoveryKey"] = "Enter your 24-character offline Recovery Key.";
+        }
+
+        if (errors.Count > 0)
+        {
+            throw InputValidationException.FromErrors(errors);
+        }
+
+        var trimmedId = identifier.Trim();
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var existing = await context.Students
+                .FirstOrDefaultAsync(
+                    s => s.StudentId == trimmedId || s.Email == trimmedId,
+                    cancellationToken);
+
+            if (existing is null ||
+                string.IsNullOrWhiteSpace(existing.RecoveryKeyHash) ||
+                string.IsNullOrWhiteSpace(existing.RecoveryKeySalt) ||
+                !PasswordHasher.Verify(normalizedKey, existing.RecoveryKeyHash, existing.RecoveryKeySalt))
+            {
+                throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["RecoveryKey"] = "Invalid Student ID / email or Recovery Key."
+                });
+            }
+
+            var (hash, salt) = PasswordHasher.CreateHash(newPassword);
+            existing.PasswordHash = hash;
+            existing.PasswordSalt = salt;
+            existing.FailedLoginCount = 0;
+            existing.LockoutUntilUtc = null;
+            existing.UpdatedAt = DateTime.UtcNow;
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "AuthService.ResetPasswordWithRecoveryKeyAsync");
+        }
+    }
+
+    public string? ConsumeNewlyGeneratedRecoveryKey()
+    {
+        var key = _pendingNewRecoveryKey;
+        _pendingNewRecoveryKey = null;
+        return key;
     }
 
     public void SyncAuthenticatedStudent(Student student)

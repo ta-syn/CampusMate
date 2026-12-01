@@ -297,7 +297,7 @@ public sealed class DatabaseTests : IDisposable
             }, ct));
         Assert.Equal(DatabaseErrorKind.DuplicateRecord, dupAttendanceEx.ErrorKind);
 
-        // Check constraint: CreditHours <= 0 rejected
+        // Check constraint: negative CreditHours rejected (0-credit courses supported since Phase II)
         var invalidCreditEx = await Assert.ThrowsAsync<DatabaseOperationException>(() =>
             dbService.ExecuteInTransactionAsync(ctx =>
             {
@@ -305,7 +305,7 @@ public sealed class DatabaseTests : IDisposable
                 {
                     CourseCode = "CSE 102",
                     CourseName = "Invalid Credits",
-                    CreditHours = 0
+                    CreditHours = -0.5
                 });
                 return Task.CompletedTask;
             }, ct));
@@ -572,5 +572,52 @@ public sealed class DatabaseTests : IDisposable
                 Directory.Delete(tempWorkDir, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public async Task PhaseTwoMigration_EnforcesCollateNocase_AndCreatesPerformanceIndexes()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+
+        await using var db = await _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>().CreateDbContextAsync(ct);
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync(ct);
+        }
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT name FROM sqlite_master
+            WHERE type = 'index' AND name IN (
+                'IX_Exams_ExamDate',
+                'IX_ClassSchedules_DayOfWeek_StartTime',
+                'IX_Attendances_ClassDate',
+                'IX_Assignments_DueDate',
+                'IX_Assignments_Status_DueDate'
+            )
+            ORDER BY name;
+            """;
+
+        var foundIndexes = new System.Collections.Generic.List<string>();
+        await using (var reader = await cmd.ExecuteReaderAsync(ct))
+        {
+            while (await reader.ReadAsync(ct))
+            {
+                foundIndexes.Add(reader.GetString(0));
+            }
+        }
+
+        Assert.Equal(5, foundIndexes.Count);
+
+        var courseService = _provider.GetRequiredService<ICourseService>();
+        await courseService.CreateCourseAsync(
+            new CourseInput("CSE 5101", "Advanced Compilers", 3.0, null, null), ct);
+
+        var dupEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            courseService.CreateCourseAsync(
+                new CourseInput("cse 5101", "Compiler Variant", 3.0, null, null), ct));
+        Assert.NotNull(dupEx.GetFieldError(nameof(Course.CourseCode)));
     }
 }

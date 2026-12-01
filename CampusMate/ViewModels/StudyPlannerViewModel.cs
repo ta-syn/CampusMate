@@ -16,12 +16,10 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing StudyTask CRUD, completion toggle/reopen, Monday-start Weekly Study Planner,
 /// Daily date sections, zero-safe completion progress math, and search/filter/sort backed by SQLite.
 /// </summary>
-public sealed class StudyPlannerViewModel : PageViewModelBase
+public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
 {
     private readonly IStudyPlannerService _plannerService;
 
-    private CancellationTokenSource? _loadCts;
-    private CancellationTokenSource? _queryCts;
     private DateTime? _simulatedNow;
     private DateOnly _currentWeekStartMonday;
     private DateOnly _selectedDayDate;
@@ -29,8 +27,6 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
     private StudyTaskListItem? _pendingDeleteItem;
     private IReadOnlyList<StudyTaskListItem> _allLoadedTasks = [];
 
-    private bool _isLoading;
-    private bool _isSaving;
     private bool _isFormOpen;
     private bool _isDeleteConfirmVisible;
 
@@ -51,9 +47,6 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
     private string? _descriptionError;
     private string? _dueDateError;
     private string? _priorityError;
-
-    private string? _feedbackMessage;
-    private SemanticTone _feedbackTone = SemanticTone.Success;
 
     public StudyPlannerViewModel(IStudyPlannerService plannerService)
         : base(
@@ -125,13 +118,12 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         CurrentWeekCommand = new RelayCommand(JumpToCurrentWeek);
         SelectPlannerDayCommand = new RelayCommand<StudyPlannerDayColumn>(SelectPlannerDay);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
         InitializationTask = LoadPlannerAsync();
     }
 
     public Task InitializationTask { get; }
-    public Task PendingQueryTask { get; private set; } = Task.CompletedTask;
+    public Task PendingQueryTask => QueryCoordinator.PendingTask;
 
     public IReadOnlyList<SelectionOption<StudyTaskFilterOption>> StatusFilterOptions { get; }
     public IReadOnlyList<SelectionOption<TaskPriority?>> PriorityFilterOptions { get; }
@@ -165,37 +157,23 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         }
     }
 
-    public bool IsLoading
+    protected override void OnIsLoadingChanged(bool isLoading)
     {
-        get => _isLoading;
-        private set
-        {
-            if (SetProperty(ref _isLoading, value))
-            {
-                NotifyStateProperties();
-                BeginAddTaskCommand.NotifyCanExecuteChanged();
-            }
-        }
+        NotifyStateProperties();
+        BeginAddTaskCommand.NotifyCanExecuteChanged();
     }
 
-    public bool IsSaving
+    protected override void OnIsSavingChanged(bool isSaving)
     {
-        get => _isSaving;
-        private set
-        {
-            if (SetProperty(ref _isSaving, value))
-            {
-                OnPropertyChanged(nameof(SaveButtonLabel));
-                BeginAddTaskCommand.NotifyCanExecuteChanged();
-                BeginEditTaskCommand.NotifyCanExecuteChanged();
-                CancelFormCommand.NotifyCanExecuteChanged();
-                SaveTaskCommand.NotifyCanExecuteChanged();
-                ToggleCompletionCommand.NotifyCanExecuteChanged();
-                RequestDeleteTaskCommand.NotifyCanExecuteChanged();
-                CancelDeleteCommand.NotifyCanExecuteChanged();
-                ConfirmDeleteCommand.NotifyCanExecuteChanged();
-            }
-        }
+        OnPropertyChanged(nameof(SaveButtonLabel));
+        BeginAddTaskCommand.NotifyCanExecuteChanged();
+        BeginEditTaskCommand.NotifyCanExecuteChanged();
+        CancelFormCommand.NotifyCanExecuteChanged();
+        SaveTaskCommand.NotifyCanExecuteChanged();
+        ToggleCompletionCommand.NotifyCanExecuteChanged();
+        RequestDeleteTaskCommand.NotifyCanExecuteChanged();
+        CancelDeleteCommand.NotifyCanExecuteChanged();
+        ConfirmDeleteCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -390,9 +368,6 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
     public string? DueDateError { get => _dueDateError; private set => SetProperty(ref _dueDateError, value); }
     public string? PriorityError { get => _priorityError; private set => SetProperty(ref _priorityError, value); }
 
-    public string? FeedbackMessage { get => _feedbackMessage; private set => SetProperty(ref _feedbackMessage, value); }
-    public SemanticTone FeedbackTone { get => _feedbackTone; private set => SetProperty(ref _feedbackTone, value); }
-
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginAddTaskCommand { get; }
     public IRelayCommand<StudyTaskListItem> BeginEditTaskCommand { get; }
@@ -411,9 +386,8 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
     public IRelayCommand CurrentWeekCommand { get; }
     public IRelayCommand<StudyPlannerDayColumn> SelectPlannerDayCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
-    public IRelayCommand DismissFeedbackCommand { get; }
 
-    public async Task LoadPlannerAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
+    public Task LoadPlannerAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
         _simulatedNow = nowOverride;
         if (nowOverride.HasValue)
@@ -425,31 +399,22 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
             OnPropertyChanged(nameof(SelectedDayLabel));
         }
 
-        var loadCts = new CancellationTokenSource();
-        var previous = Interlocked.Exchange(ref _loadCts, loadCts);
-        previous?.Cancel();
-        previous?.Dispose();
+        return RunLoadAsync(RefreshAllPlannerDataAsync, externalCancellationToken: cancellationToken);
+    }
 
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, cancellationToken);
-        IsLoading = true;
-        try
+    public override async Task OnNavigatedToAsync(object? parameter = null)
+    {
+        if (parameter is not int taskId || taskId <= 0)
         {
-            await RefreshAllPlannerDataAsync(linkedCts.Token);
+            return;
         }
-        catch (OperationCanceledException) when (loadCts.IsCancellationRequested || cancellationToken.IsCancellationRequested)
+
+        await InitializationTask;
+        var match = _allLoadedTasks.FirstOrDefault(t => t.Id == taskId)
+            ?? await _plannerService.GetTaskByIdAsync(taskId, _simulatedNow);
+        if (match is not null)
         {
-            // Superseded by a newer refresh or navigation away.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-        finally
-        {
-            if (ReferenceEquals(_loadCts, loadCts) || _loadCts is null)
-            {
-                IsLoading = false;
-            }
+            BeginEditTask(match);
         }
     }
 
@@ -729,40 +694,8 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         TriggerQueryReload();
     }
 
-    public override void OnNavigatedFrom()
-    {
-        var loadCts = Interlocked.Exchange(ref _loadCts, null);
-        loadCts?.Cancel();
-        loadCts?.Dispose();
-
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = null;
-    }
-
-    private void TriggerQueryReload()
-    {
-        _queryCts?.Cancel();
-        _queryCts?.Dispose();
-        _queryCts = new CancellationTokenSource();
-        PendingQueryTask = RunFilterQuerySafeAsync(_queryCts.Token);
-    }
-
-    private async Task RunFilterQuerySafeAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await RefreshFilteredListOnlyAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer input.
-        }
-        catch (DatabaseOperationException ex)
-        {
-            ShowError(ex.UserMessage);
-        }
-    }
+    private void TriggerQueryReload() =>
+        _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
 
     private async Task RefreshAllPlannerDataAsync(CancellationToken cancellationToken)
     {
@@ -894,17 +827,5 @@ public sealed class StudyPlannerViewModel : PageViewModelBase
         DescriptionError = null;
         DueDateError = null;
         PriorityError = null;
-    }
-
-    private void ShowSuccess(string message)
-    {
-        FeedbackTone = SemanticTone.Success;
-        FeedbackMessage = message;
-    }
-
-    private void ShowError(string message)
-    {
-        FeedbackTone = SemanticTone.Danger;
-        FeedbackMessage = message;
     }
 }

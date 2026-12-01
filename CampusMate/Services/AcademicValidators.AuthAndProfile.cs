@@ -13,7 +13,7 @@ public static partial class AcademicValidators
 
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        var fullName = (input.FullName ?? string.Empty).Trim();
+        var fullName = NormalizeTypography(input.FullName);
         if (string.IsNullOrEmpty(fullName))
         {
             errors[nameof(Student.FullName)] = "Full name is required.";
@@ -31,7 +31,7 @@ public static partial class AcademicValidators
             errors[nameof(Student.FullName)] = "Enter a real full name using letters (no numbers or dummy symbols).";
         }
 
-        var studentId = (input.StudentId ?? string.Empty).Trim();
+        var studentId = NormalizeTypography(input.StudentId);
         if (string.IsNullOrEmpty(studentId))
         {
             errors[nameof(Student.StudentId)] = "Student ID is required.";
@@ -65,7 +65,7 @@ public static partial class AcademicValidators
                 "Enter a valid email address with a real domain (for example, 23-53919-3@student.aiub.edu).";
         }
 
-        var department = (input.Department ?? string.Empty).Trim();
+        var department = NormalizeTypography(input.Department);
         if (string.IsNullOrEmpty(department))
         {
             errors[nameof(Student.Department)] = "Department is required.";
@@ -80,7 +80,7 @@ public static partial class AcademicValidators
                 "Enter a valid department name (e.g., CSE or Computer Science & Engineering).";
         }
 
-        var university = (input.University ?? string.Empty).Trim();
+        var university = NormalizeTypography(input.University);
         if (string.IsNullOrEmpty(university))
         {
             errors[nameof(Student.University)] = "University name is required.";
@@ -89,13 +89,13 @@ public static partial class AcademicValidators
         {
             errors[nameof(Student.University)] = $"University name cannot exceed {UniversityMaxLength} characters.";
         }
-        else if (!IsValidAcademicLabel(university, minLength: 3, minLetters: 3))
+        else if (!IsValidAcademicLabel(university, minLength: 2, minLetters: 2))
         {
             errors[nameof(Student.University)] =
-                "Enter a valid university name (e.g., American International University-Bangladesh or AIUB).";
+                "Enter a valid university name (e.g., American International University-Bangladesh or DU).";
         }
 
-        var semester = (input.Semester ?? string.Empty).Trim();
+        var semester = NormalizeTypography(input.Semester);
         if (string.IsNullOrEmpty(semester))
         {
             errors[nameof(Student.Semester)] = "Current semester is required.";
@@ -117,12 +117,12 @@ public static partial class AcademicValidators
         ArgumentNullException.ThrowIfNull(input);
 
         return new StudentInput(
-            FullName: input.FullName.Trim(),
-            StudentId: input.StudentId.Trim(),
+            FullName: NormalizeTypography(input.FullName),
+            StudentId: NormalizeTypography(input.StudentId),
             Email: input.Email.Trim(),
-            Department: input.Department.Trim(),
-            University: input.University.Trim(),
-            Semester: input.Semester.Trim());
+            Department: NormalizeTypography(input.Department),
+            University: NormalizeTypography(input.University),
+            Semester: NormalizeTypography(input.Semester));
     }
 
     public static IReadOnlyDictionary<string, string> ValidatePasswordPair(

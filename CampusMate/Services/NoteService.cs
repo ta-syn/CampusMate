@@ -147,6 +147,65 @@ public sealed class NoteService : INoteService
         }
     }
 
+    public async Task<NoteSummaryMetrics> GetNotesDashboardSummaryAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            var counts = await context.Notes
+                .AsNoTracking()
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Total = g.Count(),
+                    Pinned = g.Count(n => n.IsPinned),
+                    CourseLinked = g.Count(n => n.CourseId != null)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var recentEntities = await context.Notes
+                .AsNoTracking()
+                .Include(n => n.Course)
+                .OrderByDescending(n => n.UpdatedAt)
+                .ThenByDescending(n => n.Id)
+                .Take(5)
+                .Select(n => new Note
+                {
+                    Id = n.Id,
+                    CourseId = n.CourseId,
+                    Course = n.Course,
+                    Title = n.Title,
+                    Content = n.Content.Length > 260 ? n.Content.Substring(0, 260) : n.Content,
+                    IsPinned = n.IsPinned,
+                    CreatedAt = n.CreatedAt,
+                    UpdatedAt = n.UpdatedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            var recentItems = recentEntities.Select(n => new NoteListItem(n)).ToList();
+            var total = counts?.Total ?? 0;
+            var courseLinked = counts?.CourseLinked ?? 0;
+
+            return new NoteSummaryMetrics(
+                TotalCount: total,
+                PinnedCount: counts?.Pinned ?? 0,
+                CourseLinkedCount: courseLinked,
+                IndependentCount: total - courseLinked,
+                RecentNotes: recentItems,
+                PinnedNotes: []);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "NoteService.GetNotesDashboardSummaryAsync");
+        }
+    }
+
     public async Task<Note> CreateNoteAsync(NoteInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);

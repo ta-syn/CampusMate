@@ -406,6 +406,38 @@ public sealed class StudentProfileManagementTests : IDisposable
         Assert.Equal(AppSection.Profile, mainVm.CurrentSection);
     }
 
+    [Fact]
+    public async Task AvatarImageCodec_RejectsOversizedPixelHeadersBeforeDecode_AndIdentityProjectionSkipsBlob()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var studentService = _provider.GetRequiredService<IStudentService>();
+        await studentService.CreateProfileAsync(new StudentInput(
+            "O’Connor Hasan", "235391", "oconnor@du.ac.bd", "CSE", "DU", "Fall 2026"), ct);
+
+        var summary = await studentService.GetActiveIdentitySummaryAsync(ct);
+        Assert.NotNull(summary);
+        Assert.Equal("O'Connor Hasan", summary.FullName);
+        Assert.Equal("235391", summary.StudentId);
+        Assert.Equal("CSE", summary.Department);
+        Assert.Equal("Fall 2026", summary.Semester);
+
+        // Synthetic 64-byte BMP claiming 10000x10000 pixels (> MaxRawImageDimension 8192 & > 40M px)
+        var oversizedBmp = new byte[64];
+        oversizedBmp[0] = (byte)'B';
+        oversizedBmp[1] = (byte)'M';
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(2, 4), 64);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(10, 4), 54);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(14, 4), 40);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(18, 4), 10_000);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(22, 4), 10_000);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(26, 2), (short)1);
+        BitConverter.TryWriteBytes(oversizedBmp.AsSpan(28, 2), (short)24);
+
+        var valid = AvatarImageCodec.TryValidateImageBytes(oversizedBmp, out var dimError);
+        Assert.False(valid);
+        Assert.False(string.IsNullOrWhiteSpace(dimError));
+    }
+
     private sealed class StubProfileImagePicker : IProfileImagePicker
     {
         public ProfileAvatarPickResult? NextResult { get; set; }

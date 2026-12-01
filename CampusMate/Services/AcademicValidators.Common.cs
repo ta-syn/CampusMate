@@ -27,7 +27,7 @@ public static partial class AcademicValidators
     public const int CourseNameMaxLength = 140;
     public const int InstructorNameMaxLength = 120;
     public const int CourseDescriptionMaxLength = 1000;
-    public const double MinCreditHours = 0.5;
+    public const double MinCreditHours = 0.0;
     public const double MaxCreditHours = 10.0;
 
     public const int ScheduleRoomMaxLength = 80;
@@ -65,6 +65,22 @@ public static partial class AcademicValidators
         return TimeSpan.FromMinutes(totalMinutes);
     }
 
+    private static string NormalizeTypography(string? rawValue)
+    {
+        if (string.IsNullOrEmpty(rawValue))
+        {
+            return string.Empty;
+        }
+
+        return rawValue
+            .Replace('\u2018', '\'')
+            .Replace('\u2019', '\'')
+            .Replace('\u201C', '"')
+            .Replace('\u201D', '"')
+            .Replace('\u00A0', ' ')
+            .Trim();
+    }
+
     private static void ValidateRequiredMeaningfulText(
         IDictionary<string, string> errors,
         string key,
@@ -74,10 +90,10 @@ public static partial class AcademicValidators
         string tooLongMessage,
         string invalidContentMessage,
         int minLength = 2,
-        int minLetters = 2,
-        int minAlphanumerics = 2)
+        int minLetters = 1,
+        int minAlphanumerics = 1)
     {
-        var value = (rawValue ?? string.Empty).Trim();
+        var value = NormalizeTypography(rawValue);
         if (string.IsNullOrEmpty(value))
         {
             errors[key] = requiredMessage;
@@ -115,7 +131,7 @@ public static partial class AcademicValidators
             char.IsLetterOrDigit(ch) ||
             IsCombiningMark(ch) ||
             char.IsWhiteSpace(ch) ||
-            ch is '&' or '-' or '.' or '(' or ')' or '/' or ',' or '\'' or '·');
+            ch is '&' or '-' or '.' or '(' or ')' or '/' or ',' or '\'' or '·' or '#' or '+');
 
     private static bool IsValidStudentIdentifier(string studentId)
     {
@@ -143,7 +159,7 @@ public static partial class AcademicValidators
             return false;
         }
 
-        if (studentId.All(char.IsDigit) && studentId.Length < 8)
+        if (studentId.All(char.IsDigit) && studentId.Length < StudentIdMinLength)
         {
             return false;
         }
