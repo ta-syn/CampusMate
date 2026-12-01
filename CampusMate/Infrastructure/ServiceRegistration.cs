@@ -59,6 +59,14 @@ public static class ServiceRegistration
         services.AddSingleton<IFocusTimerService, FocusTimerService>();
         services.AddSingleton<IReminderSchedulerService, ReminderSchedulerService>();
         services.AddSingleton<IDataExportService, DataExportService>();
+        services.AddSingleton<IAcademicAdvisorService, AcademicAdvisorService>();
+        services.AddSingleton<ISecureCredentialStore, SecureCredentialStore>();
+        services.AddSingleton<IEncryptedVaultService, EncryptedVaultService>();
+        services.AddSingleton<IWorkspaceProfileService, WorkspaceProfileService>();
+        services.AddSingleton<IAiStudyAssistantService>(provider =>
+            new AiStudyAssistantService(
+                provider.GetRequiredService<IAppPreferencesService>(),
+                provider.GetRequiredService<ISecureCredentialStore>()));
 
         // Root shell & authentication ViewModels
         services.AddSingleton<MainViewModel>();

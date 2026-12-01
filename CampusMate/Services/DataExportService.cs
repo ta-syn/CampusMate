@@ -248,6 +248,65 @@ public sealed class DataExportService : IDataExportService
         return true;
     }
 
+    public async Task<string?> PickSaveFilePathAsync(
+        string suggestedFileName,
+        string dialogTitle,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken cancellationToken = default)
+    {
+        var topLevel = TopLevelResolver.ResolveActiveTopLevel();
+        if (topLevel?.StorageProvider is not { } storageProvider)
+        {
+            return null;
+        }
+
+        var normalizedExt = extension.TrimStart('.');
+        var options = new FilePickerSaveOptions
+        {
+            Title = dialogTitle,
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = normalizedExt,
+            ShowOverwritePrompt = true,
+            FileTypeChoices =
+            [
+                new FilePickerFileType(fileTypeLabel) { Patterns = [$"*.{normalizedExt}"] }
+            ]
+        };
+
+        var file = await Dispatcher.UIThread.InvokeAsync(() => storageProvider.SaveFilePickerAsync(options));
+        cancellationToken.ThrowIfCancellationRequested();
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickOpenFilePathAsync(
+        string dialogTitle,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken cancellationToken = default)
+    {
+        var topLevel = TopLevelResolver.ResolveActiveTopLevel();
+        if (topLevel?.StorageProvider is not { } storageProvider)
+        {
+            return null;
+        }
+
+        var normalizedExt = extension.TrimStart('.');
+        var options = new FilePickerOpenOptions
+        {
+            Title = dialogTitle,
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(fileTypeLabel) { Patterns = [$"*.{normalizedExt}"] }
+            ]
+        };
+
+        var files = await Dispatcher.UIThread.InvokeAsync(() => storageProvider.OpenFilePickerAsync(options));
+        cancellationToken.ThrowIfCancellationRequested();
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
     private static string EscapeCsv(string? value)
     {
         if (string.IsNullOrEmpty(value))

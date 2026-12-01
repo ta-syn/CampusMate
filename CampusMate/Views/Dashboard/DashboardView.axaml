@@ -5,6 +5,7 @@
              xmlns:components="using:CampusMate.Views.Components"
              xmlns:charts="using:CampusMate.Views.Components.Charts"
              xmlns:infra="using:CampusMate.Infrastructure"
+             x:Name="DashboardRoot"
              x:Class="CampusMate.Views.Dashboard.DashboardView"
              x:DataType="vm:DashboardViewModel">
 
@@ -128,6 +129,123 @@
             <components:DeadlineAlertBanner Title="Deadline &amp; Exam Reminders"
                                             Subtitle="Urgent assignments (overdue, due today/tomorrow) and exams (today/tomorrow)"
                                             Alerts="{Binding DeadlineReminders}" />
+
+            <!-- B2.5 Offline Academic Risk Radar & Gap Study Suggester -->
+            <Border Classes="cm-card">
+                <StackPanel Spacing="14">
+                    <components:SectionHeader Title="Academic Risk Radar &amp; Gap Suggester"
+                                              Subtitle="{Binding AdvisorHeadline}"
+                                              BadgeText="Offline Advisor"
+                                              BadgeTone="{Binding AdvisorTone}" />
+
+                    <Border Classes="cm-elevated-card"
+                            Padding="12,10"
+                            IsVisible="{Binding HasAdvisorFeedback}">
+                        <TextBlock Classes="body-text"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding AdvisorFeedbackMessage}" />
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <!-- Left: Risk Signals -->
+                        <StackPanel Grid.Column="0" Spacing="10">
+                            <TextBlock Classes="field-label" Text="ACADEMIC RISK SIGNALS" />
+
+                            <ItemsControl IsVisible="{Binding HasAdvisorSignals}"
+                                          ItemsSource="{Binding AdvisorSignals}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:AdvisorRiskSignal">
+                                        <Border Classes="cm-elevated-card" Padding="12,10">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="13.5"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Title}" />
+                                                    <TextBlock Classes="meta-text"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Detail}" />
+                                                </StackPanel>
+                                                <components:StatusBadge Grid.Column="1"
+                                                                        VerticalAlignment="Top"
+                                                                        Text="{Binding CategoryLabel}"
+                                                                        Tone="{Binding Tone}"
+                                                                        ShowDot="True" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <components:EmptyState IsVisible="{Binding !HasAdvisorSignals}"
+                                                   IconKey="IconCheckCircle"
+                                                   Title="Workload Balanced"
+                                                   Description="No 48-hour clusters, unprepped urgent assessments, or attendance risks detected."
+                                                   BadgeText="Healthy" />
+                        </StackPanel>
+
+                        <!-- Right: Routine Gap Study Suggestions -->
+                        <StackPanel Grid.Column="1" Spacing="10">
+                            <TextBlock Classes="field-label" Text="OPEN ROUTINE GAP SUGGESTIONS" />
+
+                            <ItemsControl IsVisible="{Binding HasAdvisorSuggestions}"
+                                          ItemsSource="{Binding AdvisorSuggestions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:AdvisorStudySuggestion">
+                                        <Border Classes="cm-elevated-card" Padding="12,10">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                    <TextBlock Classes="card-title"
+                                                               FontSize="13.5"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding DraftTitle}" />
+                                                    <TextBlock Classes="meta-text"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding ReasonSummary}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <components:StatusBadge Text="{Binding ScheduleBadge}"
+                                                                                Tone="Accent"
+                                                                                ShowDot="False" />
+                                                        <components:StatusBadge Text="{Binding DurationBadge}"
+                                                                                Tone="Primary"
+                                                                                ShowDot="False" />
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="1"
+                                                        Classes="primary-btn compact-btn"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.Name="{Binding DraftTitle}"
+                                                        Command="{Binding #DashboardRoot.((vm:DashboardViewModel)DataContext).ScheduleAdvisorSuggestionCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Schedule Block" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <components:EmptyState IsVisible="{Binding !HasAdvisorSuggestions}"
+                                                   IconKey="IconStudyPlanner"
+                                                   Title="No Open Gaps Needed"
+                                                   Description="Your urgent courses already have scheduled study blocks or no immediate gap blocks are required."
+                                                   BadgeText="Advisor" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
 
             <!-- B3. Native Skia Vector Analytics Charts -->
             <Grid ColumnDefinitions="*,*" ColumnSpacing="16">

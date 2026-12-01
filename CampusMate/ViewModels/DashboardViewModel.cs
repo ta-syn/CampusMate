@@ -22,6 +22,10 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     private readonly IDatabaseInitializer _databaseInitializer;
     private readonly IStudyPlannerService? _studyPlannerService;
     private readonly IAppPreferencesService? _preferencesService;
+    private readonly IAcademicAdvisorService? _advisorService;
+    private string _advisorHeadline = "Analyzing academic workload...";
+    private SemanticTone _advisorTone = SemanticTone.Primary;
+    private string? _advisorFeedbackMessage;
 
     private string _currentDateLabel = DateTime.Now.ToString("dddd, MMMM d, yyyy");
     private string _studentContextLabel = "Local SQLite Active";
@@ -67,7 +71,8 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         IDashboardService dashboardService,
         IDatabaseInitializer databaseInitializer,
         IStudyPlannerService? studyPlannerService = null,
-        IAppPreferencesService? preferencesService = null)
+        IAppPreferencesService? preferencesService = null,
+        IAcademicAdvisorService? advisorService = null)
         : base(
             section: AppSection.Dashboard,
             title: $"Welcome to {appInfoService.ApplicationName}",
@@ -83,6 +88,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         _databaseInitializer = databaseInitializer;
         _studyPlannerService = studyPlannerService;
         _preferencesService = preferencesService;
+        _advisorService = advisorService;
 
         GreetingHeading = $"Welcome to {appInfoService.ApplicationName}";
         GreetingSubheading = appInfoService.Subtitle;
@@ -99,8 +105,13 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         AttendanceBars = [];
         StudyHeatmapCells = [];
         WorkloadPoints = [];
+        AdvisorSignals = [];
+        AdvisorSuggestions = [];
 
         RefreshCommand = new AsyncRelayCommand(() => LoadDashboardAsync());
+        ScheduleAdvisorSuggestionCommand = new AsyncRelayCommand<AdvisorStudySuggestion>(
+            ApplyAdvisorSuggestionAsync,
+            s => s is not null && _advisorService is not null);
         InitializationTask = LoadDashboardAsync();
     }
 
@@ -179,9 +190,28 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public ObservableCollection<AttendanceBarPoint> AttendanceBars { get; }
     public ObservableCollection<StudyHeatmapCell> StudyHeatmapCells { get; }
     public ObservableCollection<WorkloadDayPoint> WorkloadPoints { get; }
+    public ObservableCollection<AdvisorRiskSignal> AdvisorSignals { get; }
+    public ObservableCollection<AdvisorStudySuggestion> AdvisorSuggestions { get; }
 
     public bool HasAttendanceChart => AttendanceBars.Count > 0;
     public bool HasWorkloadChart => WorkloadPoints.Any(p => p.TotalItems > 0);
+    public bool HasAdvisorSignals => AdvisorSignals.Count > 0;
+    public bool HasAdvisorSuggestions => AdvisorSuggestions.Count > 0;
+    public string AdvisorHeadline { get => _advisorHeadline; private set => SetProperty(ref _advisorHeadline, value); }
+    public SemanticTone AdvisorTone { get => _advisorTone; private set => SetProperty(ref _advisorTone, value); }
+    public string? AdvisorFeedbackMessage
+    {
+        get => _advisorFeedbackMessage;
+        private set
+        {
+            if (SetProperty(ref _advisorFeedbackMessage, value))
+            {
+                OnPropertyChanged(nameof(HasAdvisorFeedback));
+            }
+        }
+    }
+    public bool HasAdvisorFeedback => !string.IsNullOrWhiteSpace(_advisorFeedbackMessage);
+    public IAsyncRelayCommand<AdvisorStudySuggestion> ScheduleAdvisorSuggestionCommand { get; }
 
     public IAsyncRelayCommand RefreshCommand { get; }
 
@@ -358,6 +388,33 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
             OnPropertyChanged(nameof(HasAttendanceChart));
             OnPropertyChanged(nameof(HasWorkloadChart));
 
+            var advisorSnapshot = _advisorService is not null
+                ? await _advisorService.AnalyzeWorkspaceAsync(todayLocal, linkedToken)
+                : AcademicAdvisorCalculator.Analyze(
+                    snapshot.TodaysSchedule,
+                    snapshot.CourseAttendanceOverview,
+                    snapshot.UpcomingAssignments,
+                    snapshot.UpcomingExams,
+                    heatmapSourceTasks,
+                    todayLocal);
+
+            AdvisorSignals.Clear();
+            foreach (var sig in advisorSnapshot.RiskSignals)
+            {
+                AdvisorSignals.Add(sig);
+            }
+
+            AdvisorSuggestions.Clear();
+            foreach (var sug in advisorSnapshot.StudySuggestions)
+            {
+                AdvisorSuggestions.Add(sug);
+            }
+
+            AdvisorHeadline = advisorSnapshot.HeadlineSummary;
+            AdvisorTone = advisorSnapshot.HeadlineTone;
+            OnPropertyChanged(nameof(HasAdvisorSignals));
+            OnPropertyChanged(nameof(HasAdvisorSuggestions));
+
             OnPropertyChanged(nameof(HasClassesToday));
             OnPropertyChanged(nameof(HasNoClassesToday));
             OnPropertyChanged(nameof(HasAttendanceOverview));
@@ -375,5 +432,18 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         },
         onDatabaseError: ex => DatabaseStatusLine = ex.UserMessage,
         externalCancellationToken: cancellationToken);
+    }
+
+    public async Task<bool> ApplyAdvisorSuggestionAsync(AdvisorStudySuggestion? suggestion, CancellationToken cancellationToken = default)
+    {
+        if (suggestion is null || _advisorService is null)
+        {
+            return false;
+        }
+
+        await _advisorService.ApplySuggestionAsync(suggestion, cancellationToken);
+        AdvisorFeedbackMessage = $"Scheduled \"{suggestion.DraftTitle}\" ({suggestion.ScheduleBadge}) in Study Planner.";
+        await LoadDashboardAsync(cancellationToken: cancellationToken);
+        return true;
     }
 }

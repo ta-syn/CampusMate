@@ -25,4 +25,10 @@ public interface IAppPreferencesService
     void SaveSidebarCollapsed(bool collapsed);
     bool LoadDesktopNotificationsEnabled();
     void SaveDesktopNotificationsEnabled(bool enabled);
+    bool LoadAiAssistantEnabled();
+    void SaveAiAssistantEnabled(bool enabled);
+    string LoadAiEndpointUrl();
+    void SaveAiEndpointUrl(string endpointUrl);
+    string LoadAiModelName();
+    void SaveAiModelName(string modelName);
 }

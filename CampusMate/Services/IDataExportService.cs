@@ -35,4 +35,19 @@ public interface IDataExportService
         string fileTypeLabel,
         string content,
         CancellationToken cancellationToken = default);
+
+    Task<string?> PickSaveFilePathAsync(
+        string suggestedFileName,
+        string dialogTitle,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    Task<string?> PickOpenFilePathAsync(
+        string dialogTitle,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
 }

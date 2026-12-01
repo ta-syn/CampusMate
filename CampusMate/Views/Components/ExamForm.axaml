@@ -83,6 +83,7 @@
                                       HelperText="Exam start clock time for schedule &amp; reminders">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TimePicker Classes="cm-time"
+                                    TabIndex="6"
                                     ClockIdentifier="12HourClock"
                                     AutomationProperties.Name="Exam Start Time"
                                     SelectedTime="{Binding StartTimeInput, Mode=TwoWay}" />
@@ -98,6 +99,7 @@
                                       HelperText="e.g., 90 or 120 minutes (used in .ics calendar)"
                                       ErrorMessage="{Binding DurationMinutesError}">
                     <TextBox Classes="cm-input"
+                             TabIndex="7"
                              MaxLength="4"
                              AutomationProperties.Name="Exam Duration Minutes"
                              PlaceholderText="e.g., 90"
@@ -111,7 +113,7 @@
                                       HelperText="For live GPA gradebook"
                                       ErrorMessage="{Binding ObtainedMarksError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="6"
+                             TabIndex="8"
                              MaxLength="10"
                              AutomationProperties.Name="Exam Earned Marks"
                              PlaceholderText="e.g., 27"
@@ -123,7 +125,7 @@
                                       HelperText="Out of total exam marks"
                                       ErrorMessage="{Binding MaxMarksError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="7"
+                             TabIndex="9"
                              MaxLength="10"
                              AutomationProperties.Name="Exam Max Marks"
                              PlaceholderText="e.g., 30"
@@ -135,7 +137,7 @@
                                       HelperText="Syllabus weight (0 – 100%)"
                                       ErrorMessage="{Binding WeightPercentageError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="8"
+                             TabIndex="10"
                              MaxLength="8"
                              AutomationProperties.Name="Exam Weight Percentage"
                              PlaceholderText="e.g., 25"
@@ -148,7 +150,7 @@
                                   HelperText="Optional chapters, format (written/practical), or allowed materials (max 1500 chars)"
                                   ErrorMessage="{Binding NotesError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="6"
+                         TabIndex="11"
                          MaxLength="1500"
                          AutomationProperties.Name="Exam Notes"
                          PlaceholderText="Syllabus coverage, closed-book rules, or lab tools..."
@@ -161,7 +163,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="7"
+                        TabIndex="12"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel exam form"
@@ -169,7 +171,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="8"
+                        TabIndex="13"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save exam"
                         Command="{Binding SaveExamCommand}"

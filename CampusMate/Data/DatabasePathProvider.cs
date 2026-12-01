@@ -64,6 +64,43 @@ public sealed class DatabasePathProvider : IDatabasePathProvider
             baseDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         }
 
-        return Path.Combine(baseDirectory, "CampusMate", DatabaseFileName);
+        return ResolveActiveWorkspaceDatabasePath(Path.Combine(baseDirectory, "CampusMate"));
+    }
+
+    private static string ResolveActiveWorkspaceDatabasePath(string rootDir)
+    {
+        try
+        {
+            var registryPath = Path.Combine(rootDir, "profiles.json");
+            if (File.Exists(registryPath))
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(registryPath));
+                var root = doc.RootElement;
+                if (root.TryGetProperty("ActiveProfileId", out var activeIdProp) &&
+                    root.TryGetProperty("Profiles", out var profilesProp) &&
+                    activeIdProp.GetString() is { Length: > 0 } activeId &&
+                    profilesProp.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var entry in profilesProp.EnumerateArray())
+                    {
+                        if (entry.TryGetProperty("Id", out var idProp) &&
+                            string.Equals(idProp.GetString(), activeId, StringComparison.OrdinalIgnoreCase) &&
+                            entry.TryGetProperty("RelativeDatabasePath", out var relProp) &&
+                            relProp.GetString() is { Length: > 0 } relPath &&
+                            !Path.IsPathRooted(relPath) &&
+                            !relPath.Contains("..", StringComparison.Ordinal))
+                        {
+                            return Path.GetFullPath(Path.Combine(rootDir, relPath));
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Fall back safely to default database path on malformed profile registry.
+        }
+
+        return Path.Combine(rootDir, DatabaseFileName);
     }
 }

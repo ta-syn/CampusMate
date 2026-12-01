@@ -23,8 +23,13 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     private readonly IAssignmentService? _assignmentService;
     private readonly IExamService? _examService;
     private readonly IFocusTimerService? _focusTimerService;
+    private readonly IAcademicAdvisorService? _advisorService;
+    private readonly IAiStudyAssistantService? _aiAssistantService;
     private FocusTimerSnapshot _focusTimer;
     private string _customFocusMinutesInput = "25";
+    private bool _isSyllabusImporterOpen;
+    private string _syllabusTextInput = string.Empty;
+    private SelectionOption<int?>? _selectedSyllabusCourse;
 
     private DateTime? _simulatedNow;
     private DateOnly _currentWeekStartMonday;
@@ -67,13 +72,15 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         ICourseService? courseService = null,
         IAssignmentService? assignmentService = null,
         IExamService? examService = null,
-        IFocusTimerService? focusTimerService = null)
+        IFocusTimerService? focusTimerService = null,
+        IAcademicAdvisorService? advisorService = null,
+        IAiStudyAssistantService? aiAssistantService = null)
         : base(
             section: AppSection.StudyPlanner,
             title: "Study Planner",
-            subtitle: "Daily study goals, Focus Pomodoro timer, linked prep & weekly board",
+            subtitle: "Daily study goals, Focus Pomodoro timer, smart advisor & syllabus import",
             description:
-                "Link study blocks to Courses, Assignments, or Exams, launch persistent Pomodoro focus sprints, and track recurring habits.")
+                "Link study blocks to Courses/Exams, schedule open routine gaps via Risk Advisor, launch Pomodoro sprints, or import syllabus outlines.")
     {
         ArgumentNullException.ThrowIfNull(plannerService);
         _plannerService = plannerService;
@@ -81,6 +88,10 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         _assignmentService = assignmentService;
         _examService = examService;
         _focusTimerService = focusTimerService;
+        _advisorService = advisorService;
+        _aiAssistantService = aiAssistantService;
+        AdvisorSuggestions = [];
+        SyllabusDrafts = [];
         _focusTimer = focusTimerService?.CurrentState ?? new FocusTimerSnapshot(
             FocusSessionMode.Focus,
             FocusTimerState.Idle,
@@ -209,6 +220,12 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
                 _focusTimerService?.Start(FocusSessionMode.Focus, item.EstimatedMinutes is > 0 and <= 120 ? item.EstimatedMinutes.Value : 25, item.Id, item.Title);
             }
         }, item => item is not null && _focusTimerService is not null);
+        ApplyAdvisorSuggestionCommand = new AsyncRelayCommand<AdvisorStudySuggestion>(
+            ApplyAdvisorSuggestionAsync,
+            s => s is not null && _advisorService is not null && !IsSaving);
+        ToggleSyllabusImporterCommand = new RelayCommand(() => IsSyllabusImporterOpen = !IsSyllabusImporterOpen);
+        ParseSyllabusCommand = new AsyncRelayCommand(() => ParseSyllabusAsync(), () => !IsSaving);
+        ImportSelectedDraftsCommand = new AsyncRelayCommand(() => ImportSelectedDraftsAsync(), () => SyllabusDrafts.Any(d => d.IsSelected) && !IsSaving);
 
         if (_focusTimerService is not null)
         {
@@ -238,6 +255,149 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     public IRelayCommand ResetFocusCommand { get; }
     public IAsyncRelayCommand CompleteFocusNowCommand { get; }
     public IRelayCommand<StudyTaskListItem> StartFocusForTaskCommand { get; }
+    public ObservableCollection<AdvisorStudySuggestion> AdvisorSuggestions { get; }
+    public bool HasAdvisorSuggestions => AdvisorSuggestions.Count > 0;
+    public IAsyncRelayCommand<AdvisorStudySuggestion> ApplyAdvisorSuggestionCommand { get; }
+
+    public ObservableCollection<AiSyllabusDraftItem> SyllabusDrafts { get; }
+    public bool IsSyllabusImporterOpen
+    {
+        get => _isSyllabusImporterOpen;
+        set => SetProperty(ref _isSyllabusImporterOpen, value);
+    }
+    public string SyllabusTextInput
+    {
+        get => _syllabusTextInput;
+        set => SetProperty(ref _syllabusTextInput, value ?? string.Empty);
+    }
+    public SelectionOption<int?>? SelectedSyllabusCourse
+    {
+        get => _selectedSyllabusCourse ?? CourseLinkOptions.FirstOrDefault();
+        set => SetProperty(ref _selectedSyllabusCourse, value);
+    }
+    public bool HasSyllabusDrafts => SyllabusDrafts.Count > 0;
+    public IRelayCommand ToggleSyllabusImporterCommand { get; }
+    public IAsyncRelayCommand ParseSyllabusCommand { get; }
+    public IAsyncRelayCommand ImportSelectedDraftsCommand { get; }
+
+    public async Task<bool> ApplyAdvisorSuggestionAsync(AdvisorStudySuggestion? suggestion, CancellationToken cancellationToken = default)
+    {
+        if (suggestion is null || _advisorService is null || IsSaving)
+        {
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            await _advisorService.ApplySuggestionAsync(suggestion, cancellationToken);
+            ShowSuccess($"Scheduled \"{suggestion.DraftTitle}\" for {suggestion.ScheduleBadge}.");
+            await LoadPlannerAsync(_simulatedNow, cancellationToken);
+            return true;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    public async Task ParseSyllabusAsync(CancellationToken cancellationToken = default)
+    {
+        if (_aiAssistantService is null || IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var items = await _aiAssistantService.ParseSyllabusToDraftsAsync(
+                SyllabusTextInput,
+                AcademicDeadlinesCalculator.NormalizeToLocalDate(_simulatedNow ?? DateTime.Now),
+                useOfflineHeuristicFallback: true,
+                cancellationToken);
+
+            SyllabusDrafts.Clear();
+            foreach (var d in items)
+            {
+                SyllabusDrafts.Add(d);
+            }
+
+            OnPropertyChanged(nameof(HasSyllabusDrafts));
+            ImportSelectedDraftsCommand.NotifyCanExecuteChanged();
+            ShowSuccess(items.Count > 0
+                ? $"Extracted {items.Count} study drafts — uncheck any unwanted items, then click Import Selected."
+                : "No actionable syllabus lines found. Try bulleted milestones or dates (YYYY-MM-DD).");
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    public async Task<int> ImportSelectedDraftsAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+        {
+            return 0;
+        }
+
+        var selected = SyllabusDrafts.Where(d => d.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            return 0;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var courseId = SelectedSyllabusCourse?.Value;
+            var imported = 0;
+            foreach (var item in selected)
+            {
+                if (item.Kind == AiDraftKind.Assignment && _assignmentService is not null && courseId is > 0)
+                {
+                    await _assignmentService.CreateAssignmentAsync(new AssignmentInput(
+                        courseId.Value,
+                        item.Title,
+                        item.Notes,
+                        item.SuggestedDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(7),
+                        TaskPriority.Medium,
+                        AssignmentStatus.Pending), cancellationToken);
+                    imported++;
+                }
+                else
+                {
+                    await _plannerService.CreateTaskAsync(new StudyTaskInput(
+                        item.Title,
+                        item.Notes,
+                        item.SuggestedDate,
+                        TaskPriority.Medium,
+                        false,
+                        CourseId: courseId,
+                        EstimatedMinutes: item.EstimatedMinutes), cancellationToken);
+                    imported++;
+                }
+            }
+
+            SyllabusDrafts.Clear();
+            SyllabusTextInput = string.Empty;
+            IsSyllabusImporterOpen = false;
+            OnPropertyChanged(nameof(HasSyllabusDrafts));
+            ImportSelectedDraftsCommand.NotifyCanExecuteChanged();
+            await LoadPlannerAsync(_simulatedNow, cancellationToken);
+            ShowSuccess($"Imported {imported} syllabus items cleanly into SQLite.");
+            return imported;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
 
     private void StartCustomFocus()
     {
@@ -1050,6 +1210,21 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             cancellationToken);
 
         _allLoadedTasks = allTasks;
+        SelectedSyllabusCourse ??= CourseLinkOptions.FirstOrDefault();
+
+        if (_advisorService is not null)
+        {
+            var advisorSnapshot = await _advisorService.AnalyzeWorkspaceAsync(
+                AcademicDeadlinesCalculator.NormalizeToLocalDate(_simulatedNow ?? DateTime.Now),
+                cancellationToken);
+            AdvisorSuggestions.Clear();
+            foreach (var suggestion in advisorSnapshot.StudySuggestions)
+            {
+                AdvisorSuggestions.Add(suggestion);
+            }
+            OnPropertyChanged(nameof(HasAdvisorSuggestions));
+        }
+
         RebuildDailySections();
         RebuildWeeklyBoardAndSummary();
         await RefreshFilteredListOnlyAsync(cancellationToken);

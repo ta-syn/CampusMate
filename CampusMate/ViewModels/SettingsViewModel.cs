@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -31,6 +32,9 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly IAssignmentService? _assignmentService;
     private readonly IExamService? _examService;
     private readonly ISemesterService? _semesterService;
+    private readonly ISecureCredentialStore? _credentialStore;
+    private readonly IEncryptedVaultService? _vaultService;
+    private readonly IWorkspaceProfileService? _profileService;
 
     private CancellationTokenSource? _updateCheckCts;
     private bool _cleanedUp;
@@ -65,6 +69,16 @@ public sealed class SettingsViewModel : PageViewModelBase
     private string? _feedbackMessage;
     private SemanticTone _feedbackTone = SemanticTone.Success;
 
+    private string _vaultPassphraseInput = string.Empty;
+    private bool _aiAssistantEnabled;
+    private string _aiEndpointUrlInput = "http://localhost:11434/v1/chat/completions";
+    private string _aiModelNameInput = "llama3.2";
+    private string _aiApiKeyInput = string.Empty;
+    private bool _hasSavedAiApiKey;
+    private string _newProfileNameInput = string.Empty;
+    private WorkspaceProfileEntry? _selectedWorkspaceProfile;
+    private string _activeWorkspaceLabel = "Default Workspace";
+
     public SettingsViewModel(
         IAppInfoService appInfoService,
         IThemeService themeService,
@@ -81,14 +95,17 @@ public sealed class SettingsViewModel : PageViewModelBase
         IClassRoutineService? routineService = null,
         IAssignmentService? assignmentService = null,
         IExamService? examService = null,
-        ISemesterService? semesterService = null)
+        ISemesterService? semesterService = null,
+        ISecureCredentialStore? credentialStore = null,
+        IEncryptedVaultService? vaultService = null,
+        IWorkspaceProfileService? profileService = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
-            subtitle: "Appearance, notifications, exports, verified updates & SQLite backup",
+            subtitle: "Appearance, notifications, exports, encrypted vault, AI & workspaces",
             description:
                 "Switch between Obsidian Light/Dark/System themes, export academic calendars/reports, " +
-                "verify SHA-256 app updates, and export or restore WAL-safe SQLite backups.")
+                "manage AES-256-GCM encrypted vault snapshots, opt-in local AI settings, and isolated student profiles.")
     {
         ArgumentNullException.ThrowIfNull(appInfoService);
         ArgumentNullException.ThrowIfNull(themeService);
@@ -111,8 +128,14 @@ public sealed class SettingsViewModel : PageViewModelBase
         _assignmentService = assignmentService;
         _examService = examService;
         _semesterService = semesterService;
+        _credentialStore = credentialStore;
+        _vaultService = vaultService;
+        _profileService = profileService;
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
         _desktopNotificationsEnabled = preferencesService?.LoadDesktopNotificationsEnabled() ?? false;
+        _aiAssistantEnabled = preferencesService?.LoadAiAssistantEnabled() ?? false;
+        _aiEndpointUrlInput = preferencesService?.LoadAiEndpointUrl() ?? "http://localhost:11434/v1/chat/completions";
+        _aiModelNameInput = preferencesService?.LoadAiModelName() ?? "llama3.2";
 
         GradeScaleOptions =
         [
@@ -197,7 +220,29 @@ public sealed class SettingsViewModel : PageViewModelBase
         ConfirmRestoreCommand = new AsyncRelayCommand(() => ConfirmRestoreAsync(), () => !IsBusy && !string.IsNullOrWhiteSpace(_pendingRestoreSourcePath));
         CancelRestoreCommand = new RelayCommand(CancelRestore, () => !IsBusy);
 
+        ExportEncryptedVaultCommand = new AsyncRelayCommand(
+            () => ExportEncryptedVaultAsync(),
+            () => !IsBusy && _vaultService is not null);
+        ImportEncryptedVaultCommand = new AsyncRelayCommand(
+            () => ImportEncryptedVaultAsync(),
+            () => !IsBusy && _vaultService is not null);
+        SaveAiSettingsCommand = new AsyncRelayCommand(
+            () => SaveAiSettingsAsync(),
+            () => !IsBusy);
+        ClearAiApiKeyCommand = new AsyncRelayCommand(
+            () => ClearAiApiKeyAsync(),
+            () => !IsBusy && _credentialStore is not null);
+        CreateWorkspaceProfileCommand = new RelayCommand(
+            CreateWorkspaceProfile,
+            () => !IsBusy && _profileService is not null);
+        ActivateWorkspaceProfileCommand = new RelayCommand(
+            ActivateWorkspaceProfile,
+            () => !IsBusy && _profileService is not null && SelectedWorkspaceProfile is not null);
+
         DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
+
+        RefreshWorkspaceProfiles();
+        _ = RefreshAiKeyStatusAsync();
 
         _themeService.ThemeChanged += OnThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
@@ -279,6 +324,12 @@ public sealed class SettingsViewModel : PageViewModelBase
                 BrowseRestoreBackupCommand.NotifyCanExecuteChanged();
                 ConfirmRestoreCommand.NotifyCanExecuteChanged();
                 CancelRestoreCommand.NotifyCanExecuteChanged();
+                ExportEncryptedVaultCommand.NotifyCanExecuteChanged();
+                ImportEncryptedVaultCommand.NotifyCanExecuteChanged();
+                SaveAiSettingsCommand.NotifyCanExecuteChanged();
+                ClearAiApiKeyCommand.NotifyCanExecuteChanged();
+                CreateWorkspaceProfileCommand.NotifyCanExecuteChanged();
+                ActivateWorkspaceProfileCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -394,7 +445,99 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand BrowseRestoreBackupCommand { get; }
     public IRelayCommand ConfirmRestoreCommand { get; }
     public IRelayCommand CancelRestoreCommand { get; }
+    public IAsyncRelayCommand ExportEncryptedVaultCommand { get; }
+    public IAsyncRelayCommand ImportEncryptedVaultCommand { get; }
+    public IAsyncRelayCommand SaveAiSettingsCommand { get; }
+    public IAsyncRelayCommand ClearAiApiKeyCommand { get; }
+    public IRelayCommand CreateWorkspaceProfileCommand { get; }
+    public IRelayCommand ActivateWorkspaceProfileCommand { get; }
     public IRelayCommand DismissFeedbackCommand { get; }
+
+    public ObservableCollection<WorkspaceProfileEntry> WorkspaceProfiles { get; } = [];
+
+    public string VaultPassphraseInput
+    {
+        get => _vaultPassphraseInput;
+        set => SetProperty(ref _vaultPassphraseInput, value ?? string.Empty);
+    }
+
+    public bool AiAssistantEnabled
+    {
+        get => _aiAssistantEnabled;
+        set
+        {
+            if (SetProperty(ref _aiAssistantEnabled, value))
+            {
+                _preferencesService?.SaveAiAssistantEnabled(value);
+                OnPropertyChanged(nameof(AiAssistantStatusText));
+                ShowSuccess(value
+                    ? "Opt-in AI assistant enabled for manual flashcard & syllabus requests."
+                    : "AI assistant set to Strict Offline Mode (heuristic extractors only).");
+            }
+        }
+    }
+
+    public string AiEndpointUrlInput
+    {
+        get => _aiEndpointUrlInput;
+        set => SetProperty(ref _aiEndpointUrlInput, value ?? string.Empty);
+    }
+
+    public string AiModelNameInput
+    {
+        get => _aiModelNameInput;
+        set => SetProperty(ref _aiModelNameInput, value ?? string.Empty);
+    }
+
+    public string AiApiKeyInput
+    {
+        get => _aiApiKeyInput;
+        set => SetProperty(ref _aiApiKeyInput, value ?? string.Empty);
+    }
+
+    public bool HasSavedAiApiKey
+    {
+        get => _hasSavedAiApiKey;
+        private set
+        {
+            if (SetProperty(ref _hasSavedAiApiKey, value))
+            {
+                OnPropertyChanged(nameof(AiKeyStatusText));
+            }
+        }
+    }
+
+    public string AiAssistantStatusText => AiAssistantEnabled
+        ? "Connected Mode · Manual user clicks only"
+        : "Offline Only (Recommended Default)";
+
+    public string AiKeyStatusText => HasSavedAiApiKey
+        ? "API key stored encrypted on disk (never synced in plaintext)"
+        : "No BYOK API key stored (not required for local Ollama)";
+
+    public string NewProfileNameInput
+    {
+        get => _newProfileNameInput;
+        set => SetProperty(ref _newProfileNameInput, value ?? string.Empty);
+    }
+
+    public WorkspaceProfileEntry? SelectedWorkspaceProfile
+    {
+        get => _selectedWorkspaceProfile;
+        set
+        {
+            if (SetProperty(ref _selectedWorkspaceProfile, value))
+            {
+                ActivateWorkspaceProfileCommand.NotifyCanExecuteChanged();
+            }
+        }
+    }
+
+    public string ActiveWorkspaceLabel
+    {
+        get => _activeWorkspaceLabel;
+        private set => SetProperty(ref _activeWorkspaceLabel, value);
+    }
 
     public IReadOnlyList<SelectionOption<GradeScalePreset>> GradeScaleOptions { get; }
     public IReadOnlyList<SelectionOption<double>> TargetAttendanceOptions { get; }
@@ -1187,6 +1330,304 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
     }
 
+    public async Task<bool> ExportEncryptedVaultAsync(
+        string? destinationPath = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        if (_vaultService is null)
+        {
+            ShowError("Encrypted vault service is unavailable.");
+            return false;
+        }
+
+        var passphrase = VaultPassphraseInput;
+        if (string.IsNullOrWhiteSpace(passphrase) || passphrase.Trim().Length < 8)
+        {
+            ShowError("Enter an encryption passphrase of at least 8 characters before exporting.");
+            return false;
+        }
+
+        var targetPath = destinationPath;
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            if (_dataExportService is null)
+            {
+                ShowError("File save dialog is unavailable right now.");
+                return false;
+            }
+
+            targetPath = await _dataExportService.PickSaveFilePathAsync(
+                $"campusmate-vault-{DateTime.Now:yyyyMMdd}.cmvault",
+                "Export AES-256-GCM Encrypted Vault (.cmvault)",
+                "cmvault",
+                "CampusMate Encrypted Vault",
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(targetPath))
+            {
+                return false;
+            }
+        }
+
+        IsBusy = true;
+        try
+        {
+            var summary = await _vaultService.ExportEncryptedVaultAsync(targetPath, passphrase, cancellationToken);
+            VaultPassphraseInput = string.Empty;
+            var sizeKb = Math.Max(1L, summary.EncryptedBytes / 1024L);
+            ShowSuccess($"Exported AES-256-GCM encrypted vault \"{Path.GetFileName(summary.FilePath)}\" ({sizeKb:N0} KB).");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
+        {
+            ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> ImportEncryptedVaultAsync(
+        string? sourcePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        if (_vaultService is null)
+        {
+            ShowError("Encrypted vault service is unavailable.");
+            return false;
+        }
+
+        var passphrase = VaultPassphraseInput;
+        if (string.IsNullOrWhiteSpace(passphrase))
+        {
+            ShowError("Enter your vault passphrase before importing.");
+            return false;
+        }
+
+        var targetPath = sourcePath;
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            if (_dataExportService is null)
+            {
+                ShowError("File open dialog is unavailable right now.");
+                return false;
+            }
+
+            targetPath = await _dataExportService.PickOpenFilePathAsync(
+                "Restore AES-256-GCM Encrypted Vault (.cmvault)",
+                "cmvault",
+                "CampusMate Encrypted Vault",
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(targetPath))
+            {
+                return false;
+            }
+        }
+
+        IsBusy = true;
+        try
+        {
+            var summary = await _vaultService.ImportEncryptedVaultAsync(targetPath, passphrase, cancellationToken);
+            VaultPassphraseInput = string.Empty;
+            RefreshDatabaseStatus();
+            ShowSuccess($"Decrypted & restored encrypted vault ({summary.TableCount} tables verified). Please re-verify or sign in if accounts changed.");
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
+        {
+            ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> SaveAiSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return false;
+        }
+
+        var trimmedEndpoint = (AiEndpointUrlInput ?? string.Empty).Trim();
+        var trimmedModel = (AiModelNameInput ?? string.Empty).Trim();
+        if (!Uri.TryCreate(trimmedEndpoint, UriKind.Absolute, out var parsedEndpoint) ||
+            !AiStudyAssistantService.IsSafeAiEndpointUri(parsedEndpoint))
+        {
+            ShowError("Endpoint must be HTTPS or local HTTP loopback (localhost / 127.0.0.1).");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(trimmedModel))
+        {
+            ShowError("Enter a valid model name (e.g. llama3.2 or gpt-4o-mini).");
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            _preferencesService?.SaveAiAssistantEnabled(AiAssistantEnabled);
+            _preferencesService?.SaveAiEndpointUrl(trimmedEndpoint);
+            _preferencesService?.SaveAiModelName(trimmedModel);
+            AiEndpointUrlInput = trimmedEndpoint;
+            AiModelNameInput = trimmedModel;
+
+            if (!string.IsNullOrWhiteSpace(AiApiKeyInput))
+            {
+                if (_credentialStore is null)
+                {
+                    ShowError("Encrypted credential keystore is unavailable.");
+                    return false;
+                }
+
+                await _credentialStore.SaveSecretAsync(
+                    AiStudyAssistantService.ApiKeySecretName,
+                    AiApiKeyInput.Trim(),
+                    cancellationToken);
+                AiApiKeyInput = string.Empty;
+                HasSavedAiApiKey = true;
+            }
+
+            ShowSuccess("Saved AI endpoint settings" + (HasSavedAiApiKey ? " and encrypted BYOK key locally." : "."));
+            return true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task ClearAiApiKeyAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsBusy || _credentialStore is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await _credentialStore.DeleteSecretAsync(AiStudyAssistantService.ApiKeySecretName, cancellationToken);
+            AiApiKeyInput = string.Empty;
+            HasSavedAiApiKey = false;
+            ShowSuccess("Cleared stored BYOK API key from the encrypted local keystore.");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void CreateWorkspaceProfile()
+    {
+        if (_profileService is null || IsBusy)
+        {
+            return;
+        }
+
+        var name = (NewProfileNameInput ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            ShowError("Enter a profile display name before creating a workspace.");
+            return;
+        }
+
+        try
+        {
+            var entry = _profileService.CreateProfile(name);
+            NewProfileNameInput = string.Empty;
+            RefreshWorkspaceProfiles();
+            SelectedWorkspaceProfile = WorkspaceProfiles.FirstOrDefault(p => p.Id == entry.Id) ?? SelectedWorkspaceProfile;
+            ShowSuccess($"Created workspace profile \"{entry.DisplayName}\". Select it and click Activate to switch.");
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+    }
+
+    public void ActivateWorkspaceProfile()
+    {
+        if (_profileService is null || SelectedWorkspaceProfile is null || IsBusy)
+        {
+            return;
+        }
+
+        if (_profileService.SetActiveProfile(SelectedWorkspaceProfile.Id))
+        {
+            var activatedName = SelectedWorkspaceProfile.DisplayName;
+            RefreshWorkspaceProfiles();
+            ShowSuccess($"Active workspace set to \"{activatedName}\". Restart CampusMate to open its isolated database.");
+        }
+        else
+        {
+            ShowError("Could not activate the selected workspace profile.");
+        }
+    }
+
+    private void RefreshWorkspaceProfiles()
+    {
+        WorkspaceProfiles.Clear();
+        if (_profileService is null)
+        {
+            ActiveWorkspaceLabel = "Default Workspace";
+            return;
+        }
+
+        var list = _profileService.GetProfiles();
+        foreach (var profile in list)
+        {
+            WorkspaceProfiles.Add(profile);
+        }
+
+        var active = list.FirstOrDefault(p => p.IsActive) ?? list.FirstOrDefault();
+        SelectedWorkspaceProfile = active;
+        ActiveWorkspaceLabel = active is null ? "Default Workspace" : $"{active.DisplayName} ({active.RelativeDatabasePath})";
+    }
+
+    private async Task RefreshAiKeyStatusAsync()
+    {
+        if (_credentialStore is null || _cleanedUp)
+        {
+            return;
+        }
+
+        try
+        {
+            var existing = await _credentialStore.LoadSecretAsync(AiStudyAssistantService.ApiKeySecretName);
+            if (!_cleanedUp)
+            {
+                HasSavedAiApiKey = !string.IsNullOrWhiteSpace(existing);
+            }
+        }
+        catch
+        {
+            // Keep UI responsive if keystore isn't initialized yet.
+        }
+    }
+
     private void OnDownloadStateChanged(AppUpdateDownloadResult state)
     {
         if (_cleanedUp)
@@ -1222,6 +1663,8 @@ public sealed class SettingsViewModel : PageViewModelBase
         _currentPasswordInput = string.Empty;
         _newPasswordInput = string.Empty;
         _confirmNewPasswordInput = string.Empty;
+        _vaultPassphraseInput = string.Empty;
+        _aiApiKeyInput = string.Empty;
         _generatedRecoveryKey = null;
         _currentPasswordError = null;
         _newPasswordError = null;

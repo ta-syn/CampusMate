@@ -114,6 +114,16 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                                <Button Classes="primary-btn compact-btn"
+                                        AutomationProperties.Name="Generate study flashcards"
+                                        ToolTip.Tip="Generate active-recall Q&amp;A flashcards from this note"
+                                        Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).GenerateFlashcardsCommand}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <PathIcon Width="13" Height="13" Data="{StaticResource IconSpark}" />
+                                        <TextBlock Text="Flashcards" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="secondary-btn compact-btn"
                                         AutomationProperties.Name="Export note as Markdown"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).ExportNoteMarkdownCommand}"
@@ -139,6 +149,47 @@
                         <Border Classes="cm-elevated-card" Padding="18">
                             <components:MarkdownNoteView MarkdownText="{Binding Content}" />
                         </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Active-Recall Flashcards Preview Card (Offline Heuristic or Opt-In AI) -->
+                <Border Classes="cm-card" IsVisible="{Binding IsFlashcardsOpen}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Width="15" Height="15" Foreground="{DynamicResource PrimaryBrush}" Data="{StaticResource IconSpark}" />
+                                    <TextBlock Classes="section-title" FontSize="17" Text="Active-Recall Flashcards" />
+                                    <components:StatusBadge Text="Study Preview" Tone="Accent" ShowDot="False" />
+                                </StackPanel>
+                                <TextBlock Classes="meta-text" Text="Generated on demand from the opened note for active-recall practice." />
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="ghost-btn compact-btn"
+                                    VerticalAlignment="Top"
+                                    AutomationProperties.Name="Close flashcards preview"
+                                    Command="{Binding CloseFlashcardsCommand}"
+                                    Content="Close" />
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding GeneratedFlashcards}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:AiFlashcardItem">
+                                    <Border Classes="cm-elevated-card" Padding="14,12">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="card-title" FontSize="13.5" TextWrapping="Wrap" Text="{Binding Question}" />
+                                            <TextBlock Classes="supporting-text" FontSize="13" TextWrapping="Wrap" Text="{Binding Answer}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 

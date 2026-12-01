@@ -492,6 +492,186 @@
                     </StackPanel>
                 </Border>
 
+                <!-- 3B. Encrypted Vault Backup & E2EE Folder Sync (.cmvault) -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="Encrypted Vault &amp; E2EE Sync (.cmvault)" />
+                                    <components:StatusBadge Text="AES-256-GCM · PBKDF2 600k"
+                                                            Tone="Success"
+                                                            ShowDot="True" />
+                                </StackPanel>
+                                <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
+                                           Text="Export or restore a zero-leak encrypted database snapshot for safe cloud folder sync (iCloud Drive, OneDrive, Google Drive) or offline archival." />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                            <TextBox Grid.Column="0"
+                                     Classes="cm-input"
+                                     MaxLength="128"
+                                     PasswordChar="•"
+                                     RevealPassword="False"
+                                     AutomationProperties.Name="Vault Encryption Passphrase"
+                                     PlaceholderText="Enter vault encryption passphrase (minimum 8 characters)..."
+                                     Text="{Binding VaultPassphraseInput, Mode=TwoWay}" />
+
+                            <Button Grid.Column="1"
+                                    Classes="primary-btn"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Export Encrypted Vault"
+                                    Command="{Binding ExportEncryptedVaultCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconLock}" />
+                                    <TextBlock Text="Export .cmvault..." VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="2"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Import Encrypted Vault"
+                                    Command="{Binding ImportEncryptedVaultCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconUpload}" />
+                                    <TextBlock Text="Restore .cmvault..." VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3C. Opt-In AI Study Assistant (Local Ollama / BYOK) -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="AI Study Assistant (Opt-In)" />
+                                    <components:StatusBadge Text="{Binding AiAssistantStatusText}"
+                                                            Tone="Accent"
+                                                            ShowDot="False" />
+                                </StackPanel>
+                                <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
+                                           Text="Off by default. Enable only when you want flashcard &amp; syllabus generation routed to local Ollama or an explicit HTTPS OpenAI-compatible BYOK endpoint." />
+                            </StackPanel>
+
+                            <ToggleSwitch Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.Name="Enable Opt-In AI Assistant"
+                                          IsChecked="{Binding AiAssistantEnabled, Mode=TwoWay}"
+                                          OnContent="Enabled"
+                                          OffContent="Offline" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="1.5*,*,*" ColumnSpacing="12">
+                            <components:FormField Grid.Column="0"
+                                                  Label="OpenAI-Compatible Endpoint"
+                                                  HelperText="HTTPS or local loopback HTTP only">
+                                <TextBox Classes="cm-input"
+                                         MaxLength="240"
+                                         AutomationProperties.Name="AI Endpoint URL"
+                                         PlaceholderText="http://localhost:11434/v1/chat/completions"
+                                         Text="{Binding AiEndpointUrlInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Model Identifier"
+                                                  HelperText="e.g. llama3.2, qwen2.5, gpt-4o-mini">
+                                <TextBox Classes="cm-input"
+                                         MaxLength="100"
+                                         AutomationProperties.Name="AI Model Name"
+                                         PlaceholderText="llama3.2"
+                                         Text="{Binding AiModelNameInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="2"
+                                                  Label="BYOK API Key (Write-Only)"
+                                                  HelperText="{Binding AiKeyStatusText}">
+                                <TextBox Classes="cm-input"
+                                         MaxLength="200"
+                                         PasswordChar="•"
+                                         RevealPassword="False"
+                                         AutomationProperties.Name="BYOK AI API Key"
+                                         PlaceholderText="Optional secret key (stored encrypted)..."
+                                         Text="{Binding AiApiKeyInput, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary-btn"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Save AI Settings"
+                                    Command="{Binding SaveAiSettingsCommand}"
+                                    Content="Save AI Settings" />
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding HasSavedAiApiKey}"
+                                    AutomationProperties.Name="Clear Saved AI API Key"
+                                    Command="{Binding ClearAiApiKeyCommand}"
+                                    Content="Clear Stored Key" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3D. Multi-Profile Workspaces -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Classes="section-title"
+                                               Text="Multi-Profile Workspaces" />
+                                    <components:StatusBadge Text="{Binding ActiveWorkspaceLabel}"
+                                                            Tone="Primary"
+                                                            ShowDot="True" />
+                                </StackPanel>
+                                <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
+                                           Text="Keep separate isolated SQLite databases on shared computers. Activating a profile applies on the next app launch." />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="10">
+                            <ComboBox Grid.Column="0"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Select Workspace Profile"
+                                      ItemsSource="{Binding WorkspaceProfiles}"
+                                      SelectedItem="{Binding SelectedWorkspaceProfile, Mode=TwoWay}" />
+
+                            <Button Grid.Column="1"
+                                    Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Activate Selected Workspace Profile"
+                                    Command="{Binding ActivateWorkspaceProfileCommand}"
+                                    Content="Activate Profile" />
+
+                            <TextBox Grid.Column="2"
+                                     Classes="cm-input"
+                                     MaxLength="60"
+                                     AutomationProperties.Name="New Workspace Profile Name"
+                                     PlaceholderText="New workspace name (e.g. Research Lab)..."
+                                     Text="{Binding NewProfileNameInput, Mode=TwoWay}" />
+
+                            <Button Grid.Column="3"
+                                    Classes="primary-btn"
+                                    IsEnabled="{Binding !IsBusy}"
+                                    AutomationProperties.Name="Create Workspace Profile"
+                                    Command="{Binding CreateWorkspaceProfileCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconPlus}" />
+                                    <TextBlock Text="Create Profile" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- 4. Structured Table Pattern: Verified Environment Info -->
                 <Border Classes="cm-card">
                     <StackPanel Spacing="14">

@@ -139,7 +139,7 @@
                                   HelperText="Optional study notes or topic breakdown (max 1000 chars)"
                                   ErrorMessage="{Binding DescriptionError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="6"
+                         TabIndex="11"
                          MaxLength="1000"
                          AutomationProperties.Name="Study Task Description"
                          PlaceholderText="Practice exercises, chapters to review, or checklist notes..."
@@ -152,7 +152,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="7"
+                        TabIndex="12"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel study task form"
@@ -160,7 +160,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="8"
+                        TabIndex="13"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save study task"
                         Command="{Binding SaveTaskCommand}"

@@ -176,7 +176,7 @@
                                   HelperText="Optional instructions, deliverables, or rubric checklist (max 2000 characters)"
                                   ErrorMessage="{Binding DescriptionError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="10"
+                         TabIndex="13"
                          MaxLength="2000"
                          AutomationProperties.Name="Assignment Description"
                          PlaceholderText="Deliverables, submission portal link, or grading notes..."
@@ -189,7 +189,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="11"
+                        TabIndex="14"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel assignment form"
@@ -197,9 +197,9 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="12"
+                        TabIndex="15"
                         IsEnabled="{Binding !IsSaving}"
-                         AutomationProperties.Name="Save assignment"
+                        AutomationProperties.Name="Save assignment"
                         Command="{Binding SaveAssignmentCommand}"
                         Content="{Binding SaveButtonLabel}" />
             </StackPanel>

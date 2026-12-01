@@ -20,6 +20,8 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     private readonly INoteService _noteService;
     private readonly ICourseService _courseService;
     private readonly IDataExportService? _dataExportService;
+    private readonly IAiStudyAssistantService? _aiAssistantService;
+    private bool _isFlashcardsOpen;
 
     private int? _editingNoteId;
     private NoteListItem? _pendingDeleteItem;
@@ -59,13 +61,14 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     public NotesViewModel(
         INoteService noteService,
         ICourseService courseService,
-        IDataExportService? dataExportService = null)
+        IDataExportService? dataExportService = null,
+        IAiStudyAssistantService? aiAssistantService = null)
         : base(
             section: AppSection.Notes,
             title: "Notes",
-            subtitle: "Markdown lecture notes, #tags, live preview, pinning & snippet search",
+            subtitle: "Markdown lecture notes, #tags, live preview, AI flashcards & search",
             description:
-                "Capture rich Markdown notes (up to 100k chars), organize with #tags, pin essentials, and export .md.")
+                "Capture rich Markdown notes (up to 100k chars), organize with #tags, generate active-recall flashcards, and export .md.")
     {
         ArgumentNullException.ThrowIfNull(noteService);
         ArgumentNullException.ThrowIfNull(courseService);
@@ -73,6 +76,8 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         _noteService = noteService;
         _courseService = courseService;
         _dataExportService = dataExportService;
+        _aiAssistantService = aiAssistantService;
+        GeneratedFlashcards = [];
 
         EditorCourseOptions = [new(null, "Independent Note (No Course)")];
         _selectedEditorCourse = EditorCourseOptions[0];
@@ -124,6 +129,10 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         ExportNoteMarkdownCommand = new AsyncRelayCommand<NoteListItem>(
             ExportNoteMarkdownAsync,
             item => item is not null && _dataExportService is not null);
+        GenerateFlashcardsCommand = new AsyncRelayCommand<NoteListItem>(
+            GenerateFlashcardsAsync,
+            item => item is not null && _aiAssistantService is not null && !IsSaving);
+        CloseFlashcardsCommand = new RelayCommand(() => IsFlashcardsOpen = false);
 
         InitializationTask = LoadNotesAsync();
     }
@@ -419,6 +428,51 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     public string? TagsError { get => _tagsError; private set => SetProperty(ref _tagsError, value); }
     public IRelayCommand ToggleMarkdownPreviewCommand { get; }
     public IAsyncRelayCommand<NoteListItem> ExportNoteMarkdownCommand { get; }
+    public ObservableCollection<AiFlashcardItem> GeneratedFlashcards { get; }
+    public bool IsFlashcardsOpen
+    {
+        get => _isFlashcardsOpen;
+        set => SetProperty(ref _isFlashcardsOpen, value);
+    }
+    public IAsyncRelayCommand<NoteListItem> GenerateFlashcardsCommand { get; }
+    public IRelayCommand CloseFlashcardsCommand { get; }
+
+    public async Task GenerateFlashcardsAsync(NoteListItem? note, CancellationToken cancellationToken = default)
+    {
+        if (note is null || _aiAssistantService is null || IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var cards = await _aiAssistantService.GenerateFlashcardsAsync(
+                note.Title,
+                note.Content,
+                useOfflineHeuristicFallback: true,
+                cancellationToken);
+
+            GeneratedFlashcards.Clear();
+            foreach (var card in cards)
+            {
+                GeneratedFlashcards.Add(card);
+            }
+
+            IsFlashcardsOpen = GeneratedFlashcards.Count > 0;
+            ShowSuccess(GeneratedFlashcards.Count > 0
+                ? $"Generated {GeneratedFlashcards.Count} active-recall flashcards for \"{note.Title}\"."
+                : "Add headings, bullet points, or checklists to generate flashcards from this note.");
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
 
     public IAsyncRelayCommand RefreshCommand { get; }
     public IRelayCommand BeginCreateNoteCommand { get; }

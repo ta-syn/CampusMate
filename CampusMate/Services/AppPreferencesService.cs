@@ -209,6 +209,64 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public bool LoadAiAssistantEnabled()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.AiAssistantEnabled ?? false;
+        }
+    }
+
+    public void SaveAiAssistantEnabled(bool enabled)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.AiAssistantEnabled = enabled;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public string LoadAiEndpointUrl()
+    {
+        lock (_syncLock)
+        {
+            var val = ReadPayloadUnsafe()?.AiEndpointUrl;
+            return string.IsNullOrWhiteSpace(val) ? "http://localhost:11434/v1/chat/completions" : val.Trim();
+        }
+    }
+
+    public void SaveAiEndpointUrl(string endpointUrl)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.AiEndpointUrl = string.IsNullOrWhiteSpace(endpointUrl)
+                ? "http://localhost:11434/v1/chat/completions"
+                : endpointUrl.Trim();
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public string LoadAiModelName()
+    {
+        lock (_syncLock)
+        {
+            var val = ReadPayloadUnsafe()?.AiModelName;
+            return string.IsNullOrWhiteSpace(val) ? "llama3.2" : val.Trim();
+        }
+    }
+
+    public void SaveAiModelName(string modelName)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.AiModelName = string.IsNullOrWhiteSpace(modelName) ? "llama3.2" : modelName.Trim();
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     private PreferencesPayload? ReadPayloadUnsafe()
     {
         try
@@ -270,5 +328,8 @@ public sealed class AppPreferencesService : IAppPreferencesService
         public int? ActiveSemesterId { get; set; }
         public bool? SidebarCollapsed { get; set; }
         public bool? DesktopNotificationsEnabled { get; set; }
+        public bool? AiAssistantEnabled { get; set; }
+        public string? AiEndpointUrl { get; set; }
+        public string? AiModelName { get; set; }
     }
 }

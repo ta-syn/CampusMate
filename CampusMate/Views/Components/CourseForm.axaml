@@ -127,6 +127,7 @@
                                       HelperText="Used in Visual Class Routine Grid &amp; Analytics Charts (e.g., #0EA5E9)"
                                       ErrorMessage="{Binding ColorHexError}">
                     <TextBox Classes="cm-input cm-mono"
+                             TabIndex="9"
                              MaxLength="16"
                              AutomationProperties.Name="Course Color Hex"
                              PlaceholderText="#0EA5E9"
@@ -163,7 +164,7 @@
                                   HelperText="Optional syllabus summary or personal course notes (max 1000 chars)"
                                   ErrorMessage="{Binding DescriptionError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="5"
+                         TabIndex="10"
                          MaxLength="1000"
                          AutomationProperties.Name="Course Description"
                          PlaceholderText="Brief overview, prerequisites, or lab focus..."
@@ -176,7 +177,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="6"
+                        TabIndex="11"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel course form"
@@ -184,7 +185,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="7"
+                        TabIndex="12"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save course"
                         Command="{Binding SaveCourseCommand}"
