@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using CampusMate.ViewModels;
 using CampusMate.Views.Assignments;
@@ -81,7 +82,7 @@ public sealed class ViewLocator : IDataTemplate
             Padding = new Thickness(20),
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
-            BorderBrush = Brushes.IndianRed,
+            [!Border.BorderBrushProperty] = new DynamicResourceExtension("DangerBrush"),
             Child = new TextBlock
             {
                 Text = message,

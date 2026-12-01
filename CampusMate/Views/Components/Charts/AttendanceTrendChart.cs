@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Views.Components.Charts;
@@ -20,10 +21,25 @@ public sealed class AttendanceTrendChart : Control
         AvaloniaProperty.Register<AttendanceTrendChart, IReadOnlyList<AttendanceBarPoint>?>(nameof(Items));
 
     private INotifyCollectionChanged? _subscribedCollection;
+    private IDisposable? _themeSubscription;
 
     static AttendanceTrendChart()
     {
         AffectsRender<AttendanceTrendChart>(ItemsProperty);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, InvalidateVisual);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
     }
 
     public IReadOnlyList<AttendanceBarPoint>? Items
@@ -161,13 +177,6 @@ public sealed class AttendanceTrendChart : Control
         }
     }
 
-    private IBrush ResolveBrush(string key, IBrush fallback)
-    {
-        if (this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b)
-        {
-            return b;
-        }
-
-        return fallback;
-    }
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        ThemeResourceHelper.ResolveBrush(this, key, fallback);
 }

@@ -1,16 +1,19 @@
 using System;
+using System.Collections.Generic;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Services;
 
 /// <summary>
-/// Controls runtime Light/Dark/System ThemeVariant switching with zero startup flash,
-/// listens live to OS appearance changes when set to System, and persists selections cleanly.
+/// Controls runtime Light/Dark/System ThemeVariant and 10-palette color theme switching
+/// with zero startup flash, live OS appearance tracking, and persistent preferences.
 /// </summary>
 public sealed class ThemeService : IThemeService, IDisposable
 {
@@ -19,6 +22,8 @@ public sealed class ThemeService : IThemeService, IDisposable
     private readonly Func<bool>? _systemDarkOverride;
     private Application? _attachedApp;
     private IPlatformSettings? _attachedPlatformSettings;
+    private ResourceDictionary? _activeDynamicThemeDict;
+    private AppColorTheme? _appliedResourceColorTheme;
     private bool _osListenerAttached;
     private bool _disposed;
 
@@ -52,8 +57,9 @@ public sealed class ThemeService : IThemeService, IDisposable
 
         AttachOsThemeListener();
 
+        CurrentColorTheme = _preferencesService?.LoadColorTheme() ?? ThemeCatalog.DefaultColorTheme;
         var initialTheme = _preferencesService?.LoadThemeMode() ?? AppThemeMode.System;
-        ApplyTheme(initialTheme, persistPreference: false);
+        ApplyAppearanceAndPalette(initialTheme, CurrentColorTheme, persistMode: false, persistColor: false);
     }
 
     public AppThemeMode CurrentTheme { get; private set; }
@@ -65,6 +71,12 @@ public sealed class ThemeService : IThemeService, IDisposable
         _ => ResolveSystemIsDark() ? AppThemeMode.Dark : AppThemeMode.Light
     };
 
+    public AppColorTheme CurrentColorTheme { get; private set; } = ThemeCatalog.DefaultColorTheme;
+
+    public ThemeDefinition CurrentThemeDefinition => ThemeCatalog.GetDefinition(CurrentColorTheme);
+
+    public IReadOnlyList<ThemeDefinition> AvailableColorThemes => ThemeCatalog.AllThemes;
+
     public bool IsDarkTheme => EffectiveTheme == AppThemeMode.Dark;
 
     public bool IsLightMode => CurrentTheme == AppThemeMode.Light;
@@ -75,7 +87,13 @@ public sealed class ThemeService : IThemeService, IDisposable
 
     public event Action<AppThemeMode>? ThemeChanged;
 
-    public void SetTheme(AppThemeMode mode) => ApplyTheme(mode, persistPreference: true);
+    public event Action<AppColorTheme>? ColorThemeChanged;
+
+    public void SetTheme(AppThemeMode mode) =>
+        ApplyAppearanceAndPalette(mode, CurrentColorTheme, persistMode: true, persistColor: false);
+
+    public void SetColorTheme(AppColorTheme colorTheme) =>
+        ApplyAppearanceAndPalette(CurrentTheme, colorTheme, persistMode: false, persistColor: true);
 
     public void ToggleTheme() => SetTheme(CurrentTheme switch
     {
@@ -102,13 +120,23 @@ public sealed class ThemeService : IThemeService, IDisposable
         ThemeChanged?.Invoke(CurrentTheme);
     }
 
-    private void ApplyTheme(AppThemeMode mode, bool persistPreference)
+    private void ApplyAppearanceAndPalette(
+        AppThemeMode mode,
+        AppColorTheme colorTheme,
+        bool persistMode,
+        bool persistColor)
     {
         CurrentTheme = mode;
+        CurrentColorTheme = colorTheme;
 
-        if (persistPreference)
+        if (persistMode)
         {
             _preferencesService?.SaveThemeMode(mode);
+        }
+
+        if (persistColor)
+        {
+            _preferencesService?.SaveColorTheme(colorTheme);
         }
 
         AttachOsThemeListener();
@@ -116,8 +144,15 @@ public sealed class ThemeService : IThemeService, IDisposable
         if (_applyThemeOverride is not null)
         {
             _applyThemeOverride(mode);
+            if (persistColor)
+            {
+                ColorThemeChanged?.Invoke(colorTheme);
+            }
+            ThemeChanged?.Invoke(mode);
+            return;
         }
-        else if (Application.Current is { } app)
+
+        if (Application.Current is { } app)
         {
             var variant = mode switch
             {
@@ -126,24 +161,62 @@ public sealed class ThemeService : IThemeService, IDisposable
                 _ => ThemeVariant.Default
             };
 
+            void ApplyOnUi()
+            {
+                EnsurePaletteDictionaryApplied(app, colorTheme);
+                if (app.RequestedThemeVariant != variant)
+                {
+                    app.RequestedThemeVariant = variant;
+                }
+
+                if (persistColor)
+                {
+                    ColorThemeChanged?.Invoke(colorTheme);
+                }
+
+                ThemeChanged?.Invoke(mode);
+            }
+
             if (Dispatcher.UIThread.CheckAccess())
             {
-                app.RequestedThemeVariant = variant;
-                ThemeChanged?.Invoke(mode);
+                ApplyOnUi();
             }
             else
             {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    app.RequestedThemeVariant = variant;
-                    ThemeChanged?.Invoke(mode);
-                });
+                Dispatcher.UIThread.Post(ApplyOnUi);
             }
 
             return;
         }
 
+        if (persistColor)
+        {
+            ColorThemeChanged?.Invoke(colorTheme);
+        }
+
         ThemeChanged?.Invoke(mode);
+    }
+
+    private void EnsurePaletteDictionaryApplied(Application app, AppColorTheme colorTheme)
+    {
+        if (_appliedResourceColorTheme == colorTheme &&
+            _activeDynamicThemeDict is not null &&
+            app.Resources.MergedDictionaries.Contains(_activeDynamicThemeDict))
+        {
+            return;
+        }
+
+        var definition = ThemeCatalog.GetDefinition(colorTheme);
+        var nextDictionary = ThemeResourceDictionaryBuilder.BuildThemeContainer(definition);
+
+        if (_activeDynamicThemeDict is not null)
+        {
+            app.Resources.MergedDictionaries.Remove(_activeDynamicThemeDict);
+        }
+
+        app.Resources.MergedDictionaries.Add(nextDictionary);
+        _activeDynamicThemeDict = nextDictionary;
+        _appliedResourceColorTheme = colorTheme;
     }
 
     private bool ResolveSystemIsDark()
@@ -178,6 +251,27 @@ public sealed class ThemeService : IThemeService, IDisposable
         }
 
         _disposed = true;
+        if (_activeDynamicThemeDict is not null &&
+            Application.Current is { } currentApp)
+        {
+            var dictToRemove = _activeDynamicThemeDict;
+            _activeDynamicThemeDict = null;
+            _appliedResourceColorTheme = null;
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                currentApp.Resources.MergedDictionaries.Remove(dictToRemove);
+            }
+            else
+            {
+                Dispatcher.UIThread.Post(() => currentApp.Resources.MergedDictionaries.Remove(dictToRemove));
+            }
+        }
+        else
+        {
+            _activeDynamicThemeDict = null;
+            _appliedResourceColorTheme = null;
+        }
+
         if (_attachedApp is not null)
         {
             _attachedApp.ActualThemeVariantChanged -= OnAppActualThemeVariantChanged;

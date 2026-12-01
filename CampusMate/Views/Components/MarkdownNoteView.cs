@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
+using CampusMate.Infrastructure;
 using CampusMate.Services;
 
 namespace CampusMate.Views.Components;
@@ -19,6 +20,7 @@ public sealed class MarkdownNoteView : Border
         AvaloniaProperty.Register<MarkdownNoteView, string?>(nameof(MarkdownText));
 
     private readonly StackPanel _container;
+    private IDisposable? _themeSubscription;
 
     public MarkdownNoteView()
     {
@@ -27,6 +29,20 @@ public sealed class MarkdownNoteView : Border
             Spacing = 8
         };
         Child = _container;
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, RebuildBlocks);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
     }
 
     public string? MarkdownText
@@ -112,7 +128,7 @@ public sealed class MarkdownNoteView : Border
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
             Background = item.IsChecked
-                ? ResolveBrush("SuccessBrush", Brushes.MediumSeaGreen)
+                ? ResolveBrush("SuccessSoftBrush", Brushes.MediumSeaGreen)
                 : Brushes.Transparent,
             BorderBrush = item.IsChecked
                 ? ResolveBrush("SuccessBrush", Brushes.MediumSeaGreen)
@@ -125,7 +141,7 @@ public sealed class MarkdownNoteView : Border
                 FontWeight = FontWeight.Bold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = Brushes.White
+                Foreground = ResolveBrush("SuccessForegroundBrush", Brushes.White)
             }
         };
         Grid.SetColumn(box, 0);
@@ -250,13 +266,6 @@ public sealed class MarkdownNoteView : Border
         return tb;
     }
 
-    private IBrush ResolveBrush(string key, IBrush fallback)
-    {
-        if (this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b)
-        {
-            return b;
-        }
-
-        return fallback;
-    }
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        ThemeResourceHelper.ResolveBrush(this, key, fallback);
 }

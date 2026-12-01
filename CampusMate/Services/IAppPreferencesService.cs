@@ -13,6 +13,8 @@ public interface IAppPreferencesService
     string PreferencesFilePath { get; }
     AppThemeMode LoadThemeMode();
     void SaveThemeMode(AppThemeMode mode);
+    AppColorTheme LoadColorTheme() => AppColorTheme.Obsidian;
+    void SaveColorTheme(AppColorTheme theme) { }
     bool LoadAutoCheckUpdates();
     void SaveAutoCheckUpdates(bool enabled);
     GradeScalePreset LoadGradeScalePreset();

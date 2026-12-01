@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -191,6 +192,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
+        SelectColorThemeCommand = new RelayCommand<AppColorTheme>(SelectColorTheme);
+
+        ColorThemeOptions = ThemeOptionViewModel.CreateCatalogOptions(
+            _themeService.AvailableColorThemes,
+            _themeService.CurrentColorTheme);
 
         OpenPasswordFormCommand = new RelayCommand(OpenPasswordForm, () => CanOpenPasswordForm && !IsBusy);
         CancelPasswordFormCommand = new RelayCommand(CancelPasswordForm, () => !IsBusy);
@@ -452,6 +458,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
+    public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
     public IRelayCommand OpenPasswordFormCommand { get; }
     public IRelayCommand CancelPasswordFormCommand { get; }
     public IRelayCommand SubmitChangePasswordCommand { get; }
@@ -791,17 +798,30 @@ public sealed class SettingsViewModel : PageViewModelBase
             CheckedAtUtc: null,
             StatusMessage: "Automatic update check runs on launch.");
 
+    public IReadOnlyList<ThemeOptionViewModel> ColorThemeOptions { get; }
+    public string ActiveColorThemeName => _themeService.CurrentThemeDefinition.Name;
+    public string ActiveColorThemeSeriesCode => _themeService.CurrentThemeDefinition.SeriesCode;
+    public string ActiveColorThemeTagline => _themeService.CurrentThemeDefinition.Tagline;
+    public IBrush ActivePrimarySwatchBrush =>
+        ColorThemeOptions.FirstOrDefault(x => x.Id == _themeService.CurrentColorTheme)?.PrimarySwatchBrush
+        ?? Brushes.Black;
+
     public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
     public bool IsLightTheme => !_themeService.IsDarkTheme;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ActiveThemeLabel => _themeService.CurrentTheme switch
     {
-        AppThemeMode.System => _themeService.IsDarkTheme
-            ? "System · Obsidian Dark (#09090B)"
-            : "System · Obsidian Light (#F7F7F8)",
-        AppThemeMode.Dark => "Obsidian Dark (#09090B)",
-        _ => "Obsidian Light (#F7F7F8)"
+        AppThemeMode.System => $"System · {ActiveColorThemeName} {(IsDarkTheme ? "Dark" : "Light")}",
+        AppThemeMode.Dark => $"{ActiveColorThemeName} · Dark",
+        _ => $"{ActiveColorThemeName} · Light"
     };
+
+    private void SelectColorTheme(AppColorTheme colorTheme)
+    {
+        _themeService.SetColorTheme(colorTheme);
+        var definition = _themeService.CurrentThemeDefinition;
+        ShowSuccess($"Applied {definition.Name} theme (Series {definition.SeriesCode}).");
+    }
 
     public void OpenPasswordForm()
     {
@@ -1915,10 +1935,15 @@ public sealed class SettingsViewModel : PageViewModelBase
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        ThemeOptionViewModel.SyncSelection(ColorThemeOptions, _themeService.CurrentColorTheme);
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsLightTheme));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ActiveThemeLabel));
+        OnPropertyChanged(nameof(ActiveColorThemeName));
+        OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
+        OnPropertyChanged(nameof(ActiveColorThemeTagline));
+        OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
     }
 
     private void OnAuthStateChanged(Student? _)

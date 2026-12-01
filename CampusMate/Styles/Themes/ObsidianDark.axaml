@@ -193,4 +193,18 @@
     <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource ForegroundColor}" />
 
+    <!-- Brand & Chart Tokens -->
+    <Color x:Key="BrandSecondaryColor">#A1A1AA</Color>
+    <SolidColorBrush x:Key="BrandSecondaryBrush" Color="{StaticResource BrandSecondaryColor}" />
+    <Color x:Key="BrandInfoAccentColor">#60A5FA</Color>
+    <SolidColorBrush x:Key="BrandInfoAccentBrush" Color="{StaticResource BrandInfoAccentColor}" />
+    <Color x:Key="Chart1Color">#E4E4E7</Color>
+    <SolidColorBrush x:Key="Chart1Brush" Color="{StaticResource Chart1Color}" />
+    <Color x:Key="Chart2Color">#A1A1AA</Color>
+    <SolidColorBrush x:Key="Chart2Brush" Color="{StaticResource Chart2Color}" />
+    <Color x:Key="Chart3Color">#60A5FA</Color>
+    <SolidColorBrush x:Key="Chart3Brush" Color="{StaticResource Chart3Color}" />
+    <Color x:Key="Chart4Color">#34D399</Color>
+    <SolidColorBrush x:Key="Chart4Brush" Color="{StaticResource Chart4Color}" />
+
 </ResourceDictionary>

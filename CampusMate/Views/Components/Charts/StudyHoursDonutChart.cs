@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Views.Components.Charts;
@@ -19,10 +20,25 @@ public sealed class StudyHoursDonutChart : Control
         AvaloniaProperty.Register<StudyHoursDonutChart, IReadOnlyList<CourseStudySharePoint>?>(nameof(Items));
 
     private INotifyCollectionChanged? _subscribedCollection;
+    private IDisposable? _themeSubscription;
 
     static StudyHoursDonutChart()
     {
         AffectsRender<StudyHoursDonutChart>(ItemsProperty);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, InvalidateVisual);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
     }
 
     public IReadOnlyList<CourseStudySharePoint>? Items
@@ -105,12 +121,13 @@ public sealed class StudyHoursDonutChart : Control
         var drawRadius = ringRadius - (strokeWidth / 2.0);
         var totalMinutes = items.Sum(i => i.Minutes);
         var startAngleDeg = -90.0;
+        var fallbackColor = ThemeResourceHelper.ResolveColor(this, "Chart3Brush", Colors.DodgerBlue);
 
         foreach (var item in items)
         {
             var sliceColor = Color.TryParse(item.ColorHex, out var parsed)
                 ? parsed
-                : Color.Parse("#0EA5E9");
+                : fallbackColor;
             var sliceBrush = new SolidColorBrush(sliceColor);
             var pen = new Pen(sliceBrush, strokeWidth, lineCap: PenLineCap.Flat);
 
@@ -170,7 +187,7 @@ public sealed class StudyHoursDonutChart : Control
                 break;
             }
 
-            var dotColor = Color.TryParse(item.ColorHex, out var c) ? c : Color.Parse("#0EA5E9");
+            var dotColor = Color.TryParse(item.ColorHex, out var c) ? c : fallbackColor;
             context.DrawEllipse(new SolidColorBrush(dotColor), null, new Point(legendX + 4, rowY + 7), 4, 4);
 
             var labelStr = $"{item.CourseCode} · {item.HoursDisplay}";
@@ -181,13 +198,6 @@ public sealed class StudyHoursDonutChart : Control
         }
     }
 
-    private IBrush ResolveBrush(string key, IBrush fallback)
-    {
-        if (this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b)
-        {
-            return b;
-        }
-
-        return fallback;
-    }
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        ThemeResourceHelper.ResolveBrush(this, key, fallback);
 }

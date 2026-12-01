@@ -5,6 +5,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Views.Components.Charts;
@@ -18,10 +19,25 @@ public sealed class StudyHeatmapControl : Control
         AvaloniaProperty.Register<StudyHeatmapControl, IReadOnlyList<StudyHeatmapCell>?>(nameof(Cells));
 
     private INotifyCollectionChanged? _subscribedCollection;
+    private IDisposable? _themeSubscription;
 
     static StudyHeatmapControl()
     {
         AffectsRender<StudyHeatmapControl>(CellsProperty);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, InvalidateVisual);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
     }
 
     public IReadOnlyList<StudyHeatmapCell>? Cells
@@ -96,13 +112,15 @@ public sealed class StudyHeatmapControl : Control
             }
         }
 
+        var chart3Color = ThemeResourceHelper.ResolveColor(this, "Chart3Brush", Colors.DodgerBlue);
+        var chart4Color = ThemeResourceHelper.ResolveColor(this, "Chart4Brush", Colors.MediumSeaGreen);
         var levelBrushes = new IBrush[]
         {
             emptyCellBrush,
-            new SolidColorBrush(Color.Parse("#0E7490")),
-            new SolidColorBrush(Color.Parse("#0EA5E9")),
-            new SolidColorBrush(Color.Parse("#10B981")),
-            new SolidColorBrush(Color.Parse("#34D399"))
+            new SolidColorBrush(Color.FromArgb(0x5A, chart3Color.R, chart3Color.G, chart3Color.B)),
+            new SolidColorBrush(Color.FromArgb(0xA8, chart3Color.R, chart3Color.G, chart3Color.B)),
+            new SolidColorBrush(Color.FromArgb(0xC8, chart4Color.R, chart4Color.G, chart4Color.B)),
+            new SolidColorBrush(chart4Color)
         };
 
         for (var i = 0; i < cells.Count; i++)
@@ -134,13 +152,6 @@ public sealed class StudyHeatmapControl : Control
         context.DrawText(moreText, new Point(lx + 2, legendY));
     }
 
-    private IBrush ResolveBrush(string key, IBrush fallback)
-    {
-        if (this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b)
-        {
-            return b;
-        }
-
-        return fallback;
-    }
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        ThemeResourceHelper.ResolveBrush(this, key, fallback);
 }

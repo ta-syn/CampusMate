@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Views.Components.Charts;
@@ -19,10 +20,25 @@ public sealed class WorkloadTimelineChart : Control
         AvaloniaProperty.Register<WorkloadTimelineChart, IReadOnlyList<WorkloadDayPoint>?>(nameof(Points));
 
     private INotifyCollectionChanged? _subscribedCollection;
+    private IDisposable? _themeSubscription;
 
     static WorkloadTimelineChart()
     {
         AffectsRender<WorkloadTimelineChart>(PointsProperty);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, InvalidateVisual);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
     }
 
     public IReadOnlyList<WorkloadDayPoint>? Points
@@ -76,9 +92,9 @@ public sealed class WorkloadTimelineChart : Control
         var borderBrush = ResolveBrush("BorderSubtleBrush", Brushes.DimGray);
         var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
 
-        var assignBrush = new SolidColorBrush(Color.Parse("#3B82F6"));
-        var examBrush = new SolidColorBrush(Color.Parse("#F43F5E"));
-        var taskBrush = new SolidColorBrush(Color.Parse("#10B981"));
+        var assignBrush = ResolveBrush("Chart3Brush", ResolveBrush("InfoBrush", Brushes.DodgerBlue));
+        var examBrush = ResolveBrush("DangerBrush", Brushes.Crimson);
+        var taskBrush = ResolveBrush("Chart4Brush", ResolveBrush("SuccessBrush", Brushes.MediumSeaGreen));
 
         const double leftPad = 24;
         const double rightPad = 8;
@@ -141,13 +157,6 @@ public sealed class WorkloadTimelineChart : Control
         DrawLegend("Study Tasks", taskBrush);
     }
 
-    private IBrush ResolveBrush(string key, IBrush fallback)
-    {
-        if (this.TryFindResource(key, ActualThemeVariant, out var res) && res is IBrush b)
-        {
-            return b;
-        }
-
-        return fallback;
-    }
+    private IBrush ResolveBrush(string key, IBrush fallback) =>
+        ThemeResourceHelper.ResolveBrush(this, key, fallback);
 }

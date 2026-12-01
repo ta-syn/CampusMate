@@ -33,11 +33,21 @@
                     </StackPanel>
                 </StackPanel>
 
-                <components:ThemeSwitcher Grid.Column="1"
-                                          SelectedMode="{Binding CurrentThemeMode}"
-                                          LightCommand="{Binding SetLightThemeCommand}"
-                                          DarkCommand="{Binding SetDarkThemeCommand}"
-                                          SystemCommand="{Binding SetSystemThemeCommand}" />
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                    <components:ColorThemePicker Options="{Binding ColorThemeOptions}"
+                                                   ActiveThemeName="{Binding ActiveColorThemeName}"
+                                                   ActiveSeriesCode="{Binding ActiveColorThemeSeriesCode}"
+                                                   ActivePrimaryBrush="{Binding ActivePrimarySwatchBrush}"
+                                                   SelectThemeCommand="{Binding SelectColorThemeCommand}" />
+
+                    <components:ThemeSwitcher SelectedMode="{Binding CurrentThemeMode}"
+                                              LightCommand="{Binding SetLightThemeCommand}"
+                                              DarkCommand="{Binding SetDarkThemeCommand}"
+                                              SystemCommand="{Binding SetSystemThemeCommand}" />
+                </StackPanel>
             </Grid>
 
             <!-- Centered Auth Card -->

@@ -139,21 +139,27 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#0EA5E9"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#0EA5E9"
-                                ToolTip.Tip="Obsidian Cyan" />
+                                AutomationProperties.Name="Preset color Sky Cyan"
+                                ToolTip.Tip="Sky Cyan" />
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#3B82F6"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#3B82F6"
+                                AutomationProperties.Name="Preset color Cobalt Blue"
                                 ToolTip.Tip="Cobalt Blue" />
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#10B981"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#10B981"
+                                AutomationProperties.Name="Preset color Emerald"
                                 ToolTip.Tip="Emerald" />
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#8B5CF6"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#8B5CF6"
+                                AutomationProperties.Name="Preset color Violet"
                                 ToolTip.Tip="Violet" />
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#F59E0B"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#F59E0B"
+                                AutomationProperties.Name="Preset color Amber"
                                 ToolTip.Tip="Amber" />
                         <Button Width="24" Height="24" Padding="0" CornerRadius="12" Background="#F43F5E"
                                 Command="{Binding SelectColorPresetCommand}" CommandParameter="#F43F5E"
+                                AutomationProperties.Name="Preset color Rose"
                                 ToolTip.Tip="Rose" />
                     </StackPanel>
                 </StackPanel>

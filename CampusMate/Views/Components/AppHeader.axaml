@@ -102,11 +102,13 @@
                                 CornerRadius="999"
                                 MinWidth="18"
                                 Padding="5,1"
-                                Background="{DynamicResource WarningBrush}">
+                                Background="{DynamicResource WarningSoftBrush}"
+                                BorderBrush="{DynamicResource WarningBrush}"
+                                BorderThickness="1">
                             <TextBlock FontSize="10.5"
                                        FontWeight="Bold"
                                        HorizontalAlignment="Center"
-                                       Foreground="#09090B"
+                                       Foreground="{DynamicResource WarningForegroundBrush}"
                                        Text="{Binding NotificationBadgeText}" />
                         </Border>
                     </StackPanel>
@@ -127,6 +129,12 @@
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+
+                <components:ColorThemePicker Options="{Binding ColorThemeOptions}"
+                                               ActiveThemeName="{Binding ActiveColorThemeName}"
+                                               ActiveSeriesCode="{Binding ActiveColorThemeSeriesCode}"
+                                               ActivePrimaryBrush="{Binding ActivePrimarySwatchBrush}"
+                                               SelectThemeCommand="{Binding SelectColorThemeCommand}" />
 
                 <components:ThemeSwitcher SelectedMode="{Binding CurrentThemeMode}"
                                           LightCommand="{Binding SetLightThemeCommand}"

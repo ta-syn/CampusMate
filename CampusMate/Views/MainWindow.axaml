@@ -25,7 +25,7 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Non-Blocking Async Startup Splash (Matches active Obsidian theme with zero flash) -->
+        <!-- Non-Blocking Async Startup Splash (Matches active selected theme with zero flash) -->
         <Border x:Name="StartupLoadingPanel"
                 Background="{DynamicResource AppBackgroundBrush}"
                 IsVisible="{Binding Converter={x:Static ObjectConverters.IsNull}}">

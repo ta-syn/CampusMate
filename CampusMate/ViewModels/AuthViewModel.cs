@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using CampusMate.Data;
 using CampusMate.Models;
 using CampusMate.Services;
@@ -79,8 +81,13 @@ public sealed class AuthViewModel : BaseViewModel
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
+        SelectColorThemeCommand = new RelayCommand<AppColorTheme>(theme => _themeService.SetColorTheme(theme));
         DismissErrorCommand = new RelayCommand(() => ErrorBannerMessage = null);
         DismissNoticeCommand = new RelayCommand(() => NoticeBannerMessage = null);
+
+        ColorThemeOptions = ThemeOptionViewModel.CreateCatalogOptions(
+            _themeService.AvailableColorThemes,
+            _themeService.CurrentColorTheme);
 
         _themeService.ThemeChanged += OnThemeChanged;
     }
@@ -140,6 +147,12 @@ public sealed class AuthViewModel : BaseViewModel
     };
 
     public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
+    public IReadOnlyList<ThemeOptionViewModel> ColorThemeOptions { get; }
+    public string ActiveColorThemeName => _themeService.CurrentThemeDefinition.Name;
+    public string ActiveColorThemeSeriesCode => _themeService.CurrentThemeDefinition.SeriesCode;
+    public IBrush ActivePrimarySwatchBrush =>
+        ColorThemeOptions.FirstOrDefault(x => x.Id == _themeService.CurrentColorTheme)?.PrimarySwatchBrush
+        ?? Brushes.Black;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ThemeButtonLabel => _themeService.CurrentTheme == AppThemeMode.System
         ? "System"
@@ -244,6 +257,7 @@ public sealed class AuthViewModel : BaseViewModel
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
+    public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
     public IRelayCommand DismissErrorCommand { get; }
     public IRelayCommand DismissNoticeCommand { get; }
 
@@ -571,9 +585,13 @@ public sealed class AuthViewModel : BaseViewModel
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        ThemeOptionViewModel.SyncSelection(ColorThemeOptions, _themeService.CurrentColorTheme);
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
+        OnPropertyChanged(nameof(ActiveColorThemeName));
+        OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
+        OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
     }
 }

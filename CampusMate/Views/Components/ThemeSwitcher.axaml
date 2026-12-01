@@ -8,8 +8,8 @@
             <Button x:Name="LightButton"
                     Classes="cm-seg-btn"
                     Command="{Binding LightCommand, RelativeSource={RelativeSource AncestorType=local:ThemeSwitcher}}"
-                    AutomationProperties.Name="Switch to Obsidian Light Theme"
-                    ToolTip.Tip="Obsidian Light Mode (#F7F7F8)">
+                    AutomationProperties.Name="Switch to Light Mode"
+                    ToolTip.Tip="Light Appearance Mode">
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <PathIcon Width="12"
                               Height="12"
@@ -21,8 +21,8 @@
             <Button x:Name="DarkButton"
                     Classes="cm-seg-btn"
                     Command="{Binding DarkCommand, RelativeSource={RelativeSource AncestorType=local:ThemeSwitcher}}"
-                    AutomationProperties.Name="Switch to Obsidian Dark Theme"
-                    ToolTip.Tip="Obsidian Dark Mode (#09090B)">
+                    AutomationProperties.Name="Switch to Dark Mode"
+                    ToolTip.Tip="Dark Appearance Mode">
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                     <PathIcon Width="12"
                               Height="12"

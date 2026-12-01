@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using CampusMate.Models;
 using CampusMate.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -134,6 +135,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         SetLightThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Light));
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
+        SelectColorThemeCommand = new RelayCommand<AppColorTheme>(theme => _themeService.SetColorTheme(theme));
         OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
         OpenUpdatesSettingsCommand = new RelayCommand(() => Navigate(AppSection.Settings));
         LogoutCommand = new RelayCommand(Logout);
@@ -161,6 +163,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         });
 
         _navigationService.CurrentPageChanged += OnNavigationPageChanged;
+        ColorThemeOptions = ThemeOptionViewModel.CreateCatalogOptions(
+            _themeService.AvailableColorThemes,
+            _themeService.CurrentColorTheme);
         _themeService.ThemeChanged += OnThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
         if (_appUpdateService is not null)
@@ -323,6 +328,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IRelayCommand SetLightThemeCommand { get; }
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
+    public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
     public IRelayCommand OpenProfileCommand { get; }
     public IRelayCommand OpenUpdatesSettingsCommand { get; }
     public IRelayCommand LogoutCommand { get; }
@@ -403,6 +409,12 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     }
 
     public AppThemeMode CurrentThemeMode => _themeService.CurrentTheme;
+    public IReadOnlyList<ThemeOptionViewModel> ColorThemeOptions { get; }
+    public string ActiveColorThemeName => _themeService.CurrentThemeDefinition.Name;
+    public string ActiveColorThemeSeriesCode => _themeService.CurrentThemeDefinition.SeriesCode;
+    public IBrush ActivePrimarySwatchBrush =>
+        ColorThemeOptions.FirstOrDefault(x => x.Id == _themeService.CurrentColorTheme)?.PrimarySwatchBrush
+        ?? Brushes.Black;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ThemeButtonLabel => _themeService.CurrentTheme switch
     {
@@ -607,6 +619,15 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     private void ExecutePaletteAction(string actionKey)
     {
+        if (actionKey.StartsWith("act:palette:", StringComparison.Ordinal))
+        {
+            var themeKey = actionKey["act:palette:".Length..];
+            var parsed = ThemeCatalog.ParseOrDefault(themeKey);
+            _themeService.SetColorTheme(parsed);
+            StatusMessage = $"Applied {ThemeCatalog.GetDefinition(parsed).Name} theme";
+            return;
+        }
+
         switch (actionKey)
         {
             case "act:focus-25":
@@ -634,15 +655,15 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
                 break;
             case "act:theme-dark":
                 _themeService.SetTheme(AppThemeMode.Dark);
-                StatusMessage = "Switched to Obsidian Dark theme";
+                StatusMessage = $"Switched to {_themeService.CurrentThemeDefinition.Name} Dark mode";
                 break;
             case "act:theme-light":
                 _themeService.SetTheme(AppThemeMode.Light);
-                StatusMessage = "Switched to Obsidian Light theme";
+                StatusMessage = $"Switched to {_themeService.CurrentThemeDefinition.Name} Light mode";
                 break;
             case "act:theme-system":
                 _themeService.SetTheme(AppThemeMode.System);
-                StatusMessage = "Switched to System theme";
+                StatusMessage = $"Synced {_themeService.CurrentThemeDefinition.Name} with OS System mode";
                 break;
             case "act:sidebar":
                 ToggleSidebar();
@@ -895,10 +916,14 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     private void OnThemeChanged(AppThemeMode _)
     {
+        ThemeOptionViewModel.SyncSelection(ColorThemeOptions, _themeService.CurrentColorTheme);
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
+        OnPropertyChanged(nameof(ActiveColorThemeName));
+        OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
+        OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
     }
 
     private void OnUpdateStateChanged(AppUpdateCheckResult result)
@@ -976,8 +1001,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             new(0, AppSection.Exams, "Action", "IconPlus", "Schedule Exam", "Add quiz, midterm, final, or practical", "Create", SemanticTone.Primary, "act:new-exam"),
             new(0, AppSection.Notes, "Action", "IconPlus", "Create Study Note", "Write a Markdown note with #tags", "Create", SemanticTone.Primary, "act:new-note"),
             new(0, AppSection.StudyPlanner, "Action", "IconPlus", "New Study Task", "Add goal linked to course or exam", "Create", SemanticTone.Primary, "act:new-task"),
-            new(0, AppSection.Settings, "Theme", "IconMoon", "Switch to Obsidian Dark Mode", "Apply dark surface palette", "Theme", SemanticTone.Neutral, "act:theme-dark"),
-            new(0, AppSection.Settings, "Theme", "IconSun", "Switch to Obsidian Light Mode", "Apply crisp daylight palette", "Theme", SemanticTone.Neutral, "act:theme-light"),
+            new(0, AppSection.Settings, "Theme", "IconMoon", "Switch to Dark Appearance Mode", "Apply calibrated dark palette", "Theme", SemanticTone.Neutral, "act:theme-dark"),
+            new(0, AppSection.Settings, "Theme", "IconSun", "Switch to Light Appearance Mode", "Apply calibrated daylight palette", "Theme", SemanticTone.Neutral, "act:theme-light"),
+            new(0, AppSection.Settings, "Theme", "IconSystem", "Sync Appearance with System", "Follow macOS / OS appearance live", "Theme", SemanticTone.Neutral, "act:theme-system"),
             new(0, AppSection.Dashboard, "Shell", "IconSidebarToggle", "Toggle Compact Sidebar", "Collapse or expand left navigation rail", "View", SemanticTone.Neutral, "act:sidebar"),
             new(0, AppSection.Dashboard, "Alerts", "IconBell", "Refresh Notifications Inbox", "Scan classes, deadlines & attendance alerts", "Alerts", SemanticTone.Warning, "act:refresh-alerts"),
             new(0, AppSection.Settings, "Maintenance", "IconSettings", "Sync Encrypted Vault / Backup", "Open E2EE .cmvault merge & DB maintenance in Settings", "Vault", SemanticTone.Primary, "nav:settings"),
@@ -991,6 +1017,20 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             new(0, AppSection.StudyPlanner, "Navigate", "IconStudyPlanner", "Go to Study Planner", "Focus timer, study tasks & board", "Page", SemanticTone.Accent, "nav:study"),
             new(0, AppSection.Settings, "Navigate", "IconSettings", "Go to Settings", "Appearance, exports, backup & verified updates", "Page", SemanticTone.Accent, "nav:settings")
         };
+
+        foreach (var theme in _themeService.AvailableColorThemes)
+        {
+            actions.Add(new(
+                0,
+                AppSection.Settings,
+                "Theme",
+                "IconPalette",
+                $"Apply {theme.Name} Theme",
+                $"Series {theme.SeriesCode} · {theme.Tagline}",
+                theme.IsDefault ? "Default" : "Palette",
+                SemanticTone.Primary,
+                $"act:palette:{theme.Key}"));
+        }
 
         if (FocusTimer.IsActive)
         {

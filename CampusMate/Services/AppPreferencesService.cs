@@ -63,6 +63,25 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public AppColorTheme LoadColorTheme()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            return ThemeCatalog.ParseOrDefault(payload?.ColorTheme);
+        }
+    }
+
+    public void SaveColorTheme(AppColorTheme theme)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.ColorTheme = ThemeCatalog.GetDefinition(theme).Key;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     public bool LoadAutoCheckUpdates()
     {
         lock (_syncLock)
@@ -410,6 +429,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
     private sealed class PreferencesPayload
     {
         public string? ThemeMode { get; set; }
+        public string? ColorTheme { get; set; }
         public bool? AutoCheckUpdates { get; set; }
         public string? GradeScalePreset { get; set; }
         public double? TargetAttendancePercent { get; set; }
