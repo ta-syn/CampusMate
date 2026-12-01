@@ -348,7 +348,7 @@ public sealed class FocusTimerService : IFocusTimerService
             return;
         }
 
-        if (Application.Current is not null && !Dispatcher.UIThread.CheckAccess())
+        if (Application.Current?.ApplicationLifetime is not null && !Dispatcher.UIThread.CheckAccess())
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -371,7 +371,7 @@ public sealed class FocusTimerService : IFocusTimerService
             return;
         }
 
-        if (Application.Current is not null && !Dispatcher.UIThread.CheckAccess())
+        if (Application.Current?.ApplicationLifetime is not null && !Dispatcher.UIThread.CheckAccess())
         {
             Dispatcher.UIThread.Post(() =>
             {
