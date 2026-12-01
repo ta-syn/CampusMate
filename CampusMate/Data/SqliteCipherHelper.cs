@@ -22,7 +22,11 @@ public static class SqliteCipherHelper
         }
 
         Span<byte> header = stackalloc byte[16];
-        using var stream = File.OpenRead(filePath);
+        using var stream = new FileStream(
+            filePath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
         var read = stream.Read(header);
         return read == 16 && header.SequenceEqual(SqlitePlaintextMagicHeader);
     }
