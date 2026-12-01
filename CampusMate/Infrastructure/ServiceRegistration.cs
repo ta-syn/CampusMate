@@ -28,7 +28,8 @@ public static class ServiceRegistration
         services.AddDbContextFactory<CampusMateDbContext>((provider, options) =>
         {
             var pathProvider = provider.GetRequiredService<IDatabasePathProvider>();
-            options.UseSqlite(pathProvider.GetConnectionString());
+            options.UseSqlite(pathProvider.GetConnectionString())
+                .AddInterceptors(SqliteHardeningInterceptor.Instance);
         });
 
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();

@@ -140,6 +140,22 @@ public sealed class AttendanceService : IAttendanceService
         }
     }
 
+    public Task<PagedResult<AttendanceHistoryItem>> GetAttendanceHistoryPageAsync(
+        int pageNumber,
+        int pageSize = 30,
+        int? courseId = null,
+        AttendanceStatusFilter statusFilter = AttendanceStatusFilter.All,
+        DateOnly? dateFilter = null,
+        string? searchText = null,
+        bool sortAscending = false,
+        CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("AttendanceService.GetAttendanceHistoryPageAsync", async () =>
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            var query = BuildFilteredAttendanceHistoryQuery(context, courseId, statusFilter, dateFilter, searchText, sortAscending);
+            return await query.ExecutePagedAsync(pageNumber, pageSize, a => new AttendanceHistoryItem(a), cancellationToken).ConfigureAwait(false);
+        });
+
     private IQueryable<Attendance> BuildFilteredAttendanceHistoryQuery(
         CampusMateDbContext context,
         int? courseId,
@@ -566,6 +582,7 @@ public sealed class AttendanceService : IAttendanceService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Attendance), existing.SyncId, cancellationToken);
             context.Attendances.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

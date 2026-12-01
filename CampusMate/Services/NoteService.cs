@@ -74,6 +74,66 @@ public sealed class NoteService : INoteService
             cancellationToken: cancellationToken);
     }
 
+    public Task<PagedResult<NoteListItem>> GetNotesPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        int? courseFilter = null,
+        NotePinFilter pinFilter = NotePinFilter.All,
+        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
+        string? tagFilter = null,
+        CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("NoteService.GetNotesPageAsync", async () =>
+        {
+            var normalizedTag = NoteSnippetHelper.NormalizeTagsString(tagFilter);
+            if (!string.IsNullOrEmpty(normalizedTag) || sortBy is NoteSortOption.TitleAsc or NoteSortOption.TitleDesc)
+            {
+                var all = await GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, tagFilter, cancellationToken).ConfigureAwait(false);
+                return all.SlicePaged(pageNumber, pageSize);
+            }
+
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            IQueryable<Note> query = context.Notes.AsNoTracking().Include(n => n.Course);
+
+            if (courseFilter.HasValue)
+            {
+                query = courseFilter.Value == 0
+                    ? query.Where(n => n.CourseId == null)
+                    : query.Where(n => n.CourseId == courseFilter.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(n => n.CourseId == null || n.Course!.SemesterId == activeSemId);
+            }
+
+            query = pinFilter switch
+            {
+                NotePinFilter.PinnedOnly => query.Where(n => n.IsPinned),
+                NotePinFilter.UnpinnedOnly => query.Where(n => !n.IsPinned),
+                _ => query
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
+                query = query.Where(n =>
+                    EF.Functions.Like(n.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    EF.Functions.Like(n.Content, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (n.Tags != null && EF.Functions.Like(n.Tags, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (n.Course != null && EF.Functions.Like(n.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter)));
+            }
+
+            query = sortBy switch
+            {
+                NoteSortOption.RecentlyCreated => query.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id),
+                NoteSortOption.OldestFirst => query.OrderBy(n => n.CreatedAt).ThenBy(n => n.Id),
+                _ => query.OrderByDescending(n => n.UpdatedAt).ThenByDescending(n => n.Id)
+            };
+
+            return await query.ExecutePagedAsync(pageNumber, pageSize, n => new NoteListItem(n, searchText), cancellationToken).ConfigureAwait(false);
+        });
+
     private async Task<(IReadOnlyList<NoteListItem> Items, bool HasMore)> GetNotesCoreAsync(
         int? limit,
         string? searchText,
@@ -436,6 +496,7 @@ public sealed class NoteService : INoteService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Note), existing.SyncId, cancellationToken);
             context.Notes.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

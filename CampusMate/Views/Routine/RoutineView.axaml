@@ -27,11 +27,11 @@
                                        Text="Manage your weekly class timetable by weekday with conflict detection and today's class overview." />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    VerticalAlignment="Center">
-                            <Button Classes="secondary-btn compact-btn"
+                        <WrapPanel Grid.Column="1"
+                                   Orientation="Horizontal"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center">
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,6,4"
                                     Classes.active-primary="{Binding IsGridModeSelected}"
                                     AutomationProperties.Name="Grid View"
                                     ToolTip.Tip="Visual 7-day calendar grid"
@@ -42,21 +42,21 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn compact-btn"
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,6,4"
                                     Classes.active-primary="{Binding IsListModeSelected}"
                                     AutomationProperties.Name="List View"
                                     ToolTip.Tip="Detailed weekly schedule list"
                                     Command="{Binding SetListViewModeCommand}"
                                     Content="List" />
 
-                            <Button Classes="secondary-btn compact-btn"
+                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
                                     Classes.active-primary="{Binding IsMonthModeSelected}"
                                     AutomationProperties.Name="Month View"
                                     ToolTip.Tip="Unified 6x7 monthly calendar (Classes, Assignments, Exams &amp; Study)"
                                     Command="{Binding SetMonthViewModeCommand}"
                                     Content="Month" />
 
-                            <Button Classes="secondary-btn"
+                            <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding HasCourses}"
                                     AutomationProperties.Name="Import Schedule (.ics)"
                                     ToolTip.Tip="Import recurring class slots from an Apple, Google, or Outlook .ics calendar"
@@ -67,7 +67,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn"
+                            <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     AutomationProperties.Name="Export Schedule (.ics)"
                                     ToolTip.Tip="Export weekly classes and deadlines to Apple/Google Calendar (.ics)"
                                     Command="{Binding ExportIcsCommand}">
@@ -77,7 +77,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn refresh-btn"
+                            <Button Classes="secondary-btn refresh-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                     AutomationProperties.Name="Refresh class routine"
@@ -88,7 +88,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="primary-btn"
+                            <Button Classes="primary-btn" Margin="0,0,0,4"
                                     IsEnabled="{Binding HasCourses}"
                                     AutomationProperties.Name="Add Class Schedule"
                                     Command="{Binding BeginAddScheduleCommand}">
@@ -97,7 +97,7 @@
                                     <TextBlock Text="Add Schedule" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                        </WrapPanel>
                     </Grid>
                 </Border>
 
@@ -305,6 +305,15 @@
                                        CancelText="Cancel"
                                        ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                        CancelCommand="{Binding CancelDeleteCommand}" />
+
+        <components:ConfirmationDialog IsOpen="{Binding IsDiscardConfirmVisible}"
+                                       Title="Discard Unsaved Form?"
+                                       Message="You have an open class schedule form with unsaved input. Leaving this section will discard your draft."
+                                       WarningNote="Choose Keep Editing to finish and save this class slot first."
+                                       ConfirmText="Discard &amp; Leave"
+                                       CancelText="Keep Editing"
+                                       ConfirmCommand="{Binding ConfirmDiscardChangesCommand}"
+                                       CancelCommand="{Binding CancelDiscardChangesCommand}" />
     </Grid>
 
 </UserControl>

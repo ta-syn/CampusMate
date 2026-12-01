@@ -55,9 +55,10 @@ if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "==> Stripping any accidental database or symbol files from publish folder..."
+Write-Host "==> Stripping any accidental database, key, or symbol files from publish folder..."
 Get-ChildItem -Path $PublishDir -Recurse -File | Where-Object {
-    $_.Extension -in ".pdb", ".db", ".db-wal", ".db-shm"
+    $_.Extension -in ".pdb", ".db", ".db-wal", ".db-shm", ".dbkey", ".keystore" -or
+    $_.Name -like "*.secrets.json" -or $_.Name -like "*.prefs.json"
 } | Remove-Item -Force
 
 $ExePath = Join-Path $PublishDir "CampusMate.exe"

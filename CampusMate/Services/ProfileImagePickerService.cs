@@ -37,7 +37,7 @@ public sealed class ProfileImagePickerService : IProfileImagePicker
         };
 
         var files = await Dispatcher.UIThread.InvokeAsync(() => storageProvider.OpenFilePickerAsync(options));
-        var selected = files.FirstOrDefault();
+        var selected = files.Count > 0 ? files[0] : null;
         if (selected is null)
         {
             return null;

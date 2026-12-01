@@ -8,8 +8,21 @@ public sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignmen
 {
     public void Configure(EntityTypeBuilder<Assignment> builder)
     {
-        builder.ToTable("Assignments");
+        builder.ToTable("Assignments", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_Assignments_MaxMarks",
+                "\"MaxMarks\" IS NULL OR \"MaxMarks\" > 0");
+            table.HasCheckConstraint(
+                "CK_Assignments_ObtainedMarks",
+                "\"ObtainedMarks\" IS NULL OR \"ObtainedMarks\" >= 0");
+            table.HasCheckConstraint(
+                "CK_Assignments_WeightPercentage",
+                "\"WeightPercentage\" IS NULL OR (\"WeightPercentage\" >= 0 AND \"WeightPercentage\" <= 100)");
+        });
         builder.HasKey(a => a.Id);
+        builder.Property(a => a.SyncId).IsRequired();
+        builder.HasIndex(a => a.SyncId).IsUnique();
 
         builder.Property(a => a.Title).IsRequired().HasMaxLength(160);
         builder.Property(a => a.Description).HasMaxLength(2000);

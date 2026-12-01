@@ -8,6 +8,7 @@ namespace CampusMate.Models;
 public sealed class StudyTask
 {
     public int Id { get; set; }
+    public Guid SyncId { get; set; } = Guid.NewGuid();
     public int? CourseId { get; set; }
     public int? AssignmentId { get; set; }
     public int? ExamId { get; set; }

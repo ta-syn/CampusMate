@@ -22,6 +22,7 @@ public sealed class CampusMateDbContext : DbContext
     public DbSet<Exam> Exams => Set<Exam>();
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<StudyTask> StudyTasks => Set<StudyTask>();
+    public DbSet<SyncTombstone> SyncTombstones => Set<SyncTombstone>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

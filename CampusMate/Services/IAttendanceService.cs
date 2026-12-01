@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -56,6 +57,20 @@ public interface IAttendanceService
         var clamped = Math.Max(1, limit);
         var hasMore = all.Count > clamped;
         return (hasMore ? all.Take(clamped).ToList() : all, hasMore);
+    }
+
+    async Task<PagedResult<AttendanceHistoryItem>> GetAttendanceHistoryPageAsync(
+        int pageNumber,
+        int pageSize = 30,
+        int? courseId = null,
+        AttendanceStatusFilter statusFilter = AttendanceStatusFilter.All,
+        DateOnly? dateFilter = null,
+        string? searchText = null,
+        bool sortAscending = false,
+        CancellationToken cancellationToken = default)
+    {
+        var all = await GetAttendanceHistoryAsync(courseId, statusFilter, dateFilter, searchText, sortAscending, cancellationToken);
+        return all.SlicePaged(pageNumber, pageSize);
     }
 
     Task<(IReadOnlyList<CourseAttendanceSummary> Courses, OverallAttendanceSummary Overall)> GetAttendanceSummariesAsync(

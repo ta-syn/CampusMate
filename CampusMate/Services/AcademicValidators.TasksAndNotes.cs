@@ -311,7 +311,7 @@ public static partial class AcademicValidators
     }
 
     private static void ValidateAssessmentScoreFields(
-        IDictionary<string, string> errors,
+        Dictionary<string, string> errors,
         double? obtainedMarks,
         double? maxMarks,
         double? weightPercentage)

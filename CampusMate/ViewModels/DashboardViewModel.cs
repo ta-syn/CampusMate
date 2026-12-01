@@ -23,6 +23,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     private readonly IStudyPlannerService? _studyPlannerService;
     private readonly IAppPreferencesService? _preferencesService;
     private readonly IAcademicAdvisorService? _advisorService;
+    private readonly INavigationService? _navigationService;
     private string _advisorHeadline = "Analyzing academic workload...";
     private SemanticTone _advisorTone = SemanticTone.Primary;
     private string? _advisorFeedbackMessage;
@@ -72,7 +73,8 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         IDatabaseInitializer databaseInitializer,
         IStudyPlannerService? studyPlannerService = null,
         IAppPreferencesService? preferencesService = null,
-        IAcademicAdvisorService? advisorService = null)
+        IAcademicAdvisorService? advisorService = null,
+        INavigationService? navigationService = null)
         : base(
             section: AppSection.Dashboard,
             title: $"Welcome to {appInfoService.ApplicationName}",
@@ -89,6 +91,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         _studyPlannerService = studyPlannerService;
         _preferencesService = preferencesService;
         _advisorService = advisorService;
+        _navigationService = navigationService;
 
         GreetingHeading = $"Welcome to {appInfoService.ApplicationName}";
         GreetingSubheading = appInfoService.Subtitle;
@@ -113,8 +116,17 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
         ScheduleAdvisorSuggestionCommand = new AsyncRelayCommand<AdvisorStudySuggestion>(
             ApplyAdvisorSuggestionAsync,
             s => s is not null && _advisorService is not null);
+        NavigateToSectionCommand = new RelayCommand<AppSection>(section =>
+        {
+            if (_navigationService is not null && CurrentPageSectionReady(section))
+            {
+                _navigationService.NavigateTo(section);
+            }
+        });
         InitializationTask = LoadDashboardAsync();
     }
+
+    private static bool CurrentPageSectionReady(AppSection section) => Enum.IsDefined(section);
 
     public Task InitializationTask { get; }
 
@@ -170,6 +182,15 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public bool HasNoAttendanceData => !HasAttendanceOverview;
     public bool HasEnrolledCourses => EnrolledCourses.Count > 0;
     public bool HasNoEnrolledCourses => !HasEnrolledCourses;
+    public bool ShowFirstRunChecklist => !IsLoading && !HasEnrolledCourses;
+
+    public IRelayCommand<AppSection> NavigateToSectionCommand { get; }
+
+    protected override void OnIsLoadingChanged(bool isLoading)
+    {
+        base.OnIsLoadingChanged(isLoading);
+        OnPropertyChanged(nameof(ShowFirstRunChecklist));
+    }
     public bool HasUpcomingAssignments => UpcomingAssignments.Count > 0;
     public bool HasNoUpcomingAssignments => !HasUpcomingAssignments;
     public bool HasUpcomingExams => UpcomingExams.Count > 0;
@@ -432,6 +453,7 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
             OnPropertyChanged(nameof(HasNoAttendanceData));
             OnPropertyChanged(nameof(HasEnrolledCourses));
             OnPropertyChanged(nameof(HasNoEnrolledCourses));
+            OnPropertyChanged(nameof(ShowFirstRunChecklist));
             OnPropertyChanged(nameof(HasUpcomingAssignments));
             OnPropertyChanged(nameof(HasNoUpcomingAssignments));
             OnPropertyChanged(nameof(HasUpcomingExams));

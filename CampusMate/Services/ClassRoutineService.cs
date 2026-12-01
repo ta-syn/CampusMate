@@ -337,6 +337,7 @@ public sealed class ClassRoutineService : IClassRoutineService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(ClassSchedule), existing.SyncId, cancellationToken);
             context.ClassSchedules.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

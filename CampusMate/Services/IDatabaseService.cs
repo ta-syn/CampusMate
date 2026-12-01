@@ -20,4 +20,10 @@ public interface IDatabaseService
     Task ExecuteInTransactionAsync(
         Func<CampusMateDbContext, Task> operation,
         CancellationToken cancellationToken = default);
+
+    Task<DatabaseMaintenanceSummary> CompactAndOptimizeAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new DatabaseMaintenanceSummary(0, 0, 0, DateTimeOffset.UtcNow));
+
+    Task<string> BuildDiagnosticsReportAsync(string appVersion, CancellationToken cancellationToken = default) =>
+        Task.FromResult(string.Empty);
 }

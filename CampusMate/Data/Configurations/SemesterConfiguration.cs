@@ -10,6 +10,8 @@ public sealed class SemesterConfiguration : IEntityTypeConfiguration<Semester>
     {
         builder.ToTable("Semesters");
         builder.HasKey(s => s.Id);
+        builder.Property(s => s.SyncId).IsRequired();
+        builder.HasIndex(s => s.SyncId).IsUnique();
 
         builder.Property(s => s.Name).IsRequired().HasMaxLength(60).UseCollation("NOCASE");
         builder.Property(s => s.StartDate);

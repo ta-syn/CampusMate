@@ -8,7 +8,10 @@ public sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
 {
     public void Configure(EntityTypeBuilder<Student> builder)
     {
-        builder.ToTable("Students");
+        builder.ToTable("Students", table =>
+            table.HasCheckConstraint(
+                "CK_Students_FailedLoginCount",
+                "\"FailedLoginCount\" >= 0"));
         builder.HasKey(s => s.Id);
 
         builder.Property(s => s.FullName).IsRequired().HasMaxLength(120);

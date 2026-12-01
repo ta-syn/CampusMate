@@ -226,6 +226,12 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         ToggleSyllabusImporterCommand = new RelayCommand(() => IsSyllabusImporterOpen = !IsSyllabusImporterOpen);
         ParseSyllabusCommand = new AsyncRelayCommand(() => ParseSyllabusAsync(), () => !IsSaving);
         ImportSelectedDraftsCommand = new AsyncRelayCommand(() => ImportSelectedDraftsAsync(), () => SyllabusDrafts.Any(d => d.IsSelected) && !IsSaving);
+        CompleteDueTodayBatchCommand = new AsyncRelayCommand(
+            () => CompleteDueTodayBatchAsync(),
+            () => CanCompleteDueTodayBatch);
+        ClearCompletedTasksCommand = new AsyncRelayCommand(
+            () => ClearCompletedTasksAsync(),
+            () => CanClearCompletedTasks);
 
         if (_focusTimerService is not null)
         {
@@ -573,6 +579,13 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Save Study Task";
 
+    protected override bool IsFormDirty =>
+        IsFormOpen &&
+        (!string.IsNullOrWhiteSpace(TitleInput) ||
+         !string.IsNullOrWhiteSpace(DescriptionInput));
+
+    protected override void DiscardFormChanges() => CancelForm();
+
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
         : $"Delete study task \"{_pendingDeleteItem.Title}\"?";
@@ -780,6 +793,13 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     public IRelayCommand CurrentWeekCommand { get; }
     public IRelayCommand<StudyPlannerDayColumn> SelectPlannerDayCommand { get; }
     public IRelayCommand ClearFiltersCommand { get; }
+    public IAsyncRelayCommand CompleteDueTodayBatchCommand { get; }
+    public IAsyncRelayCommand ClearCompletedTasksCommand { get; }
+
+    public int PendingDueTodayCount => TodayTasks.Count(t => !t.IsCompleted);
+    public bool CanCompleteDueTodayBatch => PendingDueTodayCount > 0 && !IsSaving;
+    public int CompletedTasksCount => _allLoadedTasks.Count(t => t.IsCompleted);
+    public bool CanClearCompletedTasks => CompletedTasksCount > 0 && !IsSaving;
 
     public Task LoadPlannerAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
@@ -1045,6 +1065,89 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         {
             ConfirmDeleteCommand.NotifyCanExecuteChanged();
             IsSaving = false;
+            NotifyBatchActionStates();
+        }
+    }
+
+    public async Task<int> CompleteDueTodayBatchAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+        {
+            return 0;
+        }
+
+        IsSaving = true;
+        NotifyBatchActionStates();
+        try
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(_simulatedNow ?? DateTime.Now);
+            var completedCount = await _plannerService.CompleteDueTasksBatchAsync(todayLocal, cancellationToken);
+            await RefreshAllPlannerDataAsync(cancellationToken);
+
+            if (completedCount > 0)
+            {
+                ShowSuccess($"Completed {completedCount} overdue/due-today study task{(completedCount == 1 ? string.Empty : "s")} transactionally.");
+            }
+            else
+            {
+                ShowSuccess("No overdue or today tasks required completion.");
+            }
+
+            return completedCount;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return 0;
+        }
+        finally
+        {
+            IsSaving = false;
+            NotifyBatchActionStates();
+        }
+    }
+
+    public async Task<int> ClearCompletedTasksAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsSaving)
+        {
+            return 0;
+        }
+
+        IsSaving = true;
+        NotifyBatchActionStates();
+        try
+        {
+            var removedCount = await _plannerService.ClearCompletedTasksAsync(cancellationToken);
+            if (removedCount > 0 && _editingTaskId.HasValue && _editingIsCompleted)
+            {
+                _editingTaskId = null;
+                _editingIsCompleted = false;
+                NotifyFormModeProperties();
+                IsFormOpen = false;
+            }
+
+            await RefreshAllPlannerDataAsync(cancellationToken);
+            if (removedCount > 0)
+            {
+                ShowSuccess($"Cleared {removedCount} completed study task{(removedCount == 1 ? string.Empty : "s")} from SQLite.");
+            }
+            else
+            {
+                ShowSuccess("No completed study tasks were found to clear.");
+            }
+
+            return removedCount;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return 0;
+        }
+        finally
+        {
+            IsSaving = false;
+            NotifyBatchActionStates();
         }
     }
 
@@ -1148,8 +1251,17 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         }
     }
 
-    private void TriggerQueryReload() =>
+    private void TriggerQueryReload(bool resetPage = true)
+    {
+        if (resetPage)
+        {
+            ResetToFirstPage();
+        }
+
         _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
+    }
+
+    protected override void OnPageChanged() => TriggerQueryReload(resetPage: false);
 
     private async Task RefreshAllPlannerDataAsync(CancellationToken cancellationToken)
     {
@@ -1256,6 +1368,17 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(HasNoTodayTasks));
         OnPropertyChanged(nameof(HasOverdueOrUpcomingTasks));
         OnPropertyChanged(nameof(HasNoOverdueOrUpcomingTasks));
+        NotifyBatchActionStates();
+    }
+
+    private void NotifyBatchActionStates()
+    {
+        OnPropertyChanged(nameof(PendingDueTodayCount));
+        OnPropertyChanged(nameof(CanCompleteDueTodayBatch));
+        OnPropertyChanged(nameof(CompletedTasksCount));
+        OnPropertyChanged(nameof(CanClearCompletedTasks));
+        CompleteDueTodayBatchCommand.NotifyCanExecuteChanged();
+        ClearCompletedTasksCommand.NotifyCanExecuteChanged();
     }
 
     private void RebuildWeeklyBoardAndSummary()
@@ -1297,7 +1420,9 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
 
     private async Task RefreshFilteredListOnlyAsync(CancellationToken cancellationToken)
     {
-        var rows = await _plannerService.GetTasksAsync(
+        var page = await _plannerService.GetTasksPageAsync(
+            pageNumber: CurrentPage,
+            pageSize: 30,
             searchText: SearchText,
             statusFilter: SelectedStatusFilter.Value,
             priorityFilter: SelectedPriorityFilter.Value,
@@ -1310,11 +1435,12 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         cancellationToken.ThrowIfCancellationRequested();
 
         FilteredTasks.Clear();
-        foreach (var row in rows)
+        foreach (var row in page.Items)
         {
             FilteredTasks.Add(row);
         }
 
+        ApplyPageMetadata(page);
         OnPropertyChanged(nameof(TaskCountBadgeText));
         NotifyStateProperties();
     }

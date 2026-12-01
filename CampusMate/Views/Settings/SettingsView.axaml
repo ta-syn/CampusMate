@@ -369,6 +369,10 @@
                                       AutomationProperties.Name="Enable desktop OS reminder alerts"
                                       Content="Send native desktop OS notifications for upcoming classes, deadlines &amp; completed focus timers" />
 
+                            <CheckBox IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}"
+                                      AutomationProperties.Name="Keep running in menu bar or system tray when closed"
+                                      Content="Keep running in the menu bar / system tray when closed (preserves Focus Timer &amp; reminder alerts)" />
+
                             <TextBlock Classes="meta-text"
                                        TextWrapping="Wrap"
                                        Text="{Binding UpdatePreserveDataNote}" />
@@ -384,32 +388,32 @@
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <TextBlock Classes="section-title"
                                                Text="Data Storage, Backup &amp; Restore" />
-                                    <components:StatusBadge Text="Offline SQLite WAL"
+                                    <components:StatusBadge Text="SQLCipher AES-256 · WAL"
                                                             Tone="Primary" />
                                 </StackPanel>
                                 <TextBlock Classes="supporting-text"
                                            Text="Export WAL-safe snapshots or restore a verified CampusMate .db backup anytime" />
                             </StackPanel>
 
-                            <StackPanel Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        Spacing="8"
-                                        VerticalAlignment="Center">
-                                <Button Classes="secondary-btn"
+                            <WrapPanel Grid.Column="1"
+                                       Orientation="Horizontal"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center">
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export Printable Academic Report"
                                         ToolTip.Tip="Generate a clean printable HTML academic summary with GPA, courses, schedule &amp; deadlines"
                                         Command="{Binding ExportAcademicReportHtmlCommand}"
                                         Content="Export Report (.html)" />
 
-                                <Button Classes="secondary-btn"
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export Academic Calendar ICS"
                                         ToolTip.Tip="Export class routine &amp; deadlines to .ics calendar file"
                                         Command="{Binding ExportAcademicIcsCommand}"
                                         Content="Export .ics" />
 
-                                <Button Classes="secondary-btn"
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export SQLite Database Backup"
                                         ToolTip.Tip="Save a standalone WAL-safe copy of campusmate.db"
@@ -420,7 +424,21 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Classes="secondary-btn"
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Compact and optimize SQLite database"
+                                        ToolTip.Tip="Truncate WAL journal, prune old tombstones, and reclaim free pages cleanly"
+                                        Command="{Binding CompactDatabaseCommand}"
+                                        Content="Compact DB" />
+
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Export non-PII diagnostics report"
+                                        ToolTip.Tip="Save an anonymized diagnostic summary of SQLite pragmas, migrations, and OS version"
+                                        Command="{Binding ExportDiagnosticsCommand}"
+                                        Content="Diagnostics..." />
+
+                                <Button Classes="secondary-btn" Margin="0,0,0,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Restore SQLite Database Backup"
                                         ToolTip.Tip="Verify and restore a saved CampusMate .db backup"
@@ -430,7 +448,7 @@
                                         <TextBlock Text="Restore Backup..." VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                            </StackPanel>
+                            </WrapPanel>
                         </Grid>
 
                         <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
@@ -510,7 +528,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <TextBox Grid.Column="0"
                                      Classes="cm-input"
                                      MaxLength="128"
@@ -520,27 +538,34 @@
                                      PlaceholderText="Enter vault encryption passphrase (minimum 8 characters)..."
                                      Text="{Binding VaultPassphraseInput, Mode=TwoWay}" />
 
-                            <Button Grid.Column="1"
-                                    Classes="primary-btn"
-                                    IsEnabled="{Binding !IsBusy}"
-                                    AutomationProperties.Name="Export Encrypted Vault"
-                                    Command="{Binding ExportEncryptedVaultCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconLock}" />
-                                    <TextBlock Text="Export .cmvault..." VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                            <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Classes="primary-btn" Margin="0,0,8,4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Export Encrypted Vault"
+                                        Command="{Binding ExportEncryptedVaultCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconLock}" />
+                                        <TextBlock Text="Export .cmvault..." VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
 
-                            <Button Grid.Column="2"
-                                    Classes="secondary-btn"
-                                    IsEnabled="{Binding !IsBusy}"
-                                    AutomationProperties.Name="Import Encrypted Vault"
-                                    Command="{Binding ImportEncryptedVaultCommand}">
-                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconUpload}" />
-                                    <TextBlock Text="Restore .cmvault..." VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
+                                <Button Classes="secondary-btn" Margin="0,0,8,4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Merge Sync Encrypted Vault"
+                                        ToolTip.Tip="Merge peer changes from another device's .cmvault (keeps newer updates per record)"
+                                        Command="{Binding MergeEncryptedVaultCommand}"
+                                        Content="Merge Sync..." />
+
+                                <Button Classes="secondary-btn" Margin="0,0,0,4"
+                                        IsEnabled="{Binding !IsBusy}"
+                                        AutomationProperties.Name="Import Encrypted Vault"
+                                        Command="{Binding ImportEncryptedVaultCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconUpload}" />
+                                        <TextBlock Text="Restore .cmvault..." VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
                         </Grid>
                     </StackPanel>
                 </Border>

@@ -36,7 +36,6 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private bool _isEditorOpen;
     private bool _isDeleteConfirmVisible;
-    private bool _isDiscardConfirmVisible;
     private bool _isMarkdownPreviewOpen = true;
 
     private SelectionOption<int?> _selectedEditorCourse;
@@ -223,12 +222,6 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     {
         get => _isDeleteConfirmVisible;
         private set => SetProperty(ref _isDeleteConfirmVisible, value);
-    }
-
-    public bool IsDiscardConfirmVisible
-    {
-        get => _isDiscardConfirmVisible;
-        private set => SetProperty(ref _isDiscardConfirmVisible, value);
     }
 
     public bool HasUnsavedChanges =>
@@ -864,11 +857,18 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(HasUnsavedChanges));
     }
 
-    private void TriggerQueryReload()
+    private void TriggerQueryReload(bool resetPage = true)
     {
         _notesPageLimit = NotesPageSize;
+        if (resetPage)
+        {
+            ResetToFirstPage();
+        }
+
         _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
     }
+
+    protected override void OnPageChanged() => TriggerQueryReload(resetPage: false);
 
     public async Task LoadMoreNotesAsync(CancellationToken cancellationToken = default)
     {
@@ -947,8 +947,10 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private async Task RefreshFilteredListOnlyAsync(CancellationToken cancellationToken)
     {
-        var (rows, hasMore) = await _noteService.GetNotesPagedAsync(
-            limit: _notesPageLimit,
+        var effectivePageSize = CurrentPage == 1 ? _notesPageLimit : NotesPageSize;
+        var page = await _noteService.GetNotesPageAsync(
+            pageNumber: CurrentPage,
+            pageSize: effectivePageSize,
             searchText: SearchText,
             courseFilter: SelectedCourseFilter.Value,
             pinFilter: SelectedPinFilter,
@@ -959,12 +961,13 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         cancellationToken.ThrowIfCancellationRequested();
 
         FilteredNotes.Clear();
-        foreach (var note in rows)
+        foreach (var note in page.Items)
         {
             FilteredNotes.Add(note);
         }
 
-        HasMoreNotes = hasMore;
+        ApplyPageMetadata(page);
+        HasMoreNotes = page.HasNextPage;
         OnPropertyChanged(nameof(NoteCountBadgeText));
         NotifyStateProperties();
     }

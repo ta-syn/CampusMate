@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using CampusMate.Infrastructure;
 using Microsoft.Data.Sqlite;
 
 namespace CampusMate.Data;
@@ -11,6 +13,8 @@ namespace CampusMate.Data;
 public sealed class DatabasePathProvider : IDatabasePathProvider
 {
     public const string DatabaseFileName = "campusmate.db";
+    private readonly object _keySyncLock = new();
+    private string? _cachedKey;
 
     public DatabasePathProvider()
         : this(GetDefaultDatabaseFilePath())
@@ -33,17 +37,95 @@ public sealed class DatabasePathProvider : IDatabasePathProvider
 
     public string DatabaseFilePath { get; }
 
+    public string DatabaseKeyFilePath => $"{DatabaseFilePath}.dbkey";
+
     public void EnsureDirectoryExists()
     {
         Directory.CreateDirectory(DatabaseDirectory);
+        PersistDatabaseKeyIfMissing();
+    }
+
+    public string GetOrCreateDatabaseKey()
+    {
+        lock (_keySyncLock)
+        {
+            if (File.Exists(DatabaseKeyFilePath))
+            {
+                var existing = File.ReadAllText(DatabaseKeyFilePath).Trim();
+                if (existing.Length >= 32)
+                {
+                    _cachedKey = existing;
+                    FileSecurityHelper.RestrictOwnerOnlyPermissions(DatabaseKeyFilePath);
+                    return existing;
+                }
+            }
+
+            if (string.IsNullOrEmpty(_cachedKey))
+            {
+                var rawBytes = RandomNumberGenerator.GetBytes(32);
+                try
+                {
+                    _cachedKey = Convert.ToHexString(rawBytes);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(rawBytes);
+                }
+            }
+
+            if (Directory.Exists(DatabaseDirectory))
+            {
+                WriteKeyFileAtomically(_cachedKey);
+            }
+
+            return _cachedKey;
+        }
+    }
+
+    private void PersistDatabaseKeyIfMissing()
+    {
+        lock (_keySyncLock)
+        {
+            if (File.Exists(DatabaseKeyFilePath))
+            {
+                FileSecurityHelper.RestrictOwnerOnlyPermissions(DatabaseKeyFilePath);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_cachedKey))
+            {
+                var rawBytes = RandomNumberGenerator.GetBytes(32);
+                try
+                {
+                    _cachedKey = Convert.ToHexString(rawBytes);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(rawBytes);
+                }
+            }
+
+            WriteKeyFileAtomically(_cachedKey);
+        }
+    }
+
+    private void WriteKeyFileAtomically(string keyValue)
+    {
+        var tmp = $"{DatabaseKeyFilePath}.{Guid.NewGuid():N}.tmp";
+        File.WriteAllText(tmp, keyValue);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(tmp);
+        File.Move(tmp, DatabaseKeyFilePath, overwrite: true);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(DatabaseKeyFilePath);
     }
 
     public string GetConnectionString()
     {
+        SqliteHardeningInterceptor.EnsureInitialized();
         var builder = new SqliteConnectionStringBuilder
         {
             DataSource = DatabaseFilePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
+            Password = GetOrCreateDatabaseKey(),
             ForeignKeys = true,
             DefaultTimeout = 5
         };

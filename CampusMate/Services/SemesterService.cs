@@ -156,26 +156,14 @@ public sealed class SemesterService : ISemesterService
         }
     }
 
-    public async Task<Semester?> GetCurrentSemesterAsync(CancellationToken cancellationToken = default)
-    {
-        try
+    public Task<Semester?> GetCurrentSemesterAsync(CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("SemesterService.GetCurrentSemesterAsync", async () =>
         {
-            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            return await context.Semesters
-                .AsNoTracking()
-                .Where(s => s.IsCurrent)
-                .OrderByDescending(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw DatabaseErrorTranslator.Translate(ex, "SemesterService.GetCurrentSemesterAsync");
-        }
-    }
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            return await CampusMateCompiledQueries.FirstOrDefaultAsync(
+                CampusMateCompiledQueries.CurrentSemesters(context),
+                cancellationToken).ConfigureAwait(false);
+        });
 
     public async Task<Semester> EnsureInitialSemesterAsync(
         string? semesterName,
@@ -432,6 +420,7 @@ public sealed class SemesterService : ISemesterService
                     $"Delete restricted on Semester.Id={id} ({linkedCourses} course(s)).");
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Semester), target.SyncId, cancellationToken);
             context.Semesters.Remove(target);
             await context.SaveChangesAsync(cancellationToken);
 

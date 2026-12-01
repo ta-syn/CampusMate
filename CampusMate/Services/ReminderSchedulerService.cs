@@ -27,6 +27,8 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
 
     private readonly object _syncLock = new();
     private readonly Dictionary<string, AppNotificationItem> _itemsById = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ReminderPersistedState> _persistedStates = new(StringComparer.Ordinal);
+    private bool _persistedStatesLoaded;
     private DateTimeOffset? _lastKnownUtcNow;
 
     public ReminderSchedulerService(
@@ -96,6 +98,7 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
 
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
             _lastKnownUtcNow = nowUtc;
 
             // 1. Upcoming or active classes today (within next 45 minutes or in progress)
@@ -214,6 +217,7 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
 
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
             _lastKnownUtcNow = nowUtc;
             if (_itemsById.TryGetValue(id, out var existing) && existing.IsDismissed)
             {
@@ -251,40 +255,55 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
             return;
         }
 
-        var changed = false;
+        Dictionary<string, ReminderPersistedState>? snapshotToSave = null;
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
             if (_itemsById.TryGetValue(id, out var item) && !item.IsRead)
             {
-                _itemsById[id] = item with { IsRead = true };
-                changed = true;
+                var updated = item with { IsRead = true };
+                _itemsById[id] = updated;
+                RecordPersistedStateUnsafe(updated, DateTimeOffset.UtcNow);
+                snapshotToSave = SnapshotPersistedStatesUnsafe();
             }
         }
 
-        if (changed)
+        if (snapshotToSave is not null)
         {
+            _preferencesService.SaveReminderStates(snapshotToSave);
             PublishChanged();
         }
     }
 
     public void MarkAllRead()
     {
-        var changed = false;
+        Dictionary<string, ReminderPersistedState>? snapshotToSave = null;
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
+            var changed = false;
+            var nowUtc = DateTimeOffset.UtcNow;
             foreach (var key in _itemsById.Keys.ToList())
             {
                 var item = _itemsById[key];
                 if (!item.IsRead && !item.IsDismissed)
                 {
-                    _itemsById[key] = item with { IsRead = true };
+                    var updated = item with { IsRead = true };
+                    _itemsById[key] = updated;
+                    RecordPersistedStateUnsafe(updated, nowUtc);
                     changed = true;
                 }
             }
+
+            if (changed)
+            {
+                snapshotToSave = SnapshotPersistedStatesUnsafe();
+            }
         }
 
-        if (changed)
+        if (snapshotToSave is not null)
         {
+            _preferencesService.SaveReminderStates(snapshotToSave);
             PublishChanged();
         }
     }
@@ -296,18 +315,22 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
             return;
         }
 
-        var changed = false;
+        Dictionary<string, ReminderPersistedState>? snapshotToSave = null;
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
             if (_itemsById.TryGetValue(id, out var item) && !item.IsDismissed)
             {
-                _itemsById[id] = item with { IsDismissed = true, IsRead = true };
-                changed = true;
+                var updated = item with { IsDismissed = true, IsRead = true };
+                _itemsById[id] = updated;
+                RecordPersistedStateUnsafe(updated, DateTimeOffset.UtcNow);
+                snapshotToSave = SnapshotPersistedStatesUnsafe();
             }
         }
 
-        if (changed)
+        if (snapshotToSave is not null)
         {
+            _preferencesService.SaveReminderStates(snapshotToSave);
             PublishChanged();
         }
     }
@@ -319,38 +342,53 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
             return;
         }
 
-        var changed = false;
+        Dictionary<string, ReminderPersistedState>? snapshotToSave = null;
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
             var now = nowUtcOverride ?? _lastKnownUtcNow ?? DateTimeOffset.UtcNow;
             _lastKnownUtcNow = now;
             if (_itemsById.TryGetValue(id, out var item) && !item.IsDismissed)
             {
-                _itemsById[id] = item with { SnoozedUntilUtc = now.Add(duration) };
-                changed = true;
+                var updated = item with { SnoozedUntilUtc = now.Add(duration) };
+                _itemsById[id] = updated;
+                RecordPersistedStateUnsafe(updated, now);
+                snapshotToSave = SnapshotPersistedStatesUnsafe();
             }
         }
 
-        if (changed)
+        if (snapshotToSave is not null)
         {
+            _preferencesService.SaveReminderStates(snapshotToSave);
             PublishChanged();
         }
     }
 
     public void ClearReadAndDismissed()
     {
-        var changed = false;
+        Dictionary<string, ReminderPersistedState>? snapshotToSave = null;
         lock (_syncLock)
         {
+            EnsurePersistedStatesLoadedUnsafe();
+            var changed = false;
+            var nowUtc = DateTimeOffset.UtcNow;
             foreach (var key in _itemsById.Where(kv => kv.Value.IsRead && !kv.Value.IsDismissed).Select(kv => kv.Key).ToList())
             {
-                _itemsById[key] = _itemsById[key] with { IsDismissed = true };
+                var updated = _itemsById[key] with { IsDismissed = true };
+                _itemsById[key] = updated;
+                RecordPersistedStateUnsafe(updated, nowUtc);
                 changed = true;
+            }
+
+            if (changed)
+            {
+                snapshotToSave = SnapshotPersistedStatesUnsafe();
             }
         }
 
-        if (changed)
+        if (snapshotToSave is not null)
         {
+            _preferencesService.SaveReminderStates(snapshotToSave);
             PublishChanged();
         }
     }
@@ -382,6 +420,16 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
             return false;
         }
 
+        var isDismissed = false;
+        var isRead = false;
+        DateTimeOffset? snoozedUntilUtc = null;
+        if (_persistedStates.TryGetValue(id, out var savedState))
+        {
+            isDismissed = savedState.IsDismissed;
+            isRead = savedState.IsRead;
+            snoozedUntilUtc = savedState.SnoozedUntilUtc;
+        }
+
         _itemsById[id] = new AppNotificationItem(
             Id: id,
             Category: category,
@@ -392,11 +440,46 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
             Tone: tone,
             TargetSection: targetSection,
             TargetRecordId: targetRecordId,
-            CreatedAtUtc: nowUtc);
+            CreatedAtUtc: nowUtc,
+            SnoozedUntilUtc: snoozedUntilUtc,
+            IsRead: isRead,
+            IsDismissed: isDismissed);
+
+        if (isDismissed || (snoozedUntilUtc.HasValue && snoozedUntilUtc.Value > nowUtc))
+        {
+            return false;
+        }
+
         return true;
     }
 
-    private IReadOnlyList<AppNotificationItem> GetVisibleSnapshotUnsafe(DateTimeOffset now) =>
+    private void EnsurePersistedStatesLoadedUnsafe()
+    {
+        if (_persistedStatesLoaded)
+        {
+            return;
+        }
+
+        _persistedStatesLoaded = true;
+        foreach (var (key, state) in _preferencesService.LoadReminderStates())
+        {
+            _persistedStates[key] = state;
+        }
+    }
+
+    private void RecordPersistedStateUnsafe(AppNotificationItem item, DateTimeOffset nowUtc)
+    {
+        _persistedStates[item.Id] = new ReminderPersistedState(
+            item.IsDismissed,
+            item.IsRead,
+            item.SnoozedUntilUtc,
+            nowUtc);
+    }
+
+    private Dictionary<string, ReminderPersistedState> SnapshotPersistedStatesUnsafe() =>
+        new(_persistedStates, StringComparer.Ordinal);
+
+    private List<AppNotificationItem> GetVisibleSnapshotUnsafe(DateTimeOffset now) =>
         _itemsById.Values
             .Where(n => IsCurrentlyVisible(n, now))
             .OrderBy(n => n.IsRead)

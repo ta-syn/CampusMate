@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CampusMate.Views.Components.PagerBar"
+             x:Name="Root">
+    <Border Classes="cm-card"
+            Padding="14,10"
+            IsVisible="{Binding #Root.IsMultiPage}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <Button Grid.Column="0"
+                    Classes="secondary-btn compact-btn"
+                    IsEnabled="{Binding #Root.HasPreviousPage}"
+                    AutomationProperties.Name="Previous Page"
+                    Command="{Binding #Root.PreviousCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="‹" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="Previous" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <TextBlock Grid.Column="1"
+                       Classes="meta-text"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       FontWeight="Medium"
+                       Text="{Binding #Root.PageSummary}" />
+
+            <Button Grid.Column="2"
+                    Classes="secondary-btn compact-btn"
+                    IsEnabled="{Binding #Root.HasNextPage}"
+                    AutomationProperties.Name="Next Page"
+                    Command="{Binding #Root.NextCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="Next" VerticalAlignment="Center" />
+                    <TextBlock Text="›" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

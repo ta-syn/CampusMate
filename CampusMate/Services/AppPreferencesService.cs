@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -257,12 +259,79 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public bool LoadMinimizeToTrayOnClose()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.MinimizeToTrayOnClose ?? false;
+        }
+    }
+
+    public void SaveMinimizeToTrayOnClose(bool enabled)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.MinimizeToTrayOnClose = enabled;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     public void SaveAiModelName(string modelName)
     {
         lock (_syncLock)
         {
             var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
             payload.AiModelName = string.IsNullOrWhiteSpace(modelName) ? "llama3.2" : modelName.Trim();
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public IReadOnlyDictionary<string, ReminderPersistedState> LoadReminderStates()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            if (payload?.ReminderStates is null || payload.ReminderStates.Count == 0)
+            {
+                return new Dictionary<string, ReminderPersistedState>(StringComparer.Ordinal);
+            }
+
+            var cutoffUtc = DateTimeOffset.UtcNow.AddDays(-30);
+            var loaded = new Dictionary<string, ReminderPersistedState>(StringComparer.Ordinal);
+            foreach (var (key, state) in payload.ReminderStates)
+            {
+                if (!string.IsNullOrWhiteSpace(key) && state is not null && state.UpdatedAtUtc >= cutoffUtc)
+                {
+                    loaded[key] = state;
+                }
+            }
+
+            return loaded;
+        }
+    }
+
+    public void SaveReminderStates(IReadOnlyDictionary<string, ReminderPersistedState> states)
+    {
+        ArgumentNullException.ThrowIfNull(states);
+
+        lock (_syncLock)
+        {
+            var cutoffUtc = DateTimeOffset.UtcNow.AddDays(-30);
+            var pruned = new Dictionary<string, ReminderPersistedState>(StringComparer.Ordinal);
+            foreach (var (key, state) in states)
+            {
+                if (!string.IsNullOrWhiteSpace(key) &&
+                    state is not null &&
+                    state.UpdatedAtUtc >= cutoffUtc &&
+                    (state.IsDismissed || state.IsRead || state.SnoozedUntilUtc.HasValue))
+                {
+                    pruned[key] = state;
+                }
+            }
+
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.ReminderStates = pruned;
             WritePayloadUnsafe(payload);
         }
     }
@@ -299,7 +368,9 @@ public sealed class AppPreferencesService : IAppPreferencesService
 
             var json = JsonSerializer.Serialize(payload, JsonOptions);
             File.WriteAllText(tempPath, json);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempPath);
             File.Move(tempPath, _preferencesFilePath, overwrite: true);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(_preferencesFilePath);
         }
         catch (Exception ex)
         {
@@ -328,8 +399,10 @@ public sealed class AppPreferencesService : IAppPreferencesService
         public int? ActiveSemesterId { get; set; }
         public bool? SidebarCollapsed { get; set; }
         public bool? DesktopNotificationsEnabled { get; set; }
+        public bool? MinimizeToTrayOnClose { get; set; }
         public bool? AiAssistantEnabled { get; set; }
         public string? AiEndpointUrl { get; set; }
         public string? AiModelName { get; set; }
+        public Dictionary<string, ReminderPersistedState>? ReminderStates { get; set; }
     }
 }

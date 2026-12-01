@@ -15,7 +15,8 @@ public sealed class CampusMateDbContextFactory : IDesignTimeDbContextFactory<Cam
         pathProvider.EnsureDirectoryExists();
 
         var optionsBuilder = new DbContextOptionsBuilder<CampusMateDbContext>();
-        optionsBuilder.UseSqlite(pathProvider.GetConnectionString());
+        optionsBuilder.UseSqlite(pathProvider.GetConnectionString())
+            .AddInterceptors(SqliteHardeningInterceptor.Instance);
 
         return new CampusMateDbContext(optionsBuilder.Options);
     }

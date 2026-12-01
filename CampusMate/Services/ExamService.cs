@@ -101,6 +101,76 @@ public sealed class ExamService : IExamService
         }
     }
 
+    public Task<PagedResult<ExamListItem>> GetExamsPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        ExamStatusFilter statusFilter = ExamStatusFilter.All,
+        ExamType? examTypeFilter = null,
+        int? courseId = null,
+        ExamSortOption sortBy = ExamSortOption.NearestFirst,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("ExamService.GetExamsPageAsync", async () =>
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            var todayStart = todayLocal.ToDateTime(TimeOnly.MinValue);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+            IQueryable<Exam> query = context.Exams
+                .AsNoTracking()
+                .Include(e => e.Course);
+
+            if (courseId.HasValue && courseId.Value > 0)
+            {
+                query = query.Where(e => e.CourseId == courseId.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(e => e.Course.SemesterId == activeSemId);
+            }
+
+            if (examTypeFilter.HasValue)
+            {
+                query = query.Where(e => e.ExamType == examTypeFilter.Value);
+            }
+
+            query = statusFilter switch
+            {
+                ExamStatusFilter.Upcoming => query.Where(e => e.ExamDate >= todayStart),
+                ExamStatusFilter.Completed => query.Where(e => e.ExamDate < todayStart),
+                _ => query
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
+                query = query.Where(e =>
+                    EF.Functions.Like(e.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (e.Location != null && EF.Functions.Like(e.Location, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (e.Notes != null && EF.Functions.Like(e.Notes, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    EF.Functions.Like(e.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    EF.Functions.Like(e.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter));
+            }
+
+            query = sortBy switch
+            {
+                ExamSortOption.LatestFirst => query.OrderByDescending(e => e.ExamDate).ThenBy(e => EF.Functions.Collate(e.Title, "NOCASE")),
+                ExamSortOption.RecentlyAdded => query.OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id),
+                ExamSortOption.Title => query.OrderBy(e => EF.Functions.Collate(e.Title, "NOCASE")).ThenBy(e => e.ExamDate),
+                _ => query
+                    .OrderBy(e => e.ExamDate < todayStart)
+                    .ThenBy(e => e.ExamDate)
+                    .ThenBy(e => EF.Functions.Collate(e.Title, "NOCASE"))
+            };
+
+            return await query.ExecutePagedAsync(
+                pageNumber,
+                pageSize,
+                e => AcademicDeadlinesCalculator.ToExamListItem(e, todayLocal),
+                cancellationToken).ConfigureAwait(false);
+        });
+
     public async Task<ExamListItem?> GetExamByIdAsync(
         int id,
         DateTime? currentDateTime = null,
@@ -288,6 +358,7 @@ public sealed class ExamService : IExamService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Exam), existing.SyncId, cancellationToken);
             context.Exams.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

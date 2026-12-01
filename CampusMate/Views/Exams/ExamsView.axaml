@@ -329,6 +329,13 @@
                         </ListBox>
                     </StackPanel>
                 </Border>
+
+                <components:PagerBar PageSummary="{Binding PageSummary}"
+                                     HasPreviousPage="{Binding HasPreviousPage}"
+                                     HasNextPage="{Binding HasNextPage}"
+                                     IsMultiPage="{Binding IsMultiPage}"
+                                     PreviousCommand="{Binding PreviousPageCommand}"
+                                     NextCommand="{Binding NextPageCommand}" />
             </StackPanel>
         </components:PageContainer>
 
@@ -351,6 +358,15 @@
                                        CancelText="Cancel"
                                        ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                        CancelCommand="{Binding CancelDeleteCommand}" />
+
+        <components:ConfirmationDialog IsOpen="{Binding IsDiscardConfirmVisible}"
+                                       Title="Discard Unsaved Form?"
+                                       Message="You have an open exam form with unsaved input. Leaving this section will discard your draft."
+                                       WarningNote="Choose Keep Editing to finish and save this exam first."
+                                       ConfirmText="Discard &amp; Leave"
+                                       CancelText="Keep Editing"
+                                       ConfirmCommand="{Binding ConfirmDiscardChangesCommand}"
+                                       CancelCommand="{Binding CancelDiscardChangesCommand}" />
     </Grid>
 
 </UserControl>

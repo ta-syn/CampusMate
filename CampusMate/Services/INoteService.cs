@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -46,6 +47,20 @@ public interface INoteService
         var clamped = Math.Max(1, limit);
         var hasMore = all.Count > clamped;
         return (hasMore ? all.Take(clamped).ToList() : all, hasMore);
+    }
+
+    async Task<PagedResult<NoteListItem>> GetNotesPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        int? courseFilter = null,
+        NotePinFilter pinFilter = NotePinFilter.All,
+        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
+        string? tagFilter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var all = await GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, tagFilter, cancellationToken);
+        return all.SlicePaged(pageNumber, pageSize);
     }
 
     Task<NoteListItem?> GetNoteByIdAsync(int id, CancellationToken cancellationToken = default);

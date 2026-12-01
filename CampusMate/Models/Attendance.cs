@@ -8,6 +8,7 @@ namespace CampusMate.Models;
 public sealed class Attendance
 {
     public int Id { get; set; }
+    public Guid SyncId { get; set; } = Guid.NewGuid();
     public int CourseId { get; set; }
     public DateOnly ClassDate { get; set; }
     public AttendanceSessionType SessionType { get; set; } = AttendanceSessionType.Regular;

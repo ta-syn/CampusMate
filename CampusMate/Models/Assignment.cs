@@ -9,6 +9,7 @@ namespace CampusMate.Models;
 public sealed class Assignment
 {
     public int Id { get; set; }
+    public Guid SyncId { get; set; } = Guid.NewGuid();
     public int CourseId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }

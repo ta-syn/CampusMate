@@ -362,9 +362,19 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         set { if (SetProperty(ref _colorHexInput, value ?? string.Empty)) ColorHexError = null; }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public IReadOnlyList<(string Name, string Hex)> ColorPresets => CourseColorPalette.Presets;
     public string? ColorHexError { get => _colorHexError; private set => SetProperty(ref _colorHexError, value); }
     private string? _colorHexError;
+
+    protected override bool IsFormDirty =>
+        IsFormOpen &&
+        (!string.IsNullOrWhiteSpace(CourseCodeInput) ||
+         !string.IsNullOrWhiteSpace(CourseNameInput) ||
+         !string.IsNullOrWhiteSpace(InstructorNameInput) ||
+         !string.IsNullOrWhiteSpace(DescriptionInput));
+
+    protected override void DiscardFormChanges() => CancelForm();
 
     public string SemesterNameInput
     {

@@ -28,15 +28,28 @@ public static class PasswordHasher
         }
 
         var saltBytes = RandomNumberGenerator.GetBytes(SaltSizeBytes);
-        var keyBytes = Rfc2898DeriveBytes.Pbkdf2(
-            Encoding.UTF8.GetBytes(password),
-            saltBytes,
-            IterationCount,
-            HashAlgorithmName.SHA256,
-            KeySizeBytes);
+        var passwordBytes = Encoding.UTF8.GetBytes(password);
+        byte[]? keyBytes = null;
+        try
+        {
+            keyBytes = Rfc2898DeriveBytes.Pbkdf2(
+                passwordBytes,
+                saltBytes,
+                IterationCount,
+                HashAlgorithmName.SHA256,
+                KeySizeBytes);
 
-        var formattedHash = $"{Version2Prefix}{IterationCount.ToString(CultureInfo.InvariantCulture)}${Convert.ToBase64String(keyBytes)}";
-        return (formattedHash, Convert.ToBase64String(saltBytes));
+            var formattedHash = $"{Version2Prefix}{IterationCount.ToString(CultureInfo.InvariantCulture)}${Convert.ToBase64String(keyBytes)}";
+            return (formattedHash, Convert.ToBase64String(saltBytes));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(passwordBytes);
+            if (keyBytes is not null)
+            {
+                CryptographicOperations.ZeroMemory(keyBytes);
+            }
+        }
     }
 
     public static bool Verify(string? password, string? storedHash, string? storedSalt) =>
@@ -83,16 +96,30 @@ public static class PasswordHasher
                 return false;
             }
 
-            var actualHashBytes = Rfc2898DeriveBytes.Pbkdf2(
-                Encoding.UTF8.GetBytes(password),
-                saltBytes,
-                iterations,
-                HashAlgorithmName.SHA256,
-                expectedHashBytes.Length);
+            var passwordBytes = Encoding.UTF8.GetBytes(password);
+            byte[]? actualHashBytes = null;
+            try
+            {
+                actualHashBytes = Rfc2898DeriveBytes.Pbkdf2(
+                    passwordBytes,
+                    saltBytes,
+                    iterations,
+                    HashAlgorithmName.SHA256,
+                    expectedHashBytes.Length);
 
-            var valid = CryptographicOperations.FixedTimeEquals(actualHashBytes, expectedHashBytes);
-            needsUpgrade = valid && (!isVersioned || iterations < IterationCount);
-            return valid;
+                var valid = CryptographicOperations.FixedTimeEquals(actualHashBytes, expectedHashBytes);
+                needsUpgrade = valid && (!isVersioned || iterations < IterationCount);
+                return valid;
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(passwordBytes);
+                CryptographicOperations.ZeroMemory(expectedHashBytes);
+                if (actualHashBytes is not null)
+                {
+                    CryptographicOperations.ZeroMemory(actualHashBytes);
+                }
+            }
         }
         catch (FormatException)
         {

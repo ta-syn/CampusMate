@@ -83,7 +83,7 @@ public sealed class MarkdownNoteView : Border
         _ => new TextBlock()
     };
 
-    private Control BuildHeading(MarkdownHeadingBlock heading)
+    private SelectableTextBlock BuildHeading(MarkdownHeadingBlock heading)
     {
         var fontSize = heading.Level switch
         {
@@ -96,7 +96,7 @@ public sealed class MarkdownNoteView : Border
         return tb;
     }
 
-    private Control BuildChecklist(MarkdownChecklistBlock item)
+    private Grid BuildChecklist(MarkdownChecklistBlock item)
     {
         var row = new Grid
         {
@@ -143,7 +143,7 @@ public sealed class MarkdownNoteView : Border
         return row;
     }
 
-    private Control BuildListRow(string marker, IReadOnlyList<MarkdownInlineSpan> inlines)
+    private Grid BuildListRow(string marker, IReadOnlyList<MarkdownInlineSpan> inlines)
     {
         var row = new Grid
         {
@@ -170,7 +170,7 @@ public sealed class MarkdownNoteView : Border
         return row;
     }
 
-    private Control BuildQuote(MarkdownQuoteBlock quote)
+    private Border BuildQuote(MarkdownQuoteBlock quote)
     {
         var inner = BuildRichText(quote.Inlines, 13.5, FontWeight.Normal);
         inner.FontStyle = FontStyle.Italic;
@@ -186,7 +186,7 @@ public sealed class MarkdownNoteView : Border
         };
     }
 
-    private Control BuildCodeBlock(MarkdownCodeBlock code)
+    private Border BuildCodeBlock(MarkdownCodeBlock code)
     {
         return new Border
         {

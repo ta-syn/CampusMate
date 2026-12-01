@@ -35,6 +35,8 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly ISecureCredentialStore? _credentialStore;
     private readonly IEncryptedVaultService? _vaultService;
     private readonly IWorkspaceProfileService? _profileService;
+    private readonly IDatabaseService? _databaseService;
+    private readonly string _appVersion;
 
     private CancellationTokenSource? _updateCheckCts;
     private bool _cleanedUp;
@@ -42,6 +44,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     private bool _isCheckingForUpdates;
     private bool _autoCheckForUpdates;
     private bool _desktopNotificationsEnabled;
+    private bool _minimizeToTrayOnClose;
     private bool _isDownloadingUpdate;
     private double _updateDownloadProgress;
     private string? _updateDownloadMessage;
@@ -98,7 +101,8 @@ public sealed class SettingsViewModel : PageViewModelBase
         ISemesterService? semesterService = null,
         ISecureCredentialStore? credentialStore = null,
         IEncryptedVaultService? vaultService = null,
-        IWorkspaceProfileService? profileService = null)
+        IWorkspaceProfileService? profileService = null,
+        IDatabaseService? databaseService = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
@@ -131,8 +135,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         _credentialStore = credentialStore;
         _vaultService = vaultService;
         _profileService = profileService;
+        _databaseService = databaseService;
+        _appVersion = appInfoService.Version;
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
         _desktopNotificationsEnabled = preferencesService?.LoadDesktopNotificationsEnabled() ?? false;
+        _minimizeToTrayOnClose = preferencesService?.LoadMinimizeToTrayOnClose() ?? false;
         _aiAssistantEnabled = preferencesService?.LoadAiAssistantEnabled() ?? false;
         _aiEndpointUrlInput = preferencesService?.LoadAiEndpointUrl() ?? "http://localhost:11434/v1/chat/completions";
         _aiModelNameInput = preferencesService?.LoadAiModelName() ?? "llama3.2";
@@ -226,6 +233,9 @@ public sealed class SettingsViewModel : PageViewModelBase
         ImportEncryptedVaultCommand = new AsyncRelayCommand(
             () => ImportEncryptedVaultAsync(),
             () => !IsBusy && _vaultService is not null);
+        MergeEncryptedVaultCommand = new AsyncRelayCommand(
+            () => MergeEncryptedVaultAsync(),
+            () => !IsBusy && _vaultService is not null);
         SaveAiSettingsCommand = new AsyncRelayCommand(
             () => SaveAiSettingsAsync(),
             () => !IsBusy);
@@ -238,6 +248,12 @@ public sealed class SettingsViewModel : PageViewModelBase
         ActivateWorkspaceProfileCommand = new RelayCommand(
             ActivateWorkspaceProfile,
             () => !IsBusy && _profileService is not null && SelectedWorkspaceProfile is not null);
+        CompactDatabaseCommand = new AsyncRelayCommand(
+            () => CompactDatabaseAsync(),
+            () => !IsBusy && _databaseService is not null);
+        ExportDiagnosticsCommand = new AsyncRelayCommand(
+            () => ExportDiagnosticsAsync(),
+            () => !IsBusy && _databaseService is not null && _dataExportService is not null);
 
         DismissFeedbackCommand = new RelayCommand(() => FeedbackMessage = null);
 
@@ -262,8 +278,11 @@ public sealed class SettingsViewModel : PageViewModelBase
     public string DatabasePath { get; }
     public string PreferencesPath { get; }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public string AccountSecuritySummary => "Offline Registration & Login (PBKDF2-SHA256)";
-    public string StorageEngineSummary => "SQLite Write-Ahead Logging (WAL) · ForeignKeys=True · Restrict / SetNull";
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
+    public string StorageEngineSummary => "SQLCipher AES-256 + WAL · ForeignKeys=True · secure_delete=ON";
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public string IsolationPrivacyNote => OperatingSystem.IsMacOS()
         ? "Every user who installs CampusMate gets their own private database inside their local macOS " +
           "Application Support user folder — no personal student accounts or academic data are bundled inside the installer."
@@ -272,6 +291,7 @@ public sealed class SettingsViewModel : PageViewModelBase
               "AppData\\Local user folder — no personal student accounts or academic data are bundled inside the installer."
             : "Every user who installs CampusMate gets their own private database inside their local " +
               "application data folder — no personal student accounts or academic data are bundled inside the installer.";
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public string ManualBackupCommandHint =>
         "Use Export Backup (.db) above while running (WAL online backup), or quit CampusMate (" +
         (OperatingSystem.IsMacOS() ? "Cmd + Q" : "Alt + F4") +
@@ -326,10 +346,13 @@ public sealed class SettingsViewModel : PageViewModelBase
                 CancelRestoreCommand.NotifyCanExecuteChanged();
                 ExportEncryptedVaultCommand.NotifyCanExecuteChanged();
                 ImportEncryptedVaultCommand.NotifyCanExecuteChanged();
+                MergeEncryptedVaultCommand.NotifyCanExecuteChanged();
                 SaveAiSettingsCommand.NotifyCanExecuteChanged();
                 ClearAiApiKeyCommand.NotifyCanExecuteChanged();
                 CreateWorkspaceProfileCommand.NotifyCanExecuteChanged();
                 ActivateWorkspaceProfileCommand.NotifyCanExecuteChanged();
+                CompactDatabaseCommand.NotifyCanExecuteChanged();
+                ExportDiagnosticsCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -447,10 +470,13 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand CancelRestoreCommand { get; }
     public IAsyncRelayCommand ExportEncryptedVaultCommand { get; }
     public IAsyncRelayCommand ImportEncryptedVaultCommand { get; }
+    public IAsyncRelayCommand MergeEncryptedVaultCommand { get; }
     public IAsyncRelayCommand SaveAiSettingsCommand { get; }
     public IAsyncRelayCommand ClearAiApiKeyCommand { get; }
     public IRelayCommand CreateWorkspaceProfileCommand { get; }
     public IRelayCommand ActivateWorkspaceProfileCommand { get; }
+    public IAsyncRelayCommand CompactDatabaseCommand { get; }
+    public IAsyncRelayCommand ExportDiagnosticsCommand { get; }
     public IRelayCommand DismissFeedbackCommand { get; }
 
     public ObservableCollection<WorkspaceProfileEntry> WorkspaceProfiles { get; } = [];
@@ -609,6 +635,21 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
     }
 
+    public bool MinimizeToTrayOnClose
+    {
+        get => _minimizeToTrayOnClose;
+        set
+        {
+            if (SetProperty(ref _minimizeToTrayOnClose, value))
+            {
+                _preferencesService?.SaveMinimizeToTrayOnClose(value);
+                ShowSuccess(value
+                    ? "Background tray persistence enabled: closing the window hides CampusMate to the tray/menu bar."
+                    : "Background tray persistence disabled: closing the window exits CampusMate immediately.");
+            }
+        }
+    }
+
     public bool IsDownloadingUpdate
     {
         get => _isDownloadingUpdate;
@@ -706,6 +747,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         ? $"Last checked {checkedAt.ToLocalTime():MMM d, yyyy · h:mm tt}"
         : "Not checked in this session yet";
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public string UpdatePreserveDataNote => OperatingSystem.IsMacOS()
         ? "Replacing CampusMate in /Applications preserves your local student accounts, courses, notes, and schedules safely inside campusmate.db."
         : OperatingSystem.IsWindows()
@@ -1463,6 +1505,145 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
     }
 
+    public async Task<VaultSyncMergeSummary?> MergeEncryptedVaultAsync(
+        string? sourcePath = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (IsBusy)
+        {
+            return null;
+        }
+
+        if (_vaultService is null)
+        {
+            ShowError("Encrypted vault service is unavailable.");
+            return null;
+        }
+
+        var passphrase = VaultPassphraseInput;
+        if (string.IsNullOrWhiteSpace(passphrase))
+        {
+            ShowError("Enter your vault passphrase before syncing.");
+            return null;
+        }
+
+        var targetPath = sourcePath;
+        if (string.IsNullOrWhiteSpace(targetPath))
+        {
+            if (_dataExportService is null)
+            {
+                ShowError("File open dialog is unavailable right now.");
+                return null;
+            }
+
+            targetPath = await _dataExportService.PickOpenFilePathAsync(
+                "Merge Sync Encrypted Vault (.cmvault)",
+                "cmvault",
+                "CampusMate Encrypted Vault",
+                cancellationToken);
+            if (string.IsNullOrWhiteSpace(targetPath))
+            {
+                return null;
+            }
+        }
+
+        IsBusy = true;
+        try
+        {
+            var summary = await _vaultService.MergeEncryptedVaultAsync(targetPath, passphrase, cancellationToken);
+            VaultPassphraseInput = string.Empty;
+            var deletedPart = summary.DeletedByTombstoneCount > 0
+                ? $", {summary.DeletedByTombstoneCount} removed by tombstone"
+                : string.Empty;
+            ShowSuccess($"E2EE Sync merged cleanly: +{summary.InsertedCount} new, {summary.UpdatedCount} updated ({summary.SkippedNewerLocalCount} kept newer local{deletedPart}).");
+            return summary;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
+        {
+            ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<DatabaseMaintenanceSummary?> CompactDatabaseAsync(CancellationToken cancellationToken = default)
+    {
+        if (_databaseService is null || IsBusy)
+        {
+            return null;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var maintenance = await _databaseService.CompactAndOptimizeAsync(cancellationToken);
+            var kbReclaimed = maintenance.BytesReclaimed / 1024.0;
+            ShowSuccess(
+                $"Database compacted & optimized ({kbReclaimed:0.#} KB reclaimed, {maintenance.PrunedTombstoneCount} expired tombstone(s) pruned).");
+            return maintenance;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> ExportDiagnosticsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_databaseService is null || _dataExportService is null || IsBusy)
+        {
+            return false;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var report = await _databaseService.BuildDiagnosticsReportAsync(_appVersion, cancellationToken);
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-diagnostics-v{_appVersion}-{DateTime.Now:yyyyMMdd}.txt",
+                "Export Non-PII Support Diagnostics",
+                "txt",
+                "Text Report",
+                report,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Saved non-PII system & SQLite diagnostics report.");
+            }
+
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     public async Task<bool> SaveAiSettingsAsync(CancellationToken cancellationToken = default)
     {
         if (IsBusy)
@@ -1602,7 +1783,7 @@ public sealed class SettingsViewModel : PageViewModelBase
             WorkspaceProfiles.Add(profile);
         }
 
-        var active = list.FirstOrDefault(p => p.IsActive) ?? list.FirstOrDefault();
+        var active = list.FirstOrDefault(p => p.IsActive) ?? (list.Count > 0 ? list[0] : null);
         SelectedWorkspaceProfile = active;
         ActiveWorkspaceLabel = active is null ? "Default Workspace" : $"{active.DisplayName} ({active.RelativeDatabasePath})";
     }

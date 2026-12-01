@@ -4,7 +4,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusMate.Services;
@@ -37,14 +39,16 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
         try
         {
             _pathProvider.EnsureDirectoryExists();
+            await EnsureLegacyPlaintextDatabaseEncryptedAsync(cancellationToken);
 
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
             // Apply only pending migrations; never delete or overwrite an existing database.
             await context.Database.MigrateAsync(cancellationToken);
 
-            // Enable Write-Ahead Logging for safer concurrent desktop reads/writes.
+            // Enable Write-Ahead Logging for safer concurrent desktop reads/writes and apply 0600 permissions.
             await context.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
+            FileSecurityHelper.RestrictDatabaseArtifactsPermissions(_pathProvider.DatabaseFilePath);
 
             var applied = (await context.Database.GetAppliedMigrationsAsync(cancellationToken)).ToList();
             var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
@@ -59,7 +63,7 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
                 TableCount: tableCount,
                 AppliedMigrationsCount: applied.Count,
                 PendingMigrationsCount: pending.Count,
-                StatusMessage: $"Connected · {tableCount} tables · {applied.Count} migration(s)");
+                StatusMessage: $"Connected (SQLCipher AES-256) · {tableCount} tables · {applied.Count} migration(s)");
 
             LastStatus = status;
             LastErrorMessage = null;
@@ -102,5 +106,26 @@ public sealed class DatabaseInitializer : IDatabaseInitializer
 
         var scalar = await command.ExecuteScalarAsync(cancellationToken);
         return Convert.ToInt32(scalar);
+    }
+
+    private async Task EnsureLegacyPlaintextDatabaseEncryptedAsync(CancellationToken cancellationToken)
+    {
+        var dbPath = _pathProvider.DatabaseFilePath;
+        if (!SqliteCipherHelper.HasPlaintextSqliteHeader(dbPath))
+        {
+            return;
+        }
+
+        var key = _pathProvider.GetOrCreateDatabaseKey();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        await Task.Run(() =>
+        {
+            SqliteConnection.ClearAllPools();
+            SqliteCipherHelper.WriteEncryptedFromPlaintextSource(dbPath, dbPath, key);
+        }, cancellationToken);
     }
 }

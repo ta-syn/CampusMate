@@ -35,8 +35,8 @@ dotnet publish "${PROJECT_FILE}" \
   -p:DebugSymbols=false \
   -o "${PUBLISH_DIR}"
 
-echo "==> Stripping any accidental database or leftover symbol files from publish folder..."
-find "${PUBLISH_DIR}" -type f \( -name "*.pdb" -o -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" \) -delete
+echo "==> Stripping any accidental database or key files from publish folder..."
+find "${PUBLISH_DIR}" -type f \( -name "*.pdb" -o -name "*.db" -o -name "*.db-wal" -o -name "*.db-shm" -o -name "*.dbkey" -o -name "*.keystore" -o -name "*.secrets.json" -o -name "*.prefs.json" \) -delete
 
 echo "==> Assembling macOS .app bundle (${APP_BUNDLE})..."
 mkdir -p "${APP_BUNDLE}/Contents/MacOS" "${APP_BUNDLE}/Contents/Resources"
@@ -79,9 +79,14 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-echo "==> Applying local ad-hoc signature (NOT Apple Developer ID notarized)..."
+CODESIGN_ID="${MACOS_CODESIGN_IDENTITY:--}"
+echo "==> Signing app bundle with identity: ${CODESIGN_ID}..."
 xattr -cr "${APP_BUNDLE}" 2>/dev/null || true
-codesign --force --deep --sign - "${APP_BUNDLE}"
+if [ "${CODESIGN_ID}" = "-" ]; then
+  codesign --force --deep --sign - "${APP_BUNDLE}"
+else
+  codesign --force --deep --options runtime --timestamp --sign "${CODESIGN_ID}" "${APP_BUNDLE}"
+fi
 
 echo "==> Creating portable ZIP archive (${ZIP_ARCHIVE})..."
 ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "${ZIP_ARCHIVE}"

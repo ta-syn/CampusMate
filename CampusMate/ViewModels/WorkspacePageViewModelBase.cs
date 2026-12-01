@@ -18,6 +18,12 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
     private bool _isSaving;
     private string? _feedbackMessage;
     private SemanticTone _feedbackTone = SemanticTone.Success;
+    private int _currentPage = 1;
+    private int _totalPages = 1;
+    private int _totalFilteredCount;
+    private string _pageSummary = "Page 1 of 1";
+    private bool _isDiscardConfirmVisible;
+    private Action? _pendingDiscardNavigation;
 
     protected WorkspacePageViewModelBase(
         AppSection section,
@@ -27,6 +33,10 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
         : base(section, title, subtitle, description)
     {
         DismissFeedbackCommand = new RelayCommand(ClearFeedback);
+        PreviousPageCommand = new RelayCommand(MoveToPreviousPage, () => HasPreviousPage && !IsLoading);
+        NextPageCommand = new RelayCommand(MoveToNextPage, () => HasNextPage && !IsLoading);
+        ConfirmDiscardChangesCommand = new RelayCommand(ConfirmDiscardChanges);
+        CancelDiscardChangesCommand = new RelayCommand(CancelDiscardChanges);
     }
 
     protected FilterableQueryCoordinator QueryCoordinator { get; } = new();
@@ -68,9 +78,139 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
     }
 
     public IRelayCommand DismissFeedbackCommand { get; }
+    public IRelayCommand PreviousPageCommand { get; }
+    public IRelayCommand NextPageCommand { get; }
+    public IRelayCommand ConfirmDiscardChangesCommand { get; }
+    public IRelayCommand CancelDiscardChangesCommand { get; }
+
+    public bool IsDiscardConfirmVisible
+    {
+        get => _isDiscardConfirmVisible;
+        protected set => SetProperty(ref _isDiscardConfirmVisible, value);
+    }
+
+    protected virtual bool IsFormDirty => false;
+
+    protected virtual void DiscardFormChanges()
+    {
+    }
+
+    public override bool TryLeavePage(Action continueNavigation)
+    {
+        ArgumentNullException.ThrowIfNull(continueNavigation);
+        if (!IsFormDirty)
+        {
+            return true;
+        }
+
+        _pendingDiscardNavigation = continueNavigation;
+        IsDiscardConfirmVisible = true;
+        return false;
+    }
+
+    private void ConfirmDiscardChanges()
+    {
+        var action = _pendingDiscardNavigation;
+        _pendingDiscardNavigation = null;
+        IsDiscardConfirmVisible = false;
+        DiscardFormChanges();
+        action?.Invoke();
+    }
+
+    private void CancelDiscardChanges()
+    {
+        _pendingDiscardNavigation = null;
+        IsDiscardConfirmVisible = false;
+    }
+
+    public int CurrentPage
+    {
+        get => _currentPage;
+        protected set => SetProperty(ref _currentPage, Math.Max(1, value));
+    }
+
+    public int TotalPages
+    {
+        get => _totalPages;
+        protected set => SetProperty(ref _totalPages, Math.Max(1, value));
+    }
+
+    public int TotalFilteredCount
+    {
+        get => _totalFilteredCount;
+        protected set => SetProperty(ref _totalFilteredCount, Math.Max(0, value));
+    }
+
+    public string PageSummary
+    {
+        get => _pageSummary;
+        protected set => SetProperty(ref _pageSummary, value);
+    }
+
+    public bool HasPreviousPage => CurrentPage > 1;
+    public bool HasNextPage => CurrentPage < TotalPages;
+    public bool IsMultiPage => TotalPages > 1;
+
+    protected void ResetToFirstPage()
+    {
+        if (CurrentPage != 1)
+        {
+            CurrentPage = 1;
+            NotifyPaginationProperties();
+        }
+    }
+
+    protected void ApplyPageMetadata<T>(PagedResult<T> page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        CurrentPage = page.PageNumber;
+        TotalPages = page.TotalPages;
+        TotalFilteredCount = page.TotalCount;
+        PageSummary = page.PageSummary;
+        NotifyPaginationProperties();
+    }
+
+    protected virtual void OnPageChanged()
+    {
+    }
+
+    private void MoveToPreviousPage()
+    {
+        if (!HasPreviousPage)
+        {
+            return;
+        }
+
+        CurrentPage--;
+        NotifyPaginationProperties();
+        OnPageChanged();
+    }
+
+    private void MoveToNextPage()
+    {
+        if (!HasNextPage)
+        {
+            return;
+        }
+
+        CurrentPage++;
+        NotifyPaginationProperties();
+        OnPageChanged();
+    }
+
+    private void NotifyPaginationProperties()
+    {
+        OnPropertyChanged(nameof(HasPreviousPage));
+        OnPropertyChanged(nameof(HasNextPage));
+        OnPropertyChanged(nameof(IsMultiPage));
+        PreviousPageCommand.NotifyCanExecuteChanged();
+        NextPageCommand.NotifyCanExecuteChanged();
+    }
 
     protected virtual void OnIsLoadingChanged(bool isLoading)
     {
+        PreviousPageCommand.NotifyCanExecuteChanged();
+        NextPageCommand.NotifyCanExecuteChanged();
     }
 
     protected virtual void OnIsSavingChanged(bool isSaving)

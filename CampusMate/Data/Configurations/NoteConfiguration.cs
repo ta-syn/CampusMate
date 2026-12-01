@@ -10,6 +10,8 @@ public sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
     {
         builder.ToTable("Notes");
         builder.HasKey(n => n.Id);
+        builder.Property(n => n.SyncId).IsRequired();
+        builder.HasIndex(n => n.SyncId).IsUnique();
 
         builder.Property(n => n.Title).IsRequired().HasMaxLength(160);
         builder.Property(n => n.Content).IsRequired().HasMaxLength(100000);
@@ -19,6 +21,7 @@ public sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
         builder.Property(n => n.UpdatedAt).IsRequired();
 
         builder.HasIndex(n => n.CourseId);
+        builder.HasIndex(n => new { n.CourseId, n.UpdatedAt });
         builder.HasIndex(n => new { n.IsPinned, n.UpdatedAt });
 
         // Preserve independent study notes even if the linked course is deleted

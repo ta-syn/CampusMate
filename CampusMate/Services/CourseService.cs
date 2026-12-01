@@ -429,6 +429,7 @@ public sealed class CourseService : ICourseService
                     $"Delete restricted on Course.Id={id} ({breakdown}).");
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Course), existing.SyncId, cancellationToken);
             context.Courses.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

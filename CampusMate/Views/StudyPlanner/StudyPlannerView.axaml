@@ -437,10 +437,21 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding ShowWorkspaceSections}">
                     <Border Grid.Column="0" Classes="cm-card">
                         <StackPanel Spacing="12">
-                            <components:SectionHeader Title="Today's Study Tasks"
-                                                      Subtitle="Tasks targeted for today's local date"
-                                                      BadgeText="Daily Focus"
-                                                      BadgeTone="Primary" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <components:SectionHeader Grid.Column="0"
+                                                          Title="Today's Study Tasks"
+                                                          Subtitle="Tasks targeted for today's local date"
+                                                          BadgeText="Daily Focus"
+                                                          BadgeTone="Primary" />
+
+                                <Button Grid.Column="1"
+                                        Classes="secondary-btn compact-btn"
+                                        VerticalAlignment="Top"
+                                        IsVisible="{Binding CanCompleteDueTodayBatch}"
+                                        AutomationProperties.Name="Complete Today's Due Study Tasks"
+                                        Command="{Binding CompleteDueTodayBatchCommand}"
+                                        Content="Complete Due Today" />
+                            </Grid>
 
                             <ItemsControl IsVisible="{Binding HasTodayTasks}"
                                           ItemsSource="{Binding TodayTasks}">
@@ -534,7 +545,7 @@
                 <!-- Search, Filter & Sort Controls for Full Task List -->
                 <Border Classes="cm-card" Padding="16" IsVisible="{Binding ShowWorkspaceSections}">
                     <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="*,220,Auto,Auto" ColumnSpacing="10">
                             <components:SearchField Grid.Column="0"
                                                     Placeholder="Search study task title or description..."
                                                     Text="{Binding SearchText, Mode=TwoWay}" />
@@ -551,6 +562,13 @@
                                     AutomationProperties.Name="Clear study task filters"
                                     Command="{Binding ClearFiltersCommand}"
                                     Content="Clear" />
+
+                            <Button Grid.Column="3"
+                                    Classes="ghost-btn compact-btn"
+                                    IsVisible="{Binding CanClearCompletedTasks}"
+                                    AutomationProperties.Name="Clear completed study tasks"
+                                    Command="{Binding ClearCompletedTasksCommand}"
+                                    Content="Clear Completed" />
                         </Grid>
 
                         <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
@@ -653,6 +671,13 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <components:PagerBar PageSummary="{Binding PageSummary}"
+                                     HasPreviousPage="{Binding HasPreviousPage}"
+                                     HasNextPage="{Binding HasNextPage}"
+                                     IsMultiPage="{Binding IsMultiPage}"
+                                     PreviousCommand="{Binding PreviousPageCommand}"
+                                     NextCommand="{Binding NextPageCommand}" />
             </StackPanel>
         </components:PageContainer>
 
@@ -675,6 +700,15 @@
                                        CancelText="Cancel"
                                        ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                        CancelCommand="{Binding CancelDeleteCommand}" />
+
+        <components:ConfirmationDialog IsOpen="{Binding IsDiscardConfirmVisible}"
+                                       Title="Discard Unsaved Form?"
+                                       Message="You have an open study task form with unsaved input. Leaving this section will discard your draft."
+                                       WarningNote="Choose Keep Editing to finish and save this study task first."
+                                       ConfirmText="Discard &amp; Leave"
+                                       CancelText="Keep Editing"
+                                       ConfirmCommand="{Binding ConfirmDiscardChangesCommand}"
+                                       CancelCommand="{Binding CancelDiscardChangesCommand}" />
     </Grid>
 
 </UserControl>

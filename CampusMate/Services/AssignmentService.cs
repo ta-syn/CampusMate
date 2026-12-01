@@ -107,6 +107,90 @@ public sealed class AssignmentService : IAssignmentService
         }
     }
 
+    public Task<PagedResult<AssignmentListItem>> GetAssignmentsPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        AssignmentFilterOption statusFilter = AssignmentFilterOption.All,
+        TaskPriority? priorityFilter = null,
+        int? courseId = null,
+        AssignmentSortOption sortBy = AssignmentSortOption.DueDate,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("AssignmentService.GetAssignmentsPageAsync", async () =>
+        {
+            if (sortBy == AssignmentSortOption.Status)
+            {
+                var all = await GetAssignmentsAsync(searchText, statusFilter, priorityFilter, courseId, sortBy, currentDateTime, cancellationToken).ConfigureAwait(false);
+                return all.SlicePaged(pageNumber, pageSize);
+            }
+
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            var todayStart = todayLocal.ToDateTime(TimeOnly.MinValue);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+            IQueryable<Assignment> query = context.Assignments
+                .AsNoTracking()
+                .Include(a => a.Course);
+
+            if (courseId.HasValue && courseId.Value > 0)
+            {
+                query = query.Where(a => a.CourseId == courseId.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(a => a.Course.SemesterId == activeSemId);
+            }
+
+            if (priorityFilter.HasValue)
+            {
+                query = query.Where(a => a.Priority == priorityFilter.Value);
+            }
+
+            query = statusFilter switch
+            {
+                AssignmentFilterOption.Pending => query.Where(a => a.Status == AssignmentStatus.Pending),
+                AssignmentFilterOption.InProgress => query.Where(a => a.Status == AssignmentStatus.InProgress),
+                AssignmentFilterOption.Submitted => query.Where(a =>
+                    a.Status == AssignmentStatus.Submitted || a.Status == AssignmentStatus.Completed),
+                AssignmentFilterOption.Overdue => query.Where(a =>
+                    a.Status != AssignmentStatus.Submitted &&
+                    a.Status != AssignmentStatus.Completed &&
+                    a.DueDate < todayStart),
+                _ => query
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
+                query = query.Where(a =>
+                    EF.Functions.Like(a.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (a.Description != null && EF.Functions.Like(a.Description, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    EF.Functions.Like(a.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    EF.Functions.Like(a.Course.CourseName, pattern, AcademicValidators.LikeEscapeCharacter));
+            }
+
+            query = sortBy switch
+            {
+                AssignmentSortOption.RecentlyAdded => query.OrderByDescending(a => a.CreatedAt).ThenByDescending(a => a.Id),
+                AssignmentSortOption.Title => query.OrderBy(a => EF.Functions.Collate(a.Title, "NOCASE")).ThenBy(a => a.DueDate),
+                AssignmentSortOption.Priority => query
+                    .OrderByDescending(a => a.Priority == TaskPriority.High ? 2 : a.Priority == TaskPriority.Medium ? 1 : 0)
+                    .ThenBy(a => a.DueDate)
+                    .ThenBy(a => EF.Functions.Collate(a.Title, "NOCASE")),
+                _ => query
+                    .OrderBy(a => a.DueDate)
+                    .ThenByDescending(a => a.Priority == TaskPriority.High ? 2 : a.Priority == TaskPriority.Medium ? 1 : 0)
+                    .ThenBy(a => EF.Functions.Collate(a.Title, "NOCASE"))
+            };
+
+            return await query.ExecutePagedAsync(
+                pageNumber,
+                pageSize,
+                a => AcademicDeadlinesCalculator.ToAssignmentListItem(a, todayLocal),
+                cancellationToken).ConfigureAwait(false);
+        });
+
     public async Task<AssignmentListItem?> GetAssignmentByIdAsync(
         int id,
         DateTime? currentDateTime = null,
@@ -340,6 +424,7 @@ public sealed class AssignmentService : IAssignmentService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(Assignment), existing.SyncId, cancellationToken);
             context.Assignments.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;

@@ -218,6 +218,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         : "Update Available";
     public string UpdateBadgeTooltip =>
         _appUpdateService?.CurrentState.StatusMessage ?? "New CampusMate release available on GitHub";
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Bound as instance property in Avalonia XAML DataContext.")]
     public string GlobalSearchPlaceholder =>
         OperatingSystem.IsMacOS() ? "Global search... (⌘K)" : "Global search... (Ctrl+K)";
 
@@ -241,6 +242,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public double SidebarWidth => EffectiveSidebarCollapsed ? 72.0 : 252.0;
     public bool SidebarExpandedVisible => !EffectiveSidebarCollapsed;
     public string SidebarToggleTooltip => _isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar";
+    public bool IsCompactViewport => _isViewportCompact;
+    public double HeaderSearchFieldWidth => _isViewportCompact ? 168.0 : 224.0;
+    public double HeaderSemesterWidth => _isViewportCompact ? 132.0 : 170.0;
 
     public void UpdateViewportWidth(double windowWidth)
     {
@@ -251,6 +255,9 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             OnPropertyChanged(nameof(EffectiveSidebarCollapsed));
             OnPropertyChanged(nameof(SidebarWidth));
             OnPropertyChanged(nameof(SidebarExpandedVisible));
+            OnPropertyChanged(nameof(IsCompactViewport));
+            OnPropertyChanged(nameof(HeaderSearchFieldWidth));
+            OnPropertyChanged(nameof(HeaderSemesterWidth));
         }
     }
 
@@ -958,7 +965,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         OnPropertyChanged(nameof(HasNoNotifications));
     }
 
-    private IReadOnlyList<GlobalSearchResultItem> BuildCommandPaletteItems(string filter)
+    private List<GlobalSearchResultItem> BuildCommandPaletteItems(string filter)
     {
         var actions = new List<GlobalSearchResultItem>
         {
@@ -973,6 +980,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             new(0, AppSection.Settings, "Theme", "IconSun", "Switch to Obsidian Light Mode", "Apply crisp daylight palette", "Theme", SemanticTone.Neutral, "act:theme-light"),
             new(0, AppSection.Dashboard, "Shell", "IconSidebarToggle", "Toggle Compact Sidebar", "Collapse or expand left navigation rail", "View", SemanticTone.Neutral, "act:sidebar"),
             new(0, AppSection.Dashboard, "Alerts", "IconBell", "Refresh Notifications Inbox", "Scan classes, deadlines & attendance alerts", "Alerts", SemanticTone.Warning, "act:refresh-alerts"),
+            new(0, AppSection.Settings, "Maintenance", "IconSettings", "Sync Encrypted Vault / Backup", "Open E2EE .cmvault merge & DB maintenance in Settings", "Vault", SemanticTone.Primary, "nav:settings"),
             new(0, AppSection.Dashboard, "Navigate", "IconDashboard", "Go to Dashboard", "Live overview, GPA & analytics charts", "Page", SemanticTone.Accent, "nav:dashboard"),
             new(0, AppSection.Courses, "Navigate", "IconCourses", "Go to Courses", "Courses, credits & gradebook", "Page", SemanticTone.Accent, "nav:courses"),
             new(0, AppSection.Routine, "Navigate", "IconRoutine", "Go to Class Routine", "Weekly timetable & calendar grid", "Page", SemanticTone.Accent, "nav:routine"),

@@ -30,11 +30,11 @@
                                        Text="Manage your enrolled courses, credit hours, instructors, and course notes in SQLite." />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    VerticalAlignment="Center">
-                            <Button Classes="secondary-btn"
+                        <WrapPanel Grid.Column="1"
+                                   Orientation="Horizontal"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center">
+                            <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Export Courses CSV"
                                     ToolTip.Tip="Export enrolled courses &amp; GPA summary to CSV"
@@ -45,13 +45,13 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn"
+                            <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Manage Semesters"
                                     Command="{Binding ToggleSemesterManagerCommand}"
                                     Content="Semesters" />
 
-                            <Button Classes="secondary-btn refresh-btn"
+                            <Button Classes="secondary-btn refresh-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                     AutomationProperties.Name="Refresh courses"
@@ -62,7 +62,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="primary-btn"
+                            <Button Classes="primary-btn" Margin="0,0,0,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Add Course"
                                     Command="{Binding BeginAddCourseCommand}">
@@ -71,7 +71,7 @@
                                     <TextBlock Text="Add Course" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                        </WrapPanel>
                     </Grid>
                 </Border>
 
@@ -326,6 +326,15 @@
                                        CancelText="Cancel"
                                        ConfirmCommand="{Binding ConfirmDeleteCommand}"
                                        CancelCommand="{Binding CancelDeleteCommand}" />
+
+        <components:ConfirmationDialog IsOpen="{Binding IsDiscardConfirmVisible}"
+                                       Title="Discard Unsaved Form?"
+                                       Message="You have an open course form with unsaved input. Leaving this section will discard your draft."
+                                       WarningNote="Choose Keep Editing to finish and save this course first."
+                                       ConfirmText="Discard &amp; Leave"
+                                       CancelText="Keep Editing"
+                                       ConfirmCommand="{Binding ConfirmDiscardChangesCommand}"
+                                       CancelCommand="{Binding CancelDiscardChangesCommand}" />
     </Grid>
 
 </UserControl>

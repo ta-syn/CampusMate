@@ -10,6 +10,8 @@ public sealed class AttendanceConfiguration : IEntityTypeConfiguration<Attendanc
     {
         builder.ToTable("Attendances");
         builder.HasKey(a => a.Id);
+        builder.Property(a => a.SyncId).IsRequired();
+        builder.HasIndex(a => a.SyncId).IsUnique();
 
         builder.Property(a => a.ClassDate).IsRequired();
         builder.Property(a => a.SessionType)

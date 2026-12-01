@@ -8,8 +8,18 @@ public sealed class StudyTaskConfiguration : IEntityTypeConfiguration<StudyTask>
 {
     public void Configure(EntityTypeBuilder<StudyTask> builder)
     {
-        builder.ToTable("StudyTasks");
+        builder.ToTable("StudyTasks", table =>
+        {
+            table.HasCheckConstraint(
+                "CK_StudyTasks_EstimatedMinutes",
+                "\"EstimatedMinutes\" IS NULL OR (\"EstimatedMinutes\" >= 1 AND \"EstimatedMinutes\" <= 1440)");
+            table.HasCheckConstraint(
+                "CK_StudyTasks_LoggedFocusMinutes",
+                "\"LoggedFocusMinutes\" >= 0");
+        });
         builder.HasKey(st => st.Id);
+        builder.Property(st => st.SyncId).IsRequired();
+        builder.HasIndex(st => st.SyncId).IsUnique();
 
         builder.Property(st => st.CourseId);
         builder.Property(st => st.AssignmentId);

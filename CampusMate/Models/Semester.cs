@@ -11,6 +11,7 @@ namespace CampusMate.Models;
 public sealed class Semester
 {
     public int Id { get; set; }
+    public Guid SyncId { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public DateOnly? StartDate { get; set; }
     public DateOnly? EndDate { get; set; }

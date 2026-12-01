@@ -304,7 +304,7 @@ public sealed class DataExportService : IDataExportService
 
         var files = await Dispatcher.UIThread.InvokeAsync(() => storageProvider.OpenFilePickerAsync(options));
         cancellationToken.ThrowIfCancellationRequested();
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
     private static string EscapeCsv(string? value)

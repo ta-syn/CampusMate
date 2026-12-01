@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -30,6 +31,22 @@ public interface IStudyPlannerService
         StudyTaskSortOption sortBy = StudyTaskSortOption.DueDate,
         DateTime? currentDateTime = null,
         CancellationToken cancellationToken = default);
+
+    async Task<PagedResult<StudyTaskListItem>> GetTasksPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        StudyTaskFilterOption statusFilter = StudyTaskFilterOption.All,
+        TaskPriority? priorityFilter = null,
+        int? courseFilter = null,
+        StudyRecurrenceRule? recurrenceFilter = null,
+        StudyTaskSortOption sortBy = StudyTaskSortOption.DueDate,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        var all = await GetTasksAsync(searchText, statusFilter, priorityFilter, courseFilter, recurrenceFilter, sortBy, currentDateTime, cancellationToken);
+        return all.SlicePaged(pageNumber, pageSize);
+    }
 
     Task<StudyTaskListItem?> GetTaskByIdAsync(
         int id,
@@ -63,4 +80,13 @@ public interface IStudyPlannerService
     Task<bool> DeleteTaskAsync(
         int id,
         CancellationToken cancellationToken = default);
+
+    Task<int> CompleteDueTasksBatchAsync(
+        DateOnly upToDateLocal,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
+
+    Task<int> ClearCompletedTasksAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
 }

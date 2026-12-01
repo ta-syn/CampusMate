@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -147,7 +148,9 @@ public sealed class WorkspaceProfileService : IWorkspaceProfileService
         var json = JsonSerializer.Serialize(registry, JsonOptions);
         var tmp = $"{_registryPath}.{Guid.NewGuid():N}.tmp";
         File.WriteAllText(tmp, json);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(tmp);
         File.Move(tmp, _registryPath, overwrite: true);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(_registryPath);
     }
 
     private sealed class ProfileRegistry

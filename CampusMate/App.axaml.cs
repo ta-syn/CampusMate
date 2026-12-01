@@ -20,12 +20,14 @@ namespace CampusMate;
 /// Loads saved theme preferences before MainWindow creation for zero startup flash
 /// and runs SQLite migrations asynchronously off the UI thread.
 /// </summary>
-public partial class App : Application
+public partial class App : Application, IDisposable
 {
     public static readonly TimeSpan DefaultMinimumStartupSplashDuration = TimeSpan.FromSeconds(2);
 
     private ServiceProvider? _serviceProvider;
+    private DesktopTrayController? _trayController;
     private CancellationTokenSource? _startupCts;
+    private bool _disposed;
 
     public override void Initialize()
     {
@@ -48,18 +50,31 @@ public partial class App : Application
 
             var mainWindow = new MainWindow();
             desktop.MainWindow = mainWindow;
-            desktop.Exit += (_, _) =>
-            {
-                _startupCts?.Cancel();
-                _startupCts?.Dispose();
-                _startupCts = null;
-                _serviceProvider.Dispose();
-            };
+            _trayController = new DesktopTrayController(this, desktop, mainWindow, _serviceProvider);
+            desktop.Exit += (_, _) => Dispose();
 
-            _ = InitializeDesktopShellAsync(mainWindow, _serviceProvider, startupCts.Token);
+            _ = InitializeDesktopShellAsync(mainWindow, _serviceProvider, cancellationToken: startupCts.Token);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _startupCts?.Cancel();
+        _startupCts?.Dispose();
+        _startupCts = null;
+        _trayController?.Dispose();
+        _trayController = null;
+        _serviceProvider?.Dispose();
+        _serviceProvider = null;
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>
@@ -70,9 +85,9 @@ public partial class App : Application
     public static async Task InitializeDesktopShellAsync(
         Window mainWindow,
         IServiceProvider serviceProvider,
-        CancellationToken cancellationToken = default,
         TimeSpan? minimumSplashDuration = null,
-        bool checkUpdatesOnLaunch = true)
+        bool checkUpdatesOnLaunch = true,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mainWindow);
         ArgumentNullException.ThrowIfNull(serviceProvider);

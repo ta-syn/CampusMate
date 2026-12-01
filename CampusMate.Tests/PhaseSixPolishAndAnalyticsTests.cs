@@ -73,6 +73,7 @@ public sealed class PhaseSixPolishAndAnalyticsTests : IDisposable
     public void DashboardAnalytics_Computes52WeekHeatmap_And_CourseStudyHoursDistribution()
     {
         var today = new DateOnly(2026, 12, 1);
+        var updatedStampUtc = today.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Local).ToUniversalTime();
         var c1 = new Course { Id = 1, CourseCode = "CSE 3101", CourseName = "Algorithms", CreditHours = 3.0, ColorHex = "#0EA5E9" };
         var c2 = new Course { Id = 2, CourseCode = "MAT 2201", CourseName = "Discrete Math", CreditHours = 3.0, ColorHex = "#8B5CF6" };
 
@@ -85,7 +86,7 @@ public sealed class PhaseSixPolishAndAnalyticsTests : IDisposable
             IsCompleted = true,
             EstimatedMinutes = 40,
             LoggedFocusMinutes = 75,
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = updatedStampUtc
         };
         var t2 = new StudyTask
         {
@@ -96,7 +97,7 @@ public sealed class PhaseSixPolishAndAnalyticsTests : IDisposable
             IsCompleted = true,
             EstimatedMinutes = 45,
             LoggedFocusMinutes = 0,
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = updatedStampUtc
         };
         var t3 = new StudyTask
         {
@@ -105,7 +106,7 @@ public sealed class PhaseSixPolishAndAnalyticsTests : IDisposable
             Title = "General Planning",
             IsCompleted = false,
             LoggedFocusMinutes = 30,
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = updatedStampUtc
         };
 
         var items = new[]

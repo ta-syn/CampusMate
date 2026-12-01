@@ -120,6 +120,94 @@ public sealed class StudyPlannerService : IStudyPlannerService
         }
     }
 
+    public Task<PagedResult<StudyTaskListItem>> GetTasksPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        StudyTaskFilterOption statusFilter = StudyTaskFilterOption.All,
+        TaskPriority? priorityFilter = null,
+        int? courseFilter = null,
+        StudyRecurrenceRule? recurrenceFilter = null,
+        StudyTaskSortOption sortBy = StudyTaskSortOption.DueDate,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("StudyPlannerService.GetTasksPageAsync", async () =>
+        {
+            var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
+            var todayStart = todayLocal.ToDateTime(TimeOnly.MinValue);
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+            IQueryable<StudyTask> query = context.StudyTasks
+                .AsNoTracking()
+                .Include(st => st.Course)
+                .Include(st => st.Assignment)
+                .Include(st => st.Exam);
+
+            if (courseFilter.HasValue)
+            {
+                query = courseFilter.Value == 0
+                    ? query.Where(st => st.CourseId == null)
+                    : query.Where(st => st.CourseId == courseFilter.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(st => st.CourseId == null || st.Course!.SemesterId == activeSemId);
+            }
+
+            if (recurrenceFilter.HasValue)
+            {
+                query = query.Where(st => st.RecurrenceRule == recurrenceFilter.Value);
+            }
+
+            if (priorityFilter.HasValue)
+            {
+                query = query.Where(st => st.Priority == priorityFilter.Value);
+            }
+
+            query = statusFilter switch
+            {
+                StudyTaskFilterOption.Pending => query.Where(st => !st.IsCompleted),
+                StudyTaskFilterOption.Completed => query.Where(st => st.IsCompleted),
+                StudyTaskFilterOption.Overdue => query.Where(st => !st.IsCompleted && st.DueDate != null && st.DueDate < todayStart),
+                _ => query
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var pattern = AcademicValidators.BuildContainsLikePattern(searchText);
+                query = query.Where(st =>
+                    EF.Functions.Like(st.Title, pattern, AcademicValidators.LikeEscapeCharacter) ||
+                    (st.Description != null && EF.Functions.Like(st.Description, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (st.Course != null && EF.Functions.Like(st.Course.CourseCode, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (st.Assignment != null && EF.Functions.Like(st.Assignment.Title, pattern, AcademicValidators.LikeEscapeCharacter)) ||
+                    (st.Exam != null && EF.Functions.Like(st.Exam.Title, pattern, AcademicValidators.LikeEscapeCharacter)));
+            }
+
+            query = sortBy switch
+            {
+                StudyTaskSortOption.RecentlyCreated => query.OrderByDescending(st => st.CreatedAt).ThenByDescending(st => st.Id),
+                StudyTaskSortOption.RecentlyUpdated => query.OrderByDescending(st => st.UpdatedAt).ThenByDescending(st => st.Id),
+                StudyTaskSortOption.Priority => query
+                    .OrderBy(st => st.IsCompleted)
+                    .ThenByDescending(st => st.Priority == TaskPriority.High ? 2 : st.Priority == TaskPriority.Medium ? 1 : 0)
+                    .ThenBy(st => st.DueDate ?? DateTime.MaxValue),
+                StudyTaskSortOption.Title => query
+                    .OrderBy(st => EF.Functions.Collate(st.Title, "NOCASE"))
+                    .ThenBy(st => st.DueDate ?? DateTime.MaxValue),
+                _ => query
+                    .OrderBy(st => st.IsCompleted)
+                    .ThenBy(st => st.DueDate ?? DateTime.MaxValue)
+                    .ThenByDescending(st => st.Priority == TaskPriority.High ? 2 : st.Priority == TaskPriority.Medium ? 1 : 0)
+                    .ThenBy(st => EF.Functions.Collate(st.Title, "NOCASE"))
+            };
+
+            return await query.ExecutePagedAsync(
+                pageNumber,
+                pageSize,
+                st => ProductivityCalculator.ToStudyTaskListItem(st, todayLocal),
+                cancellationToken).ConfigureAwait(false);
+        });
+
     public async Task<StudyTaskListItem?> GetTaskByIdAsync(
         int id,
         DateTime? currentDateTime = null,
@@ -321,40 +409,7 @@ public sealed class StudyPlannerService : IStudyPlannerService
 
             if (transitionedToDone && existing.RecurrenceRule != StudyRecurrenceRule.None)
             {
-                var baseDate = existing.DueDate.HasValue
-                    ? AcademicDeadlinesCalculator.NormalizeToLocalDate(existing.DueDate.Value)
-                    : DateOnly.FromDateTime(DateTime.Today);
-                var nextDueDate = ComputeNextRecurrenceDate(baseDate, existing.RecurrenceRule);
-                var nextDueDateTime = nextDueDate.ToDateTime(TimeOnly.MinValue);
-
-                var nextAlreadyExists = await context.StudyTasks
-                    .AsNoTracking()
-                    .AnyAsync(
-                        st => !st.IsCompleted &&
-                              st.Title == existing.Title &&
-                              st.DueDate == nextDueDateTime &&
-                              st.RecurrenceRule == existing.RecurrenceRule,
-                        cancellationToken);
-
-                if (!nextAlreadyExists)
-                {
-                    var nowUtc = DateTime.UtcNow;
-                    context.StudyTasks.Add(new StudyTask
-                    {
-                        CourseId = existing.CourseId,
-                        AssignmentId = existing.AssignmentId,
-                        ExamId = existing.ExamId,
-                        Title = existing.Title,
-                        Description = existing.Description,
-                        DueDate = nextDueDateTime,
-                        Priority = existing.Priority,
-                        EstimatedMinutes = existing.EstimatedMinutes,
-                        RecurrenceRule = existing.RecurrenceRule,
-                        IsCompleted = false,
-                        CreatedAt = nowUtc,
-                        UpdatedAt = nowUtc
-                    });
-                }
+                await TryQueueNextRecurrenceAsync(context, existing, DateTime.UtcNow, cancellationToken);
             }
 
             await context.SaveChangesAsync(cancellationToken);
@@ -425,6 +480,7 @@ public sealed class StudyPlannerService : IStudyPlannerService
                 return false;
             }
 
+            await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(StudyTask), existing.SyncId, cancellationToken);
             context.StudyTasks.Remove(existing);
             await context.SaveChangesAsync(cancellationToken);
             return true;
@@ -437,6 +493,155 @@ public sealed class StudyPlannerService : IStudyPlannerService
         {
             throw DatabaseErrorTranslator.Translate(ex, "StudyPlannerService.DeleteTaskAsync");
         }
+    }
+
+    public async Task<int> CompleteDueTasksBatchAsync(
+        DateOnly upToDateLocal,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+            IQueryable<StudyTask> query = context.StudyTasks
+                .Where(st => !st.IsCompleted && st.DueDate != null);
+
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(st => st.CourseId == null || st.Course!.SemesterId == activeSemId);
+            }
+
+            var candidates = await query.ToListAsync(cancellationToken);
+            var matching = candidates
+                .Where(st => st.DueDate.HasValue &&
+                             AcademicDeadlinesCalculator.NormalizeToLocalDate(st.DueDate.Value) <= upToDateLocal)
+                .ToList();
+
+            if (matching.Count == 0)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return 0;
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            foreach (var task in matching)
+            {
+                task.IsCompleted = true;
+                task.UpdatedAt = nowUtc;
+
+                if (task.RecurrenceRule != StudyRecurrenceRule.None)
+                {
+                    await TryQueueNextRecurrenceAsync(context, task, nowUtc, cancellationToken);
+                }
+            }
+
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return matching.Count;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "StudyPlannerService.CompleteDueTasksBatchAsync");
+        }
+    }
+
+    public async Task<int> ClearCompletedTasksAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+            IQueryable<StudyTask> query = context.StudyTasks.Where(st => st.IsCompleted);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(st => st.CourseId == null || st.Course!.SemesterId == activeSemId);
+            }
+
+            var completed = await query.ToListAsync(cancellationToken);
+            if (completed.Count == 0)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return 0;
+            }
+
+            foreach (var doneTask in completed)
+            {
+                await SyncTombstoneHelper.RecordDeletionAsync(context, nameof(StudyTask), doneTask.SyncId, cancellationToken);
+            }
+
+            context.StudyTasks.RemoveRange(completed);
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return completed.Count;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "StudyPlannerService.ClearCompletedTasksAsync");
+        }
+    }
+
+    private static async Task TryQueueNextRecurrenceAsync(
+        CampusMateDbContext context,
+        StudyTask existing,
+        DateTime nowUtc,
+        CancellationToken cancellationToken)
+    {
+        var baseDate = existing.DueDate.HasValue
+            ? AcademicDeadlinesCalculator.NormalizeToLocalDate(existing.DueDate.Value)
+            : DateOnly.FromDateTime(DateTime.Today);
+        var nextDueDate = ComputeNextRecurrenceDate(baseDate, existing.RecurrenceRule);
+        var nextDueDateTime = nextDueDate.ToDateTime(TimeOnly.MinValue);
+
+        var queuedLocally = context.StudyTasks.Local.Any(st =>
+            !st.IsCompleted &&
+            string.Equals(st.Title, existing.Title, StringComparison.Ordinal) &&
+            st.DueDate == nextDueDateTime &&
+            st.RecurrenceRule == existing.RecurrenceRule);
+
+        if (queuedLocally)
+        {
+            return;
+        }
+
+        var nextAlreadyExists = await context.StudyTasks
+            .AsNoTracking()
+            .AnyAsync(
+                st => !st.IsCompleted &&
+                      st.Title == existing.Title &&
+                      st.DueDate == nextDueDateTime &&
+                      st.RecurrenceRule == existing.RecurrenceRule,
+                cancellationToken);
+
+        if (nextAlreadyExists)
+        {
+            return;
+        }
+
+        context.StudyTasks.Add(new StudyTask
+        {
+            CourseId = existing.CourseId,
+            AssignmentId = existing.AssignmentId,
+            ExamId = existing.ExamId,
+            Title = existing.Title,
+            Description = existing.Description,
+            DueDate = nextDueDateTime,
+            Priority = existing.Priority,
+            EstimatedMinutes = existing.EstimatedMinutes,
+            RecurrenceRule = existing.RecurrenceRule,
+            IsCompleted = false,
+            CreatedAt = nowUtc,
+            UpdatedAt = nowUtc
+        });
     }
 
     internal static DateOnly ComputeNextRecurrenceDate(DateOnly baseDate, StudyRecurrenceRule rule)

@@ -8,14 +8,33 @@
             Padding="24"
             PointerPressed="OnBackdropPointerPressed"
             IsVisible="{Binding IsOpen, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}">
-        <ScrollViewer MaxHeight="740"
-                      MaxWidth="{Binding MaxModalWidth, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}"
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Center"
-                      HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-            <ContentPresenter Content="{Binding ModalContent, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}" />
-        </ScrollViewer>
+        <Border Classes="cm-modal"
+                Padding="0"
+                ClipToBounds="True"
+                MaxWidth="{Binding MaxModalWidth, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+            <Grid>
+                <ScrollViewer MaxHeight="720"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <ContentPresenter Content="{Binding ModalContent, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}" />
+                </ScrollViewer>
+
+                <Button Classes="ghost-btn compact-btn"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,12,12,0"
+                        Padding="7"
+                        ZIndex="2"
+                        IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}"
+                        AutomationProperties.Name="Close form dialog"
+                        ToolTip.Tip="Close (Esc)"
+                        Command="{Binding CancelCommand, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}">
+                    <PathIcon Width="13" Height="13" Data="{StaticResource IconClose}" />
+                </Button>
+            </Grid>
+        </Border>
     </Border>
 
 </UserControl>

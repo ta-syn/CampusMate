@@ -263,7 +263,7 @@ public static partial class IcsCalendarSerializer
     }
 
     private static void AppendParsedEvent(
-        IReadOnlyDictionary<string, string> props,
+        Dictionary<string, string> props,
         List<ParsedIcsScheduleEvent> results)
     {
         var summary = props.TryGetValue("SUMMARY", out var rawSummary)

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,48 @@ namespace CampusMate.Data;
 /// </summary>
 public static class DatabaseErrorTranslator
 {
+    public static async Task<T> ExecuteAsync<T>(string operationContext, Func<Task<T>> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            return await action().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw Translate(ex, operationContext);
+        }
+    }
+
+    public static async Task ExecuteAsync(string operationContext, Func<Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        try
+        {
+            await action().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (InputValidationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw Translate(ex, operationContext);
+        }
+    }
+
     public static DatabaseOperationException Translate(Exception exception, string operationContext)
     {
         ArgumentNullException.ThrowIfNull(exception);

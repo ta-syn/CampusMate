@@ -86,7 +86,7 @@ public static partial class AcademicValidators
     }
 
     private static void ValidateRequiredMeaningfulText(
-        IDictionary<string, string> errors,
+        Dictionary<string, string> errors,
         string key,
         string? rawValue,
         int maxLength,
@@ -250,7 +250,7 @@ public static partial class AcademicValidators
         string? raw,
         string errorKey,
         string errorMessage,
-        IDictionary<string, string> errors)
+        Dictionary<string, string> errors)
     {
         var trimmed = (raw ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(trimmed))

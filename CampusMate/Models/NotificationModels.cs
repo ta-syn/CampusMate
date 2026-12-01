@@ -36,3 +36,12 @@ public sealed record AppNotificationItem(
 {
     public bool CanNavigate => TargetSection.HasValue;
 }
+
+/// <summary>
+/// Lightweight persisted read, dismiss, and snooze state for a notification ID across app restarts.
+/// </summary>
+public sealed record ReminderPersistedState(
+    bool IsDismissed,
+    bool IsRead,
+    DateTimeOffset? SnoozedUntilUtc,
+    DateTimeOffset UpdatedAtUtc);

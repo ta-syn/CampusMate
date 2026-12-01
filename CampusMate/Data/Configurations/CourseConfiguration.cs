@@ -9,11 +9,21 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
     public void Configure(EntityTypeBuilder<Course> builder)
     {
         builder.ToTable("Courses", table =>
+        {
             table.HasCheckConstraint(
                 "CK_Courses_CreditHours",
-                "\"CreditHours\" >= 0 AND \"CreditHours\" <= 10"));
+                "\"CreditHours\" >= 0 AND \"CreditHours\" <= 10");
+            table.HasCheckConstraint(
+                "CK_Courses_TargetAttendancePercent",
+                "\"TargetAttendancePercent\" IS NULL OR (\"TargetAttendancePercent\" >= 1 AND \"TargetAttendancePercent\" <= 100)");
+            table.HasCheckConstraint(
+                "CK_Courses_FinalNumericScore",
+                "\"FinalNumericScore\" IS NULL OR (\"FinalNumericScore\" >= 0 AND \"FinalNumericScore\" <= 100)");
+        });
 
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.SyncId).IsRequired();
+        builder.HasIndex(c => c.SyncId).IsUnique();
 
         builder.Property(c => c.SemesterId);
         builder.Property(c => c.CourseCode).IsRequired().HasMaxLength(24).UseCollation("NOCASE");

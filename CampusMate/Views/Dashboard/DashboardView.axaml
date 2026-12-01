@@ -107,6 +107,70 @@
                 </Border>
             </Grid>
 
+            <!-- A3. First-Time Workspace Quick-Start Checklist (shown when workspace has 0 courses) -->
+            <Border Classes="cm-card" IsVisible="{Binding ShowFirstRunChecklist}">
+                <StackPanel Spacing="12">
+                    <components:SectionHeader Title="Get Started in 3 Steps"
+                                              Subtitle="Your encrypted offline workspace is ready — set up your first semester in under a minute."
+                                              BadgeText="Quick Start"
+                                              BadgeTone="Accent" />
+
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Classes="secondary-btn"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.Name="Quick start step 1 add course"
+                                Command="{Binding NavigateToSectionCommand}"
+                                CommandParameter="{x:Static models:AppSection.Courses}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="card-title" FontSize="13" Text="1. Add First Course" />
+                                <TextBlock Classes="meta-text" Text="Credits, grades &amp; target" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="1"
+                                Classes="secondary-btn"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.Name="Quick start step 2 build routine"
+                                Command="{Binding NavigateToSectionCommand}"
+                                CommandParameter="{x:Static models:AppSection.Routine}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="card-title" FontSize="13" Text="2. Set Weekly Routine" />
+                                <TextBlock Classes="meta-text" Text="Import .ics or add slots" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="2"
+                                Classes="secondary-btn"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.Name="Quick start step 3 track deadlines"
+                                Command="{Binding NavigateToSectionCommand}"
+                                CommandParameter="{x:Static models:AppSection.Assignments}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="card-title" FontSize="13" Text="3. Track Assignments" />
+                                <TextBlock Classes="meta-text" Text="Deadlines &amp; syllabus import" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Grid.Column="3"
+                                Classes="secondary-btn"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.Name="Quick start step 4 encrypted backup settings"
+                                Command="{Binding NavigateToSectionCommand}"
+                                CommandParameter="{x:Static models:AppSection.Settings}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="card-title" FontSize="13" Text="4. Protect &amp; Sync Vault" />
+                                <TextBlock Classes="meta-text" Text="Tip: press Ctrl/Cmd+K anytime" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- B. 8 Live Summary KPI Cards (2 rows x 4 cols) -->
             <ItemsControl ItemsSource="{Binding SummaryMetrics}">
                 <ItemsControl.ItemsPanel>

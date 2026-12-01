@@ -55,6 +55,9 @@ namespace CampusMate.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -70,11 +73,21 @@ namespace CampusMate.Data.Migrations
 
                     b.HasIndex("DueDate");
 
+                    b.HasIndex("SyncId")
+                        .IsUnique();
+
                     b.HasIndex("CourseId", "DueDate");
 
                     b.HasIndex("Status", "DueDate");
 
-                    b.ToTable("Assignments", (string)null);
+                    b.ToTable("Assignments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Assignments_MaxMarks", "\"MaxMarks\" IS NULL OR \"MaxMarks\" > 0");
+
+                            t.HasCheckConstraint("CK_Assignments_ObtainedMarks", "\"ObtainedMarks\" IS NULL OR \"ObtainedMarks\" >= 0");
+
+                            t.HasCheckConstraint("CK_Assignments_WeightPercentage", "\"WeightPercentage\" IS NULL OR (\"WeightPercentage\" >= 0 AND \"WeightPercentage\" <= 100)");
+                        });
                 });
 
             modelBuilder.Entity("CampusMate.Models.Attendance", b =>
@@ -108,9 +121,15 @@ namespace CampusMate.Data.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClassDate");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
 
                     b.HasIndex("CourseId", "ClassDate", "SessionType")
                         .IsUnique();
@@ -153,7 +172,13 @@ namespace CampusMate.Data.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
 
                     b.HasIndex("DayOfWeek", "StartTime");
 
@@ -210,6 +235,9 @@ namespace CampusMate.Data.Migrations
                     b.Property<int?>("SemesterId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<double?>("TargetAttendancePercent")
                         .HasColumnType("REAL");
 
@@ -220,12 +248,19 @@ namespace CampusMate.Data.Migrations
 
                     b.HasIndex("CourseCode");
 
+                    b.HasIndex("SyncId")
+                        .IsUnique();
+
                     b.HasIndex("SemesterId", "CourseCode")
                         .IsUnique();
 
                     b.ToTable("Courses", null, t =>
                         {
                             t.HasCheckConstraint("CK_Courses_CreditHours", "\"CreditHours\" >= 0 AND \"CreditHours\" <= 10");
+
+                            t.HasCheckConstraint("CK_Courses_FinalNumericScore", "\"FinalNumericScore\" IS NULL OR (\"FinalNumericScore\" >= 0 AND \"FinalNumericScore\" <= 100)");
+
+                            t.HasCheckConstraint("CK_Courses_TargetAttendancePercent", "\"TargetAttendancePercent\" IS NULL OR (\"TargetAttendancePercent\" >= 1 AND \"TargetAttendancePercent\" <= 100)");
                         });
                 });
 
@@ -269,6 +304,9 @@ namespace CampusMate.Data.Migrations
                     b.Property<TimeOnly?>("StartTime")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -281,9 +319,21 @@ namespace CampusMate.Data.Migrations
 
                     b.HasIndex("ExamDate");
 
+                    b.HasIndex("SyncId")
+                        .IsUnique();
+
                     b.HasIndex("CourseId", "ExamDate");
 
-                    b.ToTable("Exams", (string)null);
+                    b.ToTable("Exams", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Exams_DurationMinutes", "\"DurationMinutes\" IS NULL OR (\"DurationMinutes\" >= 5 AND \"DurationMinutes\" <= 720)");
+
+                            t.HasCheckConstraint("CK_Exams_MaxMarks", "\"MaxMarks\" IS NULL OR \"MaxMarks\" > 0");
+
+                            t.HasCheckConstraint("CK_Exams_ObtainedMarks", "\"ObtainedMarks\" IS NULL OR \"ObtainedMarks\" >= 0");
+
+                            t.HasCheckConstraint("CK_Exams_WeightPercentage", "\"WeightPercentage\" IS NULL OR (\"WeightPercentage\" >= 0 AND \"WeightPercentage\" <= 100)");
+                        });
                 });
 
             modelBuilder.Entity("CampusMate.Models.Note", b =>
@@ -308,6 +358,9 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Tags")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -323,6 +376,11 @@ namespace CampusMate.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CourseId");
+
+                    b.HasIndex("SyncId")
+                        .IsUnique();
+
+                    b.HasIndex("CourseId", "UpdatedAt");
 
                     b.HasIndex("IsPinned", "UpdatedAt");
 
@@ -360,12 +418,18 @@ namespace CampusMate.Data.Migrations
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("SyncId")
                         .IsUnique();
 
                     b.HasIndex("IsCurrent", "IsArchived");
@@ -452,7 +516,10 @@ namespace CampusMate.Data.Migrations
                     b.HasIndex("StudentId")
                         .IsUnique();
 
-                    b.ToTable("Students", (string)null);
+                    b.ToTable("Students", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Students_FailedLoginCount", "\"FailedLoginCount\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("CampusMate.Models.StudyTask", b =>
@@ -505,6 +572,9 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("None");
 
+                    b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
@@ -521,9 +591,44 @@ namespace CampusMate.Data.Migrations
 
                     b.HasIndex("ExamId");
 
+                    b.HasIndex("SyncId")
+                        .IsUnique();
+
                     b.HasIndex("IsCompleted", "DueDate");
 
-                    b.ToTable("StudyTasks", (string)null);
+                    b.ToTable("StudyTasks", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StudyTasks_EstimatedMinutes", "\"EstimatedMinutes\" IS NULL OR (\"EstimatedMinutes\" >= 1 AND \"EstimatedMinutes\" <= 1440)");
+
+                            t.HasCheckConstraint("CK_StudyTasks_LoggedFocusMinutes", "\"LoggedFocusMinutes\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("CampusMate.Models.SyncTombstone", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DeletedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("EntitySyncId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeletedAtUtc");
+
+                    b.HasIndex("EntityType", "EntitySyncId")
+                        .IsUnique();
+
+                    b.ToTable("SyncTombstones", (string)null);
                 });
 
             modelBuilder.Entity("CampusMate.Models.Assignment", b =>

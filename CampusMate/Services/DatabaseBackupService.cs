@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 using Microsoft.Data.Sqlite;
 
@@ -13,12 +13,11 @@ namespace CampusMate.Services;
 
 /// <summary>
 /// Implements online WAL-safe SQLite database backup exports and integrity/schema-verified restores
-/// with automatic rollback protection if migration fails.
+/// with automatic rollback protection and transparent SQLCipher re-encryption on the active workspace DB.
 /// </summary>
 public sealed class DatabaseBackupService : IDatabaseBackupService
 {
     private const long MinimumValidSqliteBytes = 100;
-    private static readonly byte[] SqliteMagicHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");
 
     private readonly IDatabasePathProvider _pathProvider;
     private readonly IDatabaseInitializer _databaseInitializer;
@@ -72,7 +71,10 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
                 Directory.CreateDirectory(destDir);
             }
 
-            await Task.Run(() => CopySqliteDatabase(fullSource, tempDestination), cancellationToken);
+            var encryptionKey = _pathProvider.GetOrCreateDatabaseKey();
+            await Task.Run(
+                () => SqliteCipherHelper.ExportToPortablePlaintext(fullSource, encryptionKey, tempDestination),
+                cancellationToken);
 
             var info = new FileInfo(tempDestination);
             if (!info.Exists || info.Length < MinimumValidSqliteBytes)
@@ -84,7 +86,9 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             }
 
             SqliteConnection.ClearAllPools();
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempDestination);
             File.Move(tempDestination, fullDestination, overwrite: true);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(fullDestination);
 
             return new DatabaseBackupSummary(fullDestination, info.Length, DateTime.UtcNow);
         }
@@ -102,7 +106,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         }
         finally
         {
-            DeleteFileQuietly(tempDestination);
+            SqliteCipherHelper.DeleteFileQuietly(tempDestination);
         }
     }
 
@@ -129,7 +133,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         }
 
         var info = new FileInfo(fullSource);
-        if (info.Length < MinimumValidSqliteBytes || !HasValidSqliteMagicHeader(fullSource))
+        if (info.Length < MinimumValidSqliteBytes || !SqliteCipherHelper.HasPlaintextSqliteHeader(fullSource))
         {
             throw new InputValidationException(
                 "The selected file is not a valid SQLite database backup (invalid file header).");
@@ -150,9 +154,10 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             await Task.Run(() => ValidateCampusMateBackupIntegrityAndSchema(verifyCopyPath), cancellationToken);
 
             _pathProvider.EnsureDirectoryExists();
+            var encryptionKey = _pathProvider.GetOrCreateDatabaseKey();
             if (File.Exists(fullTarget))
             {
-                CopySqliteDatabase(fullTarget, rollbackCopyPath);
+                SqliteCipherHelper.ExportToPortablePlaintext(fullTarget, encryptionKey, rollbackCopyPath);
                 hasRollbackCopy = true;
             }
 
@@ -160,11 +165,13 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
 
             try
             {
-                await Task.Run(() => CopySqliteDatabase(fullSource, fullTarget), cancellationToken);
+                await Task.Run(
+                    () => SqliteCipherHelper.WriteEncryptedFromPlaintextSource(verifyCopyPath, fullTarget, encryptionKey),
+                    cancellationToken);
                 var status = await _databaseInitializer.InitializeAsync(cancellationToken);
 
                 _authService.Logout(
-                    "Backup restored and migrated safely. Sign in with the restored student account to continue.");
+                    "Backup restored and encrypted safely. Sign in with the restored student account to continue.");
 
                 return new DatabaseRestoreSummary(
                     SourceFilePath: fullSource,
@@ -175,7 +182,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
             catch (Exception) when (hasRollbackCopy)
             {
                 SqliteConnection.ClearAllPools();
-                TryRestoreRollbackSnapshot(rollbackCopyPath, fullTarget);
+                TryRestoreRollbackSnapshot(rollbackCopyPath, fullTarget, encryptionKey);
                 throw;
             }
         }
@@ -194,21 +201,14 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         finally
         {
             SqliteConnection.ClearAllPools();
-            DeleteFileQuietly(verifyCopyPath);
-            DeleteFileQuietly(rollbackCopyPath);
+            SqliteCipherHelper.DeleteFileQuietly(verifyCopyPath);
+            SqliteCipherHelper.DeleteFileQuietly(rollbackCopyPath);
         }
-    }
-
-    private static bool HasValidSqliteMagicHeader(string filePath)
-    {
-        Span<byte> header = stackalloc byte[16];
-        using var stream = File.OpenRead(filePath);
-        var read = stream.Read(header);
-        return read == 16 && header.SequenceEqual(SqliteMagicHeader);
     }
 
     private static void ValidateCampusMateBackupIntegrityAndSchema(string verifyFilePath)
     {
+        SqliteHardeningInterceptor.EnsureInitialized();
         var connStr = new SqliteConnectionStringBuilder
         {
             DataSource = verifyFilePath,
@@ -276,58 +276,18 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         }
     }
 
-    private static void CopySqliteDatabase(string sourcePath, string destinationPath)
-    {
-        var sourceConnStr = new SqliteConnectionStringBuilder
-        {
-            DataSource = sourcePath,
-            Mode = SqliteOpenMode.ReadOnly,
-            Pooling = false,
-            DefaultTimeout = 5
-        }.ConnectionString;
-
-        var destConnStr = new SqliteConnectionStringBuilder
-        {
-            DataSource = destinationPath,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            Pooling = false,
-            DefaultTimeout = 5
-        }.ConnectionString;
-
-        using var sourceConn = new SqliteConnection(sourceConnStr);
-        using var destConn = new SqliteConnection(destConnStr);
-        sourceConn.Open();
-        destConn.Open();
-        sourceConn.BackupDatabase(destConn);
-    }
-
-    private static void TryRestoreRollbackSnapshot(string rollbackPath, string targetPath)
+    private static void TryRestoreRollbackSnapshot(string rollbackPath, string targetPath, string encryptionKey)
     {
         try
         {
             if (File.Exists(rollbackPath))
             {
-                CopySqliteDatabase(rollbackPath, targetPath);
+                SqliteCipherHelper.WriteEncryptedFromPlaintextSource(rollbackPath, targetPath, encryptionKey);
             }
         }
         catch
         {
             // Preserve the primary restore failure exception if emergency rollback also fails.
-        }
-    }
-
-    private static void DeleteFileQuietly(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch
-        {
-            // Ignore temporary file cleanup lock races.
         }
     }
 }

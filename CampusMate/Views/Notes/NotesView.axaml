@@ -376,6 +376,13 @@
                         AutomationProperties.Name="Load more notes"
                         Command="{Binding LoadMoreNotesCommand}"
                         Content="Load More Notes..." />
+
+                <components:PagerBar PageSummary="{Binding PageSummary}"
+                                     HasPreviousPage="{Binding HasPreviousPage}"
+                                     HasNextPage="{Binding HasNextPage}"
+                                     IsMultiPage="{Binding IsMultiPage}"
+                                     PreviousCommand="{Binding PreviousPageCommand}"
+                                     NextCommand="{Binding NextPageCommand}" />
             </StackPanel>
         </components:PageContainer>
 

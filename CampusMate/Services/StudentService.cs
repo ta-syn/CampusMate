@@ -27,50 +27,23 @@ public sealed class StudentService : IStudentService
         _authService = authService;
     }
 
-    public async Task<Student?> GetActiveProfileAsync(CancellationToken cancellationToken = default)
-    {
-        try
+    public Task<Student?> GetActiveProfileAsync(CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("StudentService.GetActiveProfileAsync", async () =>
         {
-            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            return await context.Students
-                .AsNoTracking()
-                .OrderBy(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw DatabaseErrorTranslator.Translate(ex, "StudentService.GetActiveProfileAsync");
-        }
-    }
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            return await CampusMateCompiledQueries.FirstOrDefaultAsync(
+                CampusMateCompiledQueries.ActiveStudentProfiles(context),
+                cancellationToken).ConfigureAwait(false);
+        });
 
-    public async Task<StudentIdentityProjection?> GetActiveIdentitySummaryAsync(CancellationToken cancellationToken = default)
-    {
-        try
+    public Task<StudentIdentityProjection?> GetActiveIdentitySummaryAsync(CancellationToken cancellationToken = default) =>
+        DatabaseErrorTranslator.ExecuteAsync("StudentService.GetActiveIdentitySummaryAsync", async () =>
         {
-            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            return await context.Students
-                .AsNoTracking()
-                .OrderBy(s => s.Id)
-                .Select(s => new StudentIdentityProjection(
-                    s.FullName,
-                    s.StudentId,
-                    s.Department,
-                    s.Semester))
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw DatabaseErrorTranslator.Translate(ex, "StudentService.GetActiveIdentitySummaryAsync");
-        }
-    }
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+            return await CampusMateCompiledQueries.FirstOrDefaultAsync(
+                CampusMateCompiledQueries.ActiveIdentitySummaries(context),
+                cancellationToken).ConfigureAwait(false);
+        });
 
     public async Task<Student> CreateProfileAsync(StudentInput input, CancellationToken cancellationToken = default)
     {

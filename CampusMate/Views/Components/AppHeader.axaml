@@ -29,9 +29,11 @@
                 <StackPanel Spacing="2" VerticalAlignment="Center">
                     <TextBlock Classes="page-title"
                                FontSize="20"
+                               TextTrimming="CharacterEllipsis"
                                Text="{Binding CurrentPageTitle}" />
                     <TextBlock Classes="meta-text"
                                FontSize="12.5"
+                               TextTrimming="CharacterEllipsis"
                                Text="{Binding CurrentPageSubtitle}" />
                 </StackPanel>
             </StackPanel>
@@ -73,7 +75,7 @@
                 </Border>
 
                 <ComboBox Classes="cm-select"
-                          Width="170"
+                          Width="{Binding HeaderSemesterWidth}"
                           IsVisible="{Binding HasWorkspaceSemesters}"
                           AutomationProperties.Name="Active Workspace Semester"
                           ToolTip.Tip="Switch active semester scope across Dashboard, Courses, Routine, Attendance, Assignments &amp; Exams"
@@ -81,7 +83,7 @@
                           SelectedItem="{Binding SelectedWorkspaceSemester, Mode=TwoWay}" />
 
                 <components:SearchField x:Name="HeaderSearchField"
-                                        Width="220"
+                                        Width="{Binding HeaderSearchFieldWidth}"
                                         Placeholder="{Binding GlobalSearchPlaceholder}"
                                         Text="{Binding GlobalSearchText, Mode=TwoWay}"
                                         GotFocus="OnGlobalSearchGotFocus"

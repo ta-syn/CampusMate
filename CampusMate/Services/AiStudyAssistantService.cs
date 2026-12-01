@@ -22,9 +22,14 @@ namespace CampusMate.Services;
 /// </summary>
 public sealed class AiStudyAssistantService : IAiStudyAssistantService
 {
-    public const string ApiKeySecretName = "ai.byok.apikey";
+    private const string ApiKeySecretNameConst = "ai.byok.apikey";
+    public const string ApiKeySecretName = ApiKeySecretNameConst;
     private const int MaxResponseBytes = 256 * 1024;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(45);
+    private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     private readonly IAppPreferencesService _preferencesService;
     private readonly ISecureCredentialStore _credentialStore;
@@ -355,7 +360,7 @@ public sealed class AiStudyAssistantService : IAiStudyAssistantService
         return completion?.Choices?.FirstOrDefault()?.Message?.Content ?? string.Empty;
     }
 
-    private static IReadOnlyList<AiFlashcardItem> ParseFlashcardJson(string rawContent)
+    private static List<AiFlashcardItem> ParseFlashcardJson(string rawContent)
     {
         var json = UnwrapJsonArray(rawContent);
         if (string.IsNullOrWhiteSpace(json))
@@ -363,7 +368,7 @@ public sealed class AiStudyAssistantService : IAiStudyAssistantService
             return [];
         }
 
-        var items = JsonSerializer.Deserialize<List<FlashcardDto>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var items = JsonSerializer.Deserialize<List<FlashcardDto>>(json, CaseInsensitiveJsonOptions);
         if (items is null)
         {
             return [];
@@ -376,7 +381,7 @@ public sealed class AiStudyAssistantService : IAiStudyAssistantService
             .ToList();
     }
 
-    private static IReadOnlyList<AiSyllabusDraftItem> ParseSyllabusJson(string rawContent)
+    private static List<AiSyllabusDraftItem> ParseSyllabusJson(string rawContent)
     {
         var json = UnwrapJsonArray(rawContent);
         if (string.IsNullOrWhiteSpace(json))
@@ -384,7 +389,7 @@ public sealed class AiStudyAssistantService : IAiStudyAssistantService
             return [];
         }
 
-        var items = JsonSerializer.Deserialize<List<SyllabusDraftDto>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var items = JsonSerializer.Deserialize<List<SyllabusDraftDto>>(json, CaseInsensitiveJsonOptions);
         if (items is null)
         {
             return [];

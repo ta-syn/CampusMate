@@ -863,8 +863,8 @@ public class HeadlessUiRenderTests
             var initTask = App.InitializeDesktopShellAsync(
                 window,
                 provider,
-                ct,
-                checkUpdatesOnLaunch: false);
+                checkUpdatesOnLaunch: false,
+                cancellationToken: ct);
             await Task.Delay(300, ct);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();

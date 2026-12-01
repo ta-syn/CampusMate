@@ -15,7 +15,7 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing attendance marking (Present/Absent/Late), duplicate course+date detection,
 /// editing/deletion, weighted overall &amp; course-wise summaries, and filtered history.
 /// </summary>
-public sealed class AttendanceViewModel : WorkspacePageViewModelBase
+public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposable
 {
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
@@ -759,11 +759,18 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         _lookupCts = null;
     }
 
-    private void TriggerHistoryReload()
+    private void TriggerHistoryReload(bool resetPage = true)
     {
         _historyPageLimit = HistoryPageSize;
+        if (resetPage)
+        {
+            ResetToFirstPage();
+        }
+
         _ = QueryCoordinator.RunAsync(RefreshHistoryOnlyAsync, ShowError);
     }
+
+    protected override void OnPageChanged() => TriggerHistoryReload(resetPage: false);
 
     public async Task LoadMoreHistoryAsync(CancellationToken cancellationToken = default)
     {
@@ -923,8 +930,10 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             ? DateOnly.FromDateTime(HistoryDateFilter.Value)
             : null;
 
-        var (rows, hasMore) = await _attendanceService.GetAttendanceHistoryPagedAsync(
-            limit: _historyPageLimit,
+        var effectivePageSize = CurrentPage == 1 ? _historyPageLimit : HistoryPageSize;
+        var page = await _attendanceService.GetAttendanceHistoryPageAsync(
+            pageNumber: CurrentPage,
+            pageSize: effectivePageSize,
             courseId: courseFilter,
             statusFilter: SelectedHistoryStatusFilter.Value,
             dateFilter: dateFilter,
@@ -935,12 +944,13 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         cancellationToken.ThrowIfCancellationRequested();
 
         AttendanceHistory.Clear();
-        foreach (var row in rows)
+        foreach (var row in page.Items)
         {
             AttendanceHistory.Add(row);
         }
 
-        HasMoreHistoryItems = hasMore;
+        ApplyPageMetadata(page);
+        HasMoreHistoryItems = page.HasNextPage;
         NotifyStateProperties();
     }
 
@@ -969,4 +979,6 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         StatusError = null;
         RemarksError = null;
     }
+
+    public void Dispose() => CancelPendingRecordLookup();
 }

@@ -19,4 +19,10 @@ public interface IEncryptedVaultService
         string sourceVaultPath,
         string passphrase,
         CancellationToken cancellationToken = default);
+
+    Task<VaultSyncMergeSummary> MergeEncryptedVaultAsync(
+        string sourceVaultPath,
+        string passphrase,
+        CancellationToken cancellationToken = default) =>
+        throw new System.NotSupportedException("Vault merge sync is not supported by this implementation.");
 }

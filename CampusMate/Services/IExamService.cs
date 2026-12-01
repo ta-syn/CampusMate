@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using CampusMate.Data;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -20,6 +21,21 @@ public interface IExamService
         ExamSortOption sortBy = ExamSortOption.NearestFirst,
         DateTime? currentDateTime = null,
         CancellationToken cancellationToken = default);
+
+    async Task<PagedResult<ExamListItem>> GetExamsPageAsync(
+        int pageNumber,
+        int pageSize = 25,
+        string? searchText = null,
+        ExamStatusFilter statusFilter = ExamStatusFilter.All,
+        ExamType? examTypeFilter = null,
+        int? courseId = null,
+        ExamSortOption sortBy = ExamSortOption.NearestFirst,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default)
+    {
+        var all = await GetExamsAsync(searchText, statusFilter, examTypeFilter, courseId, sortBy, currentDateTime, cancellationToken);
+        return all.SlicePaged(pageNumber, pageSize);
+    }
 
     Task<ExamListItem?> GetExamByIdAsync(
         int id,

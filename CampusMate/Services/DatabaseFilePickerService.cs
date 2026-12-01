@@ -62,6 +62,6 @@ public sealed class DatabaseFilePickerService : IDatabaseFilePicker
         };
 
         var files = await Dispatcher.UIThread.InvokeAsync(() => storageProvider.OpenFilePickerAsync(options));
-        return files.FirstOrDefault()?.TryGetLocalPath();
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 }

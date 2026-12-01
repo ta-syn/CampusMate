@@ -19,6 +19,8 @@ public sealed class AuthService : IAuthService
     private const int LockoutCooldownSeconds = 30;
 
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly object _recoveryThrottleLock = new();
+    private readonly Dictionary<string, (int FailedAttempts, DateTime? LockoutUntilUtc)> _recoveryAttemptState = new(StringComparer.OrdinalIgnoreCase);
     private Student? _currentStudent;
     private string? _pendingPostLogoutNotice;
     private string? _pendingNewRecoveryKey;
@@ -40,10 +42,9 @@ public sealed class AuthService : IAuthService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var existing = await context.Students
-                .AsNoTracking()
-                .OrderBy(s => s.Id)
-                .FirstOrDefaultAsync(cancellationToken);
+            var existing = await CampusMateCompiledQueries.FirstOrDefaultAsync(
+                CampusMateCompiledQueries.ActiveStudentProfiles(context),
+                cancellationToken);
 
             if (existing is null)
             {
@@ -454,6 +455,19 @@ public sealed class AuthService : IAuthService
         }
 
         var trimmedId = identifier.Trim();
+        lock (_recoveryThrottleLock)
+        {
+            if (_recoveryAttemptState.TryGetValue(trimmedId, out var throttle) &&
+                throttle.LockoutUntilUtc is { } lockedUntil &&
+                lockedUntil > DateTime.UtcNow)
+            {
+                var remainingSeconds = Math.Max(1, (int)Math.Ceiling((lockedUntil - DateTime.UtcNow).TotalSeconds));
+                throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["RecoveryKey"] = $"Too many failed recovery key attempts. Wait {remainingSeconds}s before trying again."
+                });
+            }
+        }
 
         try
         {
@@ -468,10 +482,31 @@ public sealed class AuthService : IAuthService
                 string.IsNullOrWhiteSpace(existing.RecoveryKeySalt) ||
                 !PasswordHasher.Verify(normalizedKey, existing.RecoveryKeyHash, existing.RecoveryKeySalt))
             {
+                var message = "Invalid Student ID / email or Recovery Key.";
+                lock (_recoveryThrottleLock)
+                {
+                    _recoveryAttemptState.TryGetValue(trimmedId, out var current);
+                    var nextCount = current.FailedAttempts + 1;
+                    if (nextCount >= MaxFailedLoginAttempts)
+                    {
+                        _recoveryAttemptState[trimmedId] = (0, DateTime.UtcNow.AddSeconds(LockoutCooldownSeconds));
+                        message = $"Too many failed recovery key attempts. Wait {LockoutCooldownSeconds}s before trying again.";
+                    }
+                    else
+                    {
+                        _recoveryAttemptState[trimmedId] = (nextCount, null);
+                    }
+                }
+
                 throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    ["RecoveryKey"] = "Invalid Student ID / email or Recovery Key."
+                    ["RecoveryKey"] = message
                 });
+            }
+
+            lock (_recoveryThrottleLock)
+            {
+                _recoveryAttemptState.Remove(trimmedId);
             }
 
             var (hash, salt) = PasswordHasher.CreateHash(newPassword);

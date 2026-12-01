@@ -255,6 +255,13 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Create Assignment";
 
+    protected override bool IsFormDirty =>
+        IsFormOpen &&
+        (!string.IsNullOrWhiteSpace(TitleInput) ||
+         !string.IsNullOrWhiteSpace(DescriptionInput));
+
+    protected override void DiscardFormChanges() => CancelForm();
+
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
         : $"Delete assignment \"{_pendingDeleteItem.Title}\" for \"{_pendingDeleteItem.CourseCode}\"?";
@@ -819,8 +826,17 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         TriggerQueryReload();
     }
 
-    private void TriggerQueryReload() =>
+    private void TriggerQueryReload(bool resetPage = true)
+    {
+        if (resetPage)
+        {
+            ResetToFirstPage();
+        }
+
         _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
+    }
+
+    protected override void OnPageChanged() => TriggerQueryReload(resetPage: false);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -872,7 +888,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
     private async Task RefreshFilteredListOnlyAsync(CancellationToken cancellationToken)
     {
         int? courseFilter = SelectedCourseFilter.Value > 0 ? SelectedCourseFilter.Value : null;
-        var items = await _assignmentService.GetAssignmentsAsync(
+        var page = await _assignmentService.GetAssignmentsPageAsync(
+            pageNumber: CurrentPage,
+            pageSize: 30,
             searchText: SearchText,
             statusFilter: SelectedStatusFilter.Value,
             priorityFilter: SelectedPriorityFilter.Value,
@@ -884,11 +902,12 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         cancellationToken.ThrowIfCancellationRequested();
 
         FilteredAssignments.Clear();
-        foreach (var item in items)
+        foreach (var item in page.Items)
         {
             FilteredAssignments.Add(item);
         }
 
+        ApplyPageMetadata(page);
         OnPropertyChanged(nameof(AssignmentCountBadgeText));
         NotifyStateProperties();
     }

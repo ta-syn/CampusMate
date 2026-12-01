@@ -26,8 +26,8 @@ namespace CampusMate.Infrastructure;
 /// </summary>
 public sealed class ViewLocator : IDataTemplate
 {
-    private static readonly IReadOnlyDictionary<Type, (Type ViewType, Func<Control> Factory)> ViewMappings =
-        new Dictionary<Type, (Type, Func<Control>)>
+    private static readonly Dictionary<Type, (Type ViewType, Func<Control> Factory)> ViewMappings =
+        new()
         {
             [typeof(AuthViewModel)] = (typeof(AuthView), static () => new AuthView()),
             [typeof(DashboardViewModel)] = (typeof(DashboardView), static () => new DashboardView()),

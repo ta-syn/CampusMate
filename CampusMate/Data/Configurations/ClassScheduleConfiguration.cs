@@ -14,6 +14,8 @@ public sealed class ClassScheduleConfiguration : IEntityTypeConfiguration<ClassS
                 "\"EndTime\" > \"StartTime\""));
 
         builder.HasKey(cs => cs.Id);
+        builder.Property(cs => cs.SyncId).IsRequired();
+        builder.HasIndex(cs => cs.SyncId).IsUnique();
 
         builder.Property(cs => cs.DayOfWeek)
             .IsRequired()

@@ -261,6 +261,14 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Save Exam";
 
+    protected override bool IsFormDirty =>
+        IsFormOpen &&
+        (!string.IsNullOrWhiteSpace(TitleInput) ||
+         !string.IsNullOrWhiteSpace(LocationInput) ||
+         !string.IsNullOrWhiteSpace(NotesInput));
+
+    protected override void DiscardFormChanges() => CancelForm();
+
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
         : $"Delete exam \"{_pendingDeleteItem.Title}\" ({_pendingDeleteItem.ExamTypeLabel}) for \"{_pendingDeleteItem.CourseCode}\"?";
@@ -781,8 +789,17 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         TriggerQueryReload();
     }
 
-    private void TriggerQueryReload() =>
+    private void TriggerQueryReload(bool resetPage = true)
+    {
+        if (resetPage)
+        {
+            ResetToFirstPage();
+        }
+
         _ = QueryCoordinator.RunAsync(RefreshFilteredListsOnlyAsync, ShowError);
+    }
+
+    protected override void OnPageChanged() => TriggerQueryReload(resetPage: false);
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
     {
@@ -834,7 +851,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     private async Task RefreshFilteredListsOnlyAsync(CancellationToken cancellationToken)
     {
         int? courseFilter = SelectedCourseFilter.Value > 0 ? SelectedCourseFilter.Value : null;
-        var items = await _examService.GetExamsAsync(
+        var page = await _examService.GetExamsPageAsync(
+            pageNumber: CurrentPage,
+            pageSize: 30,
             searchText: SearchText,
             statusFilter: SelectedStatusFilter.Value,
             examTypeFilter: SelectedExamTypeFilter.Value,
@@ -848,7 +867,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         UpcomingExams.Clear();
         CompletedExams.Clear();
 
-        foreach (var item in items)
+        foreach (var item in page.Items)
         {
             if (item.IsUpcoming)
             {
@@ -860,6 +879,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             }
         }
 
+        ApplyPageMetadata(page);
         OnPropertyChanged(nameof(VisibleExamCount));
         OnPropertyChanged(nameof(ExamCountBadgeText));
         NotifyStateProperties();

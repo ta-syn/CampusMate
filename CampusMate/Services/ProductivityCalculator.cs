@@ -110,7 +110,7 @@ public static class ProductivityCalculator
         for (var i = 0; i < 7; i++)
         {
             var date = weekStartMonday.AddDays(i);
-            IReadOnlyList<StudyTaskListItem> dayTasks = tasksByDate.TryGetValue(date, out var found)
+            var dayTasks = tasksByDate.TryGetValue(date, out var found)
                 ? found
                 : [];
 

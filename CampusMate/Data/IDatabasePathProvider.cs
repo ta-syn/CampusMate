@@ -7,6 +7,8 @@ public interface IDatabasePathProvider
 {
     string DatabaseDirectory { get; }
     string DatabaseFilePath { get; }
+    string DatabaseKeyFilePath => $"{DatabaseFilePath}.dbkey";
     void EnsureDirectoryExists();
     string GetConnectionString();
+    string GetOrCreateDatabaseKey() => string.Empty;
 }

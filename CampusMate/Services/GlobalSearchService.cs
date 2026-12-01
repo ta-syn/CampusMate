@@ -431,8 +431,8 @@ public sealed class GlobalSearchService : IGlobalSearchService
         }).ToList();
     }
 
-    private static IReadOnlyList<GlobalSearchResultItem> MergeBalancedResults(
-        IReadOnlyList<IReadOnlyList<GlobalSearchResultItem>> buckets,
+    private static List<GlobalSearchResultItem> MergeBalancedResults(
+        List<IReadOnlyList<GlobalSearchResultItem>> buckets,
         int limit)
     {
         var totalAvailable = buckets.Sum(b => b.Count);

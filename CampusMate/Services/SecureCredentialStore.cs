@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 
 namespace CampusMate.Services;
 
@@ -14,12 +15,14 @@ namespace CampusMate.Services;
 /// AES-256-GCM user-scoped encrypted credential store kept cleanly alongside the workspace folder
 /// with restricted owner permissions (0600 on Unix) so secrets never touch plaintext JSON prefs or SQLite.
 /// </summary>
-public sealed class SecureCredentialStore : ISecureCredentialStore
+public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
 {
     private const string MagicPrefix = "CMSEC1:";
+    private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
     private readonly string _secretsFilePath;
     private readonly string _keyFilePath;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private bool _disposed;
 
     public SecureCredentialStore(IDatabasePathProvider databasePathProvider)
     {
@@ -117,7 +120,7 @@ public sealed class SecureCredentialStore : ISecureCredentialStore
             Directory.CreateDirectory(dir);
         }
 
-        var json = JsonSerializer.Serialize(dict, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(dict, IndentedJsonOptions);
         var tmp = $"{_secretsFilePath}.{Guid.NewGuid():N}.tmp";
         await File.WriteAllTextAsync(tmp, json, cancellationToken).ConfigureAwait(false);
         RestrictOwnerOnlyPermissions(tmp);
@@ -189,18 +192,17 @@ public sealed class SecureCredentialStore : ISecureCredentialStore
         return Encoding.UTF8.GetString(plain);
     }
 
-    private static void RestrictOwnerOnlyPermissions(string path)
+    private static void RestrictOwnerOnlyPermissions(string path) =>
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(path);
+
+    public void Dispose()
     {
-        try
+        if (_disposed)
         {
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-            }
+            return;
         }
-        catch
-        {
-            // Ignore filesystems that do not support POSIX file modes.
-        }
+
+        _disposed = true;
+        _gate.Dispose();
     }
 }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -25,10 +27,19 @@ public interface IAppPreferencesService
     void SaveSidebarCollapsed(bool collapsed);
     bool LoadDesktopNotificationsEnabled();
     void SaveDesktopNotificationsEnabled(bool enabled);
+    bool LoadMinimizeToTrayOnClose();
+    void SaveMinimizeToTrayOnClose(bool enabled);
     bool LoadAiAssistantEnabled();
     void SaveAiAssistantEnabled(bool enabled);
     string LoadAiEndpointUrl();
     void SaveAiEndpointUrl(string endpointUrl);
     string LoadAiModelName();
     void SaveAiModelName(string modelName);
+
+    IReadOnlyDictionary<string, ReminderPersistedState> LoadReminderStates() =>
+        new Dictionary<string, ReminderPersistedState>(StringComparer.Ordinal);
+
+    void SaveReminderStates(IReadOnlyDictionary<string, ReminderPersistedState> states)
+    {
+    }
 }

@@ -16,7 +16,7 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Class Routine CRUD, 7-day weekly grouping, Today's schedule status,
 /// and overlap conflict detection backed by SQLite.
 /// </summary>
-public sealed class RoutineViewModel : WorkspacePageViewModelBase
+public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
 {
     private readonly IClassRoutineService _routineService;
     private readonly ICourseService _courseService;
@@ -205,6 +205,11 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
     }
 
     public bool IsEditMode => _editingScheduleId.HasValue;
+
+    protected override bool IsFormDirty =>
+        IsFormOpen && !string.IsNullOrWhiteSpace(RoomInput);
+
+    protected override void DiscardFormChanges() => CancelForm();
 
     public bool IsDeleteConfirmVisible
     {
@@ -947,5 +952,12 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         StartTimeError = null;
         EndTimeError = null;
         RoomError = null;
+    }
+
+    public void Dispose()
+    {
+        _overlapCts?.Cancel();
+        _overlapCts?.Dispose();
+        _overlapCts = null;
     }
 }
