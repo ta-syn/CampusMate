@@ -16,11 +16,15 @@ namespace CampusMate.Services;
 public sealed class ExamService : IExamService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly ISemesterService? _semesterService;
 
-    public ExamService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public ExamService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _semesterService = semesterService;
     }
 
     public async Task<IReadOnlyList<ExamListItem>> GetExamsAsync(
@@ -44,6 +48,10 @@ public sealed class ExamService : IExamService
             if (courseId.HasValue && courseId.Value > 0)
             {
                 query = query.Where(e => e.CourseId == courseId.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(e => e.Course.SemesterId == activeSemId);
             }
 
             if (examTypeFilter.HasValue)
@@ -131,10 +139,15 @@ public sealed class ExamService : IExamService
             var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            var entities = await context.Exams
+            IQueryable<Exam> query = context.Exams
                 .AsNoTracking()
-                .Include(e => e.Course)
-                .ToListAsync(cancellationToken);
+                .Include(e => e.Course);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(e => e.Course.SemesterId == activeSemId);
+            }
+
+            var entities = await query.ToListAsync(cancellationToken);
 
             var allItems = SortExams(
                 entities.Select(e => AcademicDeadlinesCalculator.ToExamListItem(e, todayLocal)),
@@ -180,6 +193,9 @@ public sealed class ExamService : IExamService
                 ExamType = normalized.ExamType,
                 Location = normalized.Location,
                 Notes = normalized.Notes,
+                ObtainedMarks = normalized.ObtainedMarks,
+                MaxMarks = normalized.MaxMarks,
+                WeightPercentage = normalized.WeightPercentage,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -234,6 +250,9 @@ public sealed class ExamService : IExamService
             existing.ExamDate = normalized.ExamDate.ToDateTime(TimeOnly.MinValue);
             existing.Location = normalized.Location;
             existing.Notes = normalized.Notes;
+            existing.ObtainedMarks = normalized.ObtainedMarks;
+            existing.MaxMarks = normalized.MaxMarks;
+            existing.WeightPercentage = normalized.WeightPercentage;
 
             await context.SaveChangesAsync(cancellationToken);
             return existing;

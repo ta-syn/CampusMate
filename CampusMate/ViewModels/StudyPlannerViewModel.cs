@@ -19,6 +19,9 @@ namespace CampusMate.ViewModels;
 public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
 {
     private readonly IStudyPlannerService _plannerService;
+    private readonly ICourseService? _courseService;
+    private readonly IAssignmentService? _assignmentService;
+    private readonly IExamService? _examService;
 
     private DateTime? _simulatedNow;
     private DateOnly _currentWeekStartMonday;
@@ -34,11 +37,18 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     private string _descriptionInput = string.Empty;
     private DateTime? _dueDateInput = DateTime.Today;
     private TaskPriority _selectedPriorityInput = TaskPriority.Medium;
+    private SelectionOption<int?> _selectedCourseLink;
+    private SelectionOption<int?> _selectedAssignmentLink;
+    private SelectionOption<int?> _selectedExamLink;
+    private string _estimatedMinutesInput = string.Empty;
+    private SelectionOption<StudyRecurrenceRule> _selectedRecurrenceOption;
     private bool _editingIsCompleted;
 
     private string _searchText = string.Empty;
     private SelectionOption<StudyTaskFilterOption> _selectedStatusFilter;
     private SelectionOption<TaskPriority?> _selectedPriorityFilter;
+    private SelectionOption<int?> _selectedCourseFilter;
+    private SelectionOption<StudyRecurrenceRule?> _selectedRecurrenceFilter;
     private SelectionOption<StudyTaskSortOption> _selectedSortOption;
 
     private StudyPlannerSummaryMetrics _summary;
@@ -47,21 +57,64 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     private string? _descriptionError;
     private string? _dueDateError;
     private string? _priorityError;
+    private string? _estimatedMinutesError;
 
-    public StudyPlannerViewModel(IStudyPlannerService plannerService)
+    public StudyPlannerViewModel(
+        IStudyPlannerService plannerService,
+        ICourseService? courseService = null,
+        IAssignmentService? assignmentService = null,
+        IExamService? examService = null)
         : base(
             section: AppSection.StudyPlanner,
             title: "Study Planner",
-            subtitle: "Daily study goals, Monday–Sunday weekly board, completion progress & priorities",
+            subtitle: "Daily study goals, linked course/exam prep, recurring habits & weekly board",
             description:
-                "Organize daily study targets, navigate across weeks cleanly, and track honest completion rates.")
+                "Link study blocks to Courses, Assignments, or Exams, track time estimates, and build recurring habits.")
     {
         ArgumentNullException.ThrowIfNull(plannerService);
         _plannerService = plannerService;
+        _courseService = courseService;
+        _assignmentService = assignmentService;
+        _examService = examService;
 
         var today = AcademicDeadlinesCalculator.NormalizeToLocalDate(DateTime.Now);
         _currentWeekStartMonday = ProductivityCalculator.GetMondayOfWeek(today);
         _selectedDayDate = today;
+
+        CourseLinkOptions = [new(null, "Independent Task (No Course)")];
+        _selectedCourseLink = CourseLinkOptions[0];
+
+        AssignmentLinkOptions = [new(null, "No Linked Assignment")];
+        _selectedAssignmentLink = AssignmentLinkOptions[0];
+
+        ExamLinkOptions = [new(null, "No Linked Exam")];
+        _selectedExamLink = ExamLinkOptions[0];
+
+        RecurrenceOptions =
+        [
+            new(StudyRecurrenceRule.None, "One-time Task"),
+            new(StudyRecurrenceRule.Daily, "Daily Habit"),
+            new(StudyRecurrenceRule.Weekdays, "Weekdays (Mon–Fri)"),
+            new(StudyRecurrenceRule.Weekly, "Weekly")
+        ];
+        _selectedRecurrenceOption = RecurrenceOptions[0];
+
+        FilterCourseOptions =
+        [
+            new(null, "All Courses"),
+            new(0, "Independent Only")
+        ];
+        _selectedCourseFilter = FilterCourseOptions[0];
+
+        RecurrenceFilterOptions =
+        [
+            new(null, "All Cadences"),
+            new(StudyRecurrenceRule.None, "One-time Only"),
+            new(StudyRecurrenceRule.Daily, "Daily Habits"),
+            new(StudyRecurrenceRule.Weekdays, "Weekdays Habits"),
+            new(StudyRecurrenceRule.Weekly, "Weekly Habits")
+        ];
+        _selectedRecurrenceFilter = RecurrenceFilterOptions[0];
 
         StatusFilterOptions =
         [
@@ -118,9 +171,23 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         CurrentWeekCommand = new RelayCommand(JumpToCurrentWeek);
         SelectPlannerDayCommand = new RelayCommand<StudyPlannerDayColumn>(SelectPlannerDay);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
+        LogFocusMinutesCommand = new AsyncRelayCommand<StudyTaskListItem>(
+            item => LogFocusMinutesAsync(item, 25),
+            item => item is not null && !IsSaving);
 
         InitializationTask = LoadPlannerAsync();
     }
+
+    public ObservableCollection<SelectionOption<int?>> CourseLinkOptions { get; }
+    public ObservableCollection<SelectionOption<int?>> AssignmentLinkOptions { get; }
+    public ObservableCollection<SelectionOption<int?>> ExamLinkOptions { get; }
+    public IReadOnlyList<SelectionOption<StudyRecurrenceRule>> RecurrenceOptions { get; }
+    public ObservableCollection<SelectionOption<int?>> FilterCourseOptions { get; }
+    public IReadOnlyList<SelectionOption<StudyRecurrenceRule?>> RecurrenceFilterOptions { get; }
+
+    public IAsyncRelayCommand<StudyTaskListItem> LogFocusMinutesCommand { get; }
+
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
 
     public Task InitializationTask { get; }
     public Task PendingQueryTask => QueryCoordinator.PendingTask;
@@ -300,6 +367,70 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         }
     }
 
+    public SelectionOption<int?> SelectedCourseLink
+    {
+        get => _selectedCourseLink;
+        set { if (value is not null) SetProperty(ref _selectedCourseLink, value); }
+    }
+
+    public SelectionOption<int?> SelectedAssignmentLink
+    {
+        get => _selectedAssignmentLink;
+        set { if (value is not null) SetProperty(ref _selectedAssignmentLink, value); }
+    }
+
+    public SelectionOption<int?> SelectedExamLink
+    {
+        get => _selectedExamLink;
+        set { if (value is not null) SetProperty(ref _selectedExamLink, value); }
+    }
+
+    public string EstimatedMinutesInput
+    {
+        get => _estimatedMinutesInput;
+        set { if (SetProperty(ref _estimatedMinutesInput, value ?? string.Empty)) EstimatedMinutesError = null; }
+    }
+
+    public SelectionOption<StudyRecurrenceRule> SelectedRecurrenceOption
+    {
+        get => _selectedRecurrenceOption;
+        set { if (value is not null) SetProperty(ref _selectedRecurrenceOption, value); }
+    }
+
+    public string? EstimatedMinutesError
+    {
+        get => _estimatedMinutesError;
+        private set => SetProperty(ref _estimatedMinutesError, value);
+    }
+
+    public SelectionOption<int?> SelectedCourseFilter
+    {
+        get => _selectedCourseFilter;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedCourseFilter, value))
+            {
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
+            }
+        }
+    }
+
+    public SelectionOption<StudyRecurrenceRule?> SelectedRecurrenceFilter
+    {
+        get => _selectedRecurrenceFilter;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedRecurrenceFilter, value))
+            {
+                OnPropertyChanged(nameof(HasActiveFilters));
+                ClearFiltersCommand.NotifyCanExecuteChanged();
+                TriggerQueryReload();
+            }
+        }
+    }
+
     public bool IsLowPrioritySelected => SelectedPriorityInput == TaskPriority.Low;
     public bool IsMediumPrioritySelected => SelectedPriorityInput == TaskPriority.Medium;
     public bool IsHighPrioritySelected => SelectedPriorityInput == TaskPriority.High;
@@ -361,7 +492,9 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
     public bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(SearchText) ||
         SelectedStatusFilter.Value != StudyTaskFilterOption.All ||
-        SelectedPriorityFilter.Value.HasValue;
+        SelectedPriorityFilter.Value.HasValue ||
+        SelectedCourseFilter.Value.HasValue ||
+        SelectedRecurrenceFilter.Value.HasValue;
 
     public string? TitleError { get => _titleError; private set => SetProperty(ref _titleError, value); }
     public string? DescriptionError { get => _descriptionError; private set => SetProperty(ref _descriptionError, value); }
@@ -428,6 +561,11 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         DescriptionInput = string.Empty;
         DueDateInput = _selectedDayDate.ToDateTime(TimeOnly.MinValue);
         SelectedPriorityInput = TaskPriority.Medium;
+        SelectedCourseLink = CourseLinkOptions[0];
+        SelectedAssignmentLink = AssignmentLinkOptions[0];
+        SelectedExamLink = ExamLinkOptions[0];
+        EstimatedMinutesInput = string.Empty;
+        SelectedRecurrenceOption = RecurrenceOptions[0];
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -447,6 +585,11 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         DescriptionInput = item.Description;
         DueDateInput = item.DueDate?.ToDateTime(TimeOnly.MinValue);
         SelectedPriorityInput = item.Priority;
+        SelectedCourseLink = CourseLinkOptions.FirstOrDefault(o => o.Value == item.CourseId) ?? CourseLinkOptions[0];
+        SelectedAssignmentLink = AssignmentLinkOptions.FirstOrDefault(o => o.Value == item.AssignmentId) ?? AssignmentLinkOptions[0];
+        SelectedExamLink = ExamLinkOptions.FirstOrDefault(o => o.Value == item.ExamId) ?? ExamLinkOptions[0];
+        EstimatedMinutesInput = item.EstimatedMinutes?.ToString() ?? string.Empty;
+        SelectedRecurrenceOption = RecurrenceOptions.FirstOrDefault(o => o.Value == item.RecurrenceRule) ?? RecurrenceOptions[0];
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -473,12 +616,31 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             ? DateOnly.FromDateTime(DueDateInput.Value)
             : null;
 
+        int? parsedMinutes = null;
+        var trimmedMinutes = (EstimatedMinutesInput ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(trimmedMinutes))
+        {
+            if (!int.TryParse(trimmedMinutes, out var rawMinutes))
+            {
+                EstimatedMinutesError = "Enter whole minutes (e.g., 45).";
+                ShowError("Please review the estimated study minutes field.");
+                return false;
+            }
+
+            parsedMinutes = rawMinutes;
+        }
+
         var input = new StudyTaskInput(
             Title: TitleInput,
             Description: DescriptionInput,
             DueDate: dueDateOnly,
             Priority: SelectedPriorityInput,
-            IsCompleted: _editingTaskId.HasValue && _editingIsCompleted);
+            IsCompleted: _editingTaskId.HasValue && _editingIsCompleted,
+            CourseId: SelectedCourseLink.Value,
+            AssignmentId: SelectedAssignmentLink.Value,
+            ExamId: SelectedExamLink.Value,
+            EstimatedMinutes: parsedMinutes,
+            RecurrenceRule: SelectedRecurrenceOption.Value);
 
         var errors = AcademicValidators.ValidateStudyTask(input);
         if (errors.Count > 0)
@@ -684,14 +846,45 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         _searchText = string.Empty;
         _selectedStatusFilter = StatusFilterOptions[0];
         _selectedPriorityFilter = PriorityFilterOptions[0];
+        _selectedCourseFilter = FilterCourseOptions[0];
+        _selectedRecurrenceFilter = RecurrenceFilterOptions[0];
 
         OnPropertyChanged(nameof(SearchText));
         OnPropertyChanged(nameof(SelectedStatusFilter));
         OnPropertyChanged(nameof(SelectedPriorityFilter));
+        OnPropertyChanged(nameof(SelectedCourseFilter));
+        OnPropertyChanged(nameof(SelectedRecurrenceFilter));
         OnPropertyChanged(nameof(HasActiveFilters));
         ClearFiltersCommand.NotifyCanExecuteChanged();
 
         TriggerQueryReload();
+    }
+
+    public async Task LogFocusMinutesAsync(
+        StudyTaskListItem? item,
+        int minutes = 25,
+        CancellationToken cancellationToken = default)
+    {
+        if (item is null || IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
+        try
+        {
+            await _plannerService.LogStudyMinutesAsync(item.Id, minutes, cancellationToken);
+            await RefreshAllPlannerDataAsync(cancellationToken);
+            ShowSuccess($"Logged +{minutes}m study focus on \"{item.Title}\".");
+        }
+        catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
+        {
+            ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
     }
 
     private void TriggerQueryReload() =>
@@ -699,6 +892,57 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
 
     private async Task RefreshAllPlannerDataAsync(CancellationToken cancellationToken)
     {
+        if (_courseService is not null)
+        {
+            var courses = await _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+            var curLinkId = SelectedCourseLink.Value;
+            var curFilterId = SelectedCourseFilter.Value;
+
+            CourseLinkOptions.Clear();
+            CourseLinkOptions.Add(new(null, "Independent Task (No Course)"));
+            FilterCourseOptions.Clear();
+            FilterCourseOptions.Add(new(null, "All Courses"));
+            FilterCourseOptions.Add(new(0, "Independent Only"));
+
+            foreach (var c in courses)
+            {
+                var label = $"{c.CourseCode} — {c.CourseName}";
+                CourseLinkOptions.Add(new(c.Id, label));
+                FilterCourseOptions.Add(new(c.Id, label));
+            }
+
+            SelectedCourseLink = CourseLinkOptions.FirstOrDefault(o => o.Value == curLinkId) ?? CourseLinkOptions[0];
+            SelectedCourseFilter = FilterCourseOptions.FirstOrDefault(o => o.Value == curFilterId) ?? FilterCourseOptions[0];
+        }
+
+        if (_assignmentService is not null)
+        {
+            var assignments = await _assignmentService.GetAssignmentsAsync(cancellationToken: cancellationToken);
+            var curAId = SelectedAssignmentLink.Value;
+            AssignmentLinkOptions.Clear();
+            AssignmentLinkOptions.Add(new(null, "No Linked Assignment"));
+            foreach (var a in assignments)
+            {
+                AssignmentLinkOptions.Add(new(a.Id, $"{a.CourseCode} · {a.Title}"));
+            }
+
+            SelectedAssignmentLink = AssignmentLinkOptions.FirstOrDefault(o => o.Value == curAId) ?? AssignmentLinkOptions[0];
+        }
+
+        if (_examService is not null)
+        {
+            var exams = await _examService.GetExamsAsync(cancellationToken: cancellationToken);
+            var curEId = SelectedExamLink.Value;
+            ExamLinkOptions.Clear();
+            ExamLinkOptions.Add(new(null, "No Linked Exam"));
+            foreach (var exItem in exams)
+            {
+                ExamLinkOptions.Add(new(exItem.Id, $"{exItem.CourseCode} · {exItem.Title}"));
+            }
+
+            SelectedExamLink = ExamLinkOptions.FirstOrDefault(o => o.Value == curEId) ?? ExamLinkOptions[0];
+        }
+
         var (_, allTasks) = await _plannerService.GetPlannerOverviewAsync(
             _currentWeekStartMonday,
             _simulatedNow,
@@ -781,6 +1025,8 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             searchText: SearchText,
             statusFilter: SelectedStatusFilter.Value,
             priorityFilter: SelectedPriorityFilter.Value,
+            courseFilter: SelectedCourseFilter.Value,
+            recurrenceFilter: SelectedRecurrenceFilter.Value,
             sortBy: SelectedSortOption.Value,
             currentDateTime: _simulatedNow,
             cancellationToken: cancellationToken);
@@ -819,6 +1065,7 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         DescriptionError = errors.GetValueOrDefault(nameof(StudyTask.Description));
         DueDateError = errors.GetValueOrDefault(nameof(StudyTask.DueDate));
         PriorityError = errors.GetValueOrDefault(nameof(StudyTask.Priority));
+        EstimatedMinutesError = errors.GetValueOrDefault(nameof(StudyTask.EstimatedMinutes));
     }
 
     private void ClearValidationErrors()
@@ -827,5 +1074,6 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         DescriptionError = null;
         DueDateError = null;
         PriorityError = null;
+        EstimatedMinutesError = null;
     }
 }

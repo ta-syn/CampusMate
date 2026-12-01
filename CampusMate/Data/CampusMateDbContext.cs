@@ -14,6 +14,7 @@ public sealed class CampusMateDbContext : DbContext
     }
 
     public DbSet<Student> Students => Set<Student>();
+    public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<ClassSchedule> ClassSchedules => Set<ClassSchedule>();
     public DbSet<Attendance> Attendances => Set<Attendance>();

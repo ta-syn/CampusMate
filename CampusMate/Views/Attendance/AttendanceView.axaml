@@ -83,14 +83,74 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- 1-Click Today's Scheduled Classes Quick-Mark -->
+                    <Border Classes="cm-card" IsVisible="{Binding HasTodaysQuickMarkItems}">
+                        <StackPanel Spacing="12">
+                            <components:SectionHeader Title="Today's Scheduled Classes · 1-Click Check-In"
+                                                      Subtitle="Mark today's routine sessions in 1 click (updates existing today session if already logged)"
+                                                      BadgeText="Quick Mark"
+                                                      BadgeTone="Primary" />
+
+                            <ItemsControl ItemsSource="{Binding TodaysQuickMarkItems}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:QuickMarkScheduleItem">
+                                        <Border Classes="cm-elevated-card" Padding="12,10">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <components:StatusBadge Text="{Binding CourseCode}" Tone="Primary" ShowDot="False" />
+                                                        <TextBlock Classes="card-title" FontSize="13.5" Text="{Binding CourseName}" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="meta-text" FontSize="11.5">
+                                                        <Run Text="{Binding TimeRangeDisplay}" />
+                                                        <Run Text=" · Room " />
+                                                        <Run Text="{Binding Room}" />
+                                                        <Run Text=" · " />
+                                                        <Run Text="{Binding SuggestedSessionType}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="1"
+                                                        Classes="secondary-btn compact-btn"
+                                                        Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkPresentCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Present" />
+                                                <Button Grid.Column="2"
+                                                        Classes="secondary-btn compact-btn"
+                                                        Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkAbsentCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Absent" />
+                                                <Button Grid.Column="3"
+                                                        Classes="secondary-btn compact-btn"
+                                                        Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkLateCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Late" />
+                                                <Button Grid.Column="4"
+                                                        Classes="secondary-btn compact-btn"
+                                                        Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkExcusedCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="Excused" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Mark / Update Attendance Form -->
                     <components:AttendanceForm />
 
                     <!-- Course-wise Summaries -->
                     <Border Classes="cm-card">
                         <StackPanel Spacing="14">
-                            <components:SectionHeader Title="Course-wise Attendance Summary"
-                                                      Subtitle="Target threshold: 80% minimum per course"
+                            <components:SectionHeader Title="Course-wise Attendance &amp; Skip Predictor"
+                                                      Subtitle="{Binding TargetThresholdDisplay}"
                                                       BadgeText="Live Calculation"
                                                       BadgeTone="Accent" />
 
@@ -107,12 +167,15 @@
                                                                           PercentageDisplay="{Binding PercentageDisplay}"
                                                                           ProgressValue="{Binding ProgressValue}"
                                                                           StatusLabel="{Binding StatusLabel}"
-                                                                          StatusTone="{Binding StatusTone}">
+                                                                          StatusTone="{Binding StatusTone}"
+                                                                          MarginAdvice="{Binding MarginAdvice}"
+                                                                          MarginTone="{Binding MarginTone}">
                                             <components:AttendanceSummaryCard.CountsSummary>
-                                                <MultiBinding StringFormat="{}{0} Present · {1} Absent · {2} Late ({3} Total)">
+                                                <MultiBinding StringFormat="{}{0} Present · {1} Absent · {2} Late · {3} Excused ({4} Graded)">
                                                     <Binding Path="PresentCount" />
                                                     <Binding Path="AbsentCount" />
                                                     <Binding Path="LateCount" />
+                                                    <Binding Path="ExcusedCount" />
                                                     <Binding Path="TotalRecordedClasses" />
                                                 </MultiBinding>
                                             </components:AttendanceSummaryCard.CountsSummary>
@@ -228,6 +291,9 @@
                                                                 <Run Text="{Binding CourseCode}" />
                                                                 <Run Text=" — " />
                                                                 <Run Text="{Binding CourseName}" />
+                                                                <Run Text=" [" />
+                                                                <Run Text="{Binding SessionTypeLabel}" />
+                                                                <Run Text="]" />
                                                             </TextBlock>
                                                             <TextBlock Classes="meta-text"
                                                                        TextWrapping="Wrap"

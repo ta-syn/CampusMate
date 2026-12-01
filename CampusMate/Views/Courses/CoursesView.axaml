@@ -34,6 +34,12 @@
                                     Orientation="Horizontal"
                                     Spacing="8"
                                     VerticalAlignment="Center">
+                            <Button Classes="secondary-btn"
+                                    IsEnabled="{Binding !IsLoading}"
+                                    AutomationProperties.Name="Manage Semesters"
+                                    Command="{Binding ToggleSemesterManagerCommand}"
+                                    Content="Semesters" />
+
                             <Button Classes="secondary-btn refresh-btn"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
@@ -62,6 +68,129 @@
                 <components:FeedbackBanner Message="{Binding FeedbackMessage}"
                                            Tone="{Binding FeedbackTone}"
                                            DismissCommand="{Binding DismissFeedbackCommand}" />
+
+                <!-- GPA & CGPA Gradebook Strip -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                    <Border Grid.Column="0" Classes="cm-card" Padding="16,12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Classes="meta-text" FontSize="11.5" Text="TERM GPA PROJECTION" />
+                                <TextBlock Classes="meta-text" FontSize="12" Text="{Binding TermGpaBreakdown}" />
+                            </StackPanel>
+                            <components:StatusBadge Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="{Binding TermGpaDisplay}"
+                                                    Tone="{Binding TermGpaTone}"
+                                                    ShowDot="True" />
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Column="1" Classes="cm-card" Padding="16,12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Classes="meta-text" FontSize="11.5" Text="CUMULATIVE CGPA (ALL TERMS)" />
+                                <TextBlock Classes="meta-text" FontSize="12" Text="{Binding CumulativeCgpaBreakdown}" />
+                            </StackPanel>
+                            <components:StatusBadge Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="{Binding CumulativeCgpaDisplay}"
+                                                    Tone="{Binding CumulativeCgpaTone}"
+                                                    ShowDot="True" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Manage Semesters Panel -->
+                <Border Classes="cm-card" IsVisible="{Binding IsSemesterManagerOpen}">
+                    <StackPanel Spacing="14">
+                        <components:SectionHeader Title="Academic Semesters &amp; Archive"
+                                                  Subtitle="Create new semesters, mark your active current term, or archive finished terms without losing CGPA history"
+                                                  BadgeText="Multi-Term"
+                                                  BadgeTone="Accent" />
+
+                        <Grid ColumnDefinitions="1.5*,*,*,Auto,Auto" ColumnSpacing="10">
+                            <components:FormField Grid.Column="0"
+                                                  Label="Semester Name"
+                                                  IsRequired="True"
+                                                  ErrorMessage="{Binding SemesterNameError}">
+                                <TextBox Classes="cm-input"
+                                         MaxLength="60"
+                                         AutomationProperties.Name="New Semester Name"
+                                         PlaceholderText="e.g., Spring 2027"
+                                         Text="{Binding SemesterNameInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Start Date (Optional)">
+                                <CalendarDatePicker Classes="cm-date"
+                                                    SelectedDate="{Binding SemesterStartDateInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="2"
+                                                  Label="End Date (Optional)"
+                                                  ErrorMessage="{Binding SemesterDateError}">
+                                <CalendarDatePicker Classes="cm-date"
+                                                    SelectedDate="{Binding SemesterEndDateInput, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <CheckBox Grid.Column="3"
+                                      VerticalAlignment="Bottom"
+                                      Margin="0,0,0,8"
+                                      IsChecked="{Binding SemesterSetAsCurrent, Mode=TwoWay}"
+                                      Content="Current" />
+
+                            <Button Grid.Column="4"
+                                    Classes="primary-btn"
+                                    VerticalAlignment="Bottom"
+                                    IsEnabled="{Binding !IsSaving}"
+                                    Command="{Binding CreateSemesterCommand}"
+                                    Content="Add Term" />
+                        </Grid>
+
+                        <ItemsControl IsVisible="{Binding HasSemesters}" ItemsSource="{Binding Semesters}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:SemesterListItem">
+                                    <Border Classes="cm-elevated-card" Padding="12,10">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Classes="card-title" FontSize="14" Text="{Binding Name}" />
+                                                    <components:StatusBadge Text="{Binding StatusLabel}" Tone="{Binding StatusTone}" />
+                                                    <components:StatusBadge Text="{Binding CourseCountLabel}" Tone="Primary" ShowDot="False" />
+                                                </StackPanel>
+                                                <TextBlock Classes="meta-text" FontSize="11.5" Text="{Binding DateRangeDisplay}" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary-btn compact-btn"
+                                                    IsVisible="{Binding !IsCurrent}"
+                                                    Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).SetCurrentSemesterCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Set Current" />
+
+                                            <Button Grid.Column="2"
+                                                    Classes="secondary-btn compact-btn"
+                                                    Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).ToggleArchiveSemesterCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Toggle Archive" />
+
+                                            <Button Grid.Column="3"
+                                                    Classes="danger-btn compact-btn"
+                                                    Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).DeleteSemesterCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="Delete" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
                 <!-- Search, Credit Filter & Sort Bar -->
                 <Border Classes="cm-card" Padding="16">
@@ -149,6 +278,11 @@
                             <components:CourseCard CourseCode="{Binding CourseCode}"
                                                    CourseName="{Binding CourseName}"
                                                    CreditHoursLabel="{Binding CreditHoursLabel}"
+                                                   SemesterName="{Binding SemesterName}"
+                                                   HasSemester="{Binding HasSemester}"
+                                                   GradeBadgeText="{Binding GradeBadgeText}"
+                                                   GradeBadgeTone="{Binding GradeBadgeTone}"
+                                                   GradeAdvice="{Binding GradeAdvice}"
                                                    InstructorDisplay="{Binding InstructorDisplay}"
                                                    Description="{Binding Description}"
                                                    HasDescription="{Binding HasDescription}"

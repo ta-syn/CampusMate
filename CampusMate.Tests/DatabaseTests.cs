@@ -74,12 +74,12 @@ public sealed class DatabaseTests : IDisposable
         Assert.True(status.IsConnected);
         Assert.True(status.DatabaseFileExists);
         Assert.Equal(_tempDbPath, status.DatabasePath);
-        Assert.Equal(8, status.TableCount);
+        Assert.Equal(9, status.TableCount);
         Assert.Equal(0, status.PendingMigrationsCount);
         Assert.True(status.AppliedMigrationsCount >= 1);
 
         Assert.Equal(
-            ["Assignments", "Attendances", "ClassSchedules", "Courses", "Exams", "Notes", "Students", "StudyTasks"],
+            ["Assignments", "Attendances", "ClassSchedules", "Courses", "Exams", "Notes", "Semesters", "Students", "StudyTasks"],
             tables);
 
         // Insert a record, then verify running InitializeAsync again preserves existing data
@@ -90,7 +90,7 @@ public sealed class DatabaseTests : IDisposable
         }, ct);
 
         var secondStatus = await initializer.InitializeAsync(ct);
-        Assert.Equal(8, secondStatus.TableCount);
+        Assert.Equal(9, secondStatus.TableCount);
 
         var factory = _provider.GetRequiredService<IDbContextFactory<CampusMateDbContext>>();
         await using var verifyCtx = await factory.CreateDbContextAsync(ct);

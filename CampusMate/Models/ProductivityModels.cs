@@ -21,7 +21,12 @@ public sealed record StudyTaskInput(
     string? Description,
     DateOnly? DueDate,
     TaskPriority Priority,
-    bool IsCompleted);
+    bool IsCompleted,
+    int? CourseId = null,
+    int? AssignmentId = null,
+    int? ExamId = null,
+    int? EstimatedMinutes = null,
+    StudyRecurrenceRule RecurrenceRule = StudyRecurrenceRule.None);
 
 /// <summary>
 /// Organization scope filter for the Notes workspace.
@@ -176,6 +181,46 @@ public sealed record StudyTaskListItem
         UpdatedAtDisplay = task.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture);
         TimestampsSummary =
             $"Created {task.CreatedAt.ToLocalTime():MMM d, yyyy} · Updated {task.UpdatedAt.ToLocalTime():MMM d, yyyy h:mm tt}";
+
+        CourseId = task.CourseId;
+        AssignmentId = task.AssignmentId;
+        ExamId = task.ExamId;
+        CourseCode = task.Course?.CourseCode;
+        LinkedAssignmentTitle = task.Assignment?.Title;
+        LinkedExamTitle = task.Exam?.Title;
+        HasCourseLink = task.CourseId.HasValue && !string.IsNullOrWhiteSpace(CourseCode);
+        HasAssignmentLink = task.AssignmentId.HasValue && !string.IsNullOrWhiteSpace(LinkedAssignmentTitle);
+        HasExamLink = task.ExamId.HasValue && !string.IsNullOrWhiteSpace(LinkedExamTitle);
+
+        LinkedTargetLabel = (HasCourseLink, HasAssignmentLink, HasExamLink) switch
+        {
+            (_, true, _) => HasCourseLink ? $"{CourseCode} · {LinkedAssignmentTitle}" : LinkedAssignmentTitle!,
+            (_, _, true) => HasCourseLink ? $"{CourseCode} · {LinkedExamTitle}" : LinkedExamTitle!,
+            (true, false, false) => CourseCode!,
+            _ => string.Empty
+        };
+        HasLinkedTarget = !string.IsNullOrEmpty(LinkedTargetLabel);
+
+        EstimatedMinutes = task.EstimatedMinutes;
+        LoggedFocusMinutes = task.LoggedFocusMinutes;
+        HasDurationEstimate = task.EstimatedMinutes is > 0 || task.LoggedFocusMinutes > 0;
+        DurationDisplay = (task.EstimatedMinutes, task.LoggedFocusMinutes) switch
+        {
+            ({ } est, > 0) => $"{task.LoggedFocusMinutes}m / {est}m",
+            ({ } est, 0) => $"{est}m est.",
+            (null, > 0) => $"{task.LoggedFocusMinutes}m logged",
+            _ => string.Empty
+        };
+
+        RecurrenceRule = task.RecurrenceRule;
+        IsRecurring = task.RecurrenceRule != StudyRecurrenceRule.None;
+        RecurrenceLabel = task.RecurrenceRule switch
+        {
+            StudyRecurrenceRule.Daily => "Daily",
+            StudyRecurrenceRule.Weekdays => "Weekdays",
+            StudyRecurrenceRule.Weekly => "Weekly",
+            _ => string.Empty
+        };
     }
 
     public StudyTask SourceTask { get; }
@@ -198,6 +243,24 @@ public sealed record StudyTaskListItem
     public string CreatedAtDisplay { get; }
     public string UpdatedAtDisplay { get; }
     public string TimestampsSummary { get; }
+    public int? CourseId { get; }
+    public int? AssignmentId { get; }
+    public int? ExamId { get; }
+    public string? CourseCode { get; }
+    public string? LinkedAssignmentTitle { get; }
+    public string? LinkedExamTitle { get; }
+    public bool HasCourseLink { get; }
+    public bool HasAssignmentLink { get; }
+    public bool HasExamLink { get; }
+    public bool HasLinkedTarget { get; }
+    public string LinkedTargetLabel { get; }
+    public int? EstimatedMinutes { get; }
+    public int LoggedFocusMinutes { get; }
+    public bool HasDurationEstimate { get; }
+    public string DurationDisplay { get; }
+    public StudyRecurrenceRule RecurrenceRule { get; }
+    public bool IsRecurring { get; }
+    public string RecurrenceLabel { get; }
 }
 
 /// <summary>

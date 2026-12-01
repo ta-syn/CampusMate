@@ -116,6 +116,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     public Task InitializationTask { get; }
     public Task PendingQueryTask => QueryCoordinator.PendingTask;
     public override bool HasPendingUnsavedChanges => HasUnsavedChanges;
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
 
     public ObservableCollection<SelectionOption<int?>> EditorCourseOptions { get; }
     public ObservableCollection<SelectionOption<int?>> FilterCourseOptions { get; }

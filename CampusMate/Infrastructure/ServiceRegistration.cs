@@ -36,6 +36,7 @@ public static class ServiceRegistration
         services.AddSingleton<IDatabaseBackupService, DatabaseBackupService>();
         services.AddSingleton<IDatabaseFilePicker, DatabaseFilePickerService>();
         services.AddSingleton<IStudentService, StudentService>();
+        services.AddSingleton<ISemesterService, SemesterService>();
         services.AddSingleton<ICourseService, CourseService>();
         services.AddSingleton<IClassRoutineService, ClassRoutineService>();
         services.AddSingleton<IAttendanceService, AttendanceService>();

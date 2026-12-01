@@ -16,11 +16,15 @@ namespace CampusMate.Services;
 public sealed class ClassRoutineService : IClassRoutineService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly ISemesterService? _semesterService;
 
-    public ClassRoutineService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public ClassRoutineService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _semesterService = semesterService;
     }
 
     public async Task<IReadOnlyList<ClassScheduleItem>> GetAllSchedulesAsync(CancellationToken cancellationToken = default)
@@ -28,10 +32,15 @@ public sealed class ClassRoutineService : IClassRoutineService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var schedules = await context.ClassSchedules
+            IQueryable<ClassSchedule> query = context.ClassSchedules
                 .AsNoTracking()
-                .Include(cs => cs.Course)
-                .ToListAsync(cancellationToken);
+                .Include(cs => cs.Course);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(cs => cs.Course.SemesterId == activeSemId);
+            }
+
+            var schedules = await query.ToListAsync(cancellationToken);
 
             var weekIndex = BuildWeekIndexLookup();
             return schedules
@@ -62,10 +71,15 @@ public sealed class ClassRoutineService : IClassRoutineService
             var nowTime = TimeOnly.FromDateTime(now);
 
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var schedules = await context.ClassSchedules
+            IQueryable<ClassSchedule> query = context.ClassSchedules
                 .AsNoTracking()
-                .Include(cs => cs.Course)
-                .ToListAsync(cancellationToken);
+                .Include(cs => cs.Course);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(cs => cs.Course.SemesterId == activeSemId);
+            }
+
+            var schedules = await query.ToListAsync(cancellationToken);
 
             var byDay = schedules
                 .GroupBy(cs => cs.DayOfWeek)
@@ -112,11 +126,16 @@ public sealed class ClassRoutineService : IClassRoutineService
             var nowTime = TimeOnly.FromDateTime(now);
 
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var todays = await context.ClassSchedules
+            IQueryable<ClassSchedule> query = context.ClassSchedules
                 .AsNoTracking()
                 .Include(cs => cs.Course)
-                .Where(cs => cs.DayOfWeek == today)
-                .ToListAsync(cancellationToken);
+                .Where(cs => cs.DayOfWeek == today);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(cs => cs.Course.SemesterId == activeSemId);
+            }
+
+            var todays = await query.ToListAsync(cancellationToken);
 
             return todays
                 .OrderBy(cs => cs.StartTime)

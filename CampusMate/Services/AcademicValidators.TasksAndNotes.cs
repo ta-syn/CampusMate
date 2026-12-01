@@ -53,6 +53,8 @@ public static partial class AcademicValidators
             errors[nameof(Assignment.Status)] = "Select Pending, In Progress, or Submitted (Overdue is calculated automatically).";
         }
 
+        ValidateAssessmentScoreFields(errors, input.ObtainedMarks, input.MaxMarks, input.WeightPercentage);
+
         return errors;
     }
 
@@ -71,7 +73,10 @@ public static partial class AcademicValidators
             Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
             DueDate: input.DueDate,
             Priority: input.Priority,
-            Status: normalizedStatus);
+            Status: normalizedStatus,
+            ObtainedMarks: input.ObtainedMarks is { } marks ? Math.Round(marks, 2) : null,
+            MaxMarks: input.MaxMarks is { } max ? Math.Round(max, 2) : null,
+            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null);
     }
 
     public static IReadOnlyDictionary<string, string> ValidateExam(ExamInput input)
@@ -120,6 +125,8 @@ public static partial class AcademicValidators
             errors[nameof(Exam.Notes)] = $"Notes cannot exceed {ExamNotesMaxLength} characters.";
         }
 
+        ValidateAssessmentScoreFields(errors, input.ObtainedMarks, input.MaxMarks, input.WeightPercentage);
+
         return errors;
     }
 
@@ -136,7 +143,10 @@ public static partial class AcademicValidators
             ExamType: input.ExamType,
             ExamDate: input.ExamDate,
             Location: string.IsNullOrEmpty(trimmedLocation) ? null : trimmedLocation,
-            Notes: string.IsNullOrEmpty(trimmedNotes) ? null : trimmedNotes);
+            Notes: string.IsNullOrEmpty(trimmedNotes) ? null : trimmedNotes,
+            ObtainedMarks: input.ObtainedMarks is { } marks ? Math.Round(marks, 2) : null,
+            MaxMarks: input.MaxMarks is { } max ? Math.Round(max, 2) : null,
+            WeightPercentage: input.WeightPercentage is { } weight ? Math.Round(weight, 2) : null);
     }
 
     public static IReadOnlyDictionary<string, string> ValidateNote(NoteInput input)
@@ -230,6 +240,31 @@ public static partial class AcademicValidators
             errors[nameof(StudyTask.Priority)] = "Select a valid priority (Low, Medium, or High).";
         }
 
+        if (input.CourseId.HasValue && input.CourseId.Value <= 0)
+        {
+            errors[nameof(StudyTask.CourseId)] = "Select a valid course link.";
+        }
+
+        if (input.AssignmentId.HasValue && input.AssignmentId.Value <= 0)
+        {
+            errors[nameof(StudyTask.AssignmentId)] = "Select a valid assignment link.";
+        }
+
+        if (input.ExamId.HasValue && input.ExamId.Value <= 0)
+        {
+            errors[nameof(StudyTask.ExamId)] = "Select a valid exam link.";
+        }
+
+        if (input.EstimatedMinutes is { } est && (est < 5 || est > 600))
+        {
+            errors[nameof(StudyTask.EstimatedMinutes)] = "Estimated study minutes must be between 5 and 600.";
+        }
+
+        if (!Enum.IsDefined(input.RecurrenceRule))
+        {
+            errors[nameof(StudyTask.RecurrenceRule)] = "Select a valid recurrence rule.";
+        }
+
         return errors;
     }
 
@@ -243,6 +278,44 @@ public static partial class AcademicValidators
             Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
             DueDate: input.DueDate,
             Priority: input.Priority,
-            IsCompleted: input.IsCompleted);
+            IsCompleted: input.IsCompleted,
+            CourseId: input.CourseId is > 0 ? input.CourseId : null,
+            AssignmentId: input.AssignmentId is > 0 ? input.AssignmentId : null,
+            ExamId: input.ExamId is > 0 ? input.ExamId : null,
+            EstimatedMinutes: input.EstimatedMinutes,
+            RecurrenceRule: Enum.IsDefined(input.RecurrenceRule) ? input.RecurrenceRule : StudyRecurrenceRule.None);
+    }
+
+    private static void ValidateAssessmentScoreFields(
+        IDictionary<string, string> errors,
+        double? obtainedMarks,
+        double? maxMarks,
+        double? weightPercentage)
+    {
+        if (maxMarks is { } max && (!double.IsFinite(max) || max <= 0.0 || max > 10000.0))
+        {
+            errors["MaxMarks"] = "Maximum marks must be greater than 0 (up to 10,000).";
+        }
+
+        if (obtainedMarks is { } marks)
+        {
+            if (!double.IsFinite(marks) || marks < 0.0)
+            {
+                errors["ObtainedMarks"] = "Obtained marks cannot be negative.";
+            }
+            else if (!maxMarks.HasValue || maxMarks.Value <= 0.0)
+            {
+                errors["MaxMarks"] = "Enter maximum marks alongside your obtained score.";
+            }
+            else if (marks > maxMarks.Value * 1.5)
+            {
+                errors["ObtainedMarks"] = $"Obtained marks cannot exceed 150% of max marks ({maxMarks.Value:0.##}).";
+            }
+        }
+
+        if (weightPercentage is { } weight && (!double.IsFinite(weight) || weight < 0.0 || weight > 100.0))
+        {
+            errors["WeightPercentage"] = "Syllabus weight percentage must be between 0 and 100.";
+        }
     }
 }

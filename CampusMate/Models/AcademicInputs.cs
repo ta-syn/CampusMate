@@ -19,7 +19,11 @@ public sealed record CourseInput(
     string CourseName,
     double CreditHours,
     string? InstructorName,
-    string? Description);
+    string? Description,
+    int? SemesterId = null,
+    double? TargetAttendancePercent = null,
+    string? FinalLetterGrade = null,
+    double? FinalNumericScore = null);
 
 /// <summary>
 /// Supported credit-hour filters backed directly by <see cref="Course.CreditHours"/>.

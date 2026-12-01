@@ -34,6 +34,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
     private DateTime? _dueDateInput = DateTime.Today.AddDays(3);
     private TaskPriority _selectedPriorityInput = TaskPriority.Medium;
     private AssignmentStatus _selectedStatusInput = AssignmentStatus.Pending;
+    private string _obtainedMarksInput = string.Empty;
+    private string _maxMarksInput = string.Empty;
+    private string _weightPercentageInput = string.Empty;
 
     private string _searchText = string.Empty;
     private SelectionOption<int> _selectedCourseFilter;
@@ -49,6 +52,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
     private string? _dueDateError;
     private string? _priorityError;
     private string? _statusError;
+    private string? _obtainedMarksError;
+    private string? _maxMarksError;
+    private string? _weightPercentageError;
 
     public AssignmentsViewModel(
         IAssignmentService assignmentService,
@@ -283,6 +289,30 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         }
     }
 
+    public string ObtainedMarksInput
+    {
+        get => _obtainedMarksInput;
+        set { if (SetProperty(ref _obtainedMarksInput, value)) ObtainedMarksError = null; }
+    }
+
+    public string MaxMarksInput
+    {
+        get => _maxMarksInput;
+        set { if (SetProperty(ref _maxMarksInput, value)) MaxMarksError = null; }
+    }
+
+    public string WeightPercentageInput
+    {
+        get => _weightPercentageInput;
+        set { if (SetProperty(ref _weightPercentageInput, value)) WeightPercentageError = null; }
+    }
+
+    public string? ObtainedMarksError { get => _obtainedMarksError; private set => SetProperty(ref _obtainedMarksError, value); }
+    public string? MaxMarksError { get => _maxMarksError; private set => SetProperty(ref _maxMarksError, value); }
+    public string? WeightPercentageError { get => _weightPercentageError; private set => SetProperty(ref _weightPercentageError, value); }
+
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
+
     public DateTime? DueDateInput
     {
         get => _dueDateInput;
@@ -472,6 +502,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         DueDateInput = (_simulatedNow ?? DateTime.Today).AddDays(3);
         SelectedPriorityInput = TaskPriority.Medium;
         SelectedStatusInput = AssignmentStatus.Pending;
+        ObtainedMarksInput = string.Empty;
+        MaxMarksInput = string.Empty;
+        WeightPercentageInput = string.Empty;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -494,6 +527,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         SelectedStatusInput = item.StoredStatus is AssignmentStatus.Pending or AssignmentStatus.InProgress or AssignmentStatus.Submitted
             ? item.StoredStatus
             : item.IsSubmitted ? AssignmentStatus.Submitted : AssignmentStatus.Pending;
+        ObtainedMarksInput = item.ObtainedMarks?.ToString("0.##") ?? string.Empty;
+        MaxMarksInput = item.MaxMarks?.ToString("0.##") ?? string.Empty;
+        WeightPercentageInput = item.WeightPercentage?.ToString("0.##") ?? string.Empty;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -532,15 +568,31 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
             return false;
         }
 
+        var parseErrors = AcademicValidators.ParseAssessmentScoreInputs(
+            ObtainedMarksInput,
+            MaxMarksInput,
+            WeightPercentageInput,
+            out var obtainedMarks,
+            out var maxMarks,
+            out var weightPercentage);
+
         var input = new AssignmentInput(
             CourseId: SelectedFormCourse?.Value ?? 0,
             Title: TitleInput,
             Description: DescriptionInput,
             DueDate: DateOnly.FromDateTime(DueDateInput.Value),
             Priority: SelectedPriorityInput,
-            Status: SelectedStatusInput);
+            Status: SelectedStatusInput,
+            ObtainedMarks: obtainedMarks,
+            MaxMarks: maxMarks,
+            WeightPercentage: weightPercentage);
 
-        var errors = AcademicValidators.ValidateAssignment(input);
+        var errors = new Dictionary<string, string>(AcademicValidators.ValidateAssignment(input), StringComparer.Ordinal);
+        foreach (var pair in parseErrors)
+        {
+            errors[pair.Key] = pair.Value;
+        }
+
         if (errors.Count > 0)
         {
             ApplyFieldErrors(errors);
@@ -819,6 +871,9 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         DueDateError = errors.GetValueOrDefault(nameof(Assignment.DueDate));
         PriorityError = errors.GetValueOrDefault(nameof(Assignment.Priority));
         StatusError = errors.GetValueOrDefault(nameof(Assignment.Status));
+        ObtainedMarksError = errors.GetValueOrDefault("ObtainedMarks");
+        MaxMarksError = errors.GetValueOrDefault("MaxMarks");
+        WeightPercentageError = errors.GetValueOrDefault("WeightPercentage");
     }
 
     private void ClearValidationErrors()
@@ -829,5 +884,8 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         DueDateError = null;
         PriorityError = null;
         StatusError = null;
+        ObtainedMarksError = null;
+        MaxMarksError = null;
+        WeightPercentageError = null;
     }
 }

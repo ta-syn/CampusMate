@@ -19,6 +19,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 {
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
+    private readonly IAppPreferencesService? _preferencesService;
 
     private CancellationTokenSource? _lookupCts;
     private bool _suppressAutoLookup;
@@ -30,6 +31,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     private bool _isDeleteConfirmVisible;
 
     private SelectionOption<int>? _selectedFormCourse;
+    private SelectionOption<AttendanceSessionType> _selectedSessionTypeOption;
     private DateTime? _classDateInput = DateTime.Today;
     private AttendanceStatus _selectedStatusInput = AttendanceStatus.Present;
     private string _remarksInput = string.Empty;
@@ -49,21 +51,33 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 
     public AttendanceViewModel(
         IAttendanceService attendanceService,
-        ICourseService courseService)
+        ICourseService courseService,
+        IAppPreferencesService? preferencesService = null)
         : base(
             section: AppSection.Attendance,
             title: "Attendance",
-            subtitle: "Mark class attendance, view history, and track weighted percentages",
+            subtitle: "Mark class attendance, skip/recovery margins & 1-click daily check-in",
             description:
-                "Record Present, Absent, or Late attendance per course and date while preventing duplicates.")
+                "Record Present, Absent, Late, or Excused sessions (Lecture/Lab) and track safe skip margins.")
     {
         ArgumentNullException.ThrowIfNull(attendanceService);
         ArgumentNullException.ThrowIfNull(courseService);
 
         _attendanceService = attendanceService;
         _courseService = courseService;
+        _preferencesService = preferencesService;
 
         CourseOptions = [];
+        SessionTypeOptions =
+        [
+            new(AttendanceSessionType.Regular, "Regular"),
+            new(AttendanceSessionType.Lecture, "Lecture"),
+            new(AttendanceSessionType.Lab, "Lab"),
+            new(AttendanceSessionType.Tutorial, "Tutorial"),
+            new(AttendanceSessionType.Extra, "Extra")
+        ];
+        _selectedSessionTypeOption = SessionTypeOptions[0];
+
         FilterCourseOptions = [new(0, "All Courses")];
         _selectedHistoryCourseFilter = FilterCourseOptions[0];
 
@@ -72,12 +86,14 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             new(AttendanceStatusFilter.All, "All Statuses"),
             new(AttendanceStatusFilter.Present, "Present Only"),
             new(AttendanceStatusFilter.Absent, "Absent Only"),
-            new(AttendanceStatusFilter.Late, "Late Only")
+            new(AttendanceStatusFilter.Late, "Late Only"),
+            new(AttendanceStatusFilter.Excused, "Excused Only")
         ];
         _selectedHistoryStatusFilter = StatusFilterOptions[0];
 
         CourseSummaries = [];
         AttendanceHistory = [];
+        TodaysQuickMarkItems = [];
 
         _overallSummary = new OverallAttendanceSummary(
             TotalCourses: 0,
@@ -95,6 +111,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         SelectPresentCommand = new RelayCommand(() => SelectedStatusInput = AttendanceStatus.Present);
         SelectAbsentCommand = new RelayCommand(() => SelectedStatusInput = AttendanceStatus.Absent);
         SelectLateCommand = new RelayCommand(() => SelectedStatusInput = AttendanceStatus.Late);
+        SelectExcusedCommand = new RelayCommand(() => SelectedStatusInput = AttendanceStatus.Excused);
         SaveAttendanceCommand = new AsyncRelayCommand(SaveAttendanceAsync, () => !IsSaving && HasCourses);
         ResetFormCommand = new RelayCommand(ResetFormToNewEntry, () => !IsSaving);
         BeginEditHistoryCommand = new RelayCommand<AttendanceHistoryItem>(BeginEditHistory, item => item is not null && !IsSaving);
@@ -104,6 +121,15 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         ToggleHistorySortCommand = new RelayCommand(() => SortHistoryAscending = !SortHistoryAscending);
         ClearHistoryFiltersCommand = new RelayCommand(ClearHistoryFilters, () => HasActiveHistoryFilters);
 
+        QuickMarkPresentCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
+            item => QuickMarkAsync(item, AttendanceStatus.Present), item => item is not null && !IsSaving);
+        QuickMarkAbsentCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
+            item => QuickMarkAsync(item, AttendanceStatus.Absent), item => item is not null && !IsSaving);
+        QuickMarkLateCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
+            item => QuickMarkAsync(item, AttendanceStatus.Late), item => item is not null && !IsSaving);
+        QuickMarkExcusedCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
+            item => QuickMarkAsync(item, AttendanceStatus.Excused), item => item is not null && !IsSaving);
+
         InitializationTask = LoadAttendanceAsync();
     }
 
@@ -111,11 +137,19 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public Task PendingHistoryQueryTask => QueryCoordinator.PendingTask;
 
     public ObservableCollection<SelectionOption<int>> CourseOptions { get; }
+    public IReadOnlyList<SelectionOption<AttendanceSessionType>> SessionTypeOptions { get; }
     public ObservableCollection<SelectionOption<int>> FilterCourseOptions { get; }
     public IReadOnlyList<SelectionOption<AttendanceStatusFilter>> StatusFilterOptions { get; }
 
     public ObservableCollection<CourseAttendanceSummary> CourseSummaries { get; }
     public ObservableCollection<AttendanceHistoryItem> AttendanceHistory { get; }
+    public ObservableCollection<QuickMarkScheduleItem> TodaysQuickMarkItems { get; }
+
+    public bool HasTodaysQuickMarkItems => TodaysQuickMarkItems.Count > 0;
+    public string TargetThresholdDisplay =>
+        $"Target: {(_preferencesService?.LoadTargetAttendancePercent() ?? 75.0):0.#}% min · Late weight: {(_preferencesService?.LoadLateAttendanceWeight() ?? 0.0) * 100:0}%";
+
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
 
     public OverallAttendanceSummary OverallSummary
     {
@@ -247,6 +281,20 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
                 OnPropertyChanged(nameof(IsPresentSelected));
                 OnPropertyChanged(nameof(IsAbsentSelected));
                 OnPropertyChanged(nameof(IsLateSelected));
+                OnPropertyChanged(nameof(IsExcusedSelected));
+            }
+        }
+    }
+
+    public SelectionOption<AttendanceSessionType> SelectedSessionTypeOption
+    {
+        get => _selectedSessionTypeOption;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedSessionTypeOption, value) && !_suppressAutoLookup)
+            {
+                _userModifiedFormInputs = false;
+                TriggerExistingRecordLookup();
             }
         }
     }
@@ -254,6 +302,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public bool IsPresentSelected => SelectedStatusInput == AttendanceStatus.Present;
     public bool IsAbsentSelected => SelectedStatusInput == AttendanceStatus.Absent;
     public bool IsLateSelected => SelectedStatusInput == AttendanceStatus.Late;
+    public bool IsExcusedSelected => SelectedStatusInput == AttendanceStatus.Excused;
 
     public string RemarksInput
     {
@@ -356,6 +405,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public IRelayCommand SelectPresentCommand { get; }
     public IRelayCommand SelectAbsentCommand { get; }
     public IRelayCommand SelectLateCommand { get; }
+    public IRelayCommand SelectExcusedCommand { get; }
     public IAsyncRelayCommand SaveAttendanceCommand { get; }
     public IRelayCommand ResetFormCommand { get; }
     public IRelayCommand<AttendanceHistoryItem> BeginEditHistoryCommand { get; }
@@ -364,6 +414,10 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
     public IRelayCommand ToggleHistorySortCommand { get; }
     public IRelayCommand ClearHistoryFiltersCommand { get; }
+    public IAsyncRelayCommand<QuickMarkScheduleItem> QuickMarkPresentCommand { get; }
+    public IAsyncRelayCommand<QuickMarkScheduleItem> QuickMarkAbsentCommand { get; }
+    public IAsyncRelayCommand<QuickMarkScheduleItem> QuickMarkLateCommand { get; }
+    public IAsyncRelayCommand<QuickMarkScheduleItem> QuickMarkExcusedCommand { get; }
 
     public Task LoadAttendanceAsync(CancellationToken cancellationToken = default) =>
         RunLoadAsync(async linkedToken =>
@@ -409,7 +463,8 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             CourseId: SelectedFormCourse?.Value ?? 0,
             ClassDate: dateOnly,
             Status: SelectedStatusInput,
-            Remarks: RemarksInput);
+            Remarks: RemarksInput,
+            SessionType: SelectedSessionTypeOption.Value);
 
         var validationErrors = AcademicValidators.ValidateAttendance(input);
         if (validationErrors.Count > 0)
@@ -479,8 +534,10 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         {
             _editingAttendanceId = item.Id;
             SelectedFormCourse = CourseOptions.FirstOrDefault(c => c.Value == item.CourseId) ?? SelectedFormCourse;
+            SelectedSessionTypeOption = SessionTypeOptions.FirstOrDefault(s => s.Value == item.SessionType)
+                ?? SessionTypeOptions[0];
             ClassDateInput = item.ClassDate.ToDateTime(TimeOnly.MinValue);
-            SelectedStatusInput = item.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late
+            SelectedStatusInput = item.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late or AttendanceStatus.Excused
                 ? item.Status
                 : AttendanceStatus.Present;
             RemarksInput = item.Remarks;
@@ -619,6 +676,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             var existing = await _attendanceService.GetAttendanceForCourseAndDateAsync(
                 courseId,
                 dateOnly,
+                SelectedSessionTypeOption.Value,
                 cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -634,7 +692,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
                     _suppressAutoLookup = true;
                     try
                     {
-                        SelectedStatusInput = existing.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late
+                        SelectedStatusInput = existing.Status is AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late or AttendanceStatus.Excused
                             ? existing.Status
                             : AttendanceStatus.Present;
                         RemarksInput = existing.Remarks ?? string.Empty;
@@ -717,9 +775,51 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         NotifyStateProperties();
     }
 
+    public async Task<bool> QuickMarkAsync(
+        QuickMarkScheduleItem? item,
+        AttendanceStatus status,
+        CancellationToken cancellationToken = default)
+    {
+        if (item is null || IsSaving)
+        {
+            return false;
+        }
+
+        IsSaving = true;
+        try
+        {
+            var todayDate = DateOnly.FromDateTime(DateTime.Today);
+            await _attendanceService.QuickMarkAttendanceAsync(
+                item.CourseId,
+                todayDate,
+                status,
+                item.SuggestedSessionType,
+                remarks: $"Quick-marked ({item.TimeRangeDisplay})",
+                cancellationToken: cancellationToken);
+
+            await RefreshSummariesAndHistoryAsync(cancellationToken);
+            ShowSuccess($"Marked {item.CourseCode} ({item.SuggestedSessionType}) as {status} for today.");
+            return true;
+        }
+        catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
+        {
+            ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return false;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
     private async Task RefreshSummariesAndHistoryAsync(CancellationToken cancellationToken)
     {
-        var (coursesSummary, overallSummary) = await _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
+        var summariesTask = _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
+        var quickMarkTask = _attendanceService.GetTodaysQuickMarkItemsAsync(DateTime.Now, cancellationToken);
+
+        await Task.WhenAll(summariesTask, quickMarkTask);
+        var (coursesSummary, overallSummary) = summariesTask.Result;
+        var quickMarks = quickMarkTask.Result;
 
         CourseSummaries.Clear();
         foreach (var summary in coursesSummary)
@@ -727,7 +827,15 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             CourseSummaries.Add(summary);
         }
 
+        TodaysQuickMarkItems.Clear();
+        foreach (var q in quickMarks)
+        {
+            TodaysQuickMarkItems.Add(q);
+        }
+
         OverallSummary = overallSummary;
+        OnPropertyChanged(nameof(HasTodaysQuickMarkItems));
+        OnPropertyChanged(nameof(TargetThresholdDisplay));
         await RefreshHistoryOnlyAsync(cancellationToken);
     }
 

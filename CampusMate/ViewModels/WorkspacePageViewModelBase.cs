@@ -139,6 +139,10 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
         }
     }
 
+    public virtual void RefreshWorkspaceSection()
+    {
+    }
+
     public override void OnNavigatedFrom()
     {
         var loadCts = Interlocked.Exchange(ref _loadCts, null);

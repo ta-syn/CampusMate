@@ -30,6 +30,45 @@
                     </StackPanel>
                 </Border>
 
+                <!-- 1b. Academic Grading Scale & Attendance Targets -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <components:SectionHeader Title="Academic Grading Scale &amp; Attendance Rules"
+                                                  Subtitle="Configure your university GPA scale and skip-predictor attendance thresholds"
+                                                  BadgeText="Saved Live"
+                                                  BadgeTone="Accent" />
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                            <components:FormField Grid.Column="0"
+                                                  Label="University Grading Scale"
+                                                  HelperText="Used for Course Grades, Term GPA &amp; CGPA">
+                                <ComboBox Classes="cm-select"
+                                          AutomationProperties.Name="University Grading Scale"
+                                          ItemsSource="{Binding GradeScaleOptions}"
+                                          SelectedItem="{Binding SelectedGradeScale, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="1"
+                                                  Label="Global Attendance Target"
+                                                  HelperText="Used for safe skip &amp; recovery calculations">
+                                <ComboBox Classes="cm-select"
+                                          AutomationProperties.Name="Global Attendance Target"
+                                          ItemsSource="{Binding TargetAttendanceOptions}"
+                                          SelectedItem="{Binding SelectedTargetAttendance, Mode=TwoWay}" />
+                            </components:FormField>
+
+                            <components:FormField Grid.Column="2"
+                                                  Label="Late Session Credit"
+                                                  HelperText="How Late attendance counts in percentage">
+                                <ComboBox Classes="cm-select"
+                                          AutomationProperties.Name="Late Session Credit"
+                                          ItemsSource="{Binding LateAttendanceWeightOptions}"
+                                          SelectedItem="{Binding SelectedLateAttendanceWeight, Mode=TwoWay}" />
+                            </components:FormField>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- 2. Account Security & Offline Password Management -->
                 <Border Classes="cm-card">
                     <StackPanel Spacing="16">

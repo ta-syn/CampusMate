@@ -7,14 +7,21 @@ using CampusMate.Models;
 namespace CampusMate.Services;
 
 /// <summary>
-/// Manages attendance logging, duplicate course+date protection, editing, deletion,
-/// filtered history queries, and weighted attendance summaries backed by SQLite.
+/// Manages attendance logging, multi-session (Lecture/Lab/Tutorial) support, duplicate prevention,
+/// configurable target skip/recovery summaries, 1-click daily quick-mark, and history queries.
 /// </summary>
 public interface IAttendanceService
 {
     Task<Attendance?> GetAttendanceForCourseAndDateAsync(
         int courseId,
         DateOnly classDate,
+        CancellationToken cancellationToken = default) =>
+        GetAttendanceForCourseAndDateAsync(courseId, classDate, AttendanceSessionType.Regular, cancellationToken);
+
+    Task<Attendance?> GetAttendanceForCourseAndDateAsync(
+        int courseId,
+        DateOnly classDate,
+        AttendanceSessionType sessionType,
         CancellationToken cancellationToken = default);
 
     Task<AttendanceHistoryItem?> GetAttendanceByIdAsync(
@@ -30,6 +37,18 @@ public interface IAttendanceService
         CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<CourseAttendanceSummary> Courses, OverallAttendanceSummary Overall)> GetAttendanceSummariesAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<QuickMarkScheduleItem>> GetTodaysQuickMarkItemsAsync(
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default);
+
+    Task<Attendance> QuickMarkAttendanceAsync(
+        int courseId,
+        DateOnly classDate,
+        AttendanceStatus status,
+        AttendanceSessionType sessionType = AttendanceSessionType.Regular,
+        string? remarks = null,
         CancellationToken cancellationToken = default);
 
     Task<Attendance> CreateAttendanceAsync(AttendanceInput input, CancellationToken cancellationToken = default);

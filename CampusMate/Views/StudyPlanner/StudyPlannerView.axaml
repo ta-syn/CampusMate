@@ -350,7 +350,7 @@
                                     Content="Clear" />
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
                             <ComboBox Grid.Column="0"
                                       Classes="cm-select"
                                       AutomationProperties.Name="Filter tasks by completion status"
@@ -362,6 +362,18 @@
                                       AutomationProperties.Name="Filter tasks by priority"
                                       ItemsSource="{Binding PriorityFilterOptions}"
                                       SelectedItem="{Binding SelectedPriorityFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="2"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter tasks by linked course"
+                                      ItemsSource="{Binding FilterCourseOptions}"
+                                      SelectedItem="{Binding SelectedCourseFilter, Mode=TwoWay}" />
+
+                            <ComboBox Grid.Column="3"
+                                      Classes="cm-select"
+                                      AutomationProperties.Name="Filter tasks by recurrence"
+                                      ItemsSource="{Binding RecurrenceFilterOptions}"
+                                      SelectedItem="{Binding SelectedRecurrenceFilter, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -420,9 +432,16 @@
                                                       PriorityTone="{Binding PriorityTone}"
                                                       StatusLabel="{Binding StatusLabel}"
                                                       StatusTone="{Binding StatusTone}"
+                                                      LinkedTargetLabel="{Binding LinkedTargetLabel}"
+                                                      HasLinkedTarget="{Binding HasLinkedTarget}"
+                                                      DurationDisplay="{Binding DurationDisplay}"
+                                                      HasDurationEstimate="{Binding HasDurationEstimate}"
+                                                      RecurrenceLabel="{Binding RecurrenceLabel}"
+                                                      IsRecurring="{Binding IsRecurring}"
                                                       CompletionActionLabel="{Binding CompletionActionLabel}"
                                                       TimestampsSummary="{Binding TimestampsSummary}"
                                                       CommandItem="{Binding}"
+                                                      LogFocusCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).LogFocusMinutesCommand}"
                                                       ToggleCompletionCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
                                                       EditCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).BeginEditTaskCommand}"
                                                       DeleteCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).RequestDeleteTaskCommand}" />

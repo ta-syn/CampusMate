@@ -44,6 +44,18 @@ public partial class ExamCard : UserControl
     public static readonly StyledProperty<bool> HasNotesProperty =
         AvaloniaProperty.Register<ExamCard, bool>(nameof(HasNotes));
 
+    public static readonly StyledProperty<string?> ScoreDisplayProperty =
+        AvaloniaProperty.Register<ExamCard, string?>(nameof(ScoreDisplay));
+
+    public static readonly StyledProperty<bool> HasScoreProperty =
+        AvaloniaProperty.Register<ExamCard, bool>(nameof(HasScore));
+
+    public static readonly StyledProperty<string?> WeightDisplayProperty =
+        AvaloniaProperty.Register<ExamCard, string?>(nameof(WeightDisplay));
+
+    public static readonly StyledProperty<bool> HasWeightProperty =
+        AvaloniaProperty.Register<ExamCard, bool>(nameof(HasWeight));
+
     public static readonly StyledProperty<bool> ShowActionsProperty =
         AvaloniaProperty.Register<ExamCard, bool>(nameof(ShowActions), true);
 
@@ -75,6 +87,10 @@ public partial class ExamCard : UserControl
     public string? LocationDisplay { get => GetValue(LocationDisplayProperty); set => SetValue(LocationDisplayProperty, value); }
     public string? Notes { get => GetValue(NotesProperty); set => SetValue(NotesProperty, value); }
     public bool HasNotes { get => GetValue(HasNotesProperty); set => SetValue(HasNotesProperty, value); }
+    public string? ScoreDisplay { get => GetValue(ScoreDisplayProperty); set => SetValue(ScoreDisplayProperty, value); }
+    public bool HasScore { get => GetValue(HasScoreProperty); set => SetValue(HasScoreProperty, value); }
+    public string? WeightDisplay { get => GetValue(WeightDisplayProperty); set => SetValue(WeightDisplayProperty, value); }
+    public bool HasWeight { get => GetValue(HasWeightProperty); set => SetValue(HasWeightProperty, value); }
     public bool ShowActions { get => GetValue(ShowActionsProperty); set => SetValue(ShowActionsProperty, value); }
     public object? CommandItem { get => GetValue(CommandItemProperty); set => SetValue(CommandItemProperty, value); }
     public ICommand? ViewDetailsCommand { get => GetValue(ViewDetailsCommandProperty); set => SetValue(ViewDetailsCommandProperty, value); }

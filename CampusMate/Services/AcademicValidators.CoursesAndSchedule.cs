@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CampusMate.Models;
 
 namespace CampusMate.Services;
@@ -13,7 +14,11 @@ public static partial class AcademicValidators
         string? creditHoursText,
         string? instructorName,
         string? description,
-        out CourseInput? normalizedCourse)
+        out CourseInput? normalizedCourse,
+        int? semesterId = null,
+        string? targetAttendanceText = null,
+        string? finalLetterGrade = null,
+        string? finalNumericScoreText = null)
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         double parsedCredits = 0;
@@ -28,17 +33,49 @@ public static partial class AcademicValidators
             errors[nameof(Course.CreditHours)] = "Enter a valid number for credit hours (e.g., 3.0).";
         }
 
+        double? parsedTarget = null;
+        var trimmedTarget = (targetAttendanceText ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(trimmedTarget))
+        {
+            if (!TryParseCreditHours(trimmedTarget, out var rawTarget))
+            {
+                errors[nameof(Course.TargetAttendancePercent)] = "Enter a numeric target percentage (e.g., 80).";
+            }
+            else
+            {
+                parsedTarget = rawTarget;
+            }
+        }
+
+        double? parsedFinalScore = null;
+        var trimmedScore = (finalNumericScoreText ?? string.Empty).Trim();
+        if (!string.IsNullOrEmpty(trimmedScore))
+        {
+            if (!TryParseCreditHours(trimmedScore, out var rawScore))
+            {
+                errors[nameof(Course.FinalNumericScore)] = "Enter a numeric final score (e.g., 91.5).";
+            }
+            else
+            {
+                parsedFinalScore = rawScore;
+            }
+        }
+
         var candidate = new CourseInput(
             CourseCode: courseCode ?? string.Empty,
             CourseName: courseName ?? string.Empty,
             CreditHours: parsedCredits,
             InstructorName: instructorName,
-            Description: description);
+            Description: description,
+            SemesterId: semesterId,
+            TargetAttendancePercent: parsedTarget,
+            FinalLetterGrade: finalLetterGrade,
+            FinalNumericScore: parsedFinalScore);
 
         var entityErrors = ValidateCourse(candidate, skipCreditRangeCheck: errors.ContainsKey(nameof(Course.CreditHours)));
         foreach (var pair in entityErrors)
         {
-            errors[pair.Key] = pair.Value;
+            errors.TryAdd(pair.Key, pair.Value);
         }
 
         if (errors.Count == 0)
@@ -110,6 +147,28 @@ public static partial class AcademicValidators
                 $"Description cannot exceed {CourseDescriptionMaxLength} characters.";
         }
 
+        if (input.TargetAttendancePercent is { } target &&
+            (!double.IsFinite(target) || target < 50.0 || target > 100.0))
+        {
+            errors[nameof(Course.TargetAttendancePercent)] =
+                "Target attendance must be between 50% and 100%.";
+        }
+
+        if (input.FinalNumericScore is { } finalScore &&
+            (!double.IsFinite(finalScore) || finalScore < 0.0 || finalScore > 100.0))
+        {
+            errors[nameof(Course.FinalNumericScore)] =
+                "Final numeric score must be between 0 and 100.";
+        }
+
+        var letter = input.FinalLetterGrade?.Trim();
+        if (!string.IsNullOrEmpty(letter) &&
+            (letter.Length > 8 || !letter.Any(char.IsLetter) || !letter.All(ch => char.IsLetter(ch) || ch is '+' or '-')))
+        {
+            errors[nameof(Course.FinalLetterGrade)] =
+                "Enter a valid letter grade (e.g., A+, A, B+, or F).";
+        }
+
         return errors;
     }
 
@@ -119,13 +178,18 @@ public static partial class AcademicValidators
 
         var trimmedInstructor = NormalizeTypography(input.InstructorName);
         var trimmedDescription = NormalizeTypography(input.Description);
+        var trimmedLetter = NormalizeTypography(input.FinalLetterGrade).ToUpperInvariant();
 
         return new CourseInput(
             CourseCode: NormalizeTypography(input.CourseCode),
             CourseName: NormalizeTypography(input.CourseName),
             CreditHours: Math.Round(input.CreditHours, 2),
             InstructorName: string.IsNullOrEmpty(trimmedInstructor) ? null : trimmedInstructor,
-            Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription);
+            Description: string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription,
+            SemesterId: input.SemesterId is > 0 ? input.SemesterId : null,
+            TargetAttendancePercent: input.TargetAttendancePercent is { } target ? Math.Round(target, 1) : null,
+            FinalLetterGrade: string.IsNullOrEmpty(trimmedLetter) ? null : trimmedLetter,
+            FinalNumericScore: input.FinalNumericScore is { } score ? Math.Round(score, 2) : null);
     }
 
     public static bool TryParseCreditHours(string text, out double value)
@@ -273,9 +337,14 @@ public static partial class AcademicValidators
             errors[nameof(Attendance.ClassDate)] = "Enter a valid class date (from year 2000 up to one year ahead).";
         }
 
-        if (input.Status is not (AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late))
+        if (input.Status is not (AttendanceStatus.Present or AttendanceStatus.Absent or AttendanceStatus.Late or AttendanceStatus.Excused))
         {
-            errors[nameof(Attendance.Status)] = "Attendance status must be Present, Absent, or Late.";
+            errors[nameof(Attendance.Status)] = "Attendance status must be Present, Absent, Late, or Excused.";
+        }
+
+        if (!Enum.IsDefined(input.SessionType))
+        {
+            errors[nameof(Attendance.SessionType)] = "Select a valid session type (Regular, Lecture, Lab, or Tutorial).";
         }
 
         var remarks = input.Remarks?.Trim();
@@ -296,6 +365,47 @@ public static partial class AcademicValidators
             CourseId: input.CourseId,
             ClassDate: input.ClassDate,
             Status: input.Status,
-            Remarks: string.IsNullOrEmpty(trimmedRemarks) ? null : trimmedRemarks);
+            Remarks: string.IsNullOrEmpty(trimmedRemarks) ? null : trimmedRemarks,
+            SessionType: Enum.IsDefined(input.SessionType) ? input.SessionType : AttendanceSessionType.Regular);
+    }
+
+    public static IReadOnlyDictionary<string, string> ValidateSemester(SemesterInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var name = NormalizeTypography(input.Name);
+
+        if (string.IsNullOrEmpty(name))
+        {
+            errors[nameof(Semester.Name)] = "Semester name is required (e.g., Fall 2026).";
+        }
+        else if (name.Length > SemesterMaxLength)
+        {
+            errors[nameof(Semester.Name)] = $"Semester name cannot exceed {SemesterMaxLength} characters.";
+        }
+        else if (!IsValidAcademicLabel(name, minLength: 3, minLetters: 2))
+        {
+            errors[nameof(Semester.Name)] = "Enter a valid semester name (e.g., Fall 2026 or Spring 2027).";
+        }
+
+        if (input.StartDate.HasValue && input.EndDate.HasValue && input.EndDate.Value < input.StartDate.Value)
+        {
+            errors[nameof(Semester.EndDate)] = "End date cannot be earlier than start date.";
+        }
+
+        return errors;
+    }
+
+    public static SemesterInput NormalizeSemester(SemesterInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        return new SemesterInput(
+            Name: NormalizeTypography(input.Name),
+            StartDate: input.StartDate,
+            EndDate: input.EndDate,
+            IsCurrent: input.IsCurrent,
+            IsArchived: input.IsArchived);
     }
 }

@@ -7,14 +7,25 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
             <!-- Course Details -->
             <StackPanel Grid.Column="0" Spacing="8">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <components:StatusBadge Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                <WrapPanel Orientation="Horizontal">
+                    <components:StatusBadge Margin="0,0,8,4"
+                                            Text="{Binding CourseCode, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
                                             Tone="Primary"
                                             ShowDot="False" />
-                    <components:StatusBadge Text="{Binding CreditHoursLabel, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                    <components:StatusBadge Margin="0,0,8,4"
+                                            Text="{Binding CreditHoursLabel, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
                                             Tone="Accent"
                                             ShowDot="False" />
-                </StackPanel>
+                    <components:StatusBadge Margin="0,0,8,4"
+                                            IsVisible="{Binding HasSemester, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                                            Text="{Binding SemesterName, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                                            Tone="Neutral"
+                                            ShowDot="False" />
+                    <components:StatusBadge Margin="0,0,8,4"
+                                            Text="{Binding GradeBadgeText, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                                            Tone="{Binding GradeBadgeTone, RelativeSource={RelativeSource AncestorType=components:CourseCard}}"
+                                            ShowDot="True" />
+                </WrapPanel>
 
                 <TextBlock Classes="card-title"
                            FontSize="16"
@@ -22,6 +33,11 @@
 
                 <TextBlock Classes="supporting-text"
                            Text="{Binding InstructorDisplay, RelativeSource={RelativeSource AncestorType=components:CourseCard}}" />
+
+                <TextBlock Classes="meta-text"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Text="{Binding GradeAdvice, RelativeSource={RelativeSource AncestorType=components:CourseCard}}" />
 
                 <TextBlock Classes="body-text"
                            FontSize="13"

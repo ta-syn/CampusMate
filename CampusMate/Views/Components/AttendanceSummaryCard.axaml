@@ -36,9 +36,19 @@
                          Maximum="100"
                          Value="{Binding ProgressValue, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
 
-            <TextBlock Classes="meta-text"
-                       FontSize="12"
-                       Text="{Binding CountsSummary, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0"
+                           Classes="meta-text"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           Text="{Binding CountsSummary, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}" />
+
+                <components:StatusBadge Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding MarginAdvice, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}"
+                                        Tone="{Binding MarginTone, RelativeSource={RelativeSource AncestorType=components:AttendanceSummaryCard}}"
+                                        ShowDot="True" />
+            </Grid>
         </StackPanel>
     </Border>
 

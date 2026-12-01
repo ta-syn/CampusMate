@@ -7,8 +7,8 @@ using CampusMate.Models;
 namespace CampusMate.Services;
 
 /// <summary>
-/// Manages personal StudyTask CRUD, daily/weekly date planning, overdue calculation,
-/// completion state transitions, and zero-safe progress metrics backed by SQLite.
+/// Manages personal StudyTask CRUD, Course/Assignment/Exam links, recurring study habits,
+/// study minute tracking, daily/weekly date planning, and zero-safe progress metrics backed by SQLite.
 /// </summary>
 public interface IStudyPlannerService
 {
@@ -16,6 +16,17 @@ public interface IStudyPlannerService
         string? searchText = null,
         StudyTaskFilterOption statusFilter = StudyTaskFilterOption.All,
         TaskPriority? priorityFilter = null,
+        StudyTaskSortOption sortBy = StudyTaskSortOption.DueDate,
+        DateTime? currentDateTime = null,
+        CancellationToken cancellationToken = default) =>
+        GetTasksAsync(searchText, statusFilter, priorityFilter, courseFilter: null, recurrenceFilter: null, sortBy, currentDateTime, cancellationToken);
+
+    Task<IReadOnlyList<StudyTaskListItem>> GetTasksAsync(
+        string? searchText,
+        StudyTaskFilterOption statusFilter,
+        TaskPriority? priorityFilter,
+        int? courseFilter,
+        StudyRecurrenceRule? recurrenceFilter,
         StudyTaskSortOption sortBy = StudyTaskSortOption.DueDate,
         DateTime? currentDateTime = null,
         CancellationToken cancellationToken = default);
@@ -42,6 +53,11 @@ public interface IStudyPlannerService
     Task<StudyTask> SetTaskCompletionAsync(
         int id,
         bool isCompleted,
+        CancellationToken cancellationToken = default);
+
+    Task<StudyTask> LogStudyMinutesAsync(
+        int id,
+        int minutesToAdd,
         CancellationToken cancellationToken = default);
 
     Task<bool> DeleteTaskAsync(

@@ -34,6 +34,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     private DateTime? _examDateInput = DateTime.Today.AddDays(7);
     private string _locationInput = string.Empty;
     private string _notesInput = string.Empty;
+    private string _obtainedMarksInput = string.Empty;
+    private string _maxMarksInput = string.Empty;
+    private string _weightPercentageInput = string.Empty;
 
     private string _searchText = string.Empty;
     private SelectionOption<ExamStatusFilter> _selectedStatusFilter;
@@ -49,6 +52,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     private string? _examDateError;
     private string? _locationError;
     private string? _notesError;
+    private string? _obtainedMarksError;
+    private string? _maxMarksError;
+    private string? _weightPercentageError;
 
     public ExamsViewModel(
         IExamService examService,
@@ -291,6 +297,30 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         }
     }
 
+    public string ObtainedMarksInput
+    {
+        get => _obtainedMarksInput;
+        set { if (SetProperty(ref _obtainedMarksInput, value)) ObtainedMarksError = null; }
+    }
+
+    public string MaxMarksInput
+    {
+        get => _maxMarksInput;
+        set { if (SetProperty(ref _maxMarksInput, value)) MaxMarksError = null; }
+    }
+
+    public string WeightPercentageInput
+    {
+        get => _weightPercentageInput;
+        set { if (SetProperty(ref _weightPercentageInput, value)) WeightPercentageError = null; }
+    }
+
+    public string? ObtainedMarksError { get => _obtainedMarksError; private set => SetProperty(ref _obtainedMarksError, value); }
+    public string? MaxMarksError { get => _maxMarksError; private set => SetProperty(ref _maxMarksError, value); }
+    public string? WeightPercentageError { get => _weightPercentageError; private set => SetProperty(ref _weightPercentageError, value); }
+
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
+
     public DateTime? ExamDateInput
     {
         get => _examDateInput;
@@ -460,6 +490,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ExamDateInput = (_simulatedNow ?? DateTime.Today).AddDays(7);
         LocationInput = string.Empty;
         NotesInput = string.Empty;
+        ObtainedMarksInput = string.Empty;
+        MaxMarksInput = string.Empty;
+        WeightPercentageInput = string.Empty;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -482,6 +515,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ExamDateInput = item.ExamDate.ToDateTime(TimeOnly.MinValue);
         LocationInput = item.Location;
         NotesInput = item.Notes;
+        ObtainedMarksInput = item.ObtainedMarks?.ToString("0.##") ?? string.Empty;
+        MaxMarksInput = item.MaxMarks?.ToString("0.##") ?? string.Empty;
+        WeightPercentageInput = item.WeightPercentage?.ToString("0.##") ?? string.Empty;
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -520,15 +556,31 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
             return false;
         }
 
+        var parseErrors = AcademicValidators.ParseAssessmentScoreInputs(
+            ObtainedMarksInput,
+            MaxMarksInput,
+            WeightPercentageInput,
+            out var obtainedMarks,
+            out var maxMarks,
+            out var weightPercentage);
+
         var input = new ExamInput(
             CourseId: SelectedFormCourse?.Value ?? 0,
             Title: TitleInput,
             ExamType: SelectedExamTypeOption.Value,
             ExamDate: DateOnly.FromDateTime(ExamDateInput.Value),
             Location: LocationInput,
-            Notes: NotesInput);
+            Notes: NotesInput,
+            ObtainedMarks: obtainedMarks,
+            MaxMarks: maxMarks,
+            WeightPercentage: weightPercentage);
 
-        var errors = AcademicValidators.ValidateExam(input);
+        var errors = new Dictionary<string, string>(AcademicValidators.ValidateExam(input), StringComparer.Ordinal);
+        foreach (var pair in parseErrors)
+        {
+            errors[pair.Key] = pair.Value;
+        }
+
         if (errors.Count > 0)
         {
             ApplyFieldErrors(errors);
@@ -783,6 +835,9 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ExamDateError = errors.GetValueOrDefault(nameof(Exam.ExamDate));
         LocationError = errors.GetValueOrDefault(nameof(Exam.Location));
         NotesError = errors.GetValueOrDefault(nameof(Exam.Notes));
+        ObtainedMarksError = errors.GetValueOrDefault("ObtainedMarks");
+        MaxMarksError = errors.GetValueOrDefault("MaxMarks");
+        WeightPercentageError = errors.GetValueOrDefault("WeightPercentage");
     }
 
     private void ClearValidationErrors()
@@ -793,5 +848,8 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ExamDateError = null;
         LocationError = null;
         NotesError = null;
+        ObtainedMarksError = null;
+        MaxMarksError = null;
+        WeightPercentageError = null;
     }
 }

@@ -49,3 +49,36 @@ public enum ExamType
     ClassTest = 7,
     Practical = 8
 }
+
+/// <summary>
+/// Distinguishes Lecture, Lab, Tutorial, and Regular attendance sessions on the same calendar date.
+/// </summary>
+public enum AttendanceSessionType
+{
+    Regular = 0,
+    Lecture = 1,
+    Lab = 2,
+    Tutorial = 3,
+    Extra = 4
+}
+
+/// <summary>
+/// Grading scale presets for GPA and CGPA calculation.
+/// </summary>
+public enum GradeScalePreset
+{
+    Aiub40 = 0,
+    UgcBangladesh40 = 1,
+    UsStandard40 = 2
+}
+
+/// <summary>
+/// Optional recurrence cadence for study habits and planner tasks.
+/// </summary>
+public enum StudyRecurrenceRule
+{
+    None = 0,
+    Daily = 1,
+    Weekdays = 2,
+    Weekly = 3
+}

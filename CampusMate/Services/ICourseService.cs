@@ -6,7 +6,8 @@ using CampusMate.Models;
 namespace CampusMate.Services;
 
 /// <summary>
-/// Manages local SQLite CRUD, search, filtering, sorting, and safe deletion for courses.
+/// Manages local SQLite CRUD, semester scoping, gradebook aggregation, search, filtering,
+/// sorting, and safe deletion for courses.
 /// </summary>
 public interface ICourseService
 {
@@ -14,6 +15,21 @@ public interface ICourseService
         string? searchText = null,
         CourseCreditFilter creditFilter = CourseCreditFilter.All,
         CourseSortOption sortBy = CourseSortOption.CourseCode,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Course>> GetCoursesAsync(
+        string? searchText,
+        CourseCreditFilter creditFilter,
+        CourseSortOption sortBy,
+        int? semesterId,
+        CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<CourseListItem> Courses, GpaSummaryMetrics TermGpa, GpaSummaryMetrics CumulativeCgpa)> GetCourseGradebookAsync(
+        string? searchText = null,
+        CourseCreditFilter creditFilter = CourseCreditFilter.All,
+        CourseSortOption sortBy = CourseSortOption.CourseCode,
+        int? semesterId = null,
+        GradeScalePreset? gradeScaleOverride = null,
         CancellationToken cancellationToken = default);
 
     Task<Course?> GetCourseByIdAsync(int id, CancellationToken cancellationToken = default);

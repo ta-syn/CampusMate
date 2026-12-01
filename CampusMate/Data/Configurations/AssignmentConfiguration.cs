@@ -25,6 +25,10 @@ public sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignmen
             .HasConversion<string>()
             .HasMaxLength(16);
 
+        builder.Property(a => a.ObtainedMarks);
+        builder.Property(a => a.MaxMarks);
+        builder.Property(a => a.WeightPercentage);
+
         builder.Property(a => a.CreatedAt).IsRequired();
         builder.Property(a => a.UpdatedAt).IsRequired();
 

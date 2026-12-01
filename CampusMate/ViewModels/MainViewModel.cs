@@ -24,8 +24,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     private readonly IGlobalSearchService _globalSearchService;
     private readonly IAppUpdateService? _appUpdateService;
     private readonly IAppPreferencesService? _preferencesService;
+    private readonly ISemesterService? _semesterService;
 
     private CancellationTokenSource? _globalSearchCts;
+    private bool _suppressSemesterSync;
+    private SelectionOption<int>? _selectedWorkspaceSemester;
     private BaseViewModel? _currentPage;
     private AppSection _currentSection;
     private string _currentPageTitle = string.Empty;
@@ -46,7 +49,8 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         AuthViewModel authViewModel,
         IGlobalSearchService globalSearchService,
         IAppUpdateService? appUpdateService = null,
-        IAppPreferencesService? preferencesService = null)
+        IAppPreferencesService? preferencesService = null,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(navigationService);
         ArgumentNullException.ThrowIfNull(appInfoService);
@@ -62,7 +66,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         _globalSearchService = globalSearchService;
         _appUpdateService = appUpdateService;
         _preferencesService = preferencesService;
+        _semesterService = semesterService;
         AuthViewModel = authViewModel;
+
+        WorkspaceSemesterOptions = [new(0, "All Semesters")];
+        _selectedWorkspaceSemester = WorkspaceSemesterOptions[0];
 
         var mainGroup = new NavigationGroupViewModel("MAIN",
         [
@@ -114,9 +122,15 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         {
             _appUpdateService.UpdateStateChanged += OnUpdateStateChanged;
         }
+        if (_semesterService is not null)
+        {
+            _semesterService.ActiveSemesterChanged += OnSemesterServiceActiveChanged;
+            _semesterService.SemestersChanged += OnSemestersListChanged;
+        }
 
         if (_authService.IsAuthenticated)
         {
+            _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
             _navigationService.NavigateTo(AppSection.Dashboard);
             AuthInitializationTask = Task.CompletedTask;
         }
@@ -155,6 +169,27 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IReadOnlyList<NavigationGroupViewModel> NavigationGroups { get; }
     public ObservableCollection<NavigationItemViewModel> NavigationItems { get; }
     public ObservableCollection<GlobalSearchResultItem> GlobalSearchResults { get; } = [];
+    public ObservableCollection<SelectionOption<int>> WorkspaceSemesterOptions { get; }
+
+    public SelectionOption<int>? SelectedWorkspaceSemester
+    {
+        get => _selectedWorkspaceSemester;
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedWorkspaceSemester, value))
+            {
+                return;
+            }
+
+            if (!_suppressSemesterSync && _semesterService is not null)
+            {
+                var targetId = value.Value > 0 ? value.Value : (int?)null;
+                _semesterService.SetWorkspaceSemesterFilter(targetId);
+            }
+        }
+    }
+
+    public bool HasWorkspaceSemesters => WorkspaceSemesterOptions.Count > 1;
 
     public IRelayCommand<AppSection> NavigateCommand { get; }
     public IRelayCommand ToggleThemeCommand { get; }
@@ -444,6 +479,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
         if (student is not null)
         {
+            _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
             if (CurrentPage is null)
             {
                 _navigationService.NavigateTo(AppSection.Dashboard);
@@ -529,7 +565,92 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         {
             item.IsSelected = item.Section == section;
         }
+
+        if (IsAuthenticated && _semesterService is not null)
+        {
+            _ = RefreshWorkspaceSemestersAsync(initializeSelection: false);
+        }
     }
+
+    public async Task RefreshWorkspaceSemestersAsync(bool initializeSelection = false, CancellationToken cancellationToken = default)
+    {
+        if (_semesterService is null || _disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            if (initializeSelection)
+            {
+                await _semesterService.InitializeWorkspaceSelectionAsync(cancellationToken);
+            }
+
+            var semesters = await _semesterService.GetSemestersAsync(includeArchived: true, cancellationToken);
+            _suppressSemesterSync = true;
+            try
+            {
+                WorkspaceSemesterOptions.Clear();
+                WorkspaceSemesterOptions.Add(new(0, "All Semesters"));
+                foreach (var sem in semesters)
+                {
+                    var label = sem.IsCurrent
+                        ? $"{sem.Name} (Current)"
+                        : sem.IsArchived
+                            ? $"{sem.Name} (Archived)"
+                            : sem.Name;
+                    WorkspaceSemesterOptions.Add(new(sem.Id, label));
+                }
+
+                var activeId = _semesterService.ActiveWorkspaceSemesterId ?? 0;
+                SelectedWorkspaceSemester = WorkspaceSemesterOptions.FirstOrDefault(o => o.Value == activeId)
+                    ?? WorkspaceSemesterOptions[0];
+                OnPropertyChanged(nameof(HasWorkspaceSemesters));
+            }
+            finally
+            {
+                _suppressSemesterSync = false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore shutdown cancellations cleanly.
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"MainViewModel.RefreshWorkspaceSemestersAsync failed: {ex.Message}");
+        }
+    }
+
+    private void OnSemesterServiceActiveChanged(int? semesterId)
+    {
+        var targetValue = semesterId ?? 0;
+        var match = WorkspaceSemesterOptions.FirstOrDefault(o => o.Value == targetValue);
+        if (match is not null && SelectedWorkspaceSemester?.Value != match.Value)
+        {
+            _suppressSemesterSync = true;
+            try
+            {
+                SelectedWorkspaceSemester = match;
+            }
+            finally
+            {
+                _suppressSemesterSync = false;
+            }
+        }
+        else if (match is null && _semesterService is not null)
+        {
+            _ = RefreshWorkspaceSemestersAsync(initializeSelection: false);
+        }
+
+        if (CurrentPage is WorkspacePageViewModelBase workspacePage)
+        {
+            workspacePage.RefreshWorkspaceSection();
+        }
+    }
+
+    private void OnSemestersListChanged() =>
+        _ = RefreshWorkspaceSemestersAsync(initializeSelection: false);
 
     public void Dispose()
     {
@@ -549,6 +670,11 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         if (_appUpdateService is not null)
         {
             _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
+        }
+        if (_semesterService is not null)
+        {
+            _semesterService.ActiveSemesterChanged -= OnSemesterServiceActiveChanged;
+            _semesterService.SemestersChanged -= OnSemestersListChanged;
         }
 
         AuthViewModel.OnNavigatedFrom();

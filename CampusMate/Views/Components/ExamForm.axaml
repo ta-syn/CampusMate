@@ -77,6 +77,44 @@
                 </components:FormField>
             </Grid>
 
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Earned Marks (Optional)"
+                                      HelperText="For live GPA gradebook"
+                                      ErrorMessage="{Binding ObtainedMarksError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="6"
+                             MaxLength="10"
+                             AutomationProperties.Name="Exam Earned Marks"
+                             PlaceholderText="e.g., 27"
+                             Text="{Binding ObtainedMarksInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Max Marks (Optional)"
+                                      HelperText="Out of total exam marks"
+                                      ErrorMessage="{Binding MaxMarksError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="7"
+                             MaxLength="10"
+                             AutomationProperties.Name="Exam Max Marks"
+                             PlaceholderText="e.g., 30"
+                             Text="{Binding MaxMarksInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Course Weight % (Optional)"
+                                      HelperText="Syllabus weight (0 – 100%)"
+                                      ErrorMessage="{Binding WeightPercentageError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="8"
+                             MaxLength="8"
+                             AutomationProperties.Name="Exam Weight Percentage"
+                             PlaceholderText="e.g., 25"
+                             Text="{Binding WeightPercentageInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
             <components:FormField Label="Syllabus &amp; Exam Notes"
                                   IsRequired="False"
                                   HelperText="Optional chapters, format (written/practical), or allowed materials (max 1500 chars)"

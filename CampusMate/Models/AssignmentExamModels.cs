@@ -13,7 +13,10 @@ public sealed record AssignmentInput(
     string? Description,
     DateOnly DueDate,
     TaskPriority Priority,
-    AssignmentStatus Status);
+    AssignmentStatus Status,
+    double? ObtainedMarks = null,
+    double? MaxMarks = null,
+    double? WeightPercentage = null);
 
 /// <summary>
 /// Validated transfer model for creating or updating an <see cref="Exam"/> record.
@@ -24,7 +27,10 @@ public sealed record ExamInput(
     ExamType ExamType,
     DateOnly ExamDate,
     string? Location,
-    string? Notes);
+    string? Notes,
+    double? ObtainedMarks = null,
+    double? MaxMarks = null,
+    double? WeightPercentage = null);
 
 /// <summary>
 /// Dynamically computed deadline category for an assignment relative to today's local date.
@@ -129,6 +135,22 @@ public sealed record AssignmentListItem
         CreatedAtDisplay = assignment.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture);
         UpdatedAtDisplay = assignment.UpdatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture);
         TimestampsSummary = $"Added {assignment.CreatedAt.ToLocalTime():MMM d, yyyy} · Updated {assignment.UpdatedAt.ToLocalTime():MMM d, yyyy h:mm tt}";
+        ObtainedMarks = assignment.ObtainedMarks;
+        MaxMarks = assignment.MaxMarks;
+        WeightPercentage = assignment.WeightPercentage;
+        HasScore = assignment.ObtainedMarks.HasValue && assignment.MaxMarks is > 0;
+        HasWeight = assignment.WeightPercentage is > 0;
+        ScoreDisplay = HasScore
+            ? string.Format(
+                CultureInfo.InvariantCulture,
+                "{0:0.##} / {1:0.##} ({2:0.#}%)",
+                assignment.ObtainedMarks!.Value,
+                assignment.MaxMarks!.Value,
+                (assignment.ObtainedMarks.Value / assignment.MaxMarks.Value) * 100.0)
+            : string.Empty;
+        WeightDisplay = HasWeight
+            ? string.Format(CultureInfo.InvariantCulture, "{0:0.#}% wt", assignment.WeightPercentage!.Value)
+            : string.Empty;
     }
 
     public Assignment SourceAssignment { get; }
@@ -157,6 +179,13 @@ public sealed record AssignmentListItem
     public string CreatedAtDisplay { get; }
     public string UpdatedAtDisplay { get; }
     public string TimestampsSummary { get; }
+    public double? ObtainedMarks { get; }
+    public double? MaxMarks { get; }
+    public double? WeightPercentage { get; }
+    public bool HasScore { get; }
+    public bool HasWeight { get; }
+    public string ScoreDisplay { get; }
+    public string WeightDisplay { get; }
 }
 
 /// <summary>
@@ -210,6 +239,22 @@ public sealed record ExamListItem
         CountdownLabel = countdownLabel;
         CountdownTone = countdownTone;
         CreatedAtDisplay = exam.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt", CultureInfo.InvariantCulture);
+        ObtainedMarks = exam.ObtainedMarks;
+        MaxMarks = exam.MaxMarks;
+        WeightPercentage = exam.WeightPercentage;
+        HasScore = exam.ObtainedMarks.HasValue && exam.MaxMarks is > 0;
+        HasWeight = exam.WeightPercentage is > 0;
+        ScoreDisplay = HasScore
+            ? string.Format(
+                CultureInfo.InvariantCulture,
+                "{0:0.##} / {1:0.##} ({2:0.#}%)",
+                exam.ObtainedMarks!.Value,
+                exam.MaxMarks!.Value,
+                (exam.ObtainedMarks.Value / exam.MaxMarks.Value) * 100.0)
+            : string.Empty;
+        WeightDisplay = HasWeight
+            ? string.Format(CultureInfo.InvariantCulture, "{0:0.#}% wt", exam.WeightPercentage!.Value)
+            : string.Empty;
     }
 
     public Exam SourceExam { get; }
@@ -235,6 +280,13 @@ public sealed record ExamListItem
     public string CountdownLabel { get; }
     public SemanticTone CountdownTone { get; }
     public string CreatedAtDisplay { get; }
+    public double? ObtainedMarks { get; }
+    public double? MaxMarks { get; }
+    public double? WeightPercentage { get; }
+    public bool HasScore { get; }
+    public bool HasWeight { get; }
+    public string ScoreDisplay { get; }
+    public string WeightDisplay { get; }
 }
 
 /// <summary>

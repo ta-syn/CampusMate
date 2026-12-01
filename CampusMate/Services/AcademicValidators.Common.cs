@@ -223,4 +223,43 @@ public static partial class AcademicValidators
         return MailAddress.TryCreate(email, out var parsed) &&
                string.Equals(parsed.Address, email, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>
+    /// Parses optional numeric score and syllabus weight fields shared by Assignment and Exam forms.
+    /// </summary>
+    public static Dictionary<string, string> ParseAssessmentScoreInputs(
+        string? obtainedText,
+        string? maxText,
+        string? weightText,
+        out double? obtainedMarks,
+        out double? maxMarks,
+        out double? weightPercentage)
+    {
+        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        obtainedMarks = ParseOptionalNumeric(obtainedText, "ObtainedMarks", "Enter a numeric score (e.g., 18.5).", errors);
+        maxMarks = ParseOptionalNumeric(maxText, "MaxMarks", "Enter numeric maximum marks (e.g., 20).", errors);
+        weightPercentage = ParseOptionalNumeric(weightText, "WeightPercentage", "Enter numeric weight percentage (0–100).", errors);
+        return errors;
+    }
+
+    private static double? ParseOptionalNumeric(
+        string? raw,
+        string errorKey,
+        string errorMessage,
+        IDictionary<string, string> errors)
+    {
+        var trimmed = (raw ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        if (TryParseCreditHours(trimmed, out var parsed))
+        {
+            return parsed;
+        }
+
+        errors[errorKey] = errorMessage;
+        return null;
+    }
 }

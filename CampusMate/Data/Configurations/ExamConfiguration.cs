@@ -21,6 +21,9 @@ public sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
 
         builder.Property(e => e.Location).HasMaxLength(120);
         builder.Property(e => e.Notes).HasMaxLength(1500);
+        builder.Property(e => e.ObtainedMarks);
+        builder.Property(e => e.MaxMarks);
+        builder.Property(e => e.WeightPercentage);
         builder.Property(e => e.CreatedAt).IsRequired();
 
         builder.HasIndex(e => new { e.CourseId, e.ExamDate });

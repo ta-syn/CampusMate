@@ -34,7 +34,7 @@
                 </Grid>
             </Border>
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <Grid ColumnDefinitions="*,1*,1*" ColumnSpacing="16">
                 <components:FormField Grid.Column="0"
                                       Label="Course"
                                       IsRequired="True"
@@ -57,18 +57,29 @@
                                         AutomationProperties.Name="Class Date"
                                         SelectedDate="{Binding ClassDateInput, Mode=TwoWay}" />
                 </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Session Type"
+                                      IsRequired="True"
+                                      HelperText="Allows Lecture + Lab on same date">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="3"
+                              AutomationProperties.Name="Attendance Session Type"
+                              ItemsSource="{Binding SessionTypeOptions}"
+                              SelectedItem="{Binding SelectedSessionTypeOption, Mode=TwoWay}" />
+                </components:FormField>
             </Grid>
 
             <!-- Status Selector Buttons -->
             <components:FormField Label="Attendance Status"
                                   IsRequired="True"
-                                  HelperText="Present counts toward percentage; Absent &amp; Late remain in total recorded sessions"
+                                  HelperText="Excused leaves your attendance denominator unaffected cleanly"
                                   ErrorMessage="{Binding StatusError}">
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
                     <Button Grid.Column="0"
                             Classes="cm-choice-btn"
                             Classes.active-success="{Binding IsPresentSelected}"
-                            TabIndex="3"
+                            TabIndex="4"
                             AutomationProperties.Name="Mark Present"
                             Command="{Binding SelectPresentCommand}"
                             Content="Present" />
@@ -76,7 +87,7 @@
                     <Button Grid.Column="1"
                             Classes="cm-choice-btn"
                             Classes.active-danger="{Binding IsAbsentSelected}"
-                            TabIndex="4"
+                            TabIndex="5"
                             AutomationProperties.Name="Mark Absent"
                             Command="{Binding SelectAbsentCommand}"
                             Content="Absent" />
@@ -84,10 +95,18 @@
                     <Button Grid.Column="2"
                             Classes="cm-choice-btn"
                             Classes.active-warning="{Binding IsLateSelected}"
-                            TabIndex="5"
+                            TabIndex="6"
                             AutomationProperties.Name="Mark Late"
                             Command="{Binding SelectLateCommand}"
                             Content="Late" />
+
+                    <Button Grid.Column="3"
+                            Classes="cm-choice-btn"
+                            Classes.active-primary="{Binding IsExcusedSelected}"
+                            TabIndex="7"
+                            AutomationProperties.Name="Mark Excused"
+                            Command="{Binding SelectExcusedCommand}"
+                            Content="Excused" />
                 </Grid>
             </components:FormField>
 

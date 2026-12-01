@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace CampusMate.Models;
 
@@ -14,8 +15,12 @@ public sealed class Assignment
     public DateTime DueDate { get; set; }
     public AssignmentStatus Status { get; set; } = AssignmentStatus.Pending;
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
+    public double? ObtainedMarks { get; set; }
+    public double? MaxMarks { get; set; }
+    public double? WeightPercentage { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Course Course { get; set; } = null!;
+    public ICollection<StudyTask> StudyTasks { get; set; } = [];
 }

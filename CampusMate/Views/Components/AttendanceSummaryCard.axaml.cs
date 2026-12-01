@@ -31,6 +31,12 @@ public partial class AttendanceSummaryCard : UserControl
     public static readonly StyledProperty<string?> CountsSummaryProperty =
         AvaloniaProperty.Register<AttendanceSummaryCard, string?>(nameof(CountsSummary));
 
+    public static readonly StyledProperty<string?> MarginAdviceProperty =
+        AvaloniaProperty.Register<AttendanceSummaryCard, string?>(nameof(MarginAdvice));
+
+    public static readonly StyledProperty<SemanticTone> MarginToneProperty =
+        AvaloniaProperty.Register<AttendanceSummaryCard, SemanticTone>(nameof(MarginTone), SemanticTone.Neutral);
+
     public AttendanceSummaryCard()
     {
         InitializeComponent();
@@ -44,6 +50,8 @@ public partial class AttendanceSummaryCard : UserControl
     public string? StatusLabel { get => GetValue(StatusLabelProperty); set => SetValue(StatusLabelProperty, value); }
     public SemanticTone StatusTone { get => GetValue(StatusToneProperty); set => SetValue(StatusToneProperty, value); }
     public string? CountsSummary { get => GetValue(CountsSummaryProperty); set => SetValue(CountsSummaryProperty, value); }
+    public string? MarginAdvice { get => GetValue(MarginAdviceProperty); set => SetValue(MarginAdviceProperty, value); }
+    public SemanticTone MarginTone { get => GetValue(MarginToneProperty); set => SetValue(MarginToneProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

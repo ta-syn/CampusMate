@@ -16,11 +16,15 @@ namespace CampusMate.Services;
 public sealed class AssignmentService : IAssignmentService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly ISemesterService? _semesterService;
 
-    public AssignmentService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public AssignmentService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _semesterService = semesterService;
     }
 
     public async Task<IReadOnlyList<AssignmentListItem>> GetAssignmentsAsync(
@@ -44,6 +48,10 @@ public sealed class AssignmentService : IAssignmentService
             if (courseId.HasValue && courseId.Value > 0)
             {
                 query = query.Where(a => a.CourseId == courseId.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(a => a.Course.SemesterId == activeSemId);
             }
 
             if (priorityFilter.HasValue)
@@ -137,10 +145,15 @@ public sealed class AssignmentService : IAssignmentService
             var todayLocal = AcademicDeadlinesCalculator.NormalizeToLocalDate(currentDateTime ?? DateTime.Now);
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            var entities = await context.Assignments
+            IQueryable<Assignment> query = context.Assignments
                 .AsNoTracking()
-                .Include(a => a.Course)
-                .ToListAsync(cancellationToken);
+                .Include(a => a.Course);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(a => a.Course.SemesterId == activeSemId);
+            }
+
+            var entities = await query.ToListAsync(cancellationToken);
 
             var allItems = entities
                 .Select(a => AcademicDeadlinesCalculator.ToAssignmentListItem(a, todayLocal))
@@ -190,6 +203,9 @@ public sealed class AssignmentService : IAssignmentService
                 DueDate = normalized.DueDate.ToDateTime(TimeOnly.MinValue),
                 Status = normalized.Status,
                 Priority = normalized.Priority,
+                ObtainedMarks = normalized.ObtainedMarks,
+                MaxMarks = normalized.MaxMarks,
+                WeightPercentage = normalized.WeightPercentage,
                 CreatedAt = nowUtc,
                 UpdatedAt = nowUtc
             };
@@ -245,6 +261,9 @@ public sealed class AssignmentService : IAssignmentService
             existing.DueDate = normalized.DueDate.ToDateTime(TimeOnly.MinValue);
             existing.Status = normalized.Status;
             existing.Priority = normalized.Priority;
+            existing.ObtainedMarks = normalized.ObtainedMarks;
+            existing.MaxMarks = normalized.MaxMarks;
+            existing.WeightPercentage = normalized.WeightPercentage;
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);

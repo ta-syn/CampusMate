@@ -120,6 +120,19 @@ public sealed class AuthService : IAuthService
             };
 
             context.Students.Add(student);
+            if (!await context.Semesters.AnyAsync(cancellationToken) &&
+                !string.IsNullOrWhiteSpace(student.Semester))
+            {
+                context.Semesters.Add(new Semester
+                {
+                    Name = student.Semester.Trim(),
+                    IsCurrent = true,
+                    IsArchived = false,
+                    CreatedAt = now,
+                    UpdatedAt = now
+                });
+            }
+
             await context.SaveChangesAsync(cancellationToken);
 
             _pendingNewRecoveryKey = rawRecoveryKey;

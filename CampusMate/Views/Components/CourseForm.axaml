@@ -42,7 +42,7 @@
                 <components:FormField Grid.Column="2"
                                       Label="Credit Hours"
                                       IsRequired="True"
-                                      HelperText="Range: 0.5 – 10.0"
+                                      HelperText="Range: 0.0 – 10.0"
                                       ErrorMessage="{Binding CreditHoursError}">
                     <TextBox Classes="cm-input"
                              TabIndex="3"
@@ -53,17 +53,72 @@
                 </components:FormField>
             </Grid>
 
-            <components:FormField Label="Instructor Name"
-                                  IsRequired="False"
-                                  HelperText="Optional lecturer or professor name"
-                                  ErrorMessage="{Binding InstructorNameError}">
-                <TextBox Classes="cm-input"
-                         TabIndex="4"
-                         MaxLength="120"
-                         AutomationProperties.Name="Instructor Name"
-                         PlaceholderText="e.g., Dr. Rahman"
-                         Text="{Binding InstructorNameInput, Mode=TwoWay}" />
-            </components:FormField>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Instructor Name"
+                                      IsRequired="False"
+                                      HelperText="Optional lecturer or professor name"
+                                      ErrorMessage="{Binding InstructorNameError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="4"
+                             MaxLength="120"
+                             AutomationProperties.Name="Instructor Name"
+                             PlaceholderText="e.g., Dr. Rahman"
+                             Text="{Binding InstructorNameInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Academic Semester (Term)"
+                                      IsRequired="False"
+                                      HelperText="Optional semester grouping for GPA &amp; archiving">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="5"
+                              AutomationProperties.Name="Course Semester"
+                              ItemsSource="{Binding CourseSemesterOptions}"
+                              SelectedItem="{Binding SelectedCourseSemester, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Target Attendance % (Optional)"
+                                      IsRequired="False"
+                                      HelperText="Overrides global min (50 – 100%)"
+                                      ErrorMessage="{Binding TargetAttendanceError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="6"
+                             MaxLength="6"
+                             AutomationProperties.Name="Target Attendance Percentage"
+                             PlaceholderText="e.g., 80"
+                             Text="{Binding TargetAttendanceInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Final Letter Grade (Optional)"
+                                      IsRequired="False"
+                                      HelperText="For finished/past term transcripts (e.g., A+)"
+                                      ErrorMessage="{Binding FinalLetterGradeError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="7"
+                             MaxLength="8"
+                             AutomationProperties.Name="Final Letter Grade"
+                             PlaceholderText="e.g., A+"
+                             Text="{Binding FinalLetterGradeInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Final Numeric Score (Optional)"
+                                      IsRequired="False"
+                                      HelperText="Manual final score out of 100"
+                                      ErrorMessage="{Binding FinalNumericScoreError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="8"
+                             MaxLength="6"
+                             AutomationProperties.Name="Final Numeric Score"
+                             PlaceholderText="e.g., 91.5"
+                             Text="{Binding FinalNumericScoreInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
 
             <components:FormField Label="Description"
                                   IsRequired="False"

@@ -22,6 +22,24 @@
                                                 Text="{Binding PriorityLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
                                                 Tone="{Binding PriorityTone, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
                                                 ShowDot="True" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasLinkedTarget, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Text="{Binding LinkedTargetLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Tone="Primary"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding IsRecurring, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Text="{Binding RecurrenceLabel, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Tone="Accent"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasDurationEstimate, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Text="{Binding DurationDisplay, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                                Tone="Neutral"
+                                                ShowDot="False" />
                     </WrapPanel>
                 </StackPanel>
 
@@ -35,6 +53,12 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button Classes="secondary-btn compact-btn"
+                                AutomationProperties.Name="Log 25m focus study time"
+                                Command="{Binding LogFocusCommand, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                CommandParameter="{Binding CommandItem, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"
+                                Content="+25m" />
+
                         <Button Classes="secondary-btn compact-btn"
                                 AutomationProperties.Name="Toggle study task completion"
                                 Command="{Binding ToggleCompletionCommand, RelativeSource={RelativeSource AncestorType=components:StudyTaskCard}}"

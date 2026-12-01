@@ -21,6 +21,7 @@ public sealed class DashboardService : IDashboardService
     private readonly IExamService _examService;
     private readonly INoteService _noteService;
     private readonly IStudyPlannerService _studyPlannerService;
+    private readonly ISemesterService? _semesterService;
 
     public DashboardService(
         IStudentService studentService,
@@ -30,7 +31,8 @@ public sealed class DashboardService : IDashboardService
         IAssignmentService assignmentService,
         IExamService examService,
         INoteService noteService,
-        IStudyPlannerService studyPlannerService)
+        IStudyPlannerService studyPlannerService,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(studentService);
         ArgumentNullException.ThrowIfNull(courseService);
@@ -49,6 +51,7 @@ public sealed class DashboardService : IDashboardService
         _examService = examService;
         _noteService = noteService;
         _studyPlannerService = studyPlannerService;
+        _semesterService = semesterService;
     }
 
     public async Task<DashboardSummarySnapshot> GetDashboardSnapshotAsync(
@@ -60,26 +63,32 @@ public sealed class DashboardService : IDashboardService
         var weekStartMonday = ProductivityCalculator.GetMondayOfWeek(todayLocal);
 
         var studentTask = _studentService.GetActiveIdentitySummaryAsync(cancellationToken);
-        var coursesTask = _courseService.GetCoursesAsync(cancellationToken: cancellationToken);
+        var gradebookTask = _courseService.GetCourseGradebookAsync(cancellationToken: cancellationToken);
         var routineTask = _routineService.GetWeeklyRoutineAsync(now, cancellationToken);
         var attendanceTask = _attendanceService.GetAttendanceSummariesAsync(cancellationToken);
         var assignmentTask = _assignmentService.GetAssignmentOverviewAsync(now, cancellationToken);
         var examTask = _examService.GetExamOverviewAsync(now, cancellationToken);
         var noteSummaryTask = _noteService.GetNotesDashboardSummaryAsync(cancellationToken);
         var studyTask = _studyPlannerService.GetPlannerOverviewAsync(weekStartMonday, now, cancellationToken);
+        var activeSemesterTask = _semesterService is not null && _semesterService.ActiveWorkspaceSemesterId is { } activeId
+            ? _semesterService.GetSemesterByIdAsync(activeId, cancellationToken)
+            : Task.FromResult<Semester?>(null);
 
         await Task.WhenAll(
             studentTask,
-            coursesTask,
+            gradebookTask,
             routineTask,
             attendanceTask,
             assignmentTask,
             examTask,
             noteSummaryTask,
-            studyTask);
+            studyTask,
+            activeSemesterTask);
 
         var student = studentTask.Result;
-        var courses = coursesTask.Result;
+        var (courseItems, termGpa, cumulativeCgpa) = gradebookTask.Result;
+        var courses = courseItems.Select(ci => ci.SourceCourse).ToList();
+        var activeSemesterName = activeSemesterTask.Result?.Name ?? student?.Semester;
         var weeklyRoutine = routineTask.Result;
         IReadOnlyList<ClassScheduleItem> todaysClasses =
             weeklyRoutine.FirstOrDefault(day => day.IsToday)?.Classes ?? [];
@@ -218,7 +227,7 @@ public sealed class DashboardService : IDashboardService
 
         var studentContext = student is null
             ? null
-            : $"{student.StudentId} · {student.Department} · {student.Semester}";
+            : $"{student.StudentId} · {student.Department} · {activeSemesterName ?? student.Semester}";
 
         return new DashboardSummarySnapshot(
             ActiveStudentName: student?.FullName,
@@ -242,6 +251,9 @@ public sealed class DashboardService : IDashboardService
             NoteSummary: noteSummary,
             StudySummary: studySummary,
             TodayStudyTasks: todayStudyTasks,
-            UpcomingStudyTasks: upcomingStudyTasks);
+            UpcomingStudyTasks: upcomingStudyTasks,
+            TermGpa: termGpa,
+            CumulativeCgpa: cumulativeCgpa,
+            ActiveSemesterName: activeSemesterName);
     }
 }

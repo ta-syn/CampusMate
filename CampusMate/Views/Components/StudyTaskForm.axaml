@@ -78,6 +78,62 @@
                 </components:FormField>
             </Grid>
 
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                <components:FormField Grid.Column="0"
+                                      Label="Linked Course (Optional)"
+                                      HelperText="Group study blocks by course">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="6"
+                              AutomationProperties.Name="Study Task Course Link"
+                              ItemsSource="{Binding CourseLinkOptions}"
+                              SelectedItem="{Binding SelectedCourseLink, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Linked Assignment (Optional)"
+                                      HelperText="Tie prep directly to homework">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="7"
+                              AutomationProperties.Name="Study Task Assignment Link"
+                              ItemsSource="{Binding AssignmentLinkOptions}"
+                              SelectedItem="{Binding SelectedAssignmentLink, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Linked Exam (Optional)"
+                                      HelperText="Tie prep directly to upcoming exam">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="8"
+                              AutomationProperties.Name="Study Task Exam Link"
+                              ItemsSource="{Binding ExamLinkOptions}"
+                              SelectedItem="{Binding SelectedExamLink, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Estimated Duration (Minutes, Optional)"
+                                      HelperText="Range: 5 – 600 min (e.g., 45)"
+                                      ErrorMessage="{Binding EstimatedMinutesError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="9"
+                             MaxLength="5"
+                             AutomationProperties.Name="Estimated Study Minutes"
+                             PlaceholderText="e.g., 45"
+                             Text="{Binding EstimatedMinutesInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Habit Recurrence"
+                                      HelperText="Automatically creates next task on completion">
+                    <ComboBox Classes="cm-select"
+                              TabIndex="10"
+                              AutomationProperties.Name="Study Task Recurrence"
+                              ItemsSource="{Binding RecurrenceOptions}"
+                              SelectedItem="{Binding SelectedRecurrenceOption, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
             <components:FormField Label="Description"
                                   IsRequired="False"
                                   HelperText="Optional study notes or topic breakdown (max 1000 chars)"

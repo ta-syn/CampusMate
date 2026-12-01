@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
@@ -39,6 +40,10 @@ public sealed class SettingsViewModel : PageViewModelBase
     private string _currentPasswordInput = string.Empty;
     private string _newPasswordInput = string.Empty;
     private string _confirmNewPasswordInput = string.Empty;
+
+    private SelectionOption<GradeScalePreset> _selectedGradeScale;
+    private SelectionOption<double> _selectedTargetAttendance;
+    private SelectionOption<double> _selectedLateAttendanceWeight;
 
     private string? _currentPasswordError;
     private string? _newPasswordError;
@@ -84,6 +89,37 @@ public sealed class SettingsViewModel : PageViewModelBase
         _appUpdateService = appUpdateService;
         _externalLauncherService = externalLauncherService;
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
+
+        GradeScaleOptions =
+        [
+            new(GradeScalePreset.Aiub40, "AIUB 4.0 (90% = A+, 85% = A)"),
+            new(GradeScalePreset.UgcBangladesh40, "UGC 4.0 (80% = A+, 75% = A)"),
+            new(GradeScalePreset.UsStandard40, "US Standard 4.0 (93% = A)")
+        ];
+        var savedScale = preferencesService?.LoadGradeScalePreset() ?? GradeScalePreset.Aiub40;
+        _selectedGradeScale = GradeScaleOptions.FirstOrDefault(o => o.Value == savedScale) ?? GradeScaleOptions[0];
+
+        TargetAttendanceOptions =
+        [
+            new(70.0, "70% Minimum"),
+            new(75.0, "75% Standard"),
+            new(80.0, "80% Strict"),
+            new(85.0, "85% Honors"),
+            new(90.0, "90% Very Strict")
+        ];
+        var savedTarget = preferencesService?.LoadTargetAttendancePercent() ?? 75.0;
+        _selectedTargetAttendance = TargetAttendanceOptions.FirstOrDefault(o => Math.Abs(o.Value - savedTarget) < 0.1)
+            ?? TargetAttendanceOptions[1];
+
+        LateAttendanceWeightOptions =
+        [
+            new(0.0, "0% (Late counts as Missed)"),
+            new(0.5, "50% (Late = Half Class)"),
+            new(1.0, "100% (Late counts as Present)")
+        ];
+        var savedLateWeight = preferencesService?.LoadLateAttendanceWeight() ?? 0.0;
+        _selectedLateAttendanceWeight = LateAttendanceWeightOptions.FirstOrDefault(o => Math.Abs(o.Value - savedLateWeight) < 0.05)
+            ?? LateAttendanceWeightOptions[0];
 
         ApplicationName = appInfoService.ApplicationName;
         AppVersion = appInfoService.Version;
@@ -318,6 +354,49 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand ConfirmRestoreCommand { get; }
     public IRelayCommand CancelRestoreCommand { get; }
     public IRelayCommand DismissFeedbackCommand { get; }
+
+    public IReadOnlyList<SelectionOption<GradeScalePreset>> GradeScaleOptions { get; }
+    public IReadOnlyList<SelectionOption<double>> TargetAttendanceOptions { get; }
+    public IReadOnlyList<SelectionOption<double>> LateAttendanceWeightOptions { get; }
+
+    public SelectionOption<GradeScalePreset> SelectedGradeScale
+    {
+        get => _selectedGradeScale;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedGradeScale, value))
+            {
+                _preferencesService?.SaveGradeScalePreset(value.Value);
+                ShowSuccess($"Grading scale switched to {value.Label}.");
+            }
+        }
+    }
+
+    public SelectionOption<double> SelectedTargetAttendance
+    {
+        get => _selectedTargetAttendance;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedTargetAttendance, value))
+            {
+                _preferencesService?.SaveTargetAttendancePercent(value.Value);
+                ShowSuccess($"Global attendance target saved as {value.Value:0.#}%.");
+            }
+        }
+    }
+
+    public SelectionOption<double> SelectedLateAttendanceWeight
+    {
+        get => _selectedLateAttendanceWeight;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedLateAttendanceWeight, value))
+            {
+                _preferencesService?.SaveLateAttendanceWeight(value.Value);
+                ShowSuccess($"Late attendance weight saved cleanly.");
+            }
+        }
+    }
 
     public bool AutoCheckForUpdates
     {

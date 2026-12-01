@@ -80,6 +80,99 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public GradeScalePreset LoadGradeScalePreset()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            if (payload is not null &&
+                !string.IsNullOrWhiteSpace(payload.GradeScalePreset) &&
+                Enum.TryParse<GradeScalePreset>(payload.GradeScalePreset, ignoreCase: true, out var parsed) &&
+                Enum.IsDefined(parsed))
+            {
+                return parsed;
+            }
+
+            return GradeScalePreset.Aiub40;
+        }
+    }
+
+    public void SaveGradeScalePreset(GradeScalePreset preset)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.GradeScalePreset = preset.ToString();
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public double LoadTargetAttendancePercent()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            if (payload?.TargetAttendancePercent is { } target && double.IsFinite(target))
+            {
+                return Math.Clamp(target, 50.0, 100.0);
+            }
+
+            return 75.0;
+        }
+    }
+
+    public void SaveTargetAttendancePercent(double percent)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.TargetAttendancePercent = Math.Clamp(percent, 50.0, 100.0);
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public double LoadLateAttendanceWeight()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            if (payload?.LateAttendanceWeight is { } weight && double.IsFinite(weight))
+            {
+                return Math.Clamp(weight, 0.0, 1.0);
+            }
+
+            return 0.0;
+        }
+    }
+
+    public void SaveLateAttendanceWeight(double weight)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.LateAttendanceWeight = Math.Clamp(weight, 0.0, 1.0);
+            WritePayloadUnsafe(payload);
+        }
+    }
+
+    public int? LoadActiveSemesterId()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.ActiveSemesterId;
+        }
+    }
+
+    public void SaveActiveSemesterId(int? semesterId)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.ActiveSemesterId = semesterId is > 0 ? semesterId : null;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     private PreferencesPayload? ReadPayloadUnsafe()
     {
         try
@@ -135,5 +228,9 @@ public sealed class AppPreferencesService : IAppPreferencesService
     {
         public string? ThemeMode { get; set; }
         public bool? AutoCheckUpdates { get; set; }
+        public string? GradeScalePreset { get; set; }
+        public double? TargetAttendancePercent { get; set; }
+        public double? LateAttendanceWeight { get; set; }
+        public int? ActiveSemesterId { get; set; }
     }
 }

@@ -40,6 +40,18 @@
                                                 Text="{Binding PriorityLabel, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
                                                 Tone="{Binding PriorityTone, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
                                                 ShowDot="True" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasScore, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Text="{Binding ScoreDisplay, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="Success"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasWeight, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Text="{Binding WeightDisplay, RelativeSource={RelativeSource AncestorType=components:AssignmentCard}}"
+                                                Tone="Accent"
+                                                ShowDot="False" />
                     </WrapPanel>
                 </StackPanel>
 

@@ -56,6 +56,51 @@
                 </Grid>
             </Border>
 
+            <!-- A2. Academic Term, Term GPA & Cumulative CGPA Strip -->
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                <Border Grid.Column="0" Classes="cm-card" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Classes="meta-text" FontSize="11.5" Text="ACTIVE SEMESTER SCOPE" />
+                            <TextBlock Classes="card-title" FontSize="16" Text="{Binding ActiveSemesterDisplay}" />
+                        </StackPanel>
+                        <components:StatusBadge Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Text="Term Scope"
+                                                Tone="Primary"
+                                                ShowDot="False" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="1" Classes="cm-card" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Classes="meta-text" FontSize="11.5" Text="TERM GPA" />
+                            <TextBlock Classes="meta-text" FontSize="12" Text="{Binding TermGpaBreakdown}" />
+                        </StackPanel>
+                        <components:StatusBadge Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Text="{Binding TermGpaDisplay}"
+                                                Tone="{Binding TermGpaTone}"
+                                                ShowDot="True" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Classes="cm-card" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Classes="meta-text" FontSize="11.5" Text="CUMULATIVE CGPA" />
+                            <TextBlock Classes="meta-text" FontSize="12" Text="{Binding CumulativeCgpaBreakdown}" />
+                        </StackPanel>
+                        <components:StatusBadge Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                Text="{Binding CumulativeCgpaDisplay}"
+                                                Tone="{Binding CumulativeCgpaTone}"
+                                                ShowDot="True" />
+                    </Grid>
+                </Border>
+            </Grid>
+
             <!-- B. 8 Live Summary KPI Cards (2 rows x 4 cols) -->
             <ItemsControl ItemsSource="{Binding SummaryMetrics}">
                 <ItemsControl.ItemsPanel>

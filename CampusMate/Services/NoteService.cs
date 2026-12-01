@@ -16,11 +16,15 @@ namespace CampusMate.Services;
 public sealed class NoteService : INoteService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly ISemesterService? _semesterService;
 
-    public NoteService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public NoteService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        ISemesterService? semesterService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _semesterService = semesterService;
     }
 
     public async Task<IReadOnlyList<NoteListItem>> GetNotesAsync(
@@ -43,6 +47,10 @@ public sealed class NoteService : INoteService
                 query = courseFilter.Value == 0
                     ? query.Where(n => n.CourseId == null)
                     : query.Where(n => n.CourseId == courseFilter.Value);
+            }
+            else if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(n => n.CourseId == null || n.Course!.SemesterId == activeSemId);
             }
 
             query = pinFilter switch
@@ -126,9 +134,15 @@ public sealed class NoteService : INoteService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var rows = await context.Notes
+            IQueryable<Note> query = context.Notes
                 .AsNoTracking()
-                .Include(n => n.Course)
+                .Include(n => n.Course);
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(n => n.CourseId == null || n.Course!.SemesterId == activeSemId);
+            }
+
+            var rows = await query
                 .OrderByDescending(n => n.UpdatedAt)
                 .ThenByDescending(n => n.Id)
                 .ToListAsync(cancellationToken);
@@ -154,8 +168,13 @@ public sealed class NoteService : INoteService
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            var counts = await context.Notes
-                .AsNoTracking()
+            IQueryable<Note> scopedNotes = context.Notes.AsNoTracking();
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                scopedNotes = scopedNotes.Where(n => n.CourseId == null || n.Course!.SemesterId == activeSemId);
+            }
+
+            var counts = await scopedNotes
                 .GroupBy(_ => 1)
                 .Select(g => new
                 {
@@ -165,8 +184,7 @@ public sealed class NoteService : INoteService
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
-            var recentEntities = await context.Notes
-                .AsNoTracking()
+            var recentEntities = await scopedNotes
                 .Include(n => n.Course)
                 .OrderByDescending(n => n.UpdatedAt)
                 .ThenByDescending(n => n.Id)

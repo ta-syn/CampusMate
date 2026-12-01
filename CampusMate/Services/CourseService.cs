@@ -11,29 +11,58 @@ namespace CampusMate.Services;
 
 /// <summary>
 /// Entity Framework Core implementation of <see cref="ICourseService"/> with server/LINQ queries,
-/// case-insensitive course-code uniqueness, and referential-integrity protection.
+/// semester scoping, weighted gradebook projections, NOCASE course-code uniqueness, and FK protection.
 /// </summary>
 public sealed class CourseService : ICourseService
 {
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly ISemesterService? _semesterService;
+    private readonly IAppPreferencesService? _preferencesService;
 
-    public CourseService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public CourseService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        ISemesterService? semesterService = null,
+        IAppPreferencesService? preferencesService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _semesterService = semesterService;
+        _preferencesService = preferencesService;
     }
 
-    public async Task<IReadOnlyList<Course>> GetCoursesAsync(
+    public Task<IReadOnlyList<Course>> GetCoursesAsync(
         string? searchText = null,
         CourseCreditFilter creditFilter = CourseCreditFilter.All,
         CourseSortOption sortBy = CourseSortOption.CourseCode,
+        CancellationToken cancellationToken = default) =>
+        GetCoursesAsync(searchText, creditFilter, sortBy, semesterId: null, cancellationToken);
+
+    public async Task<IReadOnlyList<Course>> GetCoursesAsync(
+        string? searchText,
+        CourseCreditFilter creditFilter,
+        CourseSortOption sortBy,
+        int? semesterId,
         CancellationToken cancellationToken = default)
     {
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            IQueryable<Course> query = context.Courses.AsNoTracking();
+            var effectiveSemesterId = semesterId switch
+            {
+                0 => (int?)null,
+                > 0 => semesterId,
+                _ => _semesterService?.ActiveWorkspaceSemesterId
+            };
+
+            IQueryable<Course> query = context.Courses
+                .AsNoTracking()
+                .Include(c => c.Semester);
+
+            if (effectiveSemesterId.HasValue)
+            {
+                query = query.Where(c => c.SemesterId == effectiveSemesterId.Value);
+            }
 
             query = creditFilter switch
             {
@@ -73,6 +102,123 @@ public sealed class CourseService : ICourseService
         }
     }
 
+    public async Task<(IReadOnlyList<CourseListItem> Courses, GpaSummaryMetrics TermGpa, GpaSummaryMetrics CumulativeCgpa)> GetCourseGradebookAsync(
+        string? searchText = null,
+        CourseCreditFilter creditFilter = CourseCreditFilter.All,
+        CourseSortOption sortBy = CourseSortOption.CourseCode,
+        int? semesterId = null,
+        GradeScalePreset? gradeScaleOverride = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var preset = gradeScaleOverride ?? _preferencesService?.LoadGradeScalePreset() ?? GradeScalePreset.Aiub40;
+            var scale = AcademicGradesCalculator.GetScale(preset);
+
+            var effectiveSemesterId = semesterId switch
+            {
+                0 => (int?)null,
+                > 0 => semesterId,
+                _ => _semesterService?.ActiveWorkspaceSemesterId
+            };
+
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+
+            // Load lightweight Course rows across all semesters so Cumulative CGPA stays true across terms.
+            var allCourses = await context.Courses
+                .AsNoTracking()
+                .Include(c => c.Semester)
+                .ToListAsync(cancellationToken);
+
+            var scoredAssignments = await context.Assignments
+                .AsNoTracking()
+                .Where(a => a.ObtainedMarks != null && a.MaxMarks != null && a.MaxMarks > 0)
+                .Select(a => new
+                {
+                    a.CourseId,
+                    a.Title,
+                    ObtainedMarks = a.ObtainedMarks!.Value,
+                    MaxMarks = a.MaxMarks!.Value,
+                    a.WeightPercentage
+                })
+                .ToListAsync(cancellationToken);
+
+            var scoredExams = await context.Exams
+                .AsNoTracking()
+                .Where(e => e.ObtainedMarks != null && e.MaxMarks != null && e.MaxMarks > 0)
+                .Select(e => new
+                {
+                    e.CourseId,
+                    e.Title,
+                    ObtainedMarks = e.ObtainedMarks!.Value,
+                    MaxMarks = e.MaxMarks!.Value,
+                    e.WeightPercentage
+                })
+                .ToListAsync(cancellationToken);
+
+            var samplesByCourse = new Dictionary<int, List<GradedAssessmentSample>>();
+            foreach (var a in scoredAssignments)
+            {
+                if (!samplesByCourse.TryGetValue(a.CourseId, out var list))
+                {
+                    list = [];
+                    samplesByCourse[a.CourseId] = list;
+                }
+
+                list.Add(new GradedAssessmentSample(a.Title, a.ObtainedMarks, a.MaxMarks, a.WeightPercentage));
+            }
+
+            foreach (var e in scoredExams)
+            {
+                if (!samplesByCourse.TryGetValue(e.CourseId, out var list))
+                {
+                    list = [];
+                    samplesByCourse[e.CourseId] = list;
+                }
+
+                list.Add(new GradedAssessmentSample(e.Title, e.ObtainedMarks, e.MaxMarks, e.WeightPercentage));
+            }
+
+            var projectionsById = new Dictionary<int, CourseGradeProjection>(allCourses.Count);
+            var cumulativePairs = new List<(Course Course, CourseGradeProjection Projection)>(allCourses.Count);
+            var termPairs = new List<(Course Course, CourseGradeProjection Projection)>(allCourses.Count);
+
+            foreach (var course in allCourses)
+            {
+                IReadOnlyList<GradedAssessmentSample> samples = samplesByCourse.TryGetValue(course.Id, out var found)
+                    ? found
+                    : Array.Empty<GradedAssessmentSample>();
+                var projection = AcademicGradesCalculator.ComputeCourseGrade(course, samples, scale);
+                projectionsById[course.Id] = projection;
+                cumulativePairs.Add((course, projection));
+
+                if (!effectiveSemesterId.HasValue || course.SemesterId == effectiveSemesterId.Value)
+                {
+                    termPairs.Add((course, projection));
+                }
+            }
+
+            var cumulativeCgpa = AcademicGradesCalculator.CalculateGpaSummary(cumulativePairs, "CGPA");
+            var termGpa = AcademicGradesCalculator.CalculateGpaSummary(termPairs, effectiveSemesterId.HasValue ? "Term GPA" : "GPA");
+
+            // Filtered, sorted Course list for UI display
+            var filteredCourses = await GetCoursesAsync(searchText, creditFilter, sortBy, semesterId, cancellationToken);
+            var items = filteredCourses
+                .Select(c => new CourseListItem(c, projectionsById.GetValueOrDefault(c.Id)))
+                .ToList();
+
+            return (items, termGpa, cumulativeCgpa);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "CourseService.GetCourseGradebookAsync");
+        }
+    }
+
     public async Task<Course?> GetCourseByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         try
@@ -80,6 +226,7 @@ public sealed class CourseService : ICourseService
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
             return await context.Courses
                 .AsNoTracking()
+                .Include(c => c.Semester)
                 .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         }
         catch (OperationCanceledException)
@@ -97,7 +244,13 @@ public sealed class CourseService : ICourseService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            return await context.Courses.CountAsync(cancellationToken);
+            IQueryable<Course> query = context.Courses;
+            if (_semesterService?.ActiveWorkspaceSemesterId is { } activeSemId)
+            {
+                query = query.Where(c => c.SemesterId == activeSemId);
+            }
+
+            return await query.CountAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -147,16 +300,21 @@ public sealed class CourseService : ICourseService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            await EnsureUniqueCourseCodeAsync(context, excludeId: null, normalized.CourseCode, cancellationToken);
+            var effectiveSemesterId = await ResolveCourseSemesterIdAsync(context, normalized.SemesterId, cancellationToken);
+            await EnsureUniqueCourseCodeAsync(context, excludeId: null, effectiveSemesterId, normalized.CourseCode, cancellationToken);
 
             var now = DateTime.UtcNow;
             var course = new Course
             {
+                SemesterId = effectiveSemesterId,
                 CourseCode = normalized.CourseCode,
                 CourseName = normalized.CourseName,
                 CreditHours = normalized.CreditHours,
                 InstructorName = normalized.InstructorName,
                 Description = normalized.Description,
+                TargetAttendancePercent = normalized.TargetAttendancePercent,
+                FinalLetterGrade = normalized.FinalLetterGrade,
+                FinalNumericScore = normalized.FinalNumericScore,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -201,13 +359,27 @@ public sealed class CourseService : ICourseService
                 throw new InputValidationException("The selected course could not be found. It may have been deleted.");
             }
 
-            await EnsureUniqueCourseCodeAsync(context, excludeId: id, normalized.CourseCode, cancellationToken);
+            var targetSemesterId = normalized.SemesterId ?? existing.SemesterId;
+            if (targetSemesterId.HasValue)
+            {
+                var semesterExists = await context.Semesters.AnyAsync(s => s.Id == targetSemesterId.Value, cancellationToken);
+                if (!semesterExists)
+                {
+                    targetSemesterId = null;
+                }
+            }
 
+            await EnsureUniqueCourseCodeAsync(context, excludeId: id, targetSemesterId, normalized.CourseCode, cancellationToken);
+
+            existing.SemesterId = targetSemesterId;
             existing.CourseCode = normalized.CourseCode;
             existing.CourseName = normalized.CourseName;
             existing.CreditHours = normalized.CreditHours;
             existing.InstructorName = normalized.InstructorName;
             existing.Description = normalized.Description;
+            existing.TargetAttendancePercent = normalized.TargetAttendancePercent;
+            existing.FinalLetterGrade = normalized.FinalLetterGrade;
+            existing.FinalNumericScore = normalized.FinalNumericScore;
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
@@ -269,17 +441,45 @@ public sealed class CourseService : ICourseService
         }
     }
 
+    private async Task<int?> ResolveCourseSemesterIdAsync(
+        CampusMateDbContext context,
+        int? requestedSemesterId,
+        CancellationToken cancellationToken)
+    {
+        if (requestedSemesterId is > 0 &&
+            await context.Semesters.AsNoTracking().AnyAsync(s => s.Id == requestedSemesterId.Value, cancellationToken))
+        {
+            return requestedSemesterId.Value;
+        }
+
+        if (_semesterService?.ActiveWorkspaceSemesterId is { } workspaceSemesterId &&
+            await context.Semesters.AsNoTracking().AnyAsync(s => s.Id == workspaceSemesterId, cancellationToken))
+        {
+            return workspaceSemesterId;
+        }
+
+        return await context.Semesters
+            .AsNoTracking()
+            .Where(s => s.IsCurrent && !s.IsArchived)
+            .OrderByDescending(s => s.Id)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     private static async Task EnsureUniqueCourseCodeAsync(
         CampusMateDbContext context,
         int? excludeId,
+        int? semesterId,
         string courseCode,
         CancellationToken cancellationToken)
     {
-        // Courses.CourseCode uses COLLATE NOCASE unique index so direct equality matches case-insensitively in SQLite.
+        // Courses.CourseCode uses COLLATE NOCASE so equality matches case-insensitively per semester cleanly.
         var duplicateExists = await context.Courses
             .AsNoTracking()
             .AnyAsync(
-                c => (!excludeId.HasValue || c.Id != excludeId.Value) && c.CourseCode == courseCode,
+                c => (!excludeId.HasValue || c.Id != excludeId.Value) &&
+                     c.SemesterId == semesterId &&
+                     c.CourseCode == courseCode,
                 cancellationToken);
 
         if (duplicateExists)
@@ -288,7 +488,7 @@ public sealed class CourseService : ICourseService
                 $"Course code '{courseCode}' already exists.",
                 new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    [nameof(Course.CourseCode)] = $"Course code '{courseCode}' already exists."
+                    [nameof(Course.CourseCode)] = $"Course code '{courseCode}' already exists in this semester."
                 });
         }
     }

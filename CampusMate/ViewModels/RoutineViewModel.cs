@@ -248,6 +248,8 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
     public IRelayCommand CancelDeleteCommand { get; }
     public IAsyncRelayCommand ConfirmDeleteCommand { get; }
 
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
+
     public Task LoadRoutineAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default) =>
         RunLoadAsync(linkedToken => RefreshDataInternalAsync(nowOverride, linkedToken), externalCancellationToken: cancellationToken);
 

@@ -115,6 +115,44 @@
                 </components:FormField>
             </Grid>
 
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                <components:FormField Grid.Column="0"
+                                      Label="Earned Marks (Optional)"
+                                      HelperText="For live GPA gradebook"
+                                      ErrorMessage="{Binding ObtainedMarksError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="10"
+                             MaxLength="10"
+                             AutomationProperties.Name="Assignment Earned Marks"
+                             PlaceholderText="e.g., 18.5"
+                             Text="{Binding ObtainedMarksInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="1"
+                                      Label="Max Marks (Optional)"
+                                      HelperText="Out of total marks"
+                                      ErrorMessage="{Binding MaxMarksError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="11"
+                             MaxLength="10"
+                             AutomationProperties.Name="Assignment Max Marks"
+                             PlaceholderText="e.g., 20"
+                             Text="{Binding MaxMarksInput, Mode=TwoWay}" />
+                </components:FormField>
+
+                <components:FormField Grid.Column="2"
+                                      Label="Course Weight % (Optional)"
+                                      HelperText="Syllabus weight (0 – 100%)"
+                                      ErrorMessage="{Binding WeightPercentageError}">
+                    <TextBox Classes="cm-input"
+                             TabIndex="12"
+                             MaxLength="8"
+                             AutomationProperties.Name="Assignment Weight Percentage"
+                             PlaceholderText="e.g., 10"
+                             Text="{Binding WeightPercentageInput, Mode=TwoWay}" />
+                </components:FormField>
+            </Grid>
+
             <components:FormField Label="Description"
                                   IsRequired="False"
                                   HelperText="Optional instructions, deliverables, or rubric checklist (max 2000 characters)"

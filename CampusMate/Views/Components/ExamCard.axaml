@@ -38,6 +38,18 @@
                                                 Text="{Binding CountdownLabel, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
                                                 Tone="{Binding CountdownTone, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
                                                 ShowDot="True" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasScore, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Text="{Binding ScoreDisplay, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Tone="Success"
+                                                ShowDot="False" />
+
+                        <components:StatusBadge Margin="0,0,8,4"
+                                                IsVisible="{Binding HasWeight, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Text="{Binding WeightDisplay, RelativeSource={RelativeSource AncestorType=components:ExamCard}}"
+                                                Tone="Accent"
+                                                ShowDot="False" />
                     </WrapPanel>
                 </StackPanel>
 

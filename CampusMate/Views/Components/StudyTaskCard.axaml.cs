@@ -53,6 +53,27 @@ public partial class StudyTaskCard : UserControl
     public static readonly StyledProperty<ICommand?> DeleteCommandProperty =
         AvaloniaProperty.Register<StudyTaskCard, ICommand?>(nameof(DeleteCommand));
 
+    public static readonly StyledProperty<ICommand?> LogFocusCommandProperty =
+        AvaloniaProperty.Register<StudyTaskCard, ICommand?>(nameof(LogFocusCommand));
+
+    public static readonly StyledProperty<string?> LinkedTargetLabelProperty =
+        AvaloniaProperty.Register<StudyTaskCard, string?>(nameof(LinkedTargetLabel));
+
+    public static readonly StyledProperty<bool> HasLinkedTargetProperty =
+        AvaloniaProperty.Register<StudyTaskCard, bool>(nameof(HasLinkedTarget));
+
+    public static readonly StyledProperty<string?> DurationDisplayProperty =
+        AvaloniaProperty.Register<StudyTaskCard, string?>(nameof(DurationDisplay));
+
+    public static readonly StyledProperty<bool> HasDurationEstimateProperty =
+        AvaloniaProperty.Register<StudyTaskCard, bool>(nameof(HasDurationEstimate));
+
+    public static readonly StyledProperty<string?> RecurrenceLabelProperty =
+        AvaloniaProperty.Register<StudyTaskCard, string?>(nameof(RecurrenceLabel));
+
+    public static readonly StyledProperty<bool> IsRecurringProperty =
+        AvaloniaProperty.Register<StudyTaskCard, bool>(nameof(IsRecurring));
+
     public StudyTaskCard()
     {
         InitializeComponent();
@@ -72,4 +93,11 @@ public partial class StudyTaskCard : UserControl
     public ICommand? ToggleCompletionCommand { get => GetValue(ToggleCompletionCommandProperty); set => SetValue(ToggleCompletionCommandProperty, value); }
     public ICommand? EditCommand { get => GetValue(EditCommandProperty); set => SetValue(EditCommandProperty, value); }
     public ICommand? DeleteCommand { get => GetValue(DeleteCommandProperty); set => SetValue(DeleteCommandProperty, value); }
+    public ICommand? LogFocusCommand { get => GetValue(LogFocusCommandProperty); set => SetValue(LogFocusCommandProperty, value); }
+    public string? LinkedTargetLabel { get => GetValue(LinkedTargetLabelProperty); set => SetValue(LinkedTargetLabelProperty, value); }
+    public bool HasLinkedTarget { get => GetValue(HasLinkedTargetProperty); set => SetValue(HasLinkedTargetProperty, value); }
+    public string? DurationDisplay { get => GetValue(DurationDisplayProperty); set => SetValue(DurationDisplayProperty, value); }
+    public bool HasDurationEstimate { get => GetValue(HasDurationEstimateProperty); set => SetValue(HasDurationEstimateProperty, value); }
+    public string? RecurrenceLabel { get => GetValue(RecurrenceLabelProperty); set => SetValue(RecurrenceLabelProperty, value); }
+    public bool IsRecurring { get => GetValue(IsRecurringProperty); set => SetValue(IsRecurringProperty, value); }
 }

@@ -27,8 +27,16 @@
                         Orientation="Horizontal"
                         Spacing="10"
                         VerticalAlignment="Center">
+                <ComboBox Classes="cm-select"
+                          Width="170"
+                          IsVisible="{Binding HasWorkspaceSemesters}"
+                          AutomationProperties.Name="Active Workspace Semester"
+                          ToolTip.Tip="Switch active semester scope across Dashboard, Courses, Routine, Attendance, Assignments &amp; Exams"
+                          ItemsSource="{Binding WorkspaceSemesterOptions}"
+                          SelectedItem="{Binding SelectedWorkspaceSemester, Mode=TwoWay}" />
+
                 <components:SearchField x:Name="HeaderSearchField"
-                                        Width="220"
+                                        Width="200"
                                         Placeholder="{Binding GlobalSearchPlaceholder}"
                                         Text="{Binding GlobalSearchText, Mode=TwoWay}"
                                         GotFocus="OnGlobalSearchGotFocus"

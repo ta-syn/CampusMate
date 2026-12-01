@@ -21,7 +21,8 @@ public sealed record AttendanceInput(
     int CourseId,
     DateOnly ClassDate,
     AttendanceStatus Status,
-    string? Remarks);
+    string? Remarks,
+    AttendanceSessionType SessionType = AttendanceSessionType.Regular);
 
 /// <summary>
 /// Time-of-day state for a class scheduled on the current calendar weekday.
@@ -100,7 +101,7 @@ public sealed record WeekdayScheduleGroup(
 }
 
 /// <summary>
-/// Calculated per-course attendance counts and percentage summary.
+/// Calculated per-course attendance counts, target thresholds, and skip/recovery margin advice.
 /// </summary>
 public sealed record CourseAttendanceSummary(
     int CourseId,
@@ -115,7 +116,13 @@ public sealed record CourseAttendanceSummary(
     double ProgressValue,
     bool IsWarning,
     string StatusLabel,
-    SemanticTone StatusTone);
+    SemanticTone StatusTone,
+    int ExcusedCount = 0,
+    double TargetPercent = 75.0,
+    int SafeSkipsRemaining = 0,
+    int ClassesNeededToRecover = 0,
+    string MarginAdvice = "",
+    SemanticTone MarginTone = SemanticTone.Neutral);
 
 /// <summary>
 /// Weighted overall attendance summary across all courses.
@@ -130,7 +137,20 @@ public sealed record OverallAttendanceSummary(
     double? OverallPercentage,
     string PercentageDisplay,
     string BreakdownSummary,
-    SemanticTone StatusTone);
+    SemanticTone StatusTone,
+    int TotalExcused = 0);
+
+/// <summary>
+/// Represents a today's scheduled class paired with its logged attendance status for 1-click quick marking.
+/// </summary>
+public sealed record QuickMarkScheduleItem(
+    int CourseId,
+    string CourseCode,
+    string CourseName,
+    string TimeRangeDisplay,
+    string Room,
+    AttendanceSessionType SuggestedSessionType,
+    AttendanceStatus? LoggedStatus);
 
 /// <summary>
 /// UI-friendly projection wrapping a persisted <see cref="Attendance"/> log row.
@@ -146,6 +166,10 @@ public sealed record AttendanceHistoryItem
         CourseName = record.Course?.CourseName ?? "Unknown Course";
         ClassDate = record.ClassDate;
         DateDisplay = record.ClassDate.ToString("MMM d, yyyy (ddd)", CultureInfo.InvariantCulture);
+        SessionType = record.SessionType;
+        SessionTypeLabel = record.SessionType == AttendanceSessionType.Regular
+            ? "Regular"
+            : record.SessionType.ToString();
         Status = record.Status;
         StatusLabel = record.Status.ToString();
         StatusTone = record.Status switch
@@ -153,6 +177,7 @@ public sealed record AttendanceHistoryItem
             AttendanceStatus.Present => SemanticTone.Success,
             AttendanceStatus.Late => SemanticTone.Warning,
             AttendanceStatus.Absent => SemanticTone.Danger,
+            AttendanceStatus.Excused => SemanticTone.Accent,
             _ => SemanticTone.Neutral
         };
         Remarks = record.Remarks ?? string.Empty;
@@ -166,6 +191,8 @@ public sealed record AttendanceHistoryItem
     public string CourseName { get; }
     public DateOnly ClassDate { get; }
     public string DateDisplay { get; }
+    public AttendanceSessionType SessionType { get; }
+    public string SessionTypeLabel { get; }
     public AttendanceStatus Status { get; }
     public string StatusLabel { get; }
     public SemanticTone StatusTone { get; }
@@ -181,7 +208,8 @@ public enum AttendanceStatusFilter
     All = 0,
     Present = 1,
     Absent = 2,
-    Late = 3
+    Late = 3,
+    Excused = 4
 }
 
 /// <summary>
@@ -209,4 +237,7 @@ public sealed record DashboardSummarySnapshot(
     NoteSummaryMetrics NoteSummary,
     StudyPlannerSummaryMetrics StudySummary,
     IReadOnlyList<StudyTaskListItem> TodayStudyTasks,
-    IReadOnlyList<StudyTaskListItem> UpcomingStudyTasks);
+    IReadOnlyList<StudyTaskListItem> UpcomingStudyTasks,
+    GpaSummaryMetrics? TermGpa = null,
+    GpaSummaryMetrics? CumulativeCgpa = null,
+    string? ActiveSemesterName = null);

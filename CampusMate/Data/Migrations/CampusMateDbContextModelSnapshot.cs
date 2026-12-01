@@ -36,6 +36,12 @@ namespace CampusMate.Data.Migrations
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<double?>("MaxMarks")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("ObtainedMarks")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -53,6 +59,9 @@ namespace CampusMate.Data.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("WeightPercentage")
+                        .HasColumnType("REAL");
 
                     b.HasKey("Id");
 
@@ -84,6 +93,13 @@ namespace CampusMate.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SessionType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Regular");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -93,7 +109,7 @@ namespace CampusMate.Data.Migrations
 
                     b.HasIndex("ClassDate");
 
-                    b.HasIndex("CourseId", "ClassDate")
+                    b.HasIndex("CourseId", "ClassDate", "SessionType")
                         .IsUnique();
 
                     b.ToTable("Attendances", (string)null);
@@ -166,16 +182,31 @@ namespace CampusMate.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("FinalLetterGrade")
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("FinalNumericScore")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("InstructorName")
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("SemesterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("TargetAttendancePercent")
+                        .HasColumnType("REAL");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseCode")
+                    b.HasIndex("CourseCode");
+
+                    b.HasIndex("SemesterId", "CourseCode")
                         .IsUnique();
 
                     b.ToTable("Courses", null, t =>
@@ -208,14 +239,23 @@ namespace CampusMate.Data.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<double?>("MaxMarks")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1500)
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("ObtainedMarks")
+                        .HasColumnType("REAL");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("WeightPercentage")
+                        .HasColumnType("REAL");
 
                     b.HasKey("Id");
 
@@ -263,6 +303,50 @@ namespace CampusMate.Data.Migrations
                     b.HasIndex("IsPinned", "UpdatedAt");
 
                     b.ToTable("Notes", (string)null);
+                });
+
+            modelBuilder.Entity("CampusMate.Models.Semester", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("IsCurrent", "IsArchived");
+
+                    b.ToTable("Semesters", (string)null);
                 });
 
             modelBuilder.Entity("CampusMate.Models.Student", b =>
@@ -353,6 +437,12 @@ namespace CampusMate.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("AssignmentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -363,15 +453,33 @@ namespace CampusMate.Data.Migrations
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("EstimatedMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ExamId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsCompleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<int>("LoggedFocusMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("RecurrenceRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("None");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -382,6 +490,12 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignmentId");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("ExamId");
 
                     b.HasIndex("IsCompleted", "DueDate");
 
@@ -421,6 +535,16 @@ namespace CampusMate.Data.Migrations
                     b.Navigation("Course");
                 });
 
+            modelBuilder.Entity("CampusMate.Models.Course", b =>
+                {
+                    b.HasOne("CampusMate.Models.Semester", "Semester")
+                        .WithMany("Courses")
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Semester");
+                });
+
             modelBuilder.Entity("CampusMate.Models.Exam", b =>
                 {
                     b.HasOne("CampusMate.Models.Course", "Course")
@@ -442,6 +566,35 @@ namespace CampusMate.Data.Migrations
                     b.Navigation("Course");
                 });
 
+            modelBuilder.Entity("CampusMate.Models.StudyTask", b =>
+                {
+                    b.HasOne("CampusMate.Models.Assignment", "Assignment")
+                        .WithMany("StudyTasks")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CampusMate.Models.Course", "Course")
+                        .WithMany("StudyTasks")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CampusMate.Models.Exam", "Exam")
+                        .WithMany("StudyTasks")
+                        .HasForeignKey("ExamId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Assignment");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Exam");
+                });
+
+            modelBuilder.Entity("CampusMate.Models.Assignment", b =>
+                {
+                    b.Navigation("StudyTasks");
+                });
+
             modelBuilder.Entity("CampusMate.Models.Course", b =>
                 {
                     b.Navigation("Assignments");
@@ -453,6 +606,18 @@ namespace CampusMate.Data.Migrations
                     b.Navigation("Exams");
 
                     b.Navigation("Notes");
+
+                    b.Navigation("StudyTasks");
+                });
+
+            modelBuilder.Entity("CampusMate.Models.Exam", b =>
+                {
+                    b.Navigation("StudyTasks");
+                });
+
+            modelBuilder.Entity("CampusMate.Models.Semester", b =>
+                {
+                    b.Navigation("Courses");
                 });
 #pragma warning restore 612, 618
         }

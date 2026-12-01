@@ -15,14 +15,25 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
 
         builder.HasKey(c => c.Id);
 
+        builder.Property(c => c.SemesterId);
         builder.Property(c => c.CourseCode).IsRequired().HasMaxLength(24).UseCollation("NOCASE");
         builder.Property(c => c.CourseName).IsRequired().HasMaxLength(140);
         builder.Property(c => c.CreditHours).IsRequired();
         builder.Property(c => c.InstructorName).HasMaxLength(120);
         builder.Property(c => c.Description).HasMaxLength(1000);
+        builder.Property(c => c.TargetAttendancePercent);
+        builder.Property(c => c.FinalLetterGrade).HasMaxLength(8);
+        builder.Property(c => c.FinalNumericScore);
         builder.Property(c => c.CreatedAt).IsRequired();
         builder.Property(c => c.UpdatedAt).IsRequired();
 
-        builder.HasIndex(c => c.CourseCode).IsUnique();
+        builder.HasIndex(c => new { c.SemesterId, c.CourseCode }).IsUnique();
+        builder.HasIndex(c => c.CourseCode);
+
+        builder.HasOne(c => c.Semester)
+            .WithMany(s => s.Courses)
+            .HasForeignKey(c => c.SemesterId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

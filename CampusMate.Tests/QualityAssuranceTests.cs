@@ -73,7 +73,7 @@ public sealed class QualityAssuranceTests : IDisposable
 
         Assert.True(status1.IsConnected);
         Assert.True(health.IsConnected);
-        Assert.Equal(8, tables.Count);
+        Assert.Equal(9, tables.Count);
 
         // BUG-02 & BUG-08 regression: Navigating away from SettingsViewModel cleans up ThemeChanged
         // without root-DI IDisposable tracking keeping dead transient instances pinned in RAM

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace CampusMate.Models;
 
@@ -14,7 +15,11 @@ public sealed class Exam
     public ExamType ExamType { get; set; } = ExamType.Midterm;
     public string? Location { get; set; }
     public string? Notes { get; set; }
+    public double? ObtainedMarks { get; set; }
+    public double? MaxMarks { get; set; }
+    public double? WeightPercentage { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Course Course { get; set; } = null!;
+    public ICollection<StudyTask> StudyTasks { get; set; } = [];
 }

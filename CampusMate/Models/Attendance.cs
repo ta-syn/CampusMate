@@ -10,6 +10,7 @@ public sealed class Attendance
     public int Id { get; set; }
     public int CourseId { get; set; }
     public DateOnly ClassDate { get; set; }
+    public AttendanceSessionType SessionType { get; set; } = AttendanceSessionType.Regular;
     public AttendanceStatus Status { get; set; }
     public string? Remarks { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

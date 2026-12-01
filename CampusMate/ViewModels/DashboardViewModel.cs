@@ -49,6 +49,14 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     private SemanticTone _studySummaryBadgeTone = SemanticTone.Neutral;
     private double _studyCompletionProgressValue;
 
+    private string _termGpaDisplay = "N/A";
+    private string _termGpaBreakdown = "No graded courses yet";
+    private SemanticTone _termGpaTone = SemanticTone.Neutral;
+    private string _cumulativeCgpaDisplay = "N/A";
+    private string _cumulativeCgpaBreakdown = "Cumulative CGPA across terms";
+    private SemanticTone _cumulativeCgpaTone = SemanticTone.Neutral;
+    private string _activeSemesterDisplay = "Current Term";
+
     private IReadOnlyList<DeadlineAlertItem> _deadlineReminders = [];
 
     public DashboardViewModel(
@@ -120,6 +128,14 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public SemanticTone StudySummaryBadgeTone { get => _studySummaryBadgeTone; private set => SetProperty(ref _studySummaryBadgeTone, value); }
     public double StudyCompletionProgressValue { get => _studyCompletionProgressValue; private set => SetProperty(ref _studyCompletionProgressValue, value); }
 
+    public string TermGpaDisplay { get => _termGpaDisplay; private set => SetProperty(ref _termGpaDisplay, value); }
+    public string TermGpaBreakdown { get => _termGpaBreakdown; private set => SetProperty(ref _termGpaBreakdown, value); }
+    public SemanticTone TermGpaTone { get => _termGpaTone; private set => SetProperty(ref _termGpaTone, value); }
+    public string CumulativeCgpaDisplay { get => _cumulativeCgpaDisplay; private set => SetProperty(ref _cumulativeCgpaDisplay, value); }
+    public string CumulativeCgpaBreakdown { get => _cumulativeCgpaBreakdown; private set => SetProperty(ref _cumulativeCgpaBreakdown, value); }
+    public SemanticTone CumulativeCgpaTone { get => _cumulativeCgpaTone; private set => SetProperty(ref _cumulativeCgpaTone, value); }
+    public string ActiveSemesterDisplay { get => _activeSemesterDisplay; private set => SetProperty(ref _activeSemesterDisplay, value); }
+
     public IReadOnlyList<DeadlineAlertItem> DeadlineReminders
     {
         get => _deadlineReminders;
@@ -152,6 +168,8 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
     public ObservableCollection<StudyTaskListItem> UpcomingStudyTasks { get; }
 
     public IAsyncRelayCommand RefreshCommand { get; }
+
+    public override void RefreshWorkspaceSection() => RefreshCommand.Execute(null);
 
     public async Task LoadDashboardAsync(DateTime? nowOverride = null, CancellationToken cancellationToken = default)
     {
@@ -265,6 +283,23 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
                 : $"{sSummary.CompletedCount}/{sSummary.TotalCount} completed · {sSummary.PendingCount} active · {sSummary.OverdueCount} overdue";
             StudySummaryBadgeText = sSummary.CompletionPercentageDisplay;
             StudySummaryBadgeTone = sSummary.CompletionTone;
+
+            ActiveSemesterDisplay = string.IsNullOrWhiteSpace(snapshot.ActiveSemesterName)
+                ? "All Semesters"
+                : snapshot.ActiveSemesterName!;
+            if (snapshot.TermGpa is { } termGpa)
+            {
+                TermGpaDisplay = termGpa.GpaDisplay;
+                TermGpaBreakdown = termGpa.BreakdownSummary;
+                TermGpaTone = termGpa.Tone;
+            }
+
+            if (snapshot.CumulativeCgpa is { } cgpa)
+            {
+                CumulativeCgpaDisplay = cgpa.GpaDisplay;
+                CumulativeCgpaBreakdown = cgpa.BreakdownSummary;
+                CumulativeCgpaTone = cgpa.Tone;
+            }
 
             OnPropertyChanged(nameof(HasClassesToday));
             OnPropertyChanged(nameof(HasNoClassesToday));
