@@ -94,6 +94,10 @@
                                      Text="{Binding LoginPassword, Mode=TwoWay}" />
                         </components:FormField>
 
+                        <CheckBox IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
+                                  AutomationProperties.Name="Keep me signed in on this device"
+                                  Content="Keep me signed in on this device (until I click Sign Out / Lock)" />
+
                         <Border Classes="cm-divider" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -355,6 +359,10 @@
                                          Text="{Binding ConfirmPasswordInput, Mode=TwoWay}" />
                             </components:FormField>
                         </Grid>
+
+                        <CheckBox IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
+                                  AutomationProperties.Name="Keep me signed in on this device"
+                                  Content="Keep me signed in on this device (until I click Sign Out / Lock)" />
 
                         <Border Classes="cm-divider" />
 

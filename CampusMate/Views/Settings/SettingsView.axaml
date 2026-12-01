@@ -253,6 +253,10 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+
+                        <CheckBox IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
+                                  AutomationProperties.Name="Keep me signed in across app restarts"
+                                  Content="Keep me signed in across app restarts (only lock when you click Sign Out / Lock)" />
                     </StackPanel>
                 </Border>
 

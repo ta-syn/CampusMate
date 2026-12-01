@@ -1,9 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,24 +18,43 @@ namespace CampusMate.Services;
 
 /// <summary>
 /// Implements offline single-student account registration, PBKDF2-SHA256 login,
-/// legacy password upgrade, password change, and logout cleanly against SQLite.
+/// HMAC-bound persistent device session restore, legacy password upgrade,
+/// password change, and explicit logout/lock cleanly against SQLite.
 /// </summary>
 public sealed class AuthService : IAuthService
 {
     private const int MaxFailedLoginAttempts = 5;
     private const int LockoutCooldownSeconds = 30;
+    private const int SessionLifetimeDays = 30;
+
+    private static readonly JsonSerializerOptions SessionJsonOptions = new()
+    {
+        WriteIndented = false
+    };
 
     private readonly IDbContextFactory<CampusMateDbContext> _contextFactory;
+    private readonly IAppPreferencesService? _preferencesService;
+    private readonly string? _databaseFilePath;
+    private readonly string? _sessionFilePath;
     private readonly object _recoveryThrottleLock = new();
+    private readonly object _sessionFileLock = new();
     private readonly Dictionary<string, (int FailedAttempts, DateTime? LockoutUntilUtc)> _recoveryAttemptState = new(StringComparer.OrdinalIgnoreCase);
     private Student? _currentStudent;
     private string? _pendingPostLogoutNotice;
     private string? _pendingNewRecoveryKey;
 
-    public AuthService(IDbContextFactory<CampusMateDbContext> contextFactory)
+    public AuthService(
+        IDbContextFactory<CampusMateDbContext> contextFactory,
+        IDatabasePathProvider? databasePathProvider = null,
+        IAppPreferencesService? preferencesService = null)
     {
         ArgumentNullException.ThrowIfNull(contextFactory);
         _contextFactory = contextFactory;
+        _preferencesService = preferencesService;
+        _databaseFilePath = databasePathProvider?.DatabaseFilePath;
+        _sessionFilePath = string.IsNullOrWhiteSpace(_databaseFilePath)
+            ? null
+            : $"{_databaseFilePath}.session.json";
     }
 
     public Student? CurrentStudent => _currentStudent;
@@ -137,7 +163,7 @@ public sealed class AuthService : IAuthService
             await context.SaveChangesAsync(cancellationToken);
 
             _pendingNewRecoveryKey = rawRecoveryKey;
-            SetAuthenticatedStudent(student);
+            SetAuthenticatedStudentAndPersistIfEnabled(student);
             return student;
         }
         catch (OperationCanceledException)
@@ -193,7 +219,7 @@ public sealed class AuthService : IAuthService
 
             await context.SaveChangesAsync(cancellationToken);
 
-            SetAuthenticatedStudent(existing);
+            SetAuthenticatedStudentAndPersistIfEnabled(existing);
             return existing;
         }
         catch (OperationCanceledException)
@@ -291,7 +317,7 @@ public sealed class AuthService : IAuthService
                 await context.SaveChangesAsync(cancellationToken);
             }
 
-            SetAuthenticatedStudent(matched);
+            SetAuthenticatedStudentAndPersistIfEnabled(matched);
             return new LoginResult(Succeeded: true, Student: matched, ErrorMessage: null);
         }
         catch (OperationCanceledException)
@@ -351,7 +377,11 @@ public sealed class AuthService : IAuthService
 
             if (_currentStudent?.Id == existing.Id)
             {
-                SetAuthenticatedStudent(existing);
+                SetAuthenticatedStudentAndPersistIfEnabled(existing);
+            }
+            else
+            {
+                ClearSavedSession();
             }
         }
         catch (OperationCanceledException)
@@ -408,7 +438,11 @@ public sealed class AuthService : IAuthService
 
             if (_currentStudent?.Id == existing.Id)
             {
-                SetAuthenticatedStudent(existing);
+                SetAuthenticatedStudentAndPersistIfEnabled(existing);
+            }
+            else
+            {
+                ClearSavedSession();
             }
 
             return rawRecoveryKey;
@@ -517,6 +551,7 @@ public sealed class AuthService : IAuthService
             existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
+            ClearSavedSession();
         }
         catch (OperationCanceledException)
         {
@@ -529,6 +564,84 @@ public sealed class AuthService : IAuthService
         catch (Exception ex)
         {
             throw DatabaseErrorTranslator.Translate(ex, "AuthService.ResetPasswordWithRecoveryKeyAsync");
+        }
+    }
+
+    public async Task<bool> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsKeepSignedInEnabled() || string.IsNullOrWhiteSpace(_sessionFilePath))
+        {
+            ClearSavedSession();
+            return false;
+        }
+
+        DeviceSessionPayload? payload;
+        lock (_sessionFileLock)
+        {
+            payload = ReadSessionPayloadUnsafe();
+        }
+
+        if (payload is null ||
+            payload.StudentRecordId <= 0 ||
+            string.IsNullOrWhiteSpace(payload.NonceBase64) ||
+            string.IsNullOrWhiteSpace(payload.ProofHex) ||
+            payload.ExpiresAtUtc <= DateTime.UtcNow)
+        {
+            ClearSavedSession();
+            return false;
+        }
+
+        try
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            var student = await context.Students
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == payload.StudentRecordId, cancellationToken);
+
+            if (student is null ||
+                string.IsNullOrWhiteSpace(student.PasswordHash) ||
+                string.IsNullOrWhiteSpace(student.PasswordSalt) ||
+                (student.LockoutUntilUtc is { } lockedUntil && lockedUntil > DateTime.UtcNow) ||
+                !VerifySessionProof(payload, student, _databaseFilePath))
+            {
+                ClearSavedSession();
+                return false;
+            }
+
+            // Refresh rolling 30-day session expiration and update authenticated state cleanly.
+            PersistDeviceSession(student);
+            SetAuthenticatedStudent(student);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not restore persistent desktop session: {ex.Message}");
+            return false;
+        }
+    }
+
+    public void PersistCurrentSession()
+    {
+        if (_currentStudent is { } active && IsKeepSignedInEnabled())
+        {
+            PersistDeviceSession(active);
+        }
+    }
+
+    public void ClearSavedSession()
+    {
+        if (string.IsNullOrWhiteSpace(_sessionFilePath))
+        {
+            return;
+        }
+
+        lock (_sessionFileLock)
+        {
+            DeleteSessionFileUnsafe();
         }
     }
 
@@ -550,6 +663,7 @@ public sealed class AuthService : IAuthService
 
     public void Logout(string? noticeMessage = null)
     {
+        ClearSavedSession();
         _pendingPostLogoutNotice = string.IsNullOrWhiteSpace(noticeMessage) ? null : noticeMessage.Trim();
         SetAuthenticatedStudent(null);
     }
@@ -565,5 +679,198 @@ public sealed class AuthService : IAuthService
     {
         _currentStudent = student;
         AuthStateChanged?.Invoke(student);
+    }
+
+    private void SetAuthenticatedStudentAndPersistIfEnabled(Student student)
+    {
+        if (IsKeepSignedInEnabled())
+        {
+            PersistDeviceSession(student);
+        }
+        else
+        {
+            ClearSavedSession();
+        }
+
+        SetAuthenticatedStudent(student);
+    }
+
+    private bool IsKeepSignedInEnabled() => _preferencesService?.LoadKeepSignedIn() ?? true;
+
+    private void PersistDeviceSession(Student student)
+    {
+        if (string.IsNullOrWhiteSpace(_sessionFilePath) ||
+            string.IsNullOrWhiteSpace(student.PasswordHash) ||
+            string.IsNullOrWhiteSpace(_databaseFilePath))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var expires = now.AddDays(SessionLifetimeDays);
+        var nonceBytes = RandomNumberGenerator.GetBytes(24);
+        var nonceBase64 = Convert.ToBase64String(nonceBytes);
+        var proofHex = ComputeSessionProofHex(
+            student.Id,
+            now,
+            expires,
+            nonceBase64,
+            student.PasswordHash,
+            _databaseFilePath);
+
+        var payload = new DeviceSessionPayload
+        {
+            StudentRecordId = student.Id,
+            IssuedAtUtc = now,
+            ExpiresAtUtc = expires,
+            NonceBase64 = nonceBase64,
+            ProofHex = proofHex
+        };
+
+        lock (_sessionFileLock)
+        {
+            WriteSessionPayloadUnsafe(payload);
+        }
+    }
+
+    private DeviceSessionPayload? ReadSessionPayloadUnsafe()
+    {
+        if (string.IsNullOrWhiteSpace(_sessionFilePath) || !File.Exists(_sessionFilePath))
+        {
+            return null;
+        }
+
+        try
+        {
+            var json = File.ReadAllText(_sessionFilePath);
+            return JsonSerializer.Deserialize<DeviceSessionPayload>(json, SessionJsonOptions);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not parse session file '{_sessionFilePath}': {ex.Message}");
+            return null;
+        }
+    }
+
+    private void WriteSessionPayloadUnsafe(DeviceSessionPayload payload)
+    {
+        if (string.IsNullOrWhiteSpace(_sessionFilePath))
+        {
+            return;
+        }
+
+        var tempPath = $"{_sessionFilePath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            var directory = Path.GetDirectoryName(_sessionFilePath);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var json = JsonSerializer.Serialize(payload, SessionJsonOptions);
+            File.WriteAllText(tempPath, json);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempPath);
+            File.Move(tempPath, _sessionFilePath, overwrite: true);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(_sessionFilePath);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not save session file '{_sessionFilePath}': {ex.Message}");
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+                // Ignore temp cleanup races.
+            }
+        }
+    }
+
+    private void DeleteSessionFileUnsafe()
+    {
+        if (string.IsNullOrWhiteSpace(_sessionFilePath) || !File.Exists(_sessionFilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(_sessionFilePath);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not remove session file '{_sessionFilePath}': {ex.Message}");
+        }
+    }
+
+    private static bool VerifySessionProof(
+        DeviceSessionPayload payload,
+        Student student,
+        string? databaseFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(student.PasswordHash) ||
+            string.IsNullOrWhiteSpace(databaseFilePath))
+        {
+            return false;
+        }
+
+        try
+        {
+            var expectedHex = ComputeSessionProofHex(
+                student.Id,
+                payload.IssuedAtUtc,
+                payload.ExpiresAtUtc,
+                payload.NonceBase64,
+                student.PasswordHash,
+                databaseFilePath);
+
+            var expectedBytes = Convert.FromHexString(expectedHex);
+            var actualBytes = Convert.FromHexString(payload.ProofHex.Trim());
+            return expectedBytes.Length == actualBytes.Length &&
+                   CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static string ComputeSessionProofHex(
+        int studentRecordId,
+        DateTime issuedAtUtc,
+        DateTime expiresAtUtc,
+        string nonceBase64,
+        string passwordHash,
+        string databaseFilePath)
+    {
+        var normalizedDbPath = Path.GetFullPath(databaseFilePath);
+        var keyBytes = SHA256.HashData(Encoding.UTF8.GetBytes($"{passwordHash}|{normalizedDbPath}"));
+        try
+        {
+            var message = string.Create(
+                CultureInfo.InvariantCulture,
+                $"v1|{studentRecordId}|{issuedAtUtc.ToUniversalTime():O}|{expiresAtUtc.ToUniversalTime():O}|{nonceBase64}");
+            var messageBytes = Encoding.UTF8.GetBytes(message);
+            var mac = HMACSHA256.HashData(keyBytes, messageBytes);
+            return Convert.ToHexString(mac);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(keyBytes);
+        }
+    }
+
+    private sealed class DeviceSessionPayload
+    {
+        public int StudentRecordId { get; set; }
+        public DateTime IssuedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public string NonceBase64 { get; set; } = string.Empty;
+        public string ProofHex { get; set; } = string.Empty;
     }
 }

@@ -29,6 +29,8 @@ public interface IAppPreferencesService
     void SaveDesktopNotificationsEnabled(bool enabled);
     bool LoadMinimizeToTrayOnClose();
     void SaveMinimizeToTrayOnClose(bool enabled);
+    bool LoadKeepSignedIn() => true;
+    void SaveKeepSignedIn(bool enabled) { }
     bool LoadAiAssistantEnabled();
     void SaveAiAssistantEnabled(bool enabled);
     string LoadAiEndpointUrl();

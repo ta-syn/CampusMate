@@ -277,6 +277,24 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public bool LoadKeepSignedIn()
+    {
+        lock (_syncLock)
+        {
+            return ReadPayloadUnsafe()?.KeepSignedIn ?? true;
+        }
+    }
+
+    public void SaveKeepSignedIn(bool enabled)
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.KeepSignedIn = enabled;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     public void SaveAiModelName(string modelName)
     {
         lock (_syncLock)
@@ -400,6 +418,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
         public bool? SidebarCollapsed { get; set; }
         public bool? DesktopNotificationsEnabled { get; set; }
         public bool? MinimizeToTrayOnClose { get; set; }
+        public bool? KeepSignedIn { get; set; }
         public bool? AiAssistantEnabled { get; set; }
         public string? AiEndpointUrl { get; set; }
         public string? AiModelName { get; set; }

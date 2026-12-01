@@ -81,6 +81,7 @@ public sealed class SettingsViewModel : PageViewModelBase
     private string _newProfileNameInput = string.Empty;
     private WorkspaceProfileEntry? _selectedWorkspaceProfile;
     private string _activeWorkspaceLabel = "Default Workspace";
+    private bool _keepMeSignedIn = true;
 
     public SettingsViewModel(
         IAppInfoService appInfoService,
@@ -140,6 +141,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
         _desktopNotificationsEnabled = preferencesService?.LoadDesktopNotificationsEnabled() ?? false;
         _minimizeToTrayOnClose = preferencesService?.LoadMinimizeToTrayOnClose() ?? false;
+        _keepMeSignedIn = preferencesService?.LoadKeepSignedIn() ?? true;
         _aiAssistantEnabled = preferencesService?.LoadAiAssistantEnabled() ?? false;
         _aiEndpointUrlInput = preferencesService?.LoadAiEndpointUrl() ?? "http://localhost:11434/v1/chat/completions";
         _aiModelNameInput = preferencesService?.LoadAiModelName() ?? "llama3.2";
@@ -646,6 +648,28 @@ public sealed class SettingsViewModel : PageViewModelBase
                 ShowSuccess(value
                     ? "Background tray persistence enabled: closing the window hides CampusMate to the tray/menu bar."
                     : "Background tray persistence disabled: closing the window exits CampusMate immediately.");
+            }
+        }
+    }
+
+    public bool KeepMeSignedIn
+    {
+        get => _keepMeSignedIn;
+        set
+        {
+            if (SetProperty(ref _keepMeSignedIn, value))
+            {
+                _preferencesService?.SaveKeepSignedIn(value);
+                if (value)
+                {
+                    _authService.PersistCurrentSession();
+                    ShowSuccess("Stay signed in enabled: CampusMate opens directly to Dashboard until you click Sign Out / Lock.");
+                }
+                else
+                {
+                    _authService.ClearSavedSession();
+                    ShowSuccess("Startup lock enabled: CampusMate will require your password next time it opens.");
+                }
             }
         }
     }

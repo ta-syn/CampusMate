@@ -18,10 +18,12 @@ public sealed class AuthViewModel : BaseViewModel
     private readonly IAuthService _authService;
     private readonly IThemeService _themeService;
     private readonly IAppInfoService _appInfoService;
+    private readonly IAppPreferencesService? _preferencesService;
 
     private AuthMode _mode = AuthMode.Register;
     private Student? _existingStudent;
     private bool _isBusy;
+    private bool _keepMeSignedIn = true;
 
     private string _loginIdentifier = string.Empty;
     private string _loginPassword = string.Empty;
@@ -54,7 +56,8 @@ public sealed class AuthViewModel : BaseViewModel
     public AuthViewModel(
         IAuthService authService,
         IThemeService themeService,
-        IAppInfoService appInfoService)
+        IAppInfoService appInfoService,
+        IAppPreferencesService? preferencesService = null)
     {
         ArgumentNullException.ThrowIfNull(authService);
         ArgumentNullException.ThrowIfNull(themeService);
@@ -63,6 +66,8 @@ public sealed class AuthViewModel : BaseViewModel
         _authService = authService;
         _themeService = themeService;
         _appInfoService = appInfoService;
+        _preferencesService = preferencesService;
+        _keepMeSignedIn = preferencesService?.LoadKeepSignedIn() ?? true;
 
         SubmitLoginCommand = new AsyncRelayCommand(() => SubmitLoginAsync(), () => !IsBusy);
         SubmitRegistrationCommand = new AsyncRelayCommand(() => SubmitRegistrationAsync(), () => !IsBusy);
@@ -185,6 +190,22 @@ public sealed class AuthViewModel : BaseViewModel
     public string? ConfirmPasswordError { get => _confirmPasswordError; private set => SetProperty(ref _confirmPasswordError, value); }
     public string? RecoveryKeyError { get => _recoveryKeyError; private set => SetProperty(ref _recoveryKeyError, value); }
 
+    public bool KeepMeSignedIn
+    {
+        get => _keepMeSignedIn;
+        set
+        {
+            if (SetProperty(ref _keepMeSignedIn, value))
+            {
+                _preferencesService?.SaveKeepSignedIn(value);
+                if (!value)
+                {
+                    _authService.ClearSavedSession();
+                }
+            }
+        }
+    }
+
     public string? ErrorBannerMessage
     {
         get => _errorBannerMessage;
@@ -230,10 +251,18 @@ public sealed class AuthViewModel : BaseViewModel
     {
         ClearErrors();
         ClearSensitiveAndRegistrationInputs();
+        _keepMeSignedIn = _preferencesService?.LoadKeepSignedIn() ?? true;
+        OnPropertyChanged(nameof(KeepMeSignedIn));
         NoticeBannerMessage = _authService.ConsumePostLogoutNotice();
 
         try
         {
+            if (string.IsNullOrEmpty(NoticeBannerMessage) &&
+                await _authService.TryRestoreSessionAsync(cancellationToken))
+            {
+                return;
+            }
+
             var startup = await _authService.GetStartupStateAsync(cancellationToken);
             _existingStudent = startup.ExistingStudent;
             Mode = startup.Mode;

@@ -437,4 +437,89 @@ public sealed class AuthAndPreferencesTests : IDisposable
         await auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", rotatedKey!, "Final@Pass3", "Final@Pass3", ct);
         Assert.True((await auth.LoginAsync("23-53919-3", "Final@Pass3", ct)).Succeeded);
     }
+
+    [Fact]
+    public async Task PersistentSession_AutoRestoresOnRestart_ClearsOnLogoutOrDisable_AndRejectsTampering()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dbPath = CreateTempDbPath();
+        var sessionPath = $"{dbPath}.session.json";
+
+        // 1. Registering with default KeepSignedIn=true persists HMAC-bound session without plaintext password
+        await using (var p1 = await BuildProviderAsync(dbPath, ct))
+        {
+            var prefs = p1.GetRequiredService<IAppPreferencesService>();
+            var auth = p1.GetRequiredService<IAuthService>();
+            Assert.True(prefs.LoadKeepSignedIn());
+
+            await auth.RegisterAsync(new RegisterStudentInput(
+                "Persistent Student",
+                "23-53919-3",
+                "persist@aiub.edu",
+                "CSE",
+                "AIUB",
+                "Fall 2026",
+                "StaySigned@2026",
+                "StaySigned@2026"), ct);
+
+            Assert.True(File.Exists(sessionPath));
+            var json = await File.ReadAllTextAsync(sessionPath, ct);
+            Assert.DoesNotContain("StaySigned@2026", json, StringComparison.Ordinal);
+        }
+
+        // 2. Fresh DI container restores session cleanly without password prompt
+        await using (var p2 = await BuildProviderAsync(dbPath, ct))
+        {
+            var auth = p2.GetRequiredService<IAuthService>();
+            var restored = await auth.TryRestoreSessionAsync(ct);
+            Assert.True(restored);
+            Assert.True(auth.IsAuthenticated);
+            Assert.Equal("23-53919-3", auth.CurrentStudent?.StudentId);
+
+            // Tampering with proof invalidates session cleanly without crashing
+            auth.Logout();
+            Assert.False(File.Exists(sessionPath));
+            Assert.True((await auth.LoginAsync("23-53919-3", "StaySigned@2026", ct)).Succeeded);
+            Assert.True(File.Exists(sessionPath));
+        }
+
+        // 3. Explicit Logout removes session file so next launch asks for Sign In
+        await using (var p3 = await BuildProviderAsync(dbPath, ct))
+        {
+            var auth = p3.GetRequiredService<IAuthService>();
+            Assert.True(await auth.TryRestoreSessionAsync(ct));
+            auth.Logout();
+        }
+
+        await using (var p4 = await BuildProviderAsync(dbPath, ct))
+        {
+            var auth = p4.GetRequiredService<IAuthService>();
+            Assert.False(await auth.TryRestoreSessionAsync(ct));
+            Assert.False(auth.IsAuthenticated);
+
+            // Sign back in and verify SettingsViewModel.KeepMeSignedIn toggle clears and re-issues session
+            Assert.True((await auth.LoginAsync("23-53919-3", "StaySigned@2026", ct)).Succeeded);
+            Assert.True(File.Exists(sessionPath));
+
+            var settingsVm = p4.GetRequiredService<SettingsViewModel>();
+            Assert.True(settingsVm.KeepMeSignedIn);
+            settingsVm.KeepMeSignedIn = false;
+            Assert.False(File.Exists(sessionPath));
+
+            settingsVm.KeepMeSignedIn = true;
+            Assert.True(File.Exists(sessionPath));
+
+            // Tampered proof is rejected safely
+            var rawText = await File.ReadAllTextAsync(sessionPath, ct);
+            await File.WriteAllTextAsync(sessionPath, rawText.Replace("\"ProofHex\":\"", "\"ProofHex\":\"FF", StringComparison.Ordinal), ct);
+        }
+
+        await using (var p5 = await BuildProviderAsync(dbPath, ct))
+        {
+            var auth = p5.GetRequiredService<IAuthService>();
+            Assert.False(await auth.TryRestoreSessionAsync(ct));
+            Assert.False(auth.IsAuthenticated);
+            Assert.False(File.Exists(sessionPath));
+        }
+    }
 }

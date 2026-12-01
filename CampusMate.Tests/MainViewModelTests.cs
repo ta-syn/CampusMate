@@ -168,4 +168,72 @@ public sealed class MainViewModelTests : IDisposable
         provider.GetRequiredService<IThemeService>().ToggleTheme();
         Assert.Equal(0, authChangedNotifications);
     }
+
+    [Fact]
+    public async Task MainViewModel_ColdRestartWithKeepMeSignedIn_OpensDashboardWithoutPasswordPrompt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tempDbPath = Path.Combine(
+            Path.GetTempPath(),
+            "CampusMateTests",
+            $"mainvm_persist_{Guid.NewGuid():N}.db");
+        _tempDbPaths.Add(tempDbPath);
+
+        // Session 1: Register and leave app signed in
+        var services1 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services1, tempDbPath);
+        await using (var p1 = services1.BuildServiceProvider())
+        {
+            await p1.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+            var main1 = p1.GetRequiredService<MainViewModel>();
+            await main1.AuthInitializationTask;
+
+            Assert.True(main1.AuthViewModel.KeepMeSignedIn);
+            main1.AuthViewModel.FullNameInput = "Nishan Auto Unlock";
+            main1.AuthViewModel.StudentIdInput = "23-53919-3";
+            main1.AuthViewModel.EmailInput = "23-53919-3@student.aiub.edu";
+            main1.AuthViewModel.DepartmentInput = "CSE";
+            main1.AuthViewModel.UniversityInput = "AIUB";
+            main1.AuthViewModel.SemesterInput = "Fall 2026";
+            main1.AuthViewModel.PasswordInput = "AutoOpen@2026";
+            main1.AuthViewModel.ConfirmPasswordInput = "AutoOpen@2026";
+
+            Assert.True(await main1.AuthViewModel.SubmitRegistrationAsync(ct));
+            Assert.True(main1.IsAuthenticated);
+        }
+
+        // Session 2: Fresh app restart skips login screen straight to Dashboard
+        var services2 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services2, tempDbPath);
+        await using (var p2 = services2.BuildServiceProvider())
+        {
+            await p2.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+            var main2 = p2.GetRequiredService<MainViewModel>();
+            await main2.AuthInitializationTask;
+
+            Assert.True(main2.IsAuthenticated);
+            Assert.False(main2.ShowAuthGate);
+            Assert.Equal(AppSection.Dashboard, main2.CurrentSection);
+            Assert.Equal("Nishan Auto Unlock", main2.SignedInStudentName);
+
+            // Clicking Sign Out / Lock forces Sign In on next restart
+            main2.LogoutCommand.Execute(null);
+            await main2.AuthInitializationTask;
+            Assert.False(main2.IsAuthenticated);
+            Assert.Equal(AuthMode.Login, main2.AuthViewModel.Mode);
+        }
+
+        var services3 = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services3, tempDbPath);
+        await using (var p3 = services3.BuildServiceProvider())
+        {
+            await p3.GetRequiredService<IDatabaseInitializer>().InitializeAsync(ct);
+            var main3 = p3.GetRequiredService<MainViewModel>();
+            await main3.AuthInitializationTask;
+
+            Assert.False(main3.IsAuthenticated);
+            Assert.True(main3.ShowAuthGate);
+            Assert.Equal(AuthMode.Login, main3.AuthViewModel.Mode);
+        }
+    }
 }
