@@ -43,7 +43,8 @@ University students often split timetables across PDFs, attendance across spread
   - **Windows (`win-x64`):** Inno Setup `-setup.exe` wizard = **`37.0 MB` (`35.3 MiB`)** · portable `.zip` = **`49.7 MB` (`47.4 MiB`)** (`CampusMate.exe` installed = **`114.3 MB` / `109.0 MiB`**)
 - **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Complete 10-theme Light/Dark/System engine preserving **Obsidian (`22.6`)** as default (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) with instant header `<components:ColorThemePicker />`, 10 Settings preview cards, `Cmd+K`/`>` palette switching, **2-second** startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 theme-aware native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
 
-### What's New & Upgraded Across Phases I–XII + Latest Releases
+### What's New & Upgraded Across Phases I–XII + `v1.3.0`
+- **10-Theme ShareBox Palette Engine (`Series 22.1–22.10`):** Complete 10-theme system (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian` default, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) across Light, Dark, and live OS System modes — accessible everywhere via header `<components:ColorThemePicker />`, `Settings` preview cards, and `>` Command Palette, with live chart & Markdown invalidation.
 - **Live SQLCipher, `KeepMeSignedIn` & Hardened Auth:** Runtime DB upgraded to live **SQLCipher (`2.1.11`)** with per-workspace 256-bit `.dbkey`, `SqliteHardeningInterceptor`, `12` DB `CHECK` constraints, `v2$` **600,000-iter PBKDF2-SHA256**, 5-attempt / 30s lockout on both password sign-in and 24-char offline **Recovery Key** resets, zeroed KDF buffers, convenient `KeepMeSignedIn` local session restoration until manual **Sign Out / Lock**, and `256 MB` `.cmvault` bounds.
 - **Multi-Semester Academic Brain:** True `Semester` scoping & archive filters, multi-scale **GPA / CGPA Gradebook** (`AIUB`, `UGC`, `US`), multi-session `(CourseId, ClassDate, SessionType)` + `Excused` attendance with **"Can I Skip / Must Attend"** margin math & 1-click check-in, **Academic Risk Radar** with 1-click Schedule Block, and opt-in **BYOK / Local Ollama AI Copilot** (HTTPS/loopback guarded).
 - **Rich Productivity Workspace & Unified Calendar:** Unified **30-day Monthly Calendar Grid**, **7-day Routine Timetable**, **Pomodoro Focus Timer HUD** + logs, **Markdown Notes** with `#tags` + Flashcards, **`.ics` two-way import/export**, **Bell Notification Center** with durable `.prefs.json` state + OS desktop alerts, and **Multi-Profile isolated workspaces** (`profiles.json`).
@@ -146,7 +147,7 @@ dotnet run --project CampusMate/CampusMate.csproj
 
 ## Screenshots
 
-### Authentication, Live Search (`Cmd+K` / `Ctrl+K`) & Obsidian Themes
+### Authentication, Live Search (`Cmd+K` / `Ctrl+K`) & Adaptive Themes
 | Offline Registration (Light) | Offline Sign In (Dark) |
 |---|---|
 | ![Auth Register Light](docs/screenshots/auth-register-light.png) | ![Auth Login Dark](docs/screenshots/auth-login-dark.png) |
@@ -215,7 +216,7 @@ dotnet run --project CampusMate/CampusMate.csproj
 
 | Module / System | Implemented Capabilities |
 |---|---|
-| **Offline Auth, Lock & Recovery** | `v2$` **`600,000`-iter `PBKDF2-SHA256`** (`16`-byte salt, constant-time `FixedTimeEquals`), `5`-attempt / `30s` brute-force lockout on login and 24-char offline **Recovery Key** reset, zeroed KDF key buffers, Student ID or Email sign-in, anti-dummy rules supporting international names/codes (`"DU"`, `"O’Connor"`, `"C#"`), Multi-Profile switcher (`profiles.json`), **Sign Out / Lock** |
+| **Offline Auth, Lock & Recovery** | `v2$` **`600,000`-iter `PBKDF2-SHA256`** (`16`-byte salt, constant-time `FixedTimeEquals`), `KeepMeSignedIn` HMAC-bound device session restoration + Startup Lock toggle, `5`-attempt / `30s` brute-force lockout on login and 24-char offline **Recovery Key** reset, zeroed KDF key buffers, Student ID or Email sign-in, anti-dummy rules supporting international names/codes (`"DU"`, `"O’Connor"`, `"C#"`), Multi-Profile switcher (`profiles.json`), **Sign Out / Lock** |
 | **Command Palette (`Cmd+K` / `>` )** | OS-aware `⌘K` / `Ctrl+K` overlay, `120 ms` debounced `ESCAPE '\'` search across all academic tables, `>` quick action commands, deep-linked `RecordId` focus jump, Bangla UTF-8 support, `Up`/`Down`/`Enter` keyboard navigation |
 | **Dashboard, Risk Radar & Onboarding** | Concurrent `Task.WhenAll` snapshot + lightweight SQL projections, 4-step **First-Run Checklist** (`ShowFirstRunChecklist`) on empty DBs, priority-sorted Deadline & Exam alerts (`Today`/`Tomorrow` never evicted), **Academic Risk Radar** with 1-click Schedule Block, 4 native vector charts (Attendance Bars, 14-day Workload, 52-week Heatmap, Study Hours Donut), **Pomodoro Timer HUD** |
 | **Semesters & GPA Gradebook** | Multi-semester `Semester` isolation, active/archived term filtering, credit-weighted GPA & cumulative CGPA calculation across **AIUB**, **UGC**, and **US** grading scales |
@@ -224,7 +225,7 @@ dotnet run --project CampusMate/CampusMate.csproj
 | **Attendance** | Multi-session `(CourseId, ClassDate, SessionType)` tracking (`Present`, `Absent`, `Late`, **`Excused`**), 1-click Today check-in, weighted overall/course `%`, **"Safe to Miss / Must Attend"** margin math, & `<components:PagerBar />` SQL history paging |
 | **Assignments, Exams & Notes** | Full CRUD with `<components:PagerBar />` SQL pagination, dynamic local `Overdue`, dirty-form `TryLeavePage` guards, Exam countdowns, **Markdown Notes** + `#tags` + interactive Flashcards |
 | **Study Planner & Notifications** | Linked `Course`/`Assignment`/`Exam` tasks, `Mon–Sun` weekly board, `Left`/`Right`/`Home`/`End` keyboard strip nav, atomic **`Complete Due Today`** & **`Clear Completed`** batch transactions, **Bell Notification Center** persisted in `.prefs.json` (30-day pruning) + OS toast dispatch |
-| **Settings, Sync, Security & Diagnostics** | Persistent Obsidian Light/Dark/System themes, **SHA-256** verified GitHub updates (`AppUpdateService`), online WAL/SQLCipher backup & validated restore, **Bi-directional `.cmvault` AES-256-GCM Merge Sync** (`SyncId` + `SyncTombstone`), `CompactAndOptimizeAsync` DB tuning, & **Zero-PII Diagnostics Report** |
+| **Settings, 10 Themes, Sync & Diagnostics** | **10 ShareBox themes** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default) across Light/Dark/System (`ColorThemePicker` header flyout, 10 preview cards, & `>` Command Palette), **SHA-256** verified GitHub updates (`AppUpdateService`), online WAL/SQLCipher backup & validated restore, **Bi-directional `.cmvault` AES-256-GCM Merge Sync** (`SyncId` + `SyncTombstone`), `CompactAndOptimizeAsync` DB tuning, & **Zero-PII Diagnostics Report** |
 
 ---
 
