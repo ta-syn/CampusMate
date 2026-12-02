@@ -2,23 +2,20 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace CampusMate.Infrastructure;
 
 /// <summary>
-/// Attached Avalonia behavior that provides smooth circular spin feedback on refresh button icons
+/// Attached Avalonia behavior providing deterministic 60fps circular spin feedback on refresh button icons
 /// upon click and/or while an async operation flag (<see cref="KeepSpinningProperty"/>) stays active.
-/// Cleans up animations and handlers on visual tree detach to avoid View retention leaks.
+/// Uses an explicit frame timer that re-checks <see cref="KeepSpinningProperty"/> every frame so it
+/// can never spin indefinitely once loading finishes, and cleans up on visual tree detach.
 /// </summary>
 public static class RefreshSpinBehavior
 {
@@ -34,8 +31,8 @@ public static class RefreshSpinBehavior
 
     private static readonly ConditionalWeakTable<Button, SpinState> States = new();
 
-    private static readonly TimeSpan ClickSpinDuration = TimeSpan.FromMilliseconds(550);
-    private static readonly TimeSpan LoopRotationDuration = TimeSpan.FromMilliseconds(720);
+    private const double ClickSpinDurationSeconds = 0.48;
+    private const double DegreesPerSecond = 500.0;
 
     static RefreshSpinBehavior()
     {
@@ -56,6 +53,12 @@ public static class RefreshSpinBehavior
     /// </summary>
     public static int GetSpinCount(Button button) =>
         States.TryGetValue(button, out var state) ? state.SpinCount : 0;
+
+    /// <summary>
+    /// Reports whether the deterministic frame timer is currently active for <paramref name="button"/>.
+    /// </summary>
+    public static bool IsSpinningActive(Button button) =>
+        States.TryGetValue(button, out var state) && state.Timer is not null;
 
     private static void OnEnableOnClickChanged(Button button, AvaloniaPropertyChangedEventArgs args)
     {
@@ -78,9 +81,9 @@ public static class RefreshSpinBehavior
         {
             StartContinuousSpin(button, state);
         }
-        else if (!state.IsClickPulseActive)
+        else
         {
-            CancelCurrentSpin(state, FindRefreshIcon(button));
+            StopSpin(state, FindRefreshIcon(button), clearPulse: !state.IsClickPulseActive);
         }
     }
 
@@ -114,7 +117,7 @@ public static class RefreshSpinBehavior
         button.AttachedToVisualTree -= OnButtonAttachedToVisualTree;
         button.Loaded -= OnButtonLoaded;
         button.DetachedFromVisualTree -= OnButtonDetachedFromVisualTree;
-        CancelCurrentSpin(state, FindRefreshIcon(button));
+        StopSpin(state, FindRefreshIcon(button), clearPulse: true);
     }
 
     private static void OnButtonAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -141,7 +144,7 @@ public static class RefreshSpinBehavior
         }
 
         var state = GetOrCreateState(button);
-        if (!state.IsClickPulseActive && state.SpinCts is null)
+        if (!state.IsClickPulseActive && state.Timer is null)
         {
             StartContinuousSpin(button, state);
         }
@@ -151,7 +154,7 @@ public static class RefreshSpinBehavior
     {
         if (sender is Button button && States.TryGetValue(button, out var state))
         {
-            CancelCurrentSpin(state, FindRefreshIcon(button));
+            StopSpin(state, FindRefreshIcon(button), clearPulse: true);
         }
     }
 
@@ -181,12 +184,9 @@ public static class RefreshSpinBehavior
         }
 
         state.SpinCount++;
-        CancelCurrentSpin(state, icon);
-        var cts = new CancellationTokenSource();
-        state.SpinCts = cts;
         state.IsClickPulseActive = true;
-
-        _ = RunSingleSpinAsync(button, icon, state, cts);
+        state.PulseElapsedSeconds = 0d;
+        EnsureTimerRunning(button, icon, state);
     }
 
     private static void StartContinuousSpin(Button button, SpinState state)
@@ -198,158 +198,105 @@ public static class RefreshSpinBehavior
         }
 
         state.SpinCount++;
-        CancelCurrentSpin(state, icon);
-        var cts = new CancellationTokenSource();
-        state.SpinCts = cts;
         state.IsClickPulseActive = false;
-
-        _ = RunContinuousSpinAsync(icon, state, cts);
+        state.PulseElapsedSeconds = 0d;
+        EnsureTimerRunning(button, icon, state);
     }
 
-    private static async Task RunSingleSpinAsync(
-        Button button,
-        PathIcon icon,
-        SpinState state,
-        CancellationTokenSource cts)
+    private static void EnsureTimerRunning(Button button, PathIcon icon, SpinState state)
     {
-        try
-        {
-            EnsureCenterRotateTransform(icon);
+        var rotate = EnsureCenterRotateTransform(icon);
+        state.LastTimestamp = Stopwatch.GetTimestamp();
 
-            var spin = new Animation
+        if (state.Timer is not null)
+        {
+            return;
+        }
+
+        var timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(button) is null)
             {
-                Duration = ClickSpinDuration,
-                IterationCount = new IterationCount(1),
-                Easing = new CubicEaseOut(),
-                FillMode = FillMode.None,
-                Children =
-                {
-                    new KeyFrame
-                    {
-                        Cue = new Cue(0.0),
-                        Setters = { new Setter(RotateTransform.AngleProperty, 0d) }
-                    },
-                    new KeyFrame
-                    {
-                        Cue = new Cue(1.0),
-                        Setters = { new Setter(RotateTransform.AngleProperty, 360d) }
-                    }
-                }
-            };
+                StopSpin(state, FindRefreshIcon(button), clearPulse: true);
+                return;
+            }
 
-            await spin.RunAsync(icon, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected when re-clicked rapidly or detached from visual tree.
-        }
-        catch (Exception ex)
-        {
-            Trace.TraceWarning($"RefreshSpinBehavior single spin stopped: {ex.Message}");
-        }
-        finally
-        {
-            if (ReferenceEquals(state.SpinCts, cts))
+            var currentIcon = FindRefreshIcon(button);
+            if (currentIcon is null)
+            {
+                StopSpin(state, null, clearPulse: true);
+                return;
+            }
+
+            var activeRotate = EnsureCenterRotateTransform(currentIcon);
+            var now = Stopwatch.GetTimestamp();
+            var dt = Math.Clamp(Stopwatch.GetElapsedTime(state.LastTimestamp, now).TotalSeconds, 0.0, 0.05);
+            state.LastTimestamp = now;
+
+            if (GetKeepSpinning(button))
             {
                 state.IsClickPulseActive = false;
-                state.SpinCts = null;
-                ResetAngle(icon);
+                state.CurrentAngle = (state.CurrentAngle + (DegreesPerSecond * dt)) % 360.0;
+                activeRotate.Angle = state.CurrentAngle;
+                return;
+            }
 
-                if (GetKeepSpinning(button) && TopLevel.GetTopLevel(button) is not null)
+            if (state.IsClickPulseActive)
+            {
+                state.PulseElapsedSeconds += dt;
+                var progress = Math.Clamp(state.PulseElapsedSeconds / ClickSpinDurationSeconds, 0.0, 1.0);
+                var eased = 1.0 - Math.Pow(1.0 - progress, 3.0);
+                state.CurrentAngle = 360.0 * eased;
+                activeRotate.Angle = state.CurrentAngle;
+
+                if (progress < 1.0)
                 {
-                    StartContinuousSpin(button, state);
+                    return;
                 }
             }
 
-            cts.Dispose();
-        }
+            StopSpin(state, currentIcon, clearPulse: true);
+        });
+
+        state.Timer = timer;
+        timer.Start();
     }
 
-    private static async Task RunContinuousSpinAsync(
-        PathIcon icon,
-        SpinState state,
-        CancellationTokenSource cts)
+    private static void StopSpin(SpinState state, PathIcon? icon, bool clearPulse)
     {
-        try
+        if (clearPulse)
         {
-            EnsureCenterRotateTransform(icon);
+            state.IsClickPulseActive = false;
+            state.PulseElapsedSeconds = 0d;
+            state.CurrentAngle = 0d;
 
-            var loop = new Animation
+            if (state.Timer is { } timer)
             {
-                Duration = LoopRotationDuration,
-                IterationCount = IterationCount.Infinite,
-                Easing = new LinearEasing(),
-                FillMode = FillMode.None,
-                Children =
-                {
-                    new KeyFrame
-                    {
-                        Cue = new Cue(0.0),
-                        Setters = { new Setter(RotateTransform.AngleProperty, 0d) }
-                    },
-                    new KeyFrame
-                    {
-                        Cue = new Cue(1.0),
-                        Setters = { new Setter(RotateTransform.AngleProperty, 360d) }
-                    }
-                }
-            };
+                state.Timer = null;
+                timer.Stop();
+            }
 
-            await loop.RunAsync(icon, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // Expected when async check finishes or visual detaches.
-        }
-        catch (Exception ex)
-        {
-            Trace.TraceWarning($"RefreshSpinBehavior continuous spin stopped: {ex.Message}");
-        }
-        finally
-        {
-            if (ReferenceEquals(state.SpinCts, cts))
+            if (icon is not null)
             {
-                state.SpinCts = null;
                 ResetAngle(icon);
             }
-
-            cts.Dispose();
-        }
-    }
-
-    private static void CancelCurrentSpin(SpinState state, PathIcon? icon)
-    {
-        state.IsClickPulseActive = false;
-        var existing = state.SpinCts;
-        state.SpinCts = null;
-        if (existing is not null)
-        {
-            try
-            {
-                existing.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // Ignore race with completion disposal.
-            }
-        }
-
-        if (icon is not null)
-        {
-            ResetAngle(icon);
         }
     }
 
     private static PathIcon? FindRefreshIcon(Button button) =>
         button.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault();
 
-    private static void EnsureCenterRotateTransform(PathIcon icon)
+    private static RotateTransform EnsureCenterRotateTransform(PathIcon icon)
     {
         icon.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-        if (icon.RenderTransform is not RotateTransform)
+        if (icon.RenderTransform is RotateTransform existing)
         {
-            icon.RenderTransform = new RotateTransform(0);
+            return existing;
         }
+
+        var created = new RotateTransform(0);
+        icon.RenderTransform = created;
+        return created;
     }
 
     private static void ResetAngle(PathIcon icon)
@@ -364,7 +311,10 @@ public static class RefreshSpinBehavior
     {
         public bool HandlersAttached;
         public bool IsClickPulseActive;
+        public double PulseElapsedSeconds;
+        public double CurrentAngle;
+        public long LastTimestamp;
         public int SpinCount;
-        public CancellationTokenSource? SpinCts;
+        public DispatcherTimer? Timer;
     }
 }

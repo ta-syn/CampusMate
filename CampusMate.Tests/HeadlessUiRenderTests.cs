@@ -1120,8 +1120,13 @@ public class HeadlessUiRenderTests
             RefreshSpinBehavior.SetKeepSpinning(settingsRefreshBtn, true);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(settingsSpinsBefore + 1, RefreshSpinBehavior.GetSpinCount(settingsRefreshBtn));
+            Assert.True(RefreshSpinBehavior.IsSpinningActive(settingsRefreshBtn));
             RefreshSpinBehavior.SetKeepSpinning(settingsRefreshBtn, false);
             Dispatcher.UIThread.RunJobs();
+            Assert.False(RefreshSpinBehavior.IsSpinningActive(settingsRefreshBtn));
+            var settingsIcon = settingsRefreshBtn.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault();
+            Assert.NotNull(settingsIcon);
+            Assert.Equal(0d, Assert.IsType<RotateTransform>(settingsIcon.RenderTransform).Angle);
 
             window.Close();
         }
@@ -1199,8 +1204,60 @@ public class HeadlessUiRenderTests
         window.UpdateLayout();
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, RefreshSpinBehavior.GetSpinCount(refreshBtn));
+        Assert.True(RefreshSpinBehavior.IsSpinningActive(refreshBtn));
 
         RefreshSpinBehavior.SetKeepSpinning(refreshBtn, false);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(RefreshSpinBehavior.IsSpinningActive(refreshBtn));
+        var detachedIcon = refreshBtn.GetVisualDescendants().OfType<PathIcon>().Single();
+        Assert.Equal(0d, Assert.IsType<RotateTransform>(detachedIcon.RenderTransform).Angle);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void SmoothScrollBehavior_InterpolatesCoarseWheelAndStopsOnDetach()
+    {
+        var scroller = new ScrollViewer
+        {
+            Width = 320,
+            Height = 200,
+            Content = new Border
+            {
+                Width = 300,
+                Height = 1400
+            }
+        };
+        SmoothScrollBehavior.SetEnable(scroller, true);
+
+        var window = new Window
+        {
+            Width = 400,
+            Height = 300,
+            Content = scroller
+        };
+
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var wheelDown = new PointerWheelEventArgs(
+            scroller,
+            new Pointer(1, PointerType.Mouse, isPrimary: true),
+            window,
+            new Point(100, 100),
+            timestamp: 1,
+            new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other),
+            KeyModifiers.None,
+            new Vector(0, -1));
+
+        scroller.RaiseEvent(wheelDown);
+        Assert.True(wheelDown.Handled);
+        Assert.True(SmoothScrollBehavior.IsAnimating(scroller));
+
+        // Detaching from visual tree clears any running scroll timer immediately
+        window.Content = null;
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(SmoothScrollBehavior.IsAnimating(scroller));
         window.Close();
     }
 

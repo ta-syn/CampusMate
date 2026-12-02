@@ -89,7 +89,9 @@
                     </Grid>
 
                     <!-- Grouped Navigation List -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Grid.Row="1"
+                                  infra:SmoothScrollBehavior.Enable="True"
+                                  VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding NavigationGroups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:NavigationGroupViewModel">
@@ -256,6 +258,7 @@
                                 </StackPanel>
 
                                 <ScrollViewer MaxHeight="340"
+                                              infra:SmoothScrollBehavior.Enable="True"
                                               IsVisible="{Binding !HasNoNotifications}">
                                     <ItemsControl ItemsSource="{Binding NotificationItems}">
                                         <ItemsControl.ItemsPanel>

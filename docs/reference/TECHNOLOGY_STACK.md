@@ -17,7 +17,7 @@
 | ORM & Migrations | EF Core (`Sqlite.Core`, `Design`) + `CampusMateCompiledQueries` | `10.0.15` | Active (`10` additive migrations + snapshot) |
 | Encrypted Database | **SQLCipher AES-256** (`SQLitePCLRaw.bundle_e_sqlcipher`) + WAL + `.dbkey` | `2.1.11` | Active (`10` relational tables) |
 | Security & Sync | `PBKDF2-SHA256` (`v2$` `600k` iter), `AES-256-GCM` `.cmvault` sync + `SyncTombstone`, `0600` ACLs | Native `.NET 10` Crypto | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`187 / 187` passing tests** across `30` suites) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`188 / 188` passing tests** across `30` suites) |
 | Packaging & CI | macOS (`osx-arm64` `.app`/`.dmg`/`.zip`, `codesign`) & Windows (`win-x64` `.zip` + Inno Setup `-setup.exe`) | Dual-OS GitHub Actions | Active |
 | Dependency Security | NuGet Transitive Vulnerability Audit | `0` vulnerable packages | Verified |
 
