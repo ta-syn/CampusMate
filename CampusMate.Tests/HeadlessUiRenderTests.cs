@@ -1105,14 +1105,26 @@ public class HeadlessUiRenderTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(beforeSpins + 1, RefreshSpinBehavior.GetSpinCount(dashRefreshBtn));
+            Assert.Equal(2.0, RefreshSpinBehavior.MinimumClickSpinSeconds);
+            Assert.True(RefreshSpinBehavior.HasMinimumClickSpinRemaining(dashRefreshBtn));
+            Assert.True(RefreshSpinBehavior.IsSpinningActive(dashRefreshBtn));
+
+            // Fast SQLite refresh flipping KeepSpinning true->false in milliseconds must keep spinning for the 2s visual window
+            RefreshSpinBehavior.SetKeepSpinning(dashRefreshBtn, true);
+            RefreshSpinBehavior.SetKeepSpinning(dashRefreshBtn, false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(RefreshSpinBehavior.HasMinimumClickSpinRemaining(dashRefreshBtn));
+            Assert.True(RefreshSpinBehavior.IsSpinningActive(dashRefreshBtn));
+
             var dashIcon = dashRefreshBtn.GetVisualDescendants().OfType<PathIcon>().FirstOrDefault();
             Assert.NotNull(dashIcon);
             Assert.IsType<RotateTransform>(dashIcon.RenderTransform);
 
-            // Toggling KeepSpinning spins continuously and clears cleanly when turned off / window closes
+            // Navigating away detaches the button cleanly and stops the active spin timer
             mainVm.OpenUpdatesSettingsCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
+            Assert.False(RefreshSpinBehavior.IsSpinningActive(dashRefreshBtn));
             var settingsRefreshBtn = window.GetVisualDescendants().OfType<Button>()
                 .FirstOrDefault(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Check for CampusMate Updates");
             Assert.NotNull(settingsRefreshBtn);

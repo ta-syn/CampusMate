@@ -31,8 +31,8 @@ public static class RefreshSpinBehavior
 
     private static readonly ConditionalWeakTable<Button, SpinState> States = new();
 
-    private const double ClickSpinDurationSeconds = 0.48;
-    private const double DegreesPerSecond = 500.0;
+    public const double MinimumClickSpinSeconds = 2.0;
+    private const double DegreesPerSecond = 360.0;
 
     static RefreshSpinBehavior()
     {
@@ -60,6 +60,12 @@ public static class RefreshSpinBehavior
     public static bool IsSpinningActive(Button button) =>
         States.TryGetValue(button, out var state) && state.Timer is not null;
 
+    /// <summary>
+    /// Reports whether a click-triggered minimum feedback spin window is still active for <paramref name="button"/>.
+    /// </summary>
+    public static bool HasMinimumClickSpinRemaining(Button button) =>
+        States.TryGetValue(button, out var state) && IsWithinMinimumClickSpin(state);
+
     private static void OnEnableOnClickChanged(Button button, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.GetNewValue<bool>())
@@ -81,9 +87,9 @@ public static class RefreshSpinBehavior
         {
             StartContinuousSpin(button, state);
         }
-        else
+        else if (!IsWithinMinimumClickSpin(state))
         {
-            StopSpin(state, FindRefreshIcon(button), clearPulse: !state.IsClickPulseActive);
+            StopSpin(state, FindRefreshIcon(button));
         }
     }
 
@@ -117,7 +123,7 @@ public static class RefreshSpinBehavior
         button.AttachedToVisualTree -= OnButtonAttachedToVisualTree;
         button.Loaded -= OnButtonLoaded;
         button.DetachedFromVisualTree -= OnButtonDetachedFromVisualTree;
-        StopSpin(state, FindRefreshIcon(button), clearPulse: true);
+        StopSpin(state, FindRefreshIcon(button));
     }
 
     private static void OnButtonAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
@@ -144,7 +150,7 @@ public static class RefreshSpinBehavior
         }
 
         var state = GetOrCreateState(button);
-        if (!state.IsClickPulseActive && state.Timer is null)
+        if (state.Timer is null)
         {
             StartContinuousSpin(button, state);
         }
@@ -154,7 +160,7 @@ public static class RefreshSpinBehavior
     {
         if (sender is Button button && States.TryGetValue(button, out var state))
         {
-            StopSpin(state, FindRefreshIcon(button), clearPulse: true);
+            StopSpin(state, FindRefreshIcon(button));
         }
     }
 
@@ -165,27 +171,15 @@ public static class RefreshSpinBehavior
             return;
         }
 
-        var state = GetOrCreateState(button);
-        if (GetKeepSpinning(button))
-        {
-            StartContinuousSpin(button, state);
-            return;
-        }
-
-        StartSingleSpin(button, state);
-    }
-
-    private static void StartSingleSpin(Button button, SpinState state)
-    {
         var icon = FindRefreshIcon(button);
         if (icon is null)
         {
             return;
         }
 
+        var state = GetOrCreateState(button);
         state.SpinCount++;
-        state.IsClickPulseActive = true;
-        state.PulseElapsedSeconds = 0d;
+        state.MinimumSpinUntilTimestamp = Stopwatch.GetTimestamp() + (long)(MinimumClickSpinSeconds * Stopwatch.Frequency);
         EnsureTimerRunning(button, icon, state);
     }
 
@@ -198,14 +192,12 @@ public static class RefreshSpinBehavior
         }
 
         state.SpinCount++;
-        state.IsClickPulseActive = false;
-        state.PulseElapsedSeconds = 0d;
         EnsureTimerRunning(button, icon, state);
     }
 
     private static void EnsureTimerRunning(Button button, PathIcon icon, SpinState state)
     {
-        var rotate = EnsureCenterRotateTransform(icon);
+        EnsureCenterRotateTransform(icon);
         state.LastTimestamp = Stopwatch.GetTimestamp();
 
         if (state.Timer is not null)
@@ -217,14 +209,14 @@ public static class RefreshSpinBehavior
         {
             if (TopLevel.GetTopLevel(button) is null)
             {
-                StopSpin(state, FindRefreshIcon(button), clearPulse: true);
+                StopSpin(state, FindRefreshIcon(button));
                 return;
             }
 
             var currentIcon = FindRefreshIcon(button);
             if (currentIcon is null)
             {
-                StopSpin(state, null, clearPulse: true);
+                StopSpin(state, null);
                 return;
             }
 
@@ -233,53 +225,37 @@ public static class RefreshSpinBehavior
             var dt = Math.Clamp(Stopwatch.GetElapsedTime(state.LastTimestamp, now).TotalSeconds, 0.0, 0.05);
             state.LastTimestamp = now;
 
-            if (GetKeepSpinning(button))
+            if (GetKeepSpinning(button) || now < state.MinimumSpinUntilTimestamp)
             {
-                state.IsClickPulseActive = false;
                 state.CurrentAngle = (state.CurrentAngle + (DegreesPerSecond * dt)) % 360.0;
                 activeRotate.Angle = state.CurrentAngle;
                 return;
             }
 
-            if (state.IsClickPulseActive)
-            {
-                state.PulseElapsedSeconds += dt;
-                var progress = Math.Clamp(state.PulseElapsedSeconds / ClickSpinDurationSeconds, 0.0, 1.0);
-                var eased = 1.0 - Math.Pow(1.0 - progress, 3.0);
-                state.CurrentAngle = 360.0 * eased;
-                activeRotate.Angle = state.CurrentAngle;
-
-                if (progress < 1.0)
-                {
-                    return;
-                }
-            }
-
-            StopSpin(state, currentIcon, clearPulse: true);
+            StopSpin(state, currentIcon);
         });
 
         state.Timer = timer;
         timer.Start();
     }
 
-    private static void StopSpin(SpinState state, PathIcon? icon, bool clearPulse)
+    private static bool IsWithinMinimumClickSpin(SpinState state) =>
+        state.MinimumSpinUntilTimestamp > 0 && Stopwatch.GetTimestamp() < state.MinimumSpinUntilTimestamp;
+
+    private static void StopSpin(SpinState state, PathIcon? icon)
     {
-        if (clearPulse)
+        state.MinimumSpinUntilTimestamp = 0;
+        state.CurrentAngle = 0d;
+
+        if (state.Timer is { } timer)
         {
-            state.IsClickPulseActive = false;
-            state.PulseElapsedSeconds = 0d;
-            state.CurrentAngle = 0d;
+            state.Timer = null;
+            timer.Stop();
+        }
 
-            if (state.Timer is { } timer)
-            {
-                state.Timer = null;
-                timer.Stop();
-            }
-
-            if (icon is not null)
-            {
-                ResetAngle(icon);
-            }
+        if (icon is not null)
+        {
+            ResetAngle(icon);
         }
     }
 
@@ -310,8 +286,7 @@ public static class RefreshSpinBehavior
     private sealed class SpinState
     {
         public bool HandlersAttached;
-        public bool IsClickPulseActive;
-        public double PulseElapsedSeconds;
+        public long MinimumSpinUntilTimestamp;
         public double CurrentAngle;
         public long LastTimestamp;
         public int SpinCount;
