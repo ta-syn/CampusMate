@@ -7,7 +7,8 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <components:SectionHeader Title="{Binding FormTitle}"
+            <components:SectionHeader Margin="0,0,36,0"
+                                      Title="{Binding FormTitle}"
                                       Subtitle="Tasks without a target date stay valid unscheduled items; overdue states compute dynamically"
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />
@@ -39,6 +40,7 @@
                                             SelectedDate="{Binding DueDateInput, Mode=TwoWay}" />
                         <Button Grid.Column="1"
                                 Classes="secondary-btn compact-btn"
+                                TabIndex="3"
                                 AutomationProperties.Name="Clear task date"
                                 Command="{Binding ClearFormDateCommand}"
                                 Content="Clear Date" />
@@ -54,7 +56,7 @@
                         <Button Grid.Column="0"
                                 Classes="cm-choice-btn"
                                 Classes.active-primary="{Binding IsLowPrioritySelected}"
-                                TabIndex="3"
+                                TabIndex="4"
                                 AutomationProperties.Name="Task Priority Low"
                                 Command="{Binding SelectLowPriorityCommand}"
                                 Content="Low" />
@@ -62,7 +64,7 @@
                         <Button Grid.Column="1"
                                 Classes="cm-choice-btn"
                                 Classes.active-warning="{Binding IsMediumPrioritySelected}"
-                                TabIndex="4"
+                                TabIndex="5"
                                 AutomationProperties.Name="Task Priority Medium"
                                 Command="{Binding SelectMediumPriorityCommand}"
                                 Content="Medium" />
@@ -70,7 +72,7 @@
                         <Button Grid.Column="2"
                                 Classes="cm-choice-btn"
                                 Classes.active-danger="{Binding IsHighPrioritySelected}"
-                                TabIndex="5"
+                                TabIndex="6"
                                 AutomationProperties.Name="Task Priority High"
                                 Command="{Binding SelectHighPriorityCommand}"
                                 Content="High" />
@@ -83,7 +85,7 @@
                                       Label="Linked Course (Optional)"
                                       HelperText="Group study blocks by course">
                     <ComboBox Classes="cm-select"
-                              TabIndex="6"
+                              TabIndex="7"
                               AutomationProperties.Name="Study Task Course Link"
                               ItemsSource="{Binding CourseLinkOptions}"
                               SelectedItem="{Binding SelectedCourseLink, Mode=TwoWay}" />
@@ -93,7 +95,7 @@
                                       Label="Linked Assignment (Optional)"
                                       HelperText="Tie prep directly to homework">
                     <ComboBox Classes="cm-select"
-                              TabIndex="7"
+                              TabIndex="8"
                               AutomationProperties.Name="Study Task Assignment Link"
                               ItemsSource="{Binding AssignmentLinkOptions}"
                               SelectedItem="{Binding SelectedAssignmentLink, Mode=TwoWay}" />
@@ -103,7 +105,7 @@
                                       Label="Linked Exam (Optional)"
                                       HelperText="Tie prep directly to upcoming exam">
                     <ComboBox Classes="cm-select"
-                              TabIndex="8"
+                              TabIndex="9"
                               AutomationProperties.Name="Study Task Exam Link"
                               ItemsSource="{Binding ExamLinkOptions}"
                               SelectedItem="{Binding SelectedExamLink, Mode=TwoWay}" />
@@ -116,7 +118,7 @@
                                       HelperText="Range: 5 – 600 min (e.g., 45)"
                                       ErrorMessage="{Binding EstimatedMinutesError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="9"
+                             TabIndex="10"
                              MaxLength="5"
                              AutomationProperties.Name="Estimated Study Minutes"
                              PlaceholderText="e.g., 45"
@@ -127,7 +129,7 @@
                                       Label="Habit Recurrence"
                                       HelperText="Automatically creates next task on completion">
                     <ComboBox Classes="cm-select"
-                              TabIndex="10"
+                              TabIndex="11"
                               AutomationProperties.Name="Study Task Recurrence"
                               ItemsSource="{Binding RecurrenceOptions}"
                               SelectedItem="{Binding SelectedRecurrenceOption, Mode=TwoWay}" />
@@ -139,7 +141,7 @@
                                   HelperText="Optional study notes or topic breakdown (max 1000 chars)"
                                   ErrorMessage="{Binding DescriptionError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="11"
+                         TabIndex="12"
                          MaxLength="1000"
                          AutomationProperties.Name="Study Task Description"
                          PlaceholderText="Practice exercises, chapters to review, or checklist notes..."
@@ -152,7 +154,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="12"
+                        TabIndex="13"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel study task form"
@@ -160,7 +162,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="13"
+                        TabIndex="14"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save study task"
                         Command="{Binding SaveTaskCommand}"

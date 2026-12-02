@@ -22,6 +22,7 @@ public sealed class Exam
     public double? MaxMarks { get; set; }
     public double? WeightPercentage { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Course Course { get; set; } = null!;
     public ICollection<StudyTask> StudyTasks { get; set; } = [];

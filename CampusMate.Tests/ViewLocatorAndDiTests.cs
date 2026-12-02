@@ -108,6 +108,15 @@ public class ViewLocatorAndDiTests
             var settings = provider.GetRequiredService<SettingsViewModel>();
             Assert.Equal("CampusMate", settings.ApplicationName);
             Assert.Equal(".NET 10 LTS (net10.0)", settings.TargetFramework);
+
+            // Verify transient page ViewModels without IDisposable are NOT retained by root DI container
+            var routineWeak = ResolveTransientWeak<RoutineViewModel>(provider);
+            var attendanceWeak = ResolveTransientWeak<AttendanceViewModel>(provider);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            Assert.False(routineWeak.TryGetTarget(out _), "RoutineViewModel should be reclaimable after navigation away.");
+            Assert.False(attendanceWeak.TryGetTarget(out _), "AttendanceViewModel should be reclaimable after navigation away.");
         }
         finally
         {
@@ -121,4 +130,8 @@ public class ViewLocatorAndDiTests
             }
         }
     }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference<T> ResolveTransientWeak<T>(IServiceProvider provider) where T : class =>
+        new(provider.GetRequiredService<T>());
 }

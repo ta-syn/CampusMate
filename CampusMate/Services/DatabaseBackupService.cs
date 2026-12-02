@@ -151,6 +151,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         {
             // Verify schema and integrity on an isolated copy so the user's selected backup is never altered.
             File.Copy(fullSource, verifyCopyPath, overwrite: true);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(verifyCopyPath);
             await Task.Run(() => ValidateCampusMateBackupIntegrityAndSchema(verifyCopyPath), cancellationToken);
 
             _pathProvider.EnsureDirectoryExists();
@@ -202,7 +203,9 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         {
             SqliteConnection.ClearAllPools();
             SqliteCipherHelper.DeleteFileQuietly(verifyCopyPath);
+            SqliteCipherHelper.DeleteSidecars(verifyCopyPath);
             SqliteCipherHelper.DeleteFileQuietly(rollbackCopyPath);
+            SqliteCipherHelper.DeleteSidecars(rollbackCopyPath);
         }
     }
 

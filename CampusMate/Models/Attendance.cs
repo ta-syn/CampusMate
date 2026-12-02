@@ -15,6 +15,7 @@ public sealed class Attendance
     public AttendanceStatus Status { get; set; }
     public string? Remarks { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Course Course { get; set; } = null!;
 }

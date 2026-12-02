@@ -7,7 +7,7 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,36,0">
                 <components:SectionHeader Grid.Column="0"
                                           Title="{Binding EditorTitle}"
                                           Subtitle="Supports clean plain text &amp; Markdown-style lines (# Heading, - Bullet, 1. Step); stored safely in SQLite"
@@ -78,6 +78,7 @@
                                   HelperText="Add space or comma-separated tags (e.g., #midterm #formulas #graph)"
                                   ErrorMessage="{Binding TagsError}">
                 <TextBox Classes="cm-input"
+                         TabIndex="5"
                          MaxLength="500"
                          AutomationProperties.Name="Note Tags"
                          PlaceholderText="e.g., #midterm #formulas #important"
@@ -89,6 +90,8 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Classes="field-label" FontSize="12" VerticalAlignment="Center" Text="LIVE MARKDOWN PREVIEW" />
                         <Button Grid.Column="1" Classes="ghost-btn compact-btn"
+                                TabIndex="6"
+                                AutomationProperties.Name="Toggle Markdown preview"
                                 Command="{Binding ToggleMarkdownPreviewCommand}"
                                 Content="{Binding MarkdownPreviewToggleLabel}" />
                     </Grid>
@@ -103,7 +106,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="5"
+                        TabIndex="7"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel note editor"
@@ -111,7 +114,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="6"
+                        TabIndex="8"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save note"
                         Command="{Binding SaveNoteCommand}"

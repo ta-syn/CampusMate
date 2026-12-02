@@ -7,7 +7,8 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <components:SectionHeader Title="{Binding FormTitle}"
+            <components:SectionHeader Margin="0,0,36,0"
+                                      Title="{Binding FormTitle}"
                                       Subtitle="Overdue status is computed automatically from Due Date when an assignment is not Submitted"
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />
@@ -56,10 +57,13 @@
                                       HelperText="Optional exact clock deadline">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TimePicker Classes="cm-time"
+                                    TabIndex="4"
                                     ClockIdentifier="12HourClock"
                                     AutomationProperties.Name="Assignment Due Time"
                                     SelectedTime="{Binding DueTimeInput, Mode=TwoWay}" />
                         <Button Classes="ghost-btn compact-btn"
+                                TabIndex="5"
+                                AutomationProperties.Name="Clear due time"
                                 IsVisible="{Binding HasDueTimeInput}"
                                 Command="{Binding ClearDueTimeCommand}"
                                 Content="Clear" />
@@ -77,7 +81,7 @@
                         <Button Grid.Column="0"
                                 Classes="cm-choice-btn"
                                 Classes.active-primary="{Binding IsLowPrioritySelected}"
-                                TabIndex="4"
+                                TabIndex="6"
                                 AutomationProperties.Name="Priority Low"
                                 Command="{Binding SelectLowPriorityCommand}"
                                 Content="Low" />
@@ -85,7 +89,7 @@
                         <Button Grid.Column="1"
                                 Classes="cm-choice-btn"
                                 Classes.active-warning="{Binding IsMediumPrioritySelected}"
-                                TabIndex="5"
+                                TabIndex="7"
                                 AutomationProperties.Name="Priority Medium"
                                 Command="{Binding SelectMediumPriorityCommand}"
                                 Content="Medium" />
@@ -93,7 +97,7 @@
                         <Button Grid.Column="2"
                                 Classes="cm-choice-btn"
                                 Classes.active-danger="{Binding IsHighPrioritySelected}"
-                                TabIndex="6"
+                                TabIndex="8"
                                 AutomationProperties.Name="Priority High"
                                 Command="{Binding SelectHighPriorityCommand}"
                                 Content="High" />
@@ -109,7 +113,7 @@
                         <Button Grid.Column="0"
                                 Classes="cm-choice-btn"
                                 Classes.active-warning="{Binding IsPendingStatusSelected}"
-                                TabIndex="7"
+                                TabIndex="9"
                                 AutomationProperties.Name="Status Pending"
                                 Command="{Binding SelectPendingStatusCommand}"
                                 Content="Pending" />
@@ -117,7 +121,7 @@
                         <Button Grid.Column="1"
                                 Classes="cm-choice-btn"
                                 Classes.active-primary="{Binding IsInProgressStatusSelected}"
-                                TabIndex="8"
+                                TabIndex="10"
                                 AutomationProperties.Name="Status In Progress"
                                 Command="{Binding SelectInProgressStatusCommand}"
                                 Content="In Progress" />
@@ -125,7 +129,7 @@
                         <Button Grid.Column="2"
                                 Classes="cm-choice-btn"
                                 Classes.active-success="{Binding IsSubmittedStatusSelected}"
-                                TabIndex="9"
+                                TabIndex="11"
                                 AutomationProperties.Name="Status Submitted"
                                 Command="{Binding SelectSubmittedStatusCommand}"
                                 Content="Submitted" />
@@ -139,7 +143,7 @@
                                       HelperText="For live GPA gradebook"
                                       ErrorMessage="{Binding ObtainedMarksError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="10"
+                             TabIndex="12"
                              MaxLength="10"
                              AutomationProperties.Name="Assignment Earned Marks"
                              PlaceholderText="e.g., 18.5"
@@ -151,7 +155,7 @@
                                       HelperText="Out of total marks"
                                       ErrorMessage="{Binding MaxMarksError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="11"
+                             TabIndex="13"
                              MaxLength="10"
                              AutomationProperties.Name="Assignment Max Marks"
                              PlaceholderText="e.g., 20"
@@ -163,7 +167,7 @@
                                       HelperText="Syllabus weight (0 – 100%)"
                                       ErrorMessage="{Binding WeightPercentageError}">
                     <TextBox Classes="cm-input"
-                             TabIndex="12"
+                             TabIndex="14"
                              MaxLength="8"
                              AutomationProperties.Name="Assignment Weight Percentage"
                              PlaceholderText="e.g., 10"
@@ -176,7 +180,7 @@
                                   HelperText="Optional instructions, deliverables, or rubric checklist (max 2000 characters)"
                                   ErrorMessage="{Binding DescriptionError}">
                 <TextBox Classes="cm-input multiline"
-                         TabIndex="13"
+                         TabIndex="15"
                          MaxLength="2000"
                          AutomationProperties.Name="Assignment Description"
                          PlaceholderText="Deliverables, submission portal link, or grading notes..."
@@ -189,7 +193,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="14"
+                        TabIndex="16"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel assignment form"
@@ -197,7 +201,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="15"
+                        TabIndex="17"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save assignment"
                         Command="{Binding SaveAssignmentCommand}"

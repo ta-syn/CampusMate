@@ -9,7 +9,9 @@ using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
 using CampusMate.ViewModels;
+using CampusMate.Views;
 using CampusMate.Views.Components;
+using CampusMate.Views.Routine;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -138,5 +140,108 @@ public sealed class PhaseEightTrayAndUiPolishTests : IDisposable
         closeBtn.Command!.Execute(closeBtn.CommandParameter);
         Assert.Equal(1, cancelled);
         win.Close();
+    }
+
+    [AvaloniaFact]
+    public void ResponsiveShellBehavior_BindsDelayedDataContext_AndTracksViewportAndSidebarToggle()
+    {
+        var mainVm = _provider.GetRequiredService<MainViewModel>();
+        var win = new MainWindow { Width = 1440, Height = 900 };
+        win.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        // Assign DataContext after initial Show() (simulating splash-screen -> main shell handoff)
+        win.DataContext = mainVm;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var grid = win.FindControl<Grid>("AuthenticatedShellGrid");
+        Assert.NotNull(grid);
+
+        Assert.False(mainVm.IsCompactViewport);
+        Assert.Equal(252.0, grid.ColumnDefinitions[0].Width.Value);
+
+        // Toggle sidebar collapsed at 1440px
+        mainVm.ToggleSidebarCommand.Execute(null);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(mainVm.EffectiveSidebarCollapsed);
+        Assert.Equal(72.0, grid.ColumnDefinitions[0].Width.Value);
+
+        // Restore sidebar and test breakpoints 1280 -> 1120 -> 1024 -> 920
+        mainVm.ToggleSidebarCommand.Execute(null);
+        win.Width = 1280;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(mainVm.IsCompactViewport);
+        Assert.Equal(252.0, grid.ColumnDefinitions[0].Width.Value);
+
+        win.Width = 1024;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(mainVm.IsCompactViewport);
+        Assert.True(mainVm.EffectiveSidebarCollapsed);
+        Assert.Equal(72.0, grid.ColumnDefinitions[0].Width.Value);
+
+        win.Width = 920;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(mainVm.IsCompactViewport);
+        Assert.Equal(72.0, grid.ColumnDefinitions[0].Width.Value);
+
+        win.Close();
+    }
+
+    [AvaloniaFact]
+    public void MonthlyCalendarGrid_And_RoutineView_UseThemeAwareChoiceAndBadgeClasses()
+    {
+        var routineVm = _provider.GetRequiredService<RoutineViewModel>();
+        var routineView = new RoutineView { DataContext = routineVm };
+        var routineWin = new Window { Content = routineView, Width = 1280, Height = 820 };
+        routineWin.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var modeButtons = routineView.GetVisualDescendants()
+            .OfType<Button>()
+            .Where(b => b.Classes.Contains("cm-choice-btn"))
+            .ToList();
+        Assert.True(modeButtons.Count >= 3, "RoutineView should expose Grid, List, and Month cm-choice-btn buttons.");
+        Assert.Contains(modeButtons, b => b.Classes.Contains("active-primary"));
+        routineWin.Close();
+
+        var selectedDay = new MonthlyCalendarDayCell(
+            new DateOnly(2026, 12, 2),
+            2,
+            IsCurrentMonth: true,
+            IsToday: true,
+            IsSelected: true,
+            Events:
+            [
+                new MonthlyCalendarEventItem(
+                    CalendarEventKind.Exam,
+                    "CSE310",
+                    "Midterm Exam",
+                    "10:00 AM",
+                    SemanticTone.Danger,
+                    "#2563EB")
+            ]);
+
+        var calendar = new MonthlyCalendarGrid
+        {
+            MonthTitle = "December 2026",
+            CalendarDays = [selectedDay],
+            SelectedDay = selectedDay
+        };
+        var calWin = new Window { Content = calendar, Width = 960, Height = 700 };
+        calWin.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var selectedDayButtons = calendar.GetVisualDescendants()
+            .OfType<Button>()
+            .Where(b => b.Classes.Contains("active-primary"))
+            .ToList();
+        Assert.Single(selectedDayButtons);
+
+        var badgePills = calendar.GetVisualDescendants()
+            .OfType<Border>()
+            .Where(b => b.Classes.Contains("cm-badge-pill"))
+            .ToList();
+        Assert.NotEmpty(badgePills);
+        calWin.Close();
     }
 }

@@ -201,9 +201,40 @@ public sealed class CourseService : ICourseService
             var cumulativeCgpa = AcademicGradesCalculator.CalculateGpaSummary(cumulativePairs, "CGPA");
             var termGpa = AcademicGradesCalculator.CalculateGpaSummary(termPairs, effectiveSemesterId.HasValue ? "Term GPA" : "GPA");
 
-            // Filtered, sorted Course list for UI display
-            var filteredCourses = await GetCoursesAsync(searchText, creditFilter, sortBy, semesterId, cancellationToken);
-            var items = filteredCourses
+            // Filter and sort already-loaded courses in memory instead of opening a second DbContext.
+            IEnumerable<Course> filtered = allCourses;
+            if (effectiveSemesterId.HasValue)
+            {
+                filtered = filtered.Where(c => c.SemesterId == effectiveSemesterId.Value);
+            }
+
+            filtered = creditFilter switch
+            {
+                CourseCreditFilter.UpToTwo => filtered.Where(c => c.CreditHours <= 2.0),
+                CourseCreditFilter.Three => filtered.Where(c => c.CreditHours > 2.0 && c.CreditHours <= 3.5),
+                CourseCreditFilter.FourOrMore => filtered.Where(c => c.CreditHours > 3.5),
+                _ => filtered
+            };
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var term = searchText.Trim();
+                filtered = filtered.Where(c =>
+                    c.CourseCode.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    c.CourseName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (c.InstructorName is not null && c.InstructorName.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                    (c.Description is not null && c.Description.Contains(term, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            filtered = sortBy switch
+            {
+                CourseSortOption.CourseName => filtered.OrderBy(c => c.CourseName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.CourseCode, StringComparer.OrdinalIgnoreCase),
+                CourseSortOption.CreditHours => filtered.OrderByDescending(c => c.CreditHours).ThenBy(c => c.CourseCode, StringComparer.OrdinalIgnoreCase),
+                CourseSortOption.RecentlyAdded => filtered.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id),
+                _ => filtered.OrderBy(c => c.CourseCode, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.CourseName, StringComparer.OrdinalIgnoreCase)
+            };
+
+            var items = filtered
                 .Select(c => new CourseListItem(c, projectionsById.GetValueOrDefault(c.Id)))
                 .ToList();
 

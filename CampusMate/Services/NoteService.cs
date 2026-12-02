@@ -54,26 +54,6 @@ public sealed class NoteService : INoteService
         return items;
     }
 
-    public async Task<(IReadOnlyList<NoteListItem> Items, bool HasMore)> GetNotesPagedAsync(
-        int limit,
-        string? searchText = null,
-        int? courseFilter = null,
-        NotePinFilter pinFilter = NotePinFilter.All,
-        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
-        string? tagFilter = null,
-        CancellationToken cancellationToken = default)
-    {
-        var clampedLimit = Math.Clamp(limit, 1, 2000);
-        return await GetNotesCoreAsync(
-            limit: clampedLimit,
-            searchText: searchText,
-            courseFilter: courseFilter,
-            pinFilter: pinFilter,
-            sortBy: sortBy,
-            tagFilter: tagFilter,
-            cancellationToken: cancellationToken);
-    }
-
     public Task<PagedResult<NoteListItem>> GetNotesPageAsync(
         int pageNumber,
         int pageSize = 25,

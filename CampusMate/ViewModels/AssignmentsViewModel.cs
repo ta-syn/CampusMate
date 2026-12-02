@@ -582,20 +582,32 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
             return false;
         }
 
-        var csv = _dataExportService.BuildAssignmentsCsv(FilteredAssignments.ToList());
-        var saved = await _dataExportService.ExportTextWithPickerAsync(
-            $"campusmate-assignments-{DateTime.Now:yyyyMMdd}.csv",
-            "Export Assignments CSV",
-            "csv",
-            "CSV Spreadsheet",
-            csv,
-            cancellationToken);
-        if (saved)
+        try
         {
-            ShowSuccess("Exported assignments list to CSV.");
-        }
+            var csv = _dataExportService.BuildAssignmentsCsv(FilteredAssignments.ToList());
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-assignments-{DateTime.Now:yyyyMMdd}.csv",
+                "Export Assignments CSV",
+                "csv",
+                "CSV Spreadsheet",
+                csv,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported assignments list to CSV.");
+            }
 
-        return saved;
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export assignments CSV: {ex.Message}");
+            return false;
+        }
     }
 
     public void CancelForm()

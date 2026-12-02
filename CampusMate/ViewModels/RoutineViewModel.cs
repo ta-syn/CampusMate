@@ -16,7 +16,7 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing Class Routine CRUD, 7-day weekly grouping, Today's schedule status,
 /// and overlap conflict detection backed by SQLite.
 /// </summary>
-public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
+public sealed class RoutineViewModel : WorkspacePageViewModelBase
 {
     private readonly IClassRoutineService _routineService;
     private readonly ICourseService _courseService;
@@ -685,28 +685,40 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
             return false;
         }
 
-        var schedules = WeeklyGroups.SelectMany(g => g.Classes).ToList();
-        var assignments = _assignmentService is not null
-            ? (await _assignmentService.GetAssignmentOverviewAsync(cancellationToken: cancellationToken)).AllItems
-            : null;
-        var exams = _examService is not null
-            ? (await _examService.GetExamOverviewAsync(cancellationToken: cancellationToken)).AllItems
-            : null;
-
-        var ics = IcsCalendarSerializer.SerializeAcademicCalendar(schedules, assignments, exams);
-        var saved = await _dataExportService.ExportTextWithPickerAsync(
-            $"campusmate-schedule-{DateTime.Now:yyyyMMdd}.ics",
-            "Export Academic Calendar (.ics)",
-            "ics",
-            "iCalendar File",
-            ics,
-            cancellationToken);
-        if (saved)
+        try
         {
-            ShowSuccess("Exported weekly schedule & upcoming deadlines to iCalendar (.ics).");
-        }
+            var schedules = WeeklyGroups.SelectMany(g => g.Classes).ToList();
+            var assignments = _assignmentService is not null
+                ? (await _assignmentService.GetAssignmentOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : null;
+            var exams = _examService is not null
+                ? (await _examService.GetExamOverviewAsync(cancellationToken: cancellationToken)).AllItems
+                : null;
 
-        return saved;
+            var ics = IcsCalendarSerializer.SerializeAcademicCalendar(schedules, assignments, exams);
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-schedule-{DateTime.Now:yyyyMMdd}.ics",
+                "Export Academic Calendar (.ics)",
+                "ics",
+                "iCalendar File",
+                ics,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported weekly schedule & upcoming deadlines to iCalendar (.ics).");
+            }
+
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export calendar (.ics): {ex.Message}");
+            return false;
+        }
     }
 
     public async Task<int> ImportCalendarIcsAsync(
@@ -807,6 +819,15 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
 
             return importedCount;
         }
+        catch (OperationCanceledException)
+        {
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to import calendar (.ics): {ex.Message}");
+            return 0;
+        }
         finally
         {
             IsSaving = false;
@@ -854,16 +875,29 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
 
     private void CancelPendingOverlapCheck()
     {
-        _overlapCts?.Cancel();
-        _overlapCts?.Dispose();
-        _overlapCts = null;
+        var current = Interlocked.Exchange(ref _overlapCts, null);
+        current?.Cancel();
     }
 
     private void TriggerOverlapPreviewCheck()
     {
         CancelPendingOverlapCheck();
-        _overlapCts = new CancellationTokenSource();
-        _ = CheckOverlapPreviewSafeAsync(_overlapCts.Token);
+        var nextCts = new CancellationTokenSource();
+        _overlapCts = nextCts;
+        _ = CheckOverlapPreviewWithDisposalAsync(nextCts);
+    }
+
+    private async Task CheckOverlapPreviewWithDisposalAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await CheckOverlapPreviewSafeAsync(cts.Token);
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _overlapCts, null, cts);
+            cts.Dispose();
+        }
     }
 
     private async Task CheckOverlapPreviewSafeAsync(CancellationToken cancellationToken)
@@ -909,8 +943,9 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
         {
             // Superseded by newer schedule field selection.
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceWarning($"RoutineViewModel.CheckOverlapPreviewSafeAsync failed: {ex.Message}");
             OverlapPreviewWarning = null;
         }
     }
@@ -952,12 +987,5 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase, IDisposable
         StartTimeError = null;
         EndTimeError = null;
         RoomError = null;
-    }
-
-    public void Dispose()
-    {
-        _overlapCts?.Cancel();
-        _overlapCts?.Dispose();
-        _overlapCts = null;
     }
 }

@@ -24,7 +24,7 @@
                 <Button Classes="ghost-btn compact-btn"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
-                        Margin="0,12,12,0"
+                        Margin="0,16,16,0"
                         Padding="7"
                         ZIndex="2"
                         IsEnabled="{Binding !IsBusy, RelativeSource={RelativeSource AncestorType=local:FormModalOverlay}}"

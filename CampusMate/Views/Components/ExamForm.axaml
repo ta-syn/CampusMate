@@ -7,7 +7,8 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <components:SectionHeader Title="{Binding FormTitle}"
+            <components:SectionHeader Margin="0,0,36,0"
+                                      Title="{Binding FormTitle}"
                                       Subtitle="Countdowns are computed accurately from calendar dates without assuming exam start times"
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />
@@ -88,6 +89,7 @@
                                     AutomationProperties.Name="Exam Start Time"
                                     SelectedTime="{Binding StartTimeInput, Mode=TwoWay}" />
                         <Button Classes="ghost-btn compact-btn"
+                                AutomationProperties.Name="Clear exam start time"
                                 IsVisible="{Binding HasStartTimeInput}"
                                 Command="{Binding ClearStartTimeCommand}"
                                 Content="Clear" />

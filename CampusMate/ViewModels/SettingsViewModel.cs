@@ -1170,7 +1170,6 @@ public sealed class SettingsViewModel : PageViewModelBase
 
         var updateCts = Interlocked.Exchange(ref _updateCheckCts, null);
         updateCts?.Cancel();
-        updateCts?.Dispose();
 
         _themeService.ThemeChanged -= OnThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
@@ -1193,7 +1192,6 @@ public sealed class SettingsViewModel : PageViewModelBase
         var updateCts = new CancellationTokenSource();
         var previous = Interlocked.Exchange(ref _updateCheckCts, updateCts);
         previous?.Cancel();
-        previous?.Dispose();
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(updateCts.Token, cancellationToken);
         IsCheckingForUpdates = true;
@@ -1224,10 +1222,13 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
         finally
         {
-            if (!_cleanedUp && (ReferenceEquals(_updateCheckCts, updateCts) || _updateCheckCts is null))
+            var cleared = ReferenceEquals(Interlocked.CompareExchange(ref _updateCheckCts, null, updateCts), updateCts);
+            if (!_cleanedUp && (cleared || _updateCheckCts is null))
             {
                 IsCheckingForUpdates = false;
             }
+
+            updateCts.Dispose();
         }
     }
 
@@ -1371,6 +1372,15 @@ public sealed class SettingsViewModel : PageViewModelBase
 
             return saved;
         }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export academic report: {ex.Message}");
+            return false;
+        }
         finally
         {
             IsBusy = false;
@@ -1409,6 +1419,15 @@ public sealed class SettingsViewModel : PageViewModelBase
             }
 
             return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export calendar (.ics): {ex.Message}");
+            return false;
         }
         finally
         {
@@ -1738,6 +1757,15 @@ public sealed class SettingsViewModel : PageViewModelBase
             ShowSuccess("Saved AI endpoint settings" + (HasSavedAiApiKey ? " and encrypted BYOK key locally." : "."));
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to save AI settings: {ex.Message}");
+            return false;
+        }
         finally
         {
             IsBusy = false;
@@ -1758,6 +1786,14 @@ public sealed class SettingsViewModel : PageViewModelBase
             AiApiKeyInput = string.Empty;
             HasSavedAiApiKey = false;
             ShowSuccess("Cleared stored BYOK API key from the encrypted local keystore.");
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled cleanly during shutdown/navigation.
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to clear stored AI key: {ex.Message}");
         }
         finally
         {

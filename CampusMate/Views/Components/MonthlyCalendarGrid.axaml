@@ -65,8 +65,9 @@
                         <StackPanel Spacing="4">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0"
-                                           Classes="card-title"
+                                           Classes="field-label"
                                            FontSize="12.5"
+                                           FontWeight="SemiBold"
                                            Text="{Binding DayNumberDisplay}" />
                                 <Border Grid.Column="1"
                                         Classes="planner-today-pill"
@@ -79,10 +80,9 @@
                                     HorizontalAlignment="Left"
                                     IsVisible="{Binding HasEvents}"
                                     Padding="6,2">
-                                <TextBlock Classes="meta-text"
+                                <TextBlock Classes="cm-badge-pill-text"
                                            FontSize="10.5"
                                            FontWeight="SemiBold"
-                                           Foreground="{DynamicResource PrimaryBrush}"
                                            Text="{Binding CompactBadgeText}" />
                             </Border>
                         </StackPanel>

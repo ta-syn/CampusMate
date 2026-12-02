@@ -43,6 +43,7 @@ public sealed class ExamConfiguration : IEntityTypeConfiguration<Exam>
         builder.Property(e => e.MaxMarks);
         builder.Property(e => e.WeightPercentage);
         builder.Property(e => e.CreatedAt).IsRequired();
+        builder.Property(e => e.UpdatedAt).IsRequired();
 
         builder.HasIndex(e => new { e.CourseId, e.ExamDate });
         builder.HasIndex(e => e.ExamDate);

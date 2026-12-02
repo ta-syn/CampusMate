@@ -111,35 +111,6 @@ public sealed class AttendanceService : IAttendanceService
         }
     }
 
-    public async Task<(IReadOnlyList<AttendanceHistoryItem> Items, bool HasMore)> GetAttendanceHistoryPagedAsync(
-        int limit,
-        int? courseId = null,
-        AttendanceStatusFilter statusFilter = AttendanceStatusFilter.All,
-        DateOnly? dateFilter = null,
-        string? searchText = null,
-        bool sortAscending = false,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var clampedLimit = Math.Clamp(limit, 1, 2000);
-            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var query = BuildFilteredAttendanceHistoryQuery(context, courseId, statusFilter, dateFilter, searchText, sortAscending);
-            var rows = await query.Take(clampedLimit + 1).ToListAsync(cancellationToken);
-            var hasMore = rows.Count > clampedLimit;
-            var items = rows.Take(clampedLimit).Select(a => new AttendanceHistoryItem(a)).ToList();
-            return (items, hasMore);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            throw DatabaseErrorTranslator.Translate(ex, "AttendanceService.GetAttendanceHistoryPagedAsync");
-        }
-    }
-
     public Task<PagedResult<AttendanceHistoryItem>> GetAttendanceHistoryPageAsync(
         int pageNumber,
         int pageSize = 30,
@@ -393,6 +364,7 @@ public sealed class AttendanceService : IAttendanceService
                 {
                     existing.Remarks = normalized.Remarks;
                 }
+                existing.UpdatedAt = DateTime.UtcNow;
 
                 await context.SaveChangesAsync(cancellationToken);
                 return existing;
@@ -405,7 +377,8 @@ public sealed class AttendanceService : IAttendanceService
                 SessionType = normalized.SessionType,
                 Status = normalized.Status,
                 Remarks = normalized.Remarks,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             context.Attendances.Add(created);
@@ -476,7 +449,8 @@ public sealed class AttendanceService : IAttendanceService
                 SessionType = normalized.SessionType,
                 Status = normalized.Status,
                 Remarks = normalized.Remarks,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             context.Attendances.Add(entity);
@@ -553,6 +527,7 @@ public sealed class AttendanceService : IAttendanceService
             existing.SessionType = normalized.SessionType;
             existing.Status = normalized.Status;
             existing.Remarks = normalized.Remarks;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
             return existing;

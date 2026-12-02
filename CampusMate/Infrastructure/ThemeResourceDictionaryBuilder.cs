@@ -231,6 +231,9 @@ public static class ThemeResourceDictionaryBuilder
 
         dict["ModalBackdropColor"] = modalBackdrop;
         dict["SystemAccentColor"] = primary;
+        dict["SystemAccentColorLight1"] = primaryHover;
+        dict["SystemAccentColorLight2"] = ring;
+        dict["SystemAccentColorLight3"] = accent;
 
         dict["Chart1Color"] = chart1;
         dict["Chart2Color"] = chart2;
@@ -346,8 +349,11 @@ public static class ThemeResourceDictionaryBuilder
             ? BoxShadows.Parse("0 16 38 0 #99000000")
             : new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 16, Blur = 36, Color = lightElevatedTint });
 
-        // Fluent2 Control Overrides (keep inputs, combos, popups, calendars, checkboxes cohesive across all 10 themes)
+        // Fluent2 Control Overrides (keep inputs, combos, popups, calendars, checkboxes, toggles cohesive across all 10 themes)
         AddBrush(dict, "SystemAccentColorBrush", primary);
+        AddBrush(dict, "SystemAccentColorLight1Brush", primaryHover);
+        AddBrush(dict, "SystemAccentColorLight2Brush", ring);
+        AddBrush(dict, "SystemAccentColorLight3Brush", accent);
         AddBrush(dict, "TextControlForeground", fg);
         AddBrush(dict, "TextControlForegroundPointerOver", fg);
         AddBrush(dict, "TextControlForegroundFocused", fg);
@@ -358,6 +364,8 @@ public static class ThemeResourceDictionaryBuilder
         AddBrush(dict, "ComboBoxBackground", inputBg);
         AddBrush(dict, "ComboBoxBackgroundPointerOver", isDark ? secondary : surfaceElevated);
         AddBrush(dict, "ComboBoxBackgroundPressed", muted);
+        AddBrush(dict, "ComboBoxForeground", fg);
+        AddBrush(dict, "ComboBoxForegroundFocused", fg);
         AddBrush(dict, "ComboBoxBorderBrush", input);
         AddBrush(dict, "ComboBoxBorderBrushPointerOver", ring);
         AddBrush(dict, "ComboBoxDropDownBackground", surfaceElevated);
@@ -367,22 +375,44 @@ public static class ThemeResourceDictionaryBuilder
         AddBrush(dict, "ComboBoxItemBackgroundSelected", accent);
         AddBrush(dict, "ComboBoxItemForegroundSelected", accentFg);
         AddBrush(dict, "ComboBoxItemBackgroundSelectedPointerOver", comboSelectedHoverBg);
+        AddBrush(dict, "ComboBoxItemPillFill", primary);
         AddBrush(dict, "FlyoutPresenterBackground", surfaceElevated);
         AddBrush(dict, "FlyoutBorderThemeBrush", border);
+        AddBrush(dict, "FlyoutThemeBorderBrush", border);
         AddBrush(dict, "ToolTipBackground", surfaceElevated);
         AddBrush(dict, "ToolTipForeground", fg);
         AddBrush(dict, "ToolTipBorderBrush", border);
+        AddBrush(dict, "ScrollBarBackground", Colors.Transparent);
+        AddBrush(dict, "ScrollBarBorderBrush", Colors.Transparent);
+        AddBrush(dict, "ScrollBarForeground", mutedFg);
+        AddBrush(dict, "ScrollBarTrackFill", Colors.Transparent);
+        AddBrush(dict, "ScrollBarTrackStroke", Colors.Transparent);
+        AddBrush(dict, "ScrollBarThumbBackground", scrollThumb);
         AddBrush(dict, "ScrollBarThumbFill", scrollThumb);
         AddBrush(dict, "ScrollBarThumbFillPointerOver", scrollThumbHover);
         AddBrush(dict, "ScrollBarThumbFillPressed", scrollThumbPressed);
         AddBrush(dict, "CalendarDatePickerBackground", inputBg);
         AddBrush(dict, "CalendarDatePickerBorderBrush", input);
+        AddBrush(dict, "CalendarBackground", surfaceElevated);
+        AddBrush(dict, "CalendarBorderBrush", border);
+        AddBrush(dict, "CalendarForeground", fg);
+        AddBrush(dict, "CalendarHoverBorderBrush", ring);
+        AddBrush(dict, "CalendarTodayForeground", primary);
         AddBrush(dict, "CalendarViewBackground", surfaceElevated);
         AddBrush(dict, "CalendarViewSelectedBorderBrush", primary);
         AddBrush(dict, "CalendarViewHoverBorderBrush", ring);
+        AddBrush(dict, "CheckBoxBackgroundChecked", primary);
+        AddBrush(dict, "CheckBoxForegroundChecked", primaryFg);
         AddBrush(dict, "CheckBoxCheckBackgroundFillChecked", primary);
         AddBrush(dict, "CheckBoxCheckBackgroundFillCheckedPointerOver", primaryHover);
         AddBrush(dict, "CheckBoxCheckGlyphForegroundChecked", primaryFg);
+        AddBrush(dict, "ToggleSwitchFillOff", muted);
+        AddBrush(dict, "ToggleSwitchFillOn", primary);
+        AddBrush(dict, "ToggleSwitchFillOnPressed", primaryPressed);
+        AddBrush(dict, "ToggleSwitchKnobFillOff", mutedFg);
+        AddBrush(dict, "ToggleSwitchStrokeOff", input);
+        AddBrush(dict, "ToggleSwitchStrokeOn", primary);
+        AddBrush(dict, "TimePickerSpacerFill", border);
         AddBrush(dict, "ButtonBackground", secondary);
         AddBrush(dict, "ButtonBackgroundPointerOver", secondaryHover);
         AddBrush(dict, "ButtonBackgroundPressed", secondaryPressed);

@@ -106,7 +106,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -184,8 +183,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -239,8 +236,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -285,6 +280,10 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <Style Selector="Button.secondary-btn:focus-visible /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
 
     <Style Selector="Button.danger-btn">
         <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
@@ -300,8 +299,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -358,8 +355,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -415,8 +410,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>
@@ -459,6 +452,10 @@
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <Style Selector="Button.cm-choice-btn:focus-visible /template/ ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
 
     <!-- Active Primary Choice (High-Contrast Inverted Obsidian Fill matching active toggles) -->
     <Style Selector="Button.cm-choice-btn.active-primary">
@@ -483,6 +480,9 @@
     </Style>
     <Style Selector="Button.cm-choice-btn.active-primary:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary TextBlock.card-title">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryButtonTextBrush}" />
     </Style>
     <Style Selector="Button.cm-choice-btn.active-primary TextBlock.field-label">
@@ -608,6 +608,10 @@
     <Style Selector="Button.cm-theme-pill:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource ElevatedHoverBrush}" />
     </Style>
+    <Style Selector="Button.cm-theme-pill:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
     <Style Selector="Button.cm-theme-pill.active">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
@@ -631,8 +635,6 @@
         <Setter Property="RenderTransform" Value="scale(1)" />
         <Setter Property="Transitions">
             <Transitions>
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
                 <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
             </Transitions>
         </Setter>

@@ -381,6 +381,12 @@ public sealed class TenThemesSystemTests
 
                     using var rendered = window.CaptureRenderedFrame();
                     Assert.NotNull(rendered);
+                    var auditDir = Environment.GetEnvironmentVariable("CAMPUSMATE_THEME_AUDIT_DIR");
+                    if (!string.IsNullOrWhiteSpace(auditDir))
+                    {
+                        Directory.CreateDirectory(auditDir);
+                        rendered.Save(Path.Combine(auditDir, $"{theme.Key}-{(isDark ? "dark" : "light")}.png"), PngBitmapEncoderOptions.Default);
+                    }
                     var bottomRightPixel = ReadBottomRightPixel(rendered);
                     AssertColorNear(expectedBg, bottomRightPixel, tolerance: 3, $"{theme.Name} ({(isDark ? "Dark" : "Light")})");
                 }

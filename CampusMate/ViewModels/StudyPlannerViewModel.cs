@@ -301,6 +301,20 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             await LoadPlannerAsync(_simulatedNow, cancellationToken);
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to schedule study suggestion: {ex.Message}");
+            return false;
+        }
         finally
         {
             IsSaving = false;
@@ -398,6 +412,20 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
             await LoadPlannerAsync(_simulatedNow, cancellationToken);
             ShowSuccess($"Imported {imported} syllabus items cleanly into SQLite.");
             return imported;
+        }
+        catch (OperationCanceledException)
+        {
+            return 0;
+        }
+        catch (InputValidationException ex)
+        {
+            ShowError(ex.UserMessage);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to import syllabus drafts: {ex.Message}");
+            return 0;
         }
         finally
         {

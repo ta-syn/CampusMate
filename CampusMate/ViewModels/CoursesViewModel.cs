@@ -593,20 +593,32 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
             return false;
         }
 
-        var csv = _dataExportService.BuildCoursesCsv(FilteredCourses.ToList());
-        var saved = await _dataExportService.ExportTextWithPickerAsync(
-            $"campusmate-courses-{DateTime.Now:yyyyMMdd}.csv",
-            "Export Courses CSV",
-            "csv",
-            "CSV Spreadsheet",
-            csv,
-            cancellationToken);
-        if (saved)
+        try
         {
-            ShowSuccess("Exported courses & gradebook summary to CSV.");
-        }
+            var csv = _dataExportService.BuildCoursesCsv(FilteredCourses.ToList());
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-courses-{DateTime.Now:yyyyMMdd}.csv",
+                "Export Courses CSV",
+                "csv",
+                "CSV Spreadsheet",
+                csv,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported courses & gradebook summary to CSV.");
+            }
 
-        return saved;
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export courses CSV: {ex.Message}");
+            return false;
+        }
     }
 
     public async Task RequestDeleteCourseAsync(CourseListItem? item, CancellationToken cancellationToken = default)

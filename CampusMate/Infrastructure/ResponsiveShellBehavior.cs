@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -10,13 +11,15 @@ using CampusMate.ViewModels;
 namespace CampusMate.Infrastructure;
 
 /// <summary>
-/// Attached behavior connecting the top-level Window resize/keyboard events cleanly to MainViewModel
-/// for responsive auto-compact sidebar sizing and Command Palette keyboard navigation (Up/Down/Enter/Esc).
+/// Attached behavior connecting the top-level Window resize, DataContext changes, and keyboard events
+/// cleanly to MainViewModel for responsive sidebar sizing and Command Palette navigation.
 /// </summary>
 public static class ResponsiveShellBehavior
 {
     public static readonly AttachedProperty<bool> EnableShellIntegrationProperty =
         AvaloniaProperty.RegisterAttached<Control, bool>("EnableShellIntegration", typeof(ResponsiveShellBehavior));
+
+    private static readonly ConditionalWeakTable<Control, ShellSubscription> Subscriptions = new();
 
     static ResponsiveShellBehavior()
     {
@@ -31,75 +34,58 @@ public static class ResponsiveShellBehavior
 
     private static void OnEnableChanged(Control control, AvaloniaPropertyChangedEventArgs args)
     {
-        if (args.NewValue is not true)
-        {
-            return;
-        }
+        control.AttachedToVisualTree -= OnAttachedToVisualTree;
+        control.DetachedFromVisualTree -= OnDetachedFromVisualTree;
 
-        control.AttachedToVisualTree += OnAttachedToVisualTree;
-        control.DetachedFromVisualTree += OnDetachedFromVisualTree;
+        if (args.NewValue is true)
+        {
+            control.AttachedToVisualTree += OnAttachedToVisualTree;
+            control.DetachedFromVisualTree += OnDetachedFromVisualTree;
+            if (control.IsAttachedToVisualTree())
+            {
+                AttachControl(control);
+            }
+        }
+        else if (Subscriptions.TryGetValue(control, out var existing))
+        {
+            existing.Detach();
+            Subscriptions.Remove(control);
+        }
     }
 
     private static void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        if (sender is not Control control)
+        if (sender is Control control)
         {
-            return;
+            AttachControl(control);
         }
+    }
 
+    private static void AttachControl(Control control)
+    {
         var window = control.FindAncestorOfType<Window>();
         if (window is null)
         {
             return;
         }
 
-        window.SizeChanged += OnWindowSizeChanged;
-        window.AddHandler(InputElement.KeyDownEvent, OnWindowKeyDownTunnel, RoutingStrategies.Tunnel);
-
-        if (window.DataContext is MainViewModel vm)
+        if (Subscriptions.TryGetValue(control, out var existing))
         {
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                vm.UpdateViewportWidth(window.ClientSize.Width);
-                SyncSidebarColumnWidth(window, vm);
-            });
-            vm.PropertyChanged -= OnViewModelPropertyChanged;
-            vm.PropertyChanged += OnViewModelPropertyChanged;
-
-            void OnViewModelPropertyChanged(object? _, PropertyChangedEventArgs propArgs)
-            {
-                if (propArgs.PropertyName == nameof(MainViewModel.SidebarWidth) ||
-                    propArgs.PropertyName == nameof(MainViewModel.EffectiveSidebarCollapsed))
-                {
-                    Avalonia.Threading.Dispatcher.UIThread.Post(() => SyncSidebarColumnWidth(window, vm));
-                }
-            }
+            existing.Detach();
+            Subscriptions.Remove(control);
         }
+
+        var subscription = new ShellSubscription(window);
+        Subscriptions.Add(control, subscription);
+        subscription.Attach();
     }
 
     private static void OnDetachedFromVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        if (sender is not Control control)
+        if (sender is Control control && Subscriptions.TryGetValue(control, out var existing))
         {
-            return;
-        }
-
-        if (e.RootVisual is Window window)
-        {
-            window.SizeChanged -= OnWindowSizeChanged;
-            window.RemoveHandler(InputElement.KeyDownEvent, OnWindowKeyDownTunnel);
-        }
-    }
-
-    private static void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        if (sender is Window window && window.DataContext is MainViewModel vm)
-        {
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                vm.UpdateViewportWidth(e.NewSize.Width);
-                SyncSidebarColumnWidth(window, vm);
-            });
+            existing.Detach();
+            Subscriptions.Remove(control);
         }
     }
 
@@ -140,18 +126,137 @@ public static class ResponsiveShellBehavior
         }
     }
 
-    private static void SyncSidebarColumnWidth(Window window, MainViewModel vm)
+    private static void SyncSidebarColumnWidth(Window window, MainViewModel? vm)
     {
-        // Locate the root 2-column authenticated shell grid and update its sidebar column width.
-        foreach (var grid in window.GetVisualDescendants())
+        if (vm is null)
         {
-            if (grid is Grid g && g.ColumnDefinitions.Count == 2 && g.Parent is Grid parent && parent.Children.Count >= 2)
+            return;
+        }
+
+        var namedGrid = window.FindControl<Grid>("AuthenticatedShellGrid");
+        if (namedGrid is not null && namedGrid.ColumnDefinitions.Count >= 2)
+        {
+            namedGrid.ColumnDefinitions[0].Width = new GridLength(vm.SidebarWidth);
+            return;
+        }
+
+        // Fallback if behavior is attached inside a synthetic host window without the named grid.
+        foreach (var visual in window.GetVisualDescendants())
+        {
+            if (visual is Grid g &&
+                g.ColumnDefinitions.Count == 2 &&
+                g.ColumnDefinitions[1].Width.IsStar &&
+                g.Parent is Grid parent &&
+                parent.Children.Count >= 2)
             {
-                if (g.IsVisible && g.ColumnDefinitions[1].Width.IsStar)
+                g.ColumnDefinitions[0].Width = new GridLength(vm.SidebarWidth);
+                return;
+            }
+        }
+    }
+
+    private sealed class ShellSubscription
+    {
+        private readonly Window _window;
+        private MainViewModel? _viewModel;
+        private bool _detached;
+
+        public ShellSubscription(Window window)
+        {
+            _window = window;
+        }
+
+        public void Attach()
+        {
+            _detached = false;
+            _window.SizeChanged += OnWindowSizeChanged;
+            _window.DataContextChanged += OnWindowDataContextChanged;
+            _window.AddHandler(InputElement.KeyDownEvent, OnWindowKeyDownTunnel, RoutingStrategies.Tunnel);
+            BindViewModel(_window.DataContext as MainViewModel);
+        }
+
+        public void Detach()
+        {
+            _detached = true;
+            _window.SizeChanged -= OnWindowSizeChanged;
+            _window.DataContextChanged -= OnWindowDataContextChanged;
+            _window.RemoveHandler(InputElement.KeyDownEvent, OnWindowKeyDownTunnel);
+            BindViewModel(null);
+        }
+
+        private void OnWindowDataContextChanged(object? sender, EventArgs e) =>
+            BindViewModel(_detached ? null : _window.DataContext as MainViewModel);
+
+        private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
+        {
+            if (_detached || _viewModel is not { } capturedVm)
+            {
+                return;
+            }
+
+            var width = e.NewSize.Width;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (_detached || !ReferenceEquals(_viewModel, capturedVm))
                 {
-                    g.ColumnDefinitions[0].Width = new GridLength(vm.SidebarWidth);
                     return;
                 }
+
+                capturedVm.UpdateViewportWidth(width);
+                SyncSidebarColumnWidth(_window, capturedVm);
+            });
+        }
+
+        private void BindViewModel(MainViewModel? nextVm)
+        {
+            if (ReferenceEquals(_viewModel, nextVm))
+            {
+                return;
+            }
+
+            if (_viewModel is not null)
+            {
+                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            }
+
+            _viewModel = nextVm;
+            if (_viewModel is { } capturedVm && !_detached)
+            {
+                capturedVm.PropertyChanged += OnViewModelPropertyChanged;
+                var width = _window.ClientSize.Width > 0 ? _window.ClientSize.Width : _window.Width;
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (_detached || !ReferenceEquals(_viewModel, capturedVm))
+                    {
+                        return;
+                    }
+
+                    capturedVm.UpdateViewportWidth(width);
+                    SyncSidebarColumnWidth(_window, capturedVm);
+                });
+            }
+        }
+
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs propArgs)
+        {
+            if (_detached || _viewModel is not { } capturedVm)
+            {
+                return;
+            }
+
+            if (propArgs.PropertyName == nameof(MainViewModel.SidebarWidth) ||
+                propArgs.PropertyName == nameof(MainViewModel.EffectiveSidebarCollapsed) ||
+                propArgs.PropertyName == nameof(MainViewModel.IsAuthenticated))
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (_detached || !ReferenceEquals(_viewModel, capturedVm))
+                    {
+                        return;
+                    }
+
+                    SyncSidebarColumnWidth(_window, capturedVm);
+                });
             }
         }
     }

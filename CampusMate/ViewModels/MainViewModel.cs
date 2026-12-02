@@ -253,7 +253,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     public void UpdateViewportWidth(double windowWidth)
     {
-        var nextCompact = windowWidth > 0 && windowWidth < 1040.0;
+        var nextCompact = windowWidth > 0 && windowWidth < 1120.0;
         if (_isViewportCompact != nextCompact)
         {
             _isViewportCompact = nextCompact;
@@ -718,9 +718,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     private async Task RunGlobalSearchAsync(string query, bool immediate = false)
     {
-        _globalSearchCts?.Cancel();
-        _globalSearchCts?.Dispose();
-        _globalSearchCts = null;
+        Interlocked.Exchange(ref _globalSearchCts, null)?.Cancel();
 
         var trimmed = query.Trim();
         if (!IsAuthenticated || string.IsNullOrWhiteSpace(trimmed))
@@ -804,19 +802,18 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
         finally
         {
-            if (ReferenceEquals(_globalSearchCts, cts))
+            if (ReferenceEquals(Interlocked.CompareExchange(ref _globalSearchCts, null, cts), cts))
             {
                 IsGlobalSearchBusy = false;
                 UpdateGlobalSearchResultProperties();
             }
+            cts.Dispose();
         }
     }
 
     private void ResetGlobalSearchState(bool clearQueryText)
     {
-        _globalSearchCts?.Cancel();
-        _globalSearchCts?.Dispose();
-        _globalSearchCts = null;
+        Interlocked.Exchange(ref _globalSearchCts, null)?.Cancel();
 
         if (clearQueryText && _globalSearchText.Length > 0)
         {
@@ -1165,9 +1162,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
 
         _disposed = true;
-        _globalSearchCts?.Cancel();
-        _globalSearchCts?.Dispose();
-        _globalSearchCts = null;
+        Interlocked.Exchange(ref _globalSearchCts, null)?.Cancel();
 
         _navigationService.CurrentPageChanged -= OnNavigationPageChanged;
         _themeService.ThemeChanged -= OnThemeChanged;

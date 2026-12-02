@@ -254,4 +254,73 @@ public sealed class PhaseTwelveSyncIdsUxAndReadinessTests : IDisposable
         await dashVm.LoadDashboardAsync(cancellationToken: ct);
         Assert.False(dashVm.ShowFirstRunChecklist);
     }
+
+    [Fact]
+    public async Task EncryptedVaultMerge_UpdatesClassScheduleAttendanceAndExam_UsingUpdatedAt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var deviceA = CreateWorkspace("sync_v13_a");
+        using var deviceB = CreateWorkspace("sync_v13_b");
+
+        var courseSvcA = deviceA.GetRequiredService<ICourseService>();
+        var routineSvcA = deviceA.GetRequiredService<IClassRoutineService>();
+        var attendanceSvcA = deviceA.GetRequiredService<IAttendanceService>();
+        var examSvcA = deviceA.GetRequiredService<IExamService>();
+        var vaultSvcA = deviceA.GetRequiredService<IEncryptedVaultService>();
+
+        var routineSvcB = deviceB.GetRequiredService<IClassRoutineService>();
+        var attendanceSvcB = deviceB.GetRequiredService<IAttendanceService>();
+        var examSvcB = deviceB.GetRequiredService<IExamService>();
+        var vaultSvcB = deviceB.GetRequiredService<IEncryptedVaultService>();
+
+        var courseA = await courseSvcA.CreateCourseAsync(
+            new CourseInput("CSE410", "Distributed Algorithms", 3.0, "Dr. Raynal", null), ct);
+        var scheduleA = await routineSvcA.CreateScheduleAsync(
+            new ClassScheduleInput(courseA.Id, DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room 301", AttendanceSessionType.Lecture), ct);
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var attendanceA = await attendanceSvcA.CreateAttendanceAsync(
+            new AttendanceInput(courseA.Id, today, AttendanceStatus.Absent, "Overslept"), ct);
+        var examA = await examSvcA.CreateExamAsync(
+            new ExamInput(courseA.Id, "Midterm 1", ExamType.Midterm, today.AddDays(10), "Hall A", "Ch 1-4", StartTime: new TimeOnly(10, 0)), ct);
+
+        var baselinePath = Path.Combine(_tempDir, "v13_base.cmvault");
+        await vaultSvcA.ExportEncryptedVaultAsync(baselinePath, "SyncPass#2026", ct);
+        await vaultSvcB.MergeEncryptedVaultAsync(baselinePath, "SyncPass#2026", ct);
+
+        Assert.Single(await routineSvcB.GetAllSchedulesAsync(ct));
+        Assert.Single(await attendanceSvcB.GetAttendanceHistoryAsync(cancellationToken: ct));
+        Assert.Single((await examSvcB.GetExamOverviewAsync(cancellationToken: ct)).AllItems);
+
+        await Task.Delay(65, ct);
+
+        // Update all three entities on Device A (now tracked via UpdatedAt)
+        await routineSvcA.UpdateScheduleAsync(
+            scheduleA.Id,
+            new ClassScheduleInput(courseA.Id, DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Lab 505 Updated", AttendanceSessionType.Lab), ct);
+        await attendanceSvcA.UpdateAttendanceAsync(
+            attendanceA.Id,
+            new AttendanceInput(courseA.Id, today, AttendanceStatus.Present, "Verified makeup attendance"), ct);
+        await examSvcA.UpdateExamAsync(
+            examA.Id,
+            new ExamInput(courseA.Id, "Midterm 1 Revised", ExamType.Midterm, today.AddDays(10), "Hall B", "Ch 1-5", 46, 50, 30, StartTime: new TimeOnly(10, 0)), ct);
+
+        var deltaPath = Path.Combine(_tempDir, "v13_delta.cmvault");
+        await vaultSvcA.ExportEncryptedVaultAsync(deltaPath, "SyncPass#2026", ct);
+        var summary = await vaultSvcB.MergeEncryptedVaultAsync(deltaPath, "SyncPass#2026", ct);
+
+        Assert.True(summary.UpdatedCount >= 3, $"Expected >=3 UpdatedAt merges, got {summary.UpdatedCount}");
+
+        var updatedScheduleB = Assert.Single(await routineSvcB.GetAllSchedulesAsync(ct));
+        Assert.Equal("Lab 505 Updated", updatedScheduleB.Room);
+        Assert.Equal(AttendanceSessionType.Lab, updatedScheduleB.SessionKind);
+
+        var updatedAttendanceB = Assert.Single(await attendanceSvcB.GetAttendanceHistoryAsync(cancellationToken: ct));
+        Assert.Equal(AttendanceStatus.Present, updatedAttendanceB.Status);
+        Assert.Equal("Verified makeup attendance", updatedAttendanceB.Remarks);
+
+        var updatedExamB = Assert.Single((await examSvcB.GetExamOverviewAsync(cancellationToken: ct)).AllItems);
+        Assert.Equal("Midterm 1 Revised", updatedExamB.Title);
+        Assert.Equal("Hall B", updatedExamB.Location);
+        Assert.Equal(46, updatedExamB.ObtainedMarks);
+    }
 }

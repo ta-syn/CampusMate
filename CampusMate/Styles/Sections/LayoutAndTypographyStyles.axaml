@@ -172,12 +172,6 @@
         <Setter Property="CornerRadius" Value="{StaticResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="20" />
         <Setter Property="BoxShadow" Value="{DynamicResource CardBoxShadow}" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.cm-card:pointerover">
@@ -193,12 +187,6 @@
         <Setter Property="CornerRadius" Value="{StaticResource ExtraLargeCornerRadius}" />
         <Setter Property="Padding" Value="24" />
         <Setter Property="BoxShadow" Value="{DynamicResource CardBoxShadow}" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.cm-hero:pointerover">
@@ -213,12 +201,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="16" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.15" />
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.cm-elevated-card:pointerover">

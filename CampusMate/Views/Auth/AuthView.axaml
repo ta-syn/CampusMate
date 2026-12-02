@@ -165,7 +165,7 @@
                             <TextBox Classes="cm-input"
                                      TabIndex="2"
                                      MaxLength="64"
-                                     FontFamily="Consolas, SF Mono, monospace"
+                                     FontFamily="{StaticResource MonoFontFamily}"
                                      AutomationProperties.Name="Offline Recovery Key"
                                      PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
                                      Text="{Binding RecoveryKeyInput, Mode=TwoWay}" />

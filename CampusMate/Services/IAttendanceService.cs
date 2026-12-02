@@ -38,27 +38,6 @@ public interface IAttendanceService
         bool sortAscending = false,
         CancellationToken cancellationToken = default);
 
-    async Task<(IReadOnlyList<AttendanceHistoryItem> Items, bool HasMore)> GetAttendanceHistoryPagedAsync(
-        int limit,
-        int? courseId = null,
-        AttendanceStatusFilter statusFilter = AttendanceStatusFilter.All,
-        DateOnly? dateFilter = null,
-        string? searchText = null,
-        bool sortAscending = false,
-        CancellationToken cancellationToken = default)
-    {
-        var all = await GetAttendanceHistoryAsync(
-            courseId,
-            statusFilter,
-            dateFilter,
-            searchText,
-            sortAscending,
-            cancellationToken);
-        var clamped = Math.Max(1, limit);
-        var hasMore = all.Count > clamped;
-        return (hasMore ? all.Take(clamped).ToList() : all, hasMore);
-    }
-
     async Task<PagedResult<AttendanceHistoryItem>> GetAttendanceHistoryPageAsync(
         int pageNumber,
         int pageSize = 30,

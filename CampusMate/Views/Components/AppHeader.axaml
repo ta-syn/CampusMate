@@ -10,8 +10,7 @@
         <infra:IconResourceConverter x:Key="IconConverter" />
     </UserControl.Resources>
 
-    <Border Classes="topbar-panel"
-            infra:ResponsiveShellBehavior.EnableShellIntegration="True">
+    <Border Classes="topbar-panel">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <!-- Left: Compact Sidebar Toggle + Active Section Title & Subtitle -->
             <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">

@@ -294,27 +294,35 @@
 
                         <WrapPanel Orientation="Horizontal">
                             <Button Classes="primary-btn compact-btn" Margin="0,0,8,4"
+                                    AutomationProperties.Name="Start 25 minute focus session"
                                     Command="{Binding StartFocus25Command}" Content="Focus 25m" />
                             <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    AutomationProperties.Name="Start 5 minute short break"
                                     Command="{Binding StartShortBreakCommand}" Content="Break 5m" />
                             <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    AutomationProperties.Name="Start 15 minute long break"
                                     Command="{Binding StartLongBreakCommand}" Content="Long Break 15m" />
 
                             <TextBox Classes="cm-input" Width="64" Margin="8,0,4,4" MaxLength="3"
+                                     AutomationProperties.Name="Custom focus minutes"
                                      PlaceholderText="min"
                                      Text="{Binding CustomFocusMinutesInput, Mode=TwoWay}" />
                             <Button Classes="secondary-btn compact-btn" Margin="0,0,12,4"
+                                    AutomationProperties.Name="Start custom focus timer"
                                     Command="{Binding StartCustomFocusCommand}" Content="Start Custom" />
 
                             <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    AutomationProperties.Name="Pause or resume active focus timer"
                                     IsVisible="{Binding FocusTimer.IsActive}"
                                     Command="{Binding PauseOrResumeFocusCommand}"
                                     Content="{Binding FocusPauseResumeLabel}" />
                             <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                                    AutomationProperties.Name="Complete and log focus session"
                                     IsVisible="{Binding FocusTimer.IsActive}"
                                     Command="{Binding CompleteFocusNowCommand}"
                                     Content="Complete &amp; Log" />
                             <Button Classes="ghost-btn compact-btn" Margin="0,0,0,4"
+                                    AutomationProperties.Name="Reset active focus timer"
                                     IsVisible="{Binding FocusTimer.IsActive}"
                                     Command="{Binding ResetFocusCommand}"
                                     Content="Reset" />
@@ -415,9 +423,16 @@
                                                                       PriorityTone="{Binding PriorityTone}"
                                                                       StatusLabel="{Binding StatusLabel}"
                                                                       StatusTone="{Binding StatusTone}"
+                                                                      LinkedTargetLabel="{Binding LinkedTargetLabel}"
+                                                                      HasLinkedTarget="{Binding HasLinkedTarget}"
+                                                                      DurationDisplay="{Binding DurationDisplay}"
+                                                                      HasDurationEstimate="{Binding HasDurationEstimate}"
+                                                                      RecurrenceLabel="{Binding RecurrenceLabel}"
+                                                                      IsRecurring="{Binding IsRecurring}"
                                                                       CompletionActionLabel="{Binding CompletionActionLabel}"
                                                                       TimestampsSummary="{Binding TimestampsSummary}"
                                                                       CommandItem="{Binding}"
+                                                                      LogFocusCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).LogFocusMinutesCommand}"
                                                                       ToggleCompletionCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
                                                                       EditCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).BeginEditTaskCommand}"
                                                                       DeleteCommand="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).RequestDeleteTaskCommand}" />
@@ -476,10 +491,12 @@
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                                     <Button Classes="ghost-btn compact-btn"
+                                                            AutomationProperties.Name="Start focus session for this task"
                                                             Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).StartFocusForTaskCommand}"
                                                             CommandParameter="{Binding}"
                                                             Content="Focus" />
                                                     <Button Classes="secondary-btn compact-btn"
+                                                            AutomationProperties.Name="Toggle study task completion"
                                                             Command="{Binding #StudyPlannerRoot.((vm:StudyPlannerViewModel)DataContext).ToggleCompletionCommand}"
                                                             CommandParameter="{Binding}"
                                                             Content="{Binding CompletionActionLabel}" />

@@ -268,7 +268,8 @@ public sealed class ExamService : IExamService
                 ObtainedMarks = normalized.ObtainedMarks,
                 MaxMarks = normalized.MaxMarks,
                 WeightPercentage = normalized.WeightPercentage,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             context.Exams.Add(entity);
@@ -327,6 +328,7 @@ public sealed class ExamService : IExamService
             existing.ObtainedMarks = normalized.ObtainedMarks;
             existing.MaxMarks = normalized.MaxMarks;
             existing.WeightPercentage = normalized.WeightPercentage;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
             return existing;

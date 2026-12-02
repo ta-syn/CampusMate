@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,7 +14,7 @@ namespace CampusMate.Services;
 
 /// <summary>
 /// AES-256-GCM user-scoped encrypted credential store kept cleanly alongside the workspace folder
-/// with restricted owner permissions (0600 on Unix) so secrets never touch plaintext JSON prefs or SQLite.
+/// with restricted owner permissions (0600 on Unix / owner-only ACL on Windows) so secrets never touch plaintext JSON prefs or SQLite.
 /// </summary>
 public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
 {
@@ -42,15 +43,22 @@ public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
         }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        byte[]? key = null;
         try
         {
+            var normalizedKeyName = keyName.Trim();
             var dict = await ReadAllUnsafeAsync(cancellationToken).ConfigureAwait(false);
-            var key = await GetOrCreateMasterKeyUnsafeAsync(cancellationToken).ConfigureAwait(false);
-            dict[keyName.Trim()] = EncryptString(secretValue.Trim(), key);
+            key = await GetOrCreateMasterKeyUnsafeAsync(cancellationToken).ConfigureAwait(false);
+            dict[normalizedKeyName] = EncryptString(secretValue.Trim(), key, Encoding.UTF8.GetBytes(normalizedKeyName));
             await WriteAllUnsafeAsync(dict, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
+            if (key is not null)
+            {
+                CryptographicOperations.ZeroMemory(key);
+            }
+
             _gate.Release();
         }
     }
@@ -60,23 +68,35 @@ public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(keyName);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        byte[]? key = null;
         try
         {
+            var normalizedKeyName = keyName.Trim();
             var dict = await ReadAllUnsafeAsync(cancellationToken).ConfigureAwait(false);
-            if (!dict.TryGetValue(keyName.Trim(), out var cipher) || string.IsNullOrWhiteSpace(cipher))
+            if (!dict.TryGetValue(normalizedKeyName, out var cipher) || string.IsNullOrWhiteSpace(cipher))
             {
                 return null;
             }
 
-            var key = await GetOrCreateMasterKeyUnsafeAsync(cancellationToken).ConfigureAwait(false);
-            return DecryptString(cipher, key);
+            key = await GetOrCreateMasterKeyUnsafeAsync(cancellationToken).ConfigureAwait(false);
+            return DecryptString(cipher, key, Encoding.UTF8.GetBytes(normalizedKeyName));
         }
-        catch
+        catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or IOException or JsonException or InvalidOperationException)
+        {
+            Trace.TraceWarning($"SecureCredentialStore.LoadSecretAsync('{keyName}') failed: {ex.Message}");
             return null;
         }
         finally
         {
+            if (key is not null)
+            {
+                CryptographicOperations.ZeroMemory(key);
+            }
+
             _gate.Release();
         }
     }
@@ -122,9 +142,9 @@ public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
 
         var json = JsonSerializer.Serialize(dict, IndentedJsonOptions);
         var tmp = $"{_secretsFilePath}.{Guid.NewGuid():N}.tmp";
-        await File.WriteAllTextAsync(tmp, json, cancellationToken).ConfigureAwait(false);
-        RestrictOwnerOnlyPermissions(tmp);
+        await FileSecurityHelper.WriteAllTextRestrictedAsync(tmp, json, cancellationToken).ConfigureAwait(false);
         File.Move(tmp, _secretsFilePath, overwrite: true);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(_secretsFilePath);
     }
 
     private async Task<byte[]> GetOrCreateMasterKeyUnsafeAsync(CancellationToken cancellationToken)
@@ -142,34 +162,45 @@ public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
             {
                 return existing;
             }
+
+            CryptographicOperations.ZeroMemory(existing);
+            throw new InvalidOperationException(
+                $"Corrupt keystore file '{Path.GetFileName(_keyFilePath)}' (expected 32 bytes, got {existing.Length}).");
         }
 
         var masterKey = RandomNumberGenerator.GetBytes(32);
         var tmp = $"{_keyFilePath}.{Guid.NewGuid():N}.tmp";
-        await File.WriteAllBytesAsync(tmp, masterKey, cancellationToken).ConfigureAwait(false);
-        RestrictOwnerOnlyPermissions(tmp);
+        await FileSecurityHelper.WriteAllBytesRestrictedAsync(tmp, masterKey, cancellationToken).ConfigureAwait(false);
         File.Move(tmp, _keyFilePath, overwrite: true);
+        FileSecurityHelper.RestrictOwnerOnlyPermissions(_keyFilePath);
         return masterKey;
     }
 
-    private static string EncryptString(string plaintext, byte[] key)
+    private static string EncryptString(string plaintext, byte[] key, byte[] associatedData)
     {
         var plainBytes = Encoding.UTF8.GetBytes(plaintext);
         var nonce = RandomNumberGenerator.GetBytes(12);
         var cipher = new byte[plainBytes.Length];
         var tag = new byte[16];
 
-        using var aes = new AesGcm(key, 16);
-        aes.Encrypt(nonce, plainBytes, cipher, tag);
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            aes.Encrypt(nonce, plainBytes, cipher, tag, associatedData);
 
-        var combined = new byte[12 + 16 + cipher.Length];
-        Buffer.BlockCopy(nonce, 0, combined, 0, 12);
-        Buffer.BlockCopy(tag, 0, combined, 12, 16);
-        Buffer.BlockCopy(cipher, 0, combined, 28, cipher.Length);
-        return MagicPrefix + Convert.ToBase64String(combined);
+            var combined = new byte[12 + 16 + cipher.Length];
+            Buffer.BlockCopy(nonce, 0, combined, 0, 12);
+            Buffer.BlockCopy(tag, 0, combined, 12, 16);
+            Buffer.BlockCopy(cipher, 0, combined, 28, cipher.Length);
+            return MagicPrefix + Convert.ToBase64String(combined);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plainBytes);
+        }
     }
 
-    private static string? DecryptString(string encoded, byte[] key)
+    private static string? DecryptString(string encoded, byte[] key, byte[] associatedData)
     {
         if (!encoded.StartsWith(MagicPrefix, StringComparison.Ordinal))
         {
@@ -187,13 +218,26 @@ public sealed class SecureCredentialStore : ISecureCredentialStore, IDisposable
         var cipher = raw.AsSpan(28);
         var plain = new byte[cipher.Length];
 
-        using var aes = new AesGcm(key, 16);
-        aes.Decrypt(nonce, cipher, tag, plain);
-        return Encoding.UTF8.GetString(plain);
-    }
+        try
+        {
+            using var aes = new AesGcm(key, 16);
+            try
+            {
+                aes.Decrypt(nonce, cipher, tag, plain, associatedData);
+            }
+            catch (CryptographicException)
+            {
+                // Backward-compatible fallback for secrets stored prior to key-name AAD binding.
+                aes.Decrypt(nonce, cipher, tag, plain);
+            }
 
-    private static void RestrictOwnerOnlyPermissions(string path) =>
-        FileSecurityHelper.RestrictOwnerOnlyPermissions(path);
+            return Encoding.UTF8.GetString(plain);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
 
     public void Dispose()
     {

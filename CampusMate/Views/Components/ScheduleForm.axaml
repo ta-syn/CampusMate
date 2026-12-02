@@ -7,7 +7,8 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <components:SectionHeader Title="{Binding FormTitle}"
+            <components:SectionHeader Margin="0,0,36,0"
+                                      Title="{Binding FormTitle}"
                                       Subtitle="Overlapping class periods on the same weekday are detected automatically"
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />
@@ -96,6 +97,7 @@
                                   IsRequired="False"
                                   HelperText="Class format shown on Visual Weekly Grid &amp; .ics calendar">
                 <ComboBox Classes="cm-select"
+                          TabIndex="6"
                           AutomationProperties.Name="Schedule Session Type"
                           ItemsSource="{Binding SessionKindOptions}"
                           SelectedItem="{Binding SelectedSessionKindOption, Mode=TwoWay}" />
@@ -107,7 +109,7 @@
                         HorizontalAlignment="Right"
                         Spacing="10">
                 <Button Classes="secondary-btn"
-                        TabIndex="6"
+                        TabIndex="7"
                         IsCancel="True"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Cancel schedule form"
@@ -115,7 +117,7 @@
                         Content="Cancel" />
 
                 <Button Classes="primary-btn"
-                        TabIndex="7"
+                        TabIndex="8"
                         IsEnabled="{Binding !IsSaving}"
                         AutomationProperties.Name="Save schedule"
                         Command="{Binding SaveScheduleCommand}"

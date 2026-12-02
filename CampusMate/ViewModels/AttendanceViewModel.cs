@@ -15,7 +15,7 @@ namespace CampusMate.ViewModels;
 /// ViewModel managing attendance marking (Present/Absent/Late), duplicate course+date detection,
 /// editing/deletion, weighted overall &amp; course-wise summaries, and filtered history.
 /// </summary>
-public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposable
+public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 {
     private readonly IAttendanceService _attendanceService;
     private readonly ICourseService _courseService;
@@ -739,8 +739,9 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposabl
         {
             // Superseded by newer course/date selection or navigation away.
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceWarning($"AttendanceViewModel.CheckExistingRecordForFormAsync failed: {ex.Message}");
             // Keep current editable state cleanly without interrupting typing.
         }
     }
@@ -748,15 +749,28 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposabl
     private void TriggerExistingRecordLookup()
     {
         CancelPendingRecordLookup();
-        _lookupCts = new CancellationTokenSource();
-        _ = CheckExistingRecordForFormAsync(_lookupCts.Token);
+        var nextCts = new CancellationTokenSource();
+        _lookupCts = nextCts;
+        _ = CheckExistingRecordWithDisposalAsync(nextCts);
+    }
+
+    private async Task CheckExistingRecordWithDisposalAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await CheckExistingRecordForFormAsync(cts.Token);
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _lookupCts, null, cts);
+            cts.Dispose();
+        }
     }
 
     private void CancelPendingRecordLookup()
     {
-        _lookupCts?.Cancel();
-        _lookupCts?.Dispose();
-        _lookupCts = null;
+        var current = Interlocked.Exchange(ref _lookupCts, null);
+        current?.Cancel();
     }
 
     private void TriggerHistoryReload(bool resetPage = true)
@@ -907,20 +921,32 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposabl
             return false;
         }
 
-        var csv = _dataExportService.BuildAttendanceCsv(CourseSummaries.ToList());
-        var saved = await _dataExportService.ExportTextWithPickerAsync(
-            $"campusmate-attendance-{DateTime.Now:yyyyMMdd}.csv",
-            "Export Attendance Summary CSV",
-            "csv",
-            "CSV Spreadsheet",
-            csv,
-            cancellationToken);
-        if (saved)
+        try
         {
-            ShowSuccess("Exported course attendance report to CSV.");
-        }
+            var csv = _dataExportService.BuildAttendanceCsv(CourseSummaries.ToList());
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"campusmate-attendance-{DateTime.Now:yyyyMMdd}.csv",
+                "Export Attendance Summary CSV",
+                "csv",
+                "CSV Spreadsheet",
+                csv,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess("Exported course attendance report to CSV.");
+            }
 
-        return saved;
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export attendance CSV: {ex.Message}");
+            return false;
+        }
     }
 
     private async Task RefreshHistoryOnlyAsync(CancellationToken cancellationToken)
@@ -979,6 +1005,4 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase, IDisposabl
         StatusError = null;
         RemarksError = null;
     }
-
-    public void Dispose() => CancelPendingRecordLookup();
 }

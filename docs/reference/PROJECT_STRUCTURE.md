@@ -207,7 +207,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │   │   ├── StudentConfiguration.cs
 │   │   │   ├── StudyTaskConfiguration.cs
 │   │   │   └── SyncTombstoneConfiguration.cs
-│   │   └── Migrations/                     # EF Core Code-First Migrations (9 Migrations + Snapshot)
+│   │   └── Migrations/                     # EF Core Code-First Migrations (10 Migrations + Snapshot)
 │   │       ├── 20261128153532_InitialCreate.cs
 │   │       ├── 20261128164359_AddNotePinning.cs
 │   │       ├── 20261128185430_AddStudentAuthentication.cs
@@ -217,6 +217,7 @@ CampusMate/                                 # Workspace & Git Root (/Users/nisha
 │   │       ├── 20261201152757_AddPhaseFourRichWorkspace.cs
 │   │       ├── 20261201173355_AddPhaseTenCheckConstraintsAndIndexes.cs
 │   │       ├── 20261201180314_AddPhaseTwelveSyncIdsAndTombstones.cs
+│   │       ├── 20261201235638_AddPhaseThirteenSyncTimestamps.cs
 │   │       └── CampusMateDbContextModelSnapshot.cs
 │   ├── Infrastructure/                     # 10 files (DI, ViewLocator, ThemeDictionaryBuilder, ThemeResourceHelper, FileSecurityHelper, etc.)
 │   │   ├── FileSecurityHelper.cs           # Enforces 0600 POSIX / user-only Windows ACLs

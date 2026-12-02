@@ -31,7 +31,7 @@
                                    Orientation="Horizontal"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center">
-                            <Button Classes="secondary-btn compact-btn" Margin="0,0,6,4"
+                            <Button Classes="cm-choice-btn" Padding="10,6" Margin="0,0,6,4"
                                     Classes.active-primary="{Binding IsGridModeSelected}"
                                     AutomationProperties.Name="Grid View"
                                     ToolTip.Tip="Visual 7-day calendar grid"
@@ -42,14 +42,14 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn compact-btn" Margin="0,0,6,4"
+                            <Button Classes="cm-choice-btn" Padding="10,6" Margin="0,0,6,4"
                                     Classes.active-primary="{Binding IsListModeSelected}"
                                     AutomationProperties.Name="List View"
                                     ToolTip.Tip="Detailed weekly schedule list"
                                     Command="{Binding SetListViewModeCommand}"
                                     Content="List" />
 
-                            <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
+                            <Button Classes="cm-choice-btn" Padding="10,6" Margin="0,0,8,4"
                                     Classes.active-primary="{Binding IsMonthModeSelected}"
                                     AutomationProperties.Name="Month View"
                                     ToolTip.Tip="Unified 6x7 monthly calendar (Classes, Assignments, Exams &amp; Study)"

@@ -31,23 +31,21 @@ public sealed class FilterableQueryCoordinator
         var nextCts = new CancellationTokenSource();
         var previous = Interlocked.Exchange(ref _queryCts, nextCts);
         previous?.Cancel();
-        previous?.Dispose();
 
         PendingTask = ExecuteSafeAsync(nextCts, queryAction, onError);
         return PendingTask;
     }
 
     /// <summary>
-    /// Cancels and disposes the active query token if one is still tracked.
+    /// Cancels the active query token if one is still tracked (disposal occurs safely inside <see cref="ExecuteSafeAsync"/>).
     /// </summary>
     public void Cancel()
     {
         var current = Interlocked.Exchange(ref _queryCts, null);
         current?.Cancel();
-        current?.Dispose();
     }
 
-    private static async Task ExecuteSafeAsync(
+    private async Task ExecuteSafeAsync(
         CancellationTokenSource cts,
         Func<CancellationToken, Task> queryAction,
         Action<string> onError)
@@ -63,6 +61,11 @@ public sealed class FilterableQueryCoordinator
         catch (DatabaseOperationException ex)
         {
             onError(ex.UserMessage);
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _queryCts, null, cts);
+            cts.Dispose();
         }
     }
 }

@@ -8,12 +8,12 @@
 *বিশ্ববিদ্যালয়ের শিক্ষার্থীদের একাধিক সেমিস্টার, GPA/CGPA, কোর্স, রুটিন, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট, পরীক্ষা, Markdown নোটস, Pomodoro ফোকাস, ও ক্যালেন্ডার পরিচালনার সম্পূর্ণ অফলাইন ও এনক্রিপ্টেড ডেস্কটপ অ্যাপ।*
 
 [![CampusMate CI](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml/badge.svg)](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml)
-[![Release v1.2.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.2.0)
+[![Release v1.3.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.3.0)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20arm64-18181B?style=flat-square&logo=apple&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20x64-18181B?style=flat-square&logo=windows&logoColor=white)
 ![DotNet](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![SQLCipher](https://img.shields.io/badge/Database-SQLCipher%20AES--256-0F766E?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-183%20Passing-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-186%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
 [**What's Included**](#whats-new--upgraded-across-phases-ixii) ·
@@ -38,9 +38,9 @@ University students often split timetables across PDFs, attendance across spread
 
 - **Local-First Encryption & Zero Forced Cloud:** All academic data lives locally inside SQLCipher-encrypted SQLite (`SQLitePCLRaw.bundle_e_sqlcipher` `2.1.11`) with automatic lossless upgrade from legacy plaintext DBs, POSIX `0600` ACLs (`FileSecurityHelper`), zero telemetry, and opt-in GitHub Releases version checking (`SHA256SUMS.txt` verified).
 - **Bi-Directional E2EE `.cmvault` Cross-Device Sync:** Exchange **AES-256-GCM** encrypted `.cmvault` snapshots across macOS & Windows via any local drive or personal cloud folder (`MergeEncryptedVaultAsync`) backed by immutable `Guid SyncId` columns and `SyncTombstone` delete/rename propagation.
-- **No `.NET` Runtime Needed for End Users (Published `v1.2.0` Self-Contained Sizes):**
-  - **macOS (`osx-arm64`):** `CampusMate.app` = **`123.1 MB` (`117.4 MiB`)** · `.dmg` installer = **`48.6 MB` (`46.4 MiB`)** · portable `.zip` = **`48.3 MB` (`46.0 MiB`)**
-  - **Windows (`win-x64`):** Inno Setup `-setup.exe` wizard = **`37.0 MB` (`35.3 MiB`)** · portable `.zip` = **`49.7 MB` (`47.4 MiB`)** (`CampusMate.exe` installed = **`114.3 MB` / `109.0 MiB`**)
+- **No `.NET` Runtime Needed for End Users (Self-Contained Native Bundles):**
+  - **macOS (`osx-arm64`):** Self-contained `CampusMate.app` inside drag-and-drop `.dmg` or portable `.zip`
+  - **Windows (`win-x64`):** Self-contained `CampusMate.exe` inside Inno Setup `-setup.exe` wizard or portable `.zip`
 - **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Complete 10-theme Light/Dark/System engine preserving **Obsidian (`22.6`)** as default (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) with instant header `<components:ColorThemePicker />`, 10 Settings preview cards, `Cmd+K`/`>` palette switching, **2-second** startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 theme-aware native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
 
 ### What's New & Upgraded Across Phases I–XII + `v1.3.0`
@@ -56,41 +56,41 @@ University students often split timetables across PDFs, attendance across spread
 
 > **সাধারণ ব্যবহারকারী ও শিক্ষার্থীরা কোনো কোডিং বা `.NET SDK` ছাড়াই macOS এবং Windows-এ ইনস্টল করে চালাতে পারবেন।**
 
-### 1. System Requirements & Verified Release Sizes (`v1.2.0` GitHub Release)
+### 1. System Requirements & Storage Layout
 
 | Requirement | macOS Specification | Windows Specification | Notes (বাংলা ব্যাখ্যা) |
 |---|---|---|---|
 | **Hardware** | Apple Silicon (**M1, M2, M3, M4**) | **64-bit x64** PC / Laptop | নিজ নিজ প্ল্যাটফর্মের নেটিভ self-contained বিল্ড |
 | **Operating System** | **macOS 12.0 Monterey** or newer | **Windows 10 / 11 (64-bit)** | GitHub `macos-latest` ও `windows-latest` CI দ্বারা পরীক্ষিত |
-| **Installed App Size** | `CampusMate.app` = **`123.1 MB`** (`117.4 MiB`) | `CampusMate.exe` = **`114.3 MB`** (`109.0 MiB`) | আলাদা `.NET` রানটাইম ইনস্টল করতে হবে না |
-| **Download Archive Size** | `.dmg` = **`48.6 MB`** (`46.4 MiB`) · `.zip` = **`48.3 MB`** (`46.0 MiB`) | `-setup.exe` = **`37.0 MB`** (`35.3 MiB`) · `.zip` = **`49.7 MB`** (`47.4 MiB`) | `37–50 MB` কমপ্রেসড ডাউনলোড সাইজ |
+| **Runtime** | Self-contained `.NET 10` bundled | Self-contained `.NET 10` bundled | আলাদা `.NET` রানটাইম ইনস্টল করতে হবে না |
+| **Package Formats** | `.dmg` Disk Image & Portable `.zip` | `-setup.exe` Setup Wizard & Portable `.zip` | দু'টি প্ল্যাটফর্মেরই ডাউনলোড লিংক নিচে |
 | **User Data Location** | `~/Library/Application Support/CampusMate/` | `%LocalAppData%\CampusMate\` | শতভাগ অফলাইন SQLCipher-এনক্রিপ্টেড ডাটাবেস (`campusmate.db` + `.dbkey`) |
 
-### 2. Download `v1.2.0` Installers (`macOS` & `Windows`)
+### 2. Download `v1.3.0` Installers (`macOS` & `Windows`)
 
-| Package Format | Platform | Published Size (`v1.2.0`) | Direct Download Link |
+| Package Format | Platform | Verification | Direct Download Link |
 |---|---|---|---|
-| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | **`48.6 MB`** (`46.4 MiB`, `48,624,128` B CI) | [**Download `v1.2.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.dmg) |
-| **macOS Portable `.zip`** | macOS (`osx-arm64`) | **`48.3 MB`** (`46.0 MiB`, `48,257,372` B CI) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-osx-arm64.zip) |
-| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | **`37.0 MB`** (`35.3 MiB`, `36,986,071` B CI) | [**Download `v1.2.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64-setup.exe) |
-| **Windows Portable `.zip`** | Windows (`win-x64`) | **`49.7 MB`** (`47.4 MiB`, `49,656,385` B CI; `114.3 MB` `.exe`) | [**Download `v1.2.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/CampusMate-1.2.0-win-x64.zip) |
-| **Verification Checksums** | All | `390` B SHA-256 manifest | [**View `v1.2.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.2.0/SHA256SUMS.txt) |
+| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | `hdiutil verify` + `SHA256SUMS.txt` | [**Download `v1.3.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/CampusMate-1.3.0-osx-arm64.dmg) |
+| **macOS Portable `.zip`** | macOS (`osx-arm64`) | `unzip -tqq` + `SHA256SUMS.txt` | [**Download `v1.3.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/CampusMate-1.3.0-osx-arm64.zip) |
+| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | Inno Setup 6 + `SHA256SUMS.txt` | [**Download `v1.3.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/CampusMate-1.3.0-win-x64-setup.exe) |
+| **Windows Portable `.zip`** | Windows (`win-x64`) | Self-contained `win-x64` + `SHA256SUMS.txt` | [**Download `v1.3.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/CampusMate-1.3.0-win-x64.zip) |
+| **Verification Checksums** | All | SHA-256 manifest | [**View `v1.3.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/SHA256SUMS.txt) |
 
-> **Note:** Pre-built GitHub binaries currently reflect tag `v1.2.0`; building from `main` (`v1.3.0` target) includes all **Phases VIII–XII** upgrades (`SQLCipher`, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` merge sync, `DatabaseErrorTranslator`), `KeepMeSignedIn` session convenience, the **10-Theme ShareBox System**, and **`183 / 183`** passing tests.
+> **Release `v1.3.0` Highlights:** Includes the **10-Theme ShareBox System** (all 20 Light/Dark combinations verified), live **SQLCipher AES-256**, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` bidirectional merge sync, `KeepMeSignedIn` local sessions, hardened lockouts + `DatabaseErrorTranslator`, **`10` additive EF Core migrations**, and **`186 / 186`** passing tests.
 
 ### 3. Install & First Launch (`macOS` & `Windows`)
 
 1. **Install or Upgrade on macOS (`osx-arm64`):**
-   - **From `.dmg`:** Double-click **`CampusMate-1.2.0-osx-arm64.dmg`**, drag **CampusMate** onto **`Applications`** (click **Replace** when upgrading — your `campusmate.db` stays preserved and auto-upgrades cleanly), then eject the disk image.
-   - **From `.zip`:** Extract **`CampusMate-1.2.0-osx-arm64.zip`** and move **`CampusMate.app`** into **`/Applications`**.
+   - **From `.dmg`:** Double-click **`CampusMate-1.3.0-osx-arm64.dmg`**, drag **CampusMate** onto **`Applications`** (click **Replace** when upgrading — your `campusmate.db` stays preserved and auto-upgrades cleanly), then eject the disk image.
+   - **From `.zip`:** Extract **`CampusMate-1.3.0-osx-arm64.zip`** and move **`CampusMate.app`** into **`/Applications`**.
    - **Gatekeeper First-Launch Approval (`macOS 15+` Sequoia & newer):**
      1. Double-click **`CampusMate.app`** in `/Applications` -> click **`Done`** when `"CampusMate" Not Opened` appears (do **not** click `Move to Bin`).
      2. Open Apple **System Settings (`⚙`) -> `Privacy & Security`** -> scroll down to **`Security`** -> click **`Open Anyway`**.
      3. Click **`Open`** and confirm with your Mac password or Touch ID *(on macOS `12–14`, **Right-click -> Open -> Open** works directly)*.
 
 2. **Install or Upgrade on Windows 10/11 (`win-x64`):**
-   - **From Setup Wizard (`-setup.exe`):** Double-click **`CampusMate-1.2.0-win-x64-setup.exe`**, choose install options, and finish. Installs per-user under `%LocalAppData%\Programs\CampusMate\` without touching `%LocalAppData%\CampusMate\campusmate.db`.
-   - **From Portable `.zip`:** Extract **`CampusMate-1.2.0-win-x64.zip`** anywhere and launch **`CampusMate.exe`**.
+   - **From Setup Wizard (`-setup.exe`):** Double-click **`CampusMate-1.3.0-win-x64-setup.exe`**, choose install options, and finish. Installs per-user under `%LocalAppData%\Programs\CampusMate\` without touching `%LocalAppData%\CampusMate\campusmate.db`.
+   - **From Portable `.zip`:** Extract **`CampusMate-1.3.0-win-x64.zip`** anywhere and launch **`CampusMate.exe`**.
    - **SmartScreen First-Launch Approval:** Open-source binaries do not carry a paid Authenticode certificate; click **`More info`** -> **`Run anyway`** once on first launch.
 
 3. **Quick First-Run Workflow (ব্যবহারের সহজ ধাপ):**
@@ -121,7 +121,7 @@ dotnet format CampusMate.sln --verify-no-changes
 dotnet build CampusMate.sln -c Debug --no-restore
 dotnet build CampusMate.sln -c Release --no-restore --no-incremental
 
-# 3. Run all 183 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
+# 3. Run all 186 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
 dotnet test CampusMate.sln -c Debug --no-build
 
 # 4. Verify zero vulnerable transitive NuGet dependencies
@@ -257,22 +257,22 @@ flowchart LR
 | **Runtime & Language** | `.NET 10.0 LTS` · C# (`<Nullable>enable</Nullable>`, `<Deterministic>true</Deterministic>`) | Strict analyzer enforcement (`latest-recommended`, `0` warnings) & self-contained `osx-arm64` / `win-x64` builds |
 | **UI Framework** | `Avalonia UI 12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp 3.119.4` | Native macOS & Windows desktop UI, compiled `x:DataType` bindings, native charts & bounded image decoding |
 | **MVVM & DI** | `CommunityToolkit.Mvvm 8.4.2` · `Microsoft.Extensions.DependencyInjection 10.0.15` | Observable commands, Singletons vs Transient workspaces |
-| **Database & Crypto** | `EF Core 10.0.15` (`Sqlite.Core`) + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11` | `10` relational tables, `9` additive migrations, `12` DB `CHECK` constraints, `SqliteHardeningInterceptor`, AES-256-GCM `.cmvault` sync |
-| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`183 / 183` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
+| **Database & Crypto** | `EF Core 10.0.15` (`Sqlite.Core`) + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11` | `10` relational tables, `10` additive migrations, `12` DB `CHECK` constraints, `SqliteHardeningInterceptor`, AES-256-GCM `.cmvault` sync |
+| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`186 / 186` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
 
 ```text
 CampusMate/
 ├── .github/workflows/                # ci.yml (Docs, macOS & Windows CI) & release.yml (Dual-OS Tag Release)
 ├── CampusMate/                       # Main Avalonia desktop app (240 .cs files, 55 .axaml files)
 │   ├── Assets/                       # CampusMate.icns, campusmate.ico & brand-mark.png
-│   ├── Data/                         # DbContext, CompiledQueries, SqlCipherHelper, Interceptor, 10 Configs, 9 Migrations + Snapshot
+│   ├── Data/                         # DbContext, CompiledQueries, SqlCipherHelper, Interceptor, 10 Configs, 10 Migrations + Snapshot
 │   ├── Infrastructure/               # ServiceRegistration, ViewLocator, ThemeResourceDictionaryBuilder, ThemeResourceHelper, etc. (10 files)
 │   ├── Models/                       # 10 Entities, Auth, AppUpdate, VaultSync, ThemeModels, Calendar, Paging, RiskRadar, Copilot DTOs (38 files)
 │   ├── Services/                     # Auth (600k + Lockout + KeepMeSignedIn), ThemeCatalog, ThemeService, VaultSync, Paging, Backup, etc. (79 files)
 │   ├── Styles/                       # Tokens.axaml, ObsidianLight/Dark, Icons.axaml, AppStyles + Sections/ (9 .axaml files)
 │   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, ThemeOptionVM, Page VMs (19 files)
 │   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. ColorThemePicker/PagerBar/Charts (45 .axaml files)
-├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 183 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
+├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 186 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
 ├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
 ├── scripts/                          # package-macos.sh, package-windows.ps1 & installer-windows.iss
 ├── Directory.Build.props             # EnableNETAnalyzers=true, latest-recommended, Deterministic=true

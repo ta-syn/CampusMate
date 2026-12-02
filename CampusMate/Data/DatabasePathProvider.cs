@@ -112,8 +112,7 @@ public sealed class DatabasePathProvider : IDatabasePathProvider
     private void WriteKeyFileAtomically(string keyValue)
     {
         var tmp = $"{DatabaseKeyFilePath}.{Guid.NewGuid():N}.tmp";
-        File.WriteAllText(tmp, keyValue);
-        FileSecurityHelper.RestrictOwnerOnlyPermissions(tmp);
+        FileSecurityHelper.WriteAllTextRestricted(tmp, keyValue);
         File.Move(tmp, DatabaseKeyFilePath, overwrite: true);
         FileSecurityHelper.RestrictOwnerOnlyPermissions(DatabaseKeyFilePath);
     }

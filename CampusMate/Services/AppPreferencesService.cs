@@ -404,8 +404,7 @@ public sealed class AppPreferencesService : IAppPreferencesService
             }
 
             var json = JsonSerializer.Serialize(payload, JsonOptions);
-            File.WriteAllText(tempPath, json);
-            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempPath);
+            FileSecurityHelper.WriteAllTextRestricted(tempPath, json);
             File.Move(tempPath, _preferencesFilePath, overwrite: true);
             FileSecurityHelper.RestrictOwnerOnlyPermissions(_preferencesFilePath);
         }

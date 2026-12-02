@@ -34,21 +34,6 @@ public interface INoteService
         CancellationToken cancellationToken = default) =>
         GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, cancellationToken);
 
-    async Task<(IReadOnlyList<NoteListItem> Items, bool HasMore)> GetNotesPagedAsync(
-        int limit,
-        string? searchText = null,
-        int? courseFilter = null,
-        NotePinFilter pinFilter = NotePinFilter.All,
-        NoteSortOption sortBy = NoteSortOption.RecentlyUpdated,
-        string? tagFilter = null,
-        CancellationToken cancellationToken = default)
-    {
-        var all = await GetNotesAsync(searchText, courseFilter, pinFilter, sortBy, tagFilter, cancellationToken);
-        var clamped = Math.Max(1, limit);
-        var hasMore = all.Count > clamped;
-        return (hasMore ? all.Take(clamped).ToList() : all, hasMore);
-    }
-
     async Task<PagedResult<NoteListItem>> GetNotesPageAsync(
         int pageNumber,
         int pageSize = 25,

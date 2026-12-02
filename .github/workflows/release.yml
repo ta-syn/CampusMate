@@ -147,19 +147,18 @@ jobs:
           body = textwrap.dedent("""\
           ## CampusMate __TAG__ — macOS Apple Silicon (`osx-arm64`) & Windows (`win-x64`)
 
-          Offline-first Student Life Manager built with **C#**, **.NET 10.0 LTS**, **Avalonia UI 12.2.0**, **MVVM**, **EF Core 10**, and **SQLite (WAL)**.
+          Offline-first Student Life Manager built with **C#**, **.NET 10.0 LTS**, **Avalonia UI 12.2.0**, **MVVM**, **EF Core 10**, **SQLCipher AES-256**, and **AES-256-GCM E2EE Snapshots**.
 
           ### Downloads
           - **macOS (Apple Silicon `M1–M4`):** `CampusMate-__TAG_VERSION__-osx-arm64.dmg` (drag-and-drop installer) or portable `CampusMate-__TAG_VERSION__-osx-arm64.zip`
           - **Windows 10/11 (`64-bit x64`):** `CampusMate-__TAG_VERSION__-win-x64-setup.exe` (Setup Wizard) or portable `CampusMate-__TAG_VERSION__-win-x64.zip` (`CampusMate.exe`)
 
-          ### Highlights
-          - **Obsidian Design System:** Persistent Light / Dark / System (`Auto`) live OS-synced themes with 2-second Obsidian startup splash and zero theme flash
-          - **Smooth Tactile Feedback:** Crisp clockwise reload icon, circular spin animations across Refresh & Check-Updates buttons, tactile `:pressed` scale, and Dashboard `Synced` timestamp
-          - **Offline Auth & Security:** Salted `PBKDF2-SHA256` (`100,000` iter) registration/sign-in, sidebar Sign Out / Lock, and inline **Settings -> Change Password**
-          - **WAL-Safe Backup & Validated Restore:** Online `SqliteConnection.BackupDatabase` export and header/integrity/schema/rollback verified restore inside Settings
-          - **Platform-Aware GitHub Release Update Checker:** Checks `releases/latest` cleanly (macOS selects `.dmg`, Windows selects `.exe`/`.zip`), toggleable on/off inside Settings while preserving `campusmate.db`
-          - **10 Complete Academic Modules + Global Search (`Cmd+K` / `Ctrl+K`):** Dashboard, Student Profile (with offline portrait upload), Courses, Class Routine, Attendance, Assignments, Exams, Notes, Study Planner, and Settings
+          ### What's New in `__TAG__`
+          - **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Full Light / Dark / System (`Auto`) switching across **Obsidian (default)**, `Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Sunset Glow`, `Arctic Teal`, `Champagne`, and `Midnight Ocean` with zero Fluent2 control bleed, synchronized charts/Markdown/popups, header `ColorThemePicker`, and 2-second splash
+          - **Live SQLCipher & Hardened Auth:** Runtime **SQLCipher AES-256** encryption (`.dbkey` + `0600` ACLs + `SqliteHardeningInterceptor`), **`v2$` `600,000`-iteration PBKDF2-SHA256**, persistent 5-attempt lockouts on both password login & Recovery Key resets, and `KeepMeSignedIn` local session convenience
+          - **Bi-Directional E2EE `.cmvault` Sync (`SyncId` + `SyncTombstone`):** Last-Write-Wins multi-device merge across courses, semesters, schedules, attendance, assignments, exams, study tasks, and notes with delete/rename propagation
+          - **Multi-Semester Academic Brain & Paging:** True `Semester` scoping & archives, `AIUB`/`UGC`/`US` GPA & CGPA Gradebook, multi-session + `Excused` attendance skip math, **Academic Risk Radar**, Pomodoro HUD, Markdown Notes, unified **30-day Monthly Calendar Grid**, `.ics` sync, and true `<components:PagerBar />` SQL paging
+          - **Quality Verified:** **`186 / 186` passing automated tests**, `0` warnings across Debug/Release with `latest-recommended` analyzers, and `0` vulnerable NuGet dependencies
 
           ### First Launch Notes (Unsigned / Ad-Hoc Open-Source Builds)
           - **macOS 15+ (Sequoia & newer):** Double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)*

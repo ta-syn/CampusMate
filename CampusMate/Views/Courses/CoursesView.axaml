@@ -119,8 +119,8 @@
                                                   BadgeText="Multi-Term"
                                                   BadgeTone="Accent" />
 
-                        <Grid ColumnDefinitions="1.5*,*,*,Auto,Auto" ColumnSpacing="10">
-                            <components:FormField Grid.Column="0"
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <components:FormField Width="220" Margin="0,0,10,6"
                                                   Label="Semester Name"
                                                   IsRequired="True"
                                                   ErrorMessage="{Binding SemesterNameError}">
@@ -131,32 +131,35 @@
                                          Text="{Binding SemesterNameInput, Mode=TwoWay}" />
                             </components:FormField>
 
-                            <components:FormField Grid.Column="1"
+                            <components:FormField Width="170" Margin="0,0,10,6"
                                                   Label="Start Date (Optional)">
                                 <CalendarDatePicker Classes="cm-date"
+                                                    AutomationProperties.Name="Semester Start Date"
                                                     SelectedDate="{Binding SemesterStartDateInput, Mode=TwoWay}" />
                             </components:FormField>
 
-                            <components:FormField Grid.Column="2"
+                            <components:FormField Width="170" Margin="0,0,12,6"
                                                   Label="End Date (Optional)"
                                                   ErrorMessage="{Binding SemesterDateError}">
                                 <CalendarDatePicker Classes="cm-date"
+                                                    AutomationProperties.Name="Semester End Date"
                                                     SelectedDate="{Binding SemesterEndDateInput, Mode=TwoWay}" />
                             </components:FormField>
 
-                            <CheckBox Grid.Column="3"
-                                      VerticalAlignment="Bottom"
-                                      Margin="0,0,0,8"
+                            <CheckBox VerticalAlignment="Bottom"
+                                      Margin="0,0,12,14"
+                                      AutomationProperties.Name="Mark new semester as current"
                                       IsChecked="{Binding SemesterSetAsCurrent, Mode=TwoWay}"
                                       Content="Current" />
 
-                            <Button Grid.Column="4"
-                                    Classes="primary-btn"
+                            <Button Classes="primary-btn"
                                     VerticalAlignment="Bottom"
+                                    Margin="0,0,0,6"
+                                    AutomationProperties.Name="Add academic semester"
                                     IsEnabled="{Binding !IsSaving}"
                                     Command="{Binding CreateSemesterCommand}"
                                     Content="Add Term" />
-                        </Grid>
+                        </WrapPanel>
 
                         <ItemsControl IsVisible="{Binding HasSemesters}" ItemsSource="{Binding Semesters}">
                             <ItemsControl.ItemsPanel>
@@ -179,6 +182,7 @@
 
                                             <Button Grid.Column="1"
                                                     Classes="secondary-btn compact-btn"
+                                                    AutomationProperties.Name="Set as current semester"
                                                     IsVisible="{Binding !IsCurrent}"
                                                     Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).SetCurrentSemesterCommand}"
                                                     CommandParameter="{Binding}"
@@ -186,12 +190,14 @@
 
                                             <Button Grid.Column="2"
                                                     Classes="secondary-btn compact-btn"
+                                                    AutomationProperties.Name="Archive or unarchive semester"
                                                     Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).ToggleArchiveSemesterCommand}"
                                                     CommandParameter="{Binding}"
                                                     Content="Toggle Archive" />
 
                                             <Button Grid.Column="3"
                                                     Classes="danger-btn compact-btn"
+                                                    AutomationProperties.Name="Delete semester"
                                                     Command="{Binding #CoursesRoot.((vm:CoursesViewModel)DataContext).DeleteSemesterCommand}"
                                                     CommandParameter="{Binding}"
                                                     Content="Delete" />

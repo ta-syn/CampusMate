@@ -200,6 +200,7 @@ public sealed class SemesterService : ISemesterService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
             await EnsureUniqueSemesterNameAsync(context, excludeId: null, normalized.Name, cancellationToken);
 
             var hasAnySemester = await context.Semesters.AnyAsync(cancellationToken);
@@ -228,6 +229,12 @@ public sealed class SemesterService : ISemesterService
             if (isCurrent)
             {
                 await SyncStudentSemesterNameAsync(context, entity.Name, cancellationToken);
+            }
+
+            await tx.CommitAsync(cancellationToken);
+
+            if (isCurrent)
+            {
                 SetWorkspaceSemesterFilter(entity.Id);
             }
 
@@ -263,6 +270,7 @@ public sealed class SemesterService : ISemesterService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
             var existing = await context.Semesters.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
             if (existing is null)
             {
@@ -291,6 +299,8 @@ public sealed class SemesterService : ISemesterService
                 await SyncStudentSemesterNameAsync(context, existing.Name, cancellationToken);
             }
 
+            await tx.CommitAsync(cancellationToken);
+
             if (_activeWorkspaceSemesterId == existing.Id)
             {
                 ActiveSemesterChanged?.Invoke(existing.Id);
@@ -318,6 +328,7 @@ public sealed class SemesterService : ISemesterService
         try
         {
             await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+            await using var tx = await context.Database.BeginTransactionAsync(cancellationToken);
             var target = await context.Semesters.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
             if (target is null)
             {
@@ -331,6 +342,7 @@ public sealed class SemesterService : ISemesterService
             await context.SaveChangesAsync(cancellationToken);
 
             await SyncStudentSemesterNameAsync(context, target.Name, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
             SetWorkspaceSemesterFilter(target.Id);
             SemestersChanged?.Invoke();
             return target;

@@ -116,6 +116,24 @@
         <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
 
+    <!-- Compact Inline Badge Pill (e.g. Monthly Calendar event count pill) -->
+    <Style Selector="Border.cm-badge-pill">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource BadgeCornerRadius}" />
+    </Style>
+    <Style Selector="Border.cm-badge-pill TextBlock.cm-badge-pill-text">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary Border.cm-badge-pill">
+        <Setter Property="Background" Value="{DynamicResource ChoiceTodayActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.cm-choice-btn.active-primary Border.cm-badge-pill TextBlock.cm-badge-pill-text">
+        <Setter Property="Foreground" Value="{DynamicResource ChoiceTodayActiveFgBrush}" />
+    </Style>
+
     <!-- Table & Feedback Patterns -->
     <Style Selector="Border.cm-table-header">
         <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
@@ -129,11 +147,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="14,11" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="Background" Duration="0:0:0.12" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.cm-table-row:pointerover">

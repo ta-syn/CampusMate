@@ -45,6 +45,7 @@
                                         <Button Classes="ghost-btn"
                                                 HorizontalContentAlignment="Stretch"
                                                 Padding="0"
+                                                AutomationProperties.Name="{Binding CourseCode}"
                                                 Command="{Binding EditCommand, RelativeSource={RelativeSource AncestorType=components:RoutineTimeGrid}}"
                                                 CommandParameter="{Binding}">
                                             <Border CornerRadius="8"

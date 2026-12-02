@@ -245,7 +245,6 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
         var loadCts = new CancellationTokenSource();
         var previous = Interlocked.Exchange(ref _loadCts, loadCts);
         previous?.Cancel();
-        previous?.Dispose();
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(loadCts.Token, externalCancellationToken);
         IsLoading = true;
@@ -287,7 +286,6 @@ public abstract class WorkspacePageViewModelBase : PageViewModelBase
     {
         var loadCts = Interlocked.Exchange(ref _loadCts, null);
         loadCts?.Cancel();
-        loadCts?.Dispose();
         QueryCoordinator.Cancel();
     }
 }

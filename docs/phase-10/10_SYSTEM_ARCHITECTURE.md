@@ -25,7 +25,7 @@ flowchart TB
         CALC["Pure Calculators, Partial AcademicValidators, PasswordHasher (v2$ 600k + Lockout)"]
     end
 
-    subgraph Data["Data Layer, EF Core 10 & SQLCipher (10 Configs, 9 Migrations)"]
+    subgraph Data["Data Layer, EF Core 10 & SQLCipher (10 Configs, 10 Migrations)"]
         SVC["EncryptedVaultService (.cmvault Merge Sync), Backup, Advisor, Copilot, Pomodoro, Reminders"]
         CTX["IDbContextFactory<CampusMateDbContext> + CampusMateCompiledQueries + SqliteQueryExtensions + SqliteHardeningInterceptor"]
         DB[("SQLCipher AES-256 WAL + .dbkey + .prefs.json + profiles.json")]

@@ -96,7 +96,9 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             DeleteQuietly(tempDbPath);
+            SqliteCipherHelper.DeleteSidecars(tempDbPath);
             DeleteQuietly(tempOutPath);
         }
     }
@@ -151,10 +153,14 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
 
             var peerOptions = new DbContextOptionsBuilder<CampusMateDbContext>()
                 .UseSqlite(peerConnStr)
+                .AddInterceptors(SqliteHardeningInterceptor.Instance)
                 .Options;
 
+            SqliteHardeningInterceptor.EnsureInitialized();
             await using var peerDb = new CampusMateDbContext(peerOptions);
+            await ValidatePeerDatabaseIntegrityAsync(peerConnStr, checkForeignKeys: false, cancellationToken).ConfigureAwait(false);
             await peerDb.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await ValidatePeerDatabaseIntegrityAsync(peerConnStr, checkForeignKeys: true, cancellationToken).ConfigureAwait(false);
 
             var peerSemesters = await peerDb.Semesters.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
             var peerCourses = await peerDb.Courses.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -185,6 +191,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
             // 1. Merge Semesters (matched by immutable SyncId first, falling back to Name NOCASE)
             var localSemesters = await localDb.Semesters.ToListAsync(cancellationToken).ConfigureAwait(false);
             var semesterIdMap = new Dictionary<int, int>();
+            var pendingSemesters = new List<(int PeerId, Semester Entity)>();
             foreach (var pSem in peerSemesters)
             {
                 if (IsLocallyTombstonedNewer(nameof(Semester), pSem.SyncId, pSem.UpdatedAt))
@@ -211,8 +218,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     };
                     localDb.Semesters.Add(created);
                     localSemesters.Add(created);
-                    await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                    semesterIdMap[pSem.Id] = created.Id;
+                    pendingSemesters.Add((pSem.Id, created));
                     inserted++;
                 }
                 else
@@ -237,10 +243,15 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                 }
             }
             await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (peerId, entity) in pendingSemesters)
+            {
+                semesterIdMap[peerId] = entity.Id;
+            }
 
             // 2. Merge Courses (matched by SyncId first, falling back to SemesterId? + CourseCode NOCASE)
             var localCourses = await localDb.Courses.ToListAsync(cancellationToken).ConfigureAwait(false);
             var courseIdMap = new Dictionary<int, int>();
+            var pendingCourses = new List<(int PeerId, Course Entity)>();
             foreach (var pCourse in peerCourses)
             {
                 if (IsLocallyTombstonedNewer(nameof(Course), pCourse.SyncId, pCourse.UpdatedAt))
@@ -278,8 +289,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     };
                     localDb.Courses.Add(created);
                     localCourses.Add(created);
-                    await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                    courseIdMap[pCourse.Id] = created.Id;
+                    pendingCourses.Add((pCourse.Id, created));
                     inserted++;
                 }
                 else
@@ -309,15 +319,19 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                 }
             }
             await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (peerId, entity) in pendingCourses)
+            {
+                courseIdMap[peerId] = entity.Id;
+            }
 
             // 3. Merge ClassSchedules (SyncId first, conflict-checked against weekday overlap)
             var localSchedules = await localDb.ClassSchedules.ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var pSched in peerSchedules)
             {
-                if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.CreatedAt) ||
+                if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt) ||
                     !courseIdMap.TryGetValue(pSched.CourseId, out var localCourseId))
                 {
-                    if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.CreatedAt))
+                    if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt))
                     {
                         skipped++;
                     }
@@ -351,19 +365,32 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         StartTime = pSched.StartTime,
                         EndTime = pSched.EndTime,
                         Room = pSched.Room,
-                        CreatedAt = pSched.CreatedAt
+                        CreatedAt = pSched.CreatedAt,
+                        UpdatedAt = pSched.UpdatedAt
                     };
                     localDb.ClassSchedules.Add(created);
                     localSchedules.Add(created);
                     inserted++;
                 }
-                else if (IsPeerNewer(pSched.CreatedAt, match.CreatedAt))
+                else if (IsPeerNewer(pSched.UpdatedAt, match.UpdatedAt))
                 {
+                    var overlapsOther = localSchedules.Any(s =>
+                        !ReferenceEquals(s, match) &&
+                        s.DayOfWeek == pSched.DayOfWeek &&
+                        pSched.StartTime < s.EndTime &&
+                        pSched.EndTime > s.StartTime);
+                    if (overlapsOther)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
                     match.DayOfWeek = pSched.DayOfWeek;
                     match.StartTime = pSched.StartTime;
                     match.EndTime = pSched.EndTime;
                     match.Room = pSched.Room;
                     match.SessionKind = pSched.SessionKind;
+                    match.UpdatedAt = pSched.UpdatedAt;
                     updated++;
                 }
                 else
@@ -376,7 +403,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
             var localAttendances = await localDb.Attendances.ToListAsync(cancellationToken).ConfigureAwait(false);
             foreach (var pAtt in peerAttendances)
             {
-                if (IsLocallyTombstonedNewer(nameof(Attendance), pAtt.SyncId, pAtt.CreatedAt))
+                if (IsLocallyTombstonedNewer(nameof(Attendance), pAtt.SyncId, pAtt.UpdatedAt))
                 {
                     skipped++;
                     continue;
@@ -403,17 +430,18 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         SessionType = pAtt.SessionType,
                         Status = pAtt.Status,
                         Remarks = pAtt.Remarks,
-                        CreatedAt = pAtt.CreatedAt
+                        CreatedAt = pAtt.CreatedAt,
+                        UpdatedAt = pAtt.UpdatedAt
                     };
                     localDb.Attendances.Add(created);
                     localAttendances.Add(created);
                     inserted++;
                 }
-                else if (IsPeerNewer(pAtt.CreatedAt, match.CreatedAt))
+                else if (IsPeerNewer(pAtt.UpdatedAt, match.UpdatedAt))
                 {
                     match.Status = pAtt.Status;
                     match.Remarks = pAtt.Remarks;
-                    match.CreatedAt = pAtt.CreatedAt;
+                    match.UpdatedAt = pAtt.UpdatedAt;
                     updated++;
                 }
                 else
@@ -425,6 +453,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
             // 5. Merge Assignments (SyncId first, falling back to CourseId + Title NOCASE)
             var localAssignments = await localDb.Assignments.ToListAsync(cancellationToken).ConfigureAwait(false);
             var assignmentIdMap = new Dictionary<int, int>();
+            var pendingAssignments = new List<(int PeerId, Assignment Entity)>();
             foreach (var pAssign in peerAssignments)
             {
                 if (IsLocallyTombstonedNewer(nameof(Assignment), pAssign.SyncId, pAssign.UpdatedAt))
@@ -463,8 +492,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     };
                     localDb.Assignments.Add(created);
                     localAssignments.Add(created);
-                    await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                    assignmentIdMap[pAssign.Id] = created.Id;
+                    pendingAssignments.Add((pAssign.Id, created));
                     inserted++;
                 }
                 else
@@ -490,13 +518,19 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     }
                 }
             }
+            await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (peerId, entity) in pendingAssignments)
+            {
+                assignmentIdMap[peerId] = entity.Id;
+            }
 
             // 6. Merge Exams (SyncId first, falling back to CourseId + ExamType + Title NOCASE)
             var localExams = await localDb.Exams.ToListAsync(cancellationToken).ConfigureAwait(false);
             var examIdMap = new Dictionary<int, int>();
+            var pendingExams = new List<(int PeerId, Exam Entity)>();
             foreach (var pExam in peerExams)
             {
-                if (IsLocallyTombstonedNewer(nameof(Exam), pExam.SyncId, pExam.CreatedAt))
+                if (IsLocallyTombstonedNewer(nameof(Exam), pExam.SyncId, pExam.UpdatedAt))
                 {
                     skipped++;
                     continue;
@@ -529,18 +563,18 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         ObtainedMarks = pExam.ObtainedMarks,
                         MaxMarks = pExam.MaxMarks,
                         WeightPercentage = pExam.WeightPercentage,
-                        CreatedAt = pExam.CreatedAt
+                        CreatedAt = pExam.CreatedAt,
+                        UpdatedAt = pExam.UpdatedAt
                     };
                     localDb.Exams.Add(created);
                     localExams.Add(created);
-                    await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                    examIdMap[pExam.Id] = created.Id;
+                    pendingExams.Add((pExam.Id, created));
                     inserted++;
                 }
                 else
                 {
                     examIdMap[pExam.Id] = match.Id;
-                    if (IsPeerNewer(pExam.CreatedAt, match.CreatedAt))
+                    if (IsPeerNewer(pExam.UpdatedAt, match.UpdatedAt))
                     {
                         match.Title = pExam.Title;
                         match.ExamDate = pExam.ExamDate;
@@ -551,6 +585,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         match.ObtainedMarks = pExam.ObtainedMarks;
                         match.MaxMarks = pExam.MaxMarks;
                         match.WeightPercentage = pExam.WeightPercentage;
+                        match.UpdatedAt = pExam.UpdatedAt;
                         updated++;
                     }
                     else
@@ -558,6 +593,11 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         skipped++;
                     }
                 }
+            }
+            await localDb.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var (peerId, entity) in pendingExams)
+            {
+                examIdMap[peerId] = entity.Id;
             }
 
             // 7. Merge Notes (SyncId first, falling back to CourseId? + Title NOCASE)
@@ -722,11 +762,11 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                         nameof(StudyTask) => TryRemoveBySyncId(localDb.StudyTasks, localTasks, pTomb.EntitySyncId, t => t.SyncId, t => t.UpdatedAt, pTomb.DeletedAtUtc),
                         nameof(Note) => TryRemoveBySyncId(localDb.Notes, localNotes, pTomb.EntitySyncId, n => n.SyncId, n => n.UpdatedAt, pTomb.DeletedAtUtc),
                         nameof(Exam) => !localTasks.Any(st => st.ExamId.HasValue && localExams.Any(e => e.SyncId == pTomb.EntitySyncId && e.Id == st.ExamId.Value)) &&
-                                        TryRemoveBySyncId(localDb.Exams, localExams, pTomb.EntitySyncId, e => e.SyncId, e => e.CreatedAt, pTomb.DeletedAtUtc),
+                                        TryRemoveBySyncId(localDb.Exams, localExams, pTomb.EntitySyncId, e => e.SyncId, e => e.UpdatedAt, pTomb.DeletedAtUtc),
                         nameof(Assignment) => !localTasks.Any(st => st.AssignmentId.HasValue && localAssignments.Any(a => a.SyncId == pTomb.EntitySyncId && a.Id == st.AssignmentId.Value)) &&
                                               TryRemoveBySyncId(localDb.Assignments, localAssignments, pTomb.EntitySyncId, a => a.SyncId, a => a.UpdatedAt, pTomb.DeletedAtUtc),
-                        nameof(Attendance) => TryRemoveBySyncId(localDb.Attendances, localAttendances, pTomb.EntitySyncId, a => a.SyncId, a => a.CreatedAt, pTomb.DeletedAtUtc),
-                        nameof(ClassSchedule) => TryRemoveBySyncId(localDb.ClassSchedules, localSchedules, pTomb.EntitySyncId, s => s.SyncId, s => s.CreatedAt, pTomb.DeletedAtUtc),
+                        nameof(Attendance) => TryRemoveBySyncId(localDb.Attendances, localAttendances, pTomb.EntitySyncId, a => a.SyncId, a => a.UpdatedAt, pTomb.DeletedAtUtc),
+                        nameof(ClassSchedule) => TryRemoveBySyncId(localDb.ClassSchedules, localSchedules, pTomb.EntitySyncId, s => s.SyncId, s => s.UpdatedAt, pTomb.DeletedAtUtc),
                         nameof(Course) => TryRemoveCourseIfChildFree(localDb, localCourses, localSchedules, localAttendances, localAssignments, localExams, pTomb),
                         nameof(Semester) => TryRemoveSemesterIfChildFree(localDb, localSemesters, localCourses, pTomb),
                         _ => false
@@ -748,6 +788,37 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
         {
             SqliteConnection.ClearAllPools();
             DeleteQuietly(tempDbPath);
+            SqliteCipherHelper.DeleteSidecars(tempDbPath);
+        }
+    }
+
+    private static async Task ValidatePeerDatabaseIntegrityAsync(
+        string connectionString,
+        bool checkForeignKeys,
+        CancellationToken cancellationToken)
+    {
+        await using var conn = new SqliteConnection(connectionString);
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        await using (var integrityCmd = conn.CreateCommand())
+        {
+            integrityCmd.CommandText = "PRAGMA integrity_check;";
+            var result = (await integrityCmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))?.ToString();
+            if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InputValidationException($"The selected .cmvault database failed integrity verification ({result}).");
+            }
+        }
+
+        if (checkForeignKeys)
+        {
+            await using var fkCmd = conn.CreateCommand();
+            fkCmd.CommandText = "PRAGMA foreign_key_check;";
+            await using var reader = await fkCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                throw new InputValidationException("The selected .cmvault database failed referential foreign-key verification.");
+            }
         }
     }
 
@@ -883,8 +954,7 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                 CryptographicOperations.ZeroMemory(key);
             }
 
-            await File.WriteAllBytesAsync(tempDbPath, plaintext, cancellationToken).ConfigureAwait(false);
-            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempDbPath);
+            await FileSecurityHelper.WriteAllBytesRestrictedAsync(tempDbPath, plaintext, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

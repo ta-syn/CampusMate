@@ -474,9 +474,26 @@ public sealed class DashboardViewModel : WorkspacePageViewModelBase
             return false;
         }
 
-        await _advisorService.ApplySuggestionAsync(suggestion, cancellationToken);
-        AdvisorFeedbackMessage = $"Scheduled \"{suggestion.DraftTitle}\" ({suggestion.ScheduleBadge}) in Study Planner.";
-        await LoadDashboardAsync(cancellationToken: cancellationToken);
-        return true;
+        try
+        {
+            await _advisorService.ApplySuggestionAsync(suggestion, cancellationToken);
+            AdvisorFeedbackMessage = $"Scheduled \"{suggestion.DraftTitle}\" ({suggestion.ScheduleBadge}) in Study Planner.";
+            await LoadDashboardAsync(cancellationToken: cancellationToken);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (InputValidationException ex)
+        {
+            AdvisorFeedbackMessage = ex.UserMessage;
+            return false;
+        }
+        catch (Exception ex)
+        {
+            AdvisorFeedbackMessage = $"Unable to schedule study suggestion: {ex.Message}";
+            return false;
+        }
     }
 }

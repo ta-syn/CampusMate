@@ -7,7 +7,8 @@
 
     <Border Classes="cm-card">
         <StackPanel Spacing="18">
-            <components:SectionHeader Title="{Binding FormTitle}"
+            <components:SectionHeader Margin="0,0,36,0"
+                                      Title="{Binding FormTitle}"
                                       Subtitle="Fields marked with * are required and verified before saving to SQLite"
                                       BadgeText="{Binding FormModeBadge}"
                                       BadgeTone="Primary" />

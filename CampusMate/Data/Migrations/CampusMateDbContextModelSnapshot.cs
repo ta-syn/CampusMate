@@ -124,6 +124,9 @@ namespace CampusMate.Data.Migrations
                     b.Property<Guid>("SyncId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClassDate");
@@ -173,6 +176,9 @@ namespace CampusMate.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("SyncId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -310,6 +316,9 @@ namespace CampusMate.Data.Migrations
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<double?>("WeightPercentage")

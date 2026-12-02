@@ -132,21 +132,25 @@
 
                                                 <Button Grid.Column="1"
                                                         Classes="secondary-btn compact-btn"
+                                                        AutomationProperties.Name="Mark today's class present"
                                                         Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkPresentCommand}"
                                                         CommandParameter="{Binding}"
                                                         Content="Present" />
                                                 <Button Grid.Column="2"
                                                         Classes="secondary-btn compact-btn"
+                                                        AutomationProperties.Name="Mark today's class absent"
                                                         Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkAbsentCommand}"
                                                         CommandParameter="{Binding}"
                                                         Content="Absent" />
                                                 <Button Grid.Column="3"
                                                         Classes="secondary-btn compact-btn"
+                                                        AutomationProperties.Name="Mark today's class late"
                                                         Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkLateCommand}"
                                                         CommandParameter="{Binding}"
                                                         Content="Late" />
                                                 <Button Grid.Column="4"
                                                         Classes="secondary-btn compact-btn"
+                                                        AutomationProperties.Name="Mark today's class excused"
                                                         Command="{Binding #AttendanceRoot.((vm:AttendanceViewModel)DataContext).QuickMarkExcusedCommand}"
                                                         CommandParameter="{Binding}"
                                                         Content="Excused" />

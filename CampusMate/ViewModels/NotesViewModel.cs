@@ -1019,19 +1019,31 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
             safeTitle = "study-note";
         }
 
-        var md = _dataExportService.BuildNoteMarkdown(item);
-        var saved = await _dataExportService.ExportTextWithPickerAsync(
-            $"{safeTitle}.md",
-            "Export Markdown Note",
-            "md",
-            "Markdown Document",
-            md,
-            cancellationToken);
-        if (saved)
+        try
         {
-            ShowSuccess($"Exported \"{item.Title}\" as Markdown (.md).");
-        }
+            var md = _dataExportService.BuildNoteMarkdown(item);
+            var saved = await _dataExportService.ExportTextWithPickerAsync(
+                $"{safeTitle}.md",
+                "Export Markdown Note",
+                "md",
+                "Markdown Document",
+                md,
+                cancellationToken);
+            if (saved)
+            {
+                ShowSuccess($"Exported \"{item.Title}\" as Markdown (.md).");
+            }
 
-        return saved;
+            return saved;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Unable to export note as Markdown: {ex.Message}");
+            return false;
+        }
     }
 }

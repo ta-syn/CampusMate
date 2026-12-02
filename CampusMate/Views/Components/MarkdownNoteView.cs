@@ -36,6 +36,10 @@ public sealed class MarkdownNoteView : Border
         base.OnAttachedToVisualTree(e);
         _themeSubscription?.Dispose();
         _themeSubscription = ThemeResourceHelper.AttachThemeRefresh(this, RebuildBlocks);
+        if (!string.IsNullOrWhiteSpace(MarkdownText))
+        {
+            RebuildBlocks();
+        }
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -92,7 +96,6 @@ public sealed class MarkdownNoteView : Border
         {
             Height = 1,
             Margin = new Thickness(0, 4),
-            [!BackgroundProperty] = this[!BorderBrushProperty],
             Background = ResolveBrush("BorderSubtleBrush", Brushes.DimGray)
         },
         MarkdownParagraphBlock p => BuildRichText(p.Inlines, 14, FontWeight.Normal),

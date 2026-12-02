@@ -79,10 +79,13 @@ public partial class FeedbackBanner : UserControl
         }
     }
 
+    private IDisposable? _themeSubscription;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        _themeSubscription?.Dispose();
+        _themeSubscription = CampusMate.Infrastructure.ThemeResourceHelper.AttachThemeRefresh(this, ApplyThemeToneIcon);
         ApplyThemeToneIcon();
         ScheduleAutoDismissIfNeeded();
     }
@@ -90,13 +93,9 @@ public partial class FeedbackBanner : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        ActualThemeVariantChanged -= OnActualThemeVariantChanged;
+        _themeSubscription?.Dispose();
+        _themeSubscription = null;
         StopAutoDismissTimer();
-    }
-
-    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
-    {
-        ApplyThemeToneIcon();
     }
 
     private void UpdateVisualState()

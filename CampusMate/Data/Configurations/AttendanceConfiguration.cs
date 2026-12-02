@@ -26,6 +26,7 @@ public sealed class AttendanceConfiguration : IEntityTypeConfiguration<Attendanc
 
         builder.Property(a => a.Remarks).HasMaxLength(300);
         builder.Property(a => a.CreatedAt).IsRequired();
+        builder.Property(a => a.UpdatedAt).IsRequired();
 
         // Enforce at most one attendance entry per course per calendar date per session type
         // so Lecture and Lab on the same day never overwrite each other.

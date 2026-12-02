@@ -45,7 +45,9 @@
                                     <Ellipse Grid.Column="0"
                                              Width="12"
                                              Height="12"
-                                             Fill="{Binding ActivePrimarySwatchBrush}"
+                                             Fill="{DynamicResource PrimaryBrush}"
+                                             Stroke="{DynamicResource BorderBrush}"
+                                             StrokeThickness="0.8"
                                              VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                                         <TextBlock FontSize="12.5"
@@ -264,7 +266,7 @@
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Text="Store this 24-character key safely. It lets you reset a forgotten password locally without internet:" />
-                                    <SelectableTextBlock FontFamily="Consolas, SF Mono, monospace"
+                                    <SelectableTextBlock FontFamily="{StaticResource MonoFontFamily}"
                                                          FontSize="14.5"
                                                          FontWeight="SemiBold"
                                                          Text="{Binding GeneratedRecoveryKey}" />
@@ -308,10 +310,12 @@
                                             Spacing="10">
                                     <Button Classes="secondary-btn"
                                             IsCancel="True"
+                                            AutomationProperties.Name="Cancel recovery key regeneration"
                                             IsEnabled="{Binding !IsBusy}"
                                             Command="{Binding CancelRecoveryFormCommand}"
                                             Content="Cancel" />
                                     <Button Classes="primary-btn"
+                                            AutomationProperties.Name="Generate new offline recovery key"
                                             IsEnabled="{Binding !IsBusy}"
                                             Command="{Binding RegenerateRecoveryKeyCommand}"
                                             Content="Generate New Key" />

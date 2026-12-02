@@ -16,6 +16,7 @@ public sealed class ClassSchedule
     public string Room { get; set; } = string.Empty;
     public AttendanceSessionType SessionKind { get; set; } = AttendanceSessionType.Lecture;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public Course Course { get; set; } = null!;
 }

@@ -36,6 +36,7 @@ public sealed class AuthService : IAuthService
     private readonly IAppPreferencesService? _preferencesService;
     private readonly string? _databaseFilePath;
     private readonly string? _sessionFilePath;
+    private readonly string? _recoveryThrottleFilePath;
     private readonly object _recoveryThrottleLock = new();
     private readonly object _sessionFileLock = new();
     private readonly Dictionary<string, (int FailedAttempts, DateTime? LockoutUntilUtc)> _recoveryAttemptState = new(StringComparer.OrdinalIgnoreCase);
@@ -55,6 +56,10 @@ public sealed class AuthService : IAuthService
         _sessionFilePath = string.IsNullOrWhiteSpace(_databaseFilePath)
             ? null
             : $"{_databaseFilePath}.session.json";
+        _recoveryThrottleFilePath = string.IsNullOrWhiteSpace(_databaseFilePath)
+            ? null
+            : $"{_databaseFilePath}.recovery-throttle.json";
+        LoadRecoveryThrottleUnsafe();
     }
 
     public Student? CurrentStudent => _currentStudent;
@@ -530,6 +535,7 @@ public sealed class AuthService : IAuthService
                     {
                         _recoveryAttemptState[trimmedId] = (nextCount, null);
                     }
+                    SaveRecoveryThrottleUnsafe();
                 }
 
                 throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
@@ -540,7 +546,10 @@ public sealed class AuthService : IAuthService
 
             lock (_recoveryThrottleLock)
             {
-                _recoveryAttemptState.Remove(trimmedId);
+                if (_recoveryAttemptState.Remove(trimmedId))
+                {
+                    SaveRecoveryThrottleUnsafe();
+                }
             }
 
             var (hash, salt) = PasswordHasher.CreateHash(newPassword);
@@ -769,8 +778,7 @@ public sealed class AuthService : IAuthService
             }
 
             var json = JsonSerializer.Serialize(payload, SessionJsonOptions);
-            File.WriteAllText(tempPath, json);
-            FileSecurityHelper.RestrictOwnerOnlyPermissions(tempPath);
+            FileSecurityHelper.WriteAllTextRestricted(tempPath, json);
             File.Move(tempPath, _sessionFilePath, overwrite: true);
             FileSecurityHelper.RestrictOwnerOnlyPermissions(_sessionFilePath);
         }
@@ -873,4 +881,84 @@ public sealed class AuthService : IAuthService
         public string NonceBase64 { get; set; } = string.Empty;
         public string ProofHex { get; set; } = string.Empty;
     }
+
+    private void LoadRecoveryThrottleUnsafe()
+    {
+        if (string.IsNullOrWhiteSpace(_recoveryThrottleFilePath) || !File.Exists(_recoveryThrottleFilePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var json = File.ReadAllText(_recoveryThrottleFilePath);
+            var parsed = JsonSerializer.Deserialize<Dictionary<string, RecoveryThrottleEntry>>(json);
+            if (parsed is null)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            lock (_recoveryThrottleLock)
+            {
+                foreach (var (key, entry) in parsed)
+                {
+                    if (!string.IsNullOrWhiteSpace(key) &&
+                        (entry.FailedAttempts > 0 || (entry.LockoutUntilUtc is { } u && u > now)))
+                    {
+                        _recoveryAttemptState[key] = (entry.FailedAttempts, entry.LockoutUntilUtc);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not load recovery throttle file '{_recoveryThrottleFilePath}': {ex.Message}");
+        }
+    }
+
+    private void SaveRecoveryThrottleUnsafe()
+    {
+        if (string.IsNullOrWhiteSpace(_recoveryThrottleFilePath))
+        {
+            return;
+        }
+
+        var tempPath = $"{_recoveryThrottleFilePath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            var directory = Path.GetDirectoryName(_recoveryThrottleFilePath);
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var snapshot = _recoveryAttemptState.ToDictionary(
+                kv => kv.Key,
+                kv => new RecoveryThrottleEntry(kv.Value.FailedAttempts, kv.Value.LockoutUntilUtc),
+                StringComparer.OrdinalIgnoreCase);
+
+            var json = JsonSerializer.Serialize(snapshot, SessionJsonOptions);
+            FileSecurityHelper.WriteAllTextRestricted(tempPath, json);
+            File.Move(tempPath, _recoveryThrottleFilePath, overwrite: true);
+            FileSecurityHelper.RestrictOwnerOnlyPermissions(_recoveryThrottleFilePath);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"Could not save recovery throttle file '{_recoveryThrottleFilePath}': {ex.Message}");
+            try
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+            catch
+            {
+                // Ignore temp cleanup races.
+            }
+        }
+    }
+
+    private sealed record RecoveryThrottleEntry(int FailedAttempts, DateTime? LockoutUntilUtc);
 }

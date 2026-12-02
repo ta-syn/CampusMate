@@ -94,7 +94,9 @@ public sealed class StudyHoursDonutChart : Control
         var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
         var subTypeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Medium);
 
-        var ringDiameter = Math.Clamp(bounds.Height - 18, 68, 110);
+        var ringDiameter = bounds.Width < 280
+            ? Math.Clamp(bounds.Height - 24, 56, 86)
+            : Math.Clamp(bounds.Height - 18, 68, 110);
         var ringRadius = ringDiameter / 2.0;
         const double strokeWidth = 14.0;
         var center = new Point(14 + ringRadius, bounds.Height / 2.0);
@@ -177,8 +179,9 @@ public sealed class StudyHoursDonutChart : Control
         var centerText = new FormattedText(centerLabelStr, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 13, textBrush);
         context.DrawText(centerText, new Point(center.X - centerText.Width / 2, center.Y - centerText.Height / 2));
 
-        // Right-hand compact legend
-        var legendX = center.X + ringRadius + 18;
+        // Right-hand compact legend (with ellipsis trimming so narrow panels never clip outside bounds)
+        var legendX = center.X + ringRadius + 16;
+        var legendMaxWidth = Math.Max(48, bounds.Width - legendX - 10);
         var rowY = 12.0;
         foreach (var item in items.Take(5))
         {
@@ -191,7 +194,12 @@ public sealed class StudyHoursDonutChart : Control
             context.DrawEllipse(new SolidColorBrush(dotColor), null, new Point(legendX + 4, rowY + 7), 4, 4);
 
             var labelStr = $"{item.CourseCode} · {item.HoursDisplay}";
-            var rowText = new FormattedText(labelStr, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, subTypeface, 11, textBrush);
+            var rowText = new FormattedText(labelStr, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, subTypeface, 11, textBrush)
+            {
+                MaxTextWidth = Math.Max(32, legendMaxWidth - 14),
+                MaxLineCount = 1,
+                Trimming = TextTrimming.CharacterEllipsis
+            };
             context.DrawText(rowText, new Point(legendX + 14, rowY));
 
             rowY += 22;

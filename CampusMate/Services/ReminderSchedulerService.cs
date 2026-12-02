@@ -92,7 +92,6 @@ public sealed class ReminderSchedulerService : IReminderSchedulerService
         var (_, assignments) = await _assignmentService.GetAssignmentOverviewAsync(nowLocal, cancellationToken).ConfigureAwait(false);
         var (_, exams) = await _examService.GetExamOverviewAsync(nowLocal, cancellationToken).ConfigureAwait(false);
         var (attendanceSummaries, _) = await _attendanceService.GetAttendanceSummariesAsync(cancellationToken).ConfigureAwait(false);
-        var globalTarget = _preferencesService.LoadTargetAttendancePercent();
 
         var newlyTriggeredForDesktop = new List<(string Title, string Message)>();
 

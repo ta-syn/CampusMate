@@ -275,5 +275,12 @@ public sealed class PhaseTenDatabaseAndSecurityTests : IDisposable
         var blockedValidEx = await Assert.ThrowsAsync<InputValidationException>(() =>
             auth.ResetPasswordWithRecoveryKeyAsync("24-11223-1", realRecoveryKey, "New@Pass2026", "New@Pass2026", ct));
         Assert.Contains("Wait", blockedValidEx.GetFieldError("RecoveryKey"), StringComparison.OrdinalIgnoreCase);
+
+        // Cold restart: a brand-new AuthService instance over the same database must STILL honor the persisted throttle
+        var restartedProvider = CreateWorkspace(dbPath);
+        var restartedAuth = restartedProvider.GetRequiredService<IAuthService>();
+        var coldRestartEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            restartedAuth.ResetPasswordWithRecoveryKeyAsync("24-11223-1", realRecoveryKey, "New@Pass2026", "New@Pass2026", ct));
+        Assert.Contains("Wait", coldRestartEx.GetFieldError("RecoveryKey"), StringComparison.OrdinalIgnoreCase);
     }
 }

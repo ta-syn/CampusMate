@@ -18,6 +18,9 @@
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
     </Style>
 
     <Style Selector="TextBox.cm-input:pointerover /template/ Border#PART_BorderElement">
@@ -49,6 +52,18 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
+    <Style Selector="ComboBox.cm-select /template/ Border#Background">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
+
+    <Style Selector="ComboBox.cm-select /template/ Border#HighlightBackground">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
+
     <Style Selector="ComboBox.cm-select:pointerover /template/ Border#Background">
         <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
@@ -68,12 +83,33 @@
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
     </Style>
+    <Style Selector="ComboBoxItem /template/ ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
 
     <Style Selector="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
     </Style>
-
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
     <Style Selector="CheckBox:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+    </Style>
+
+    <Style Selector="ToggleSwitch">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="ToggleSwitch /template/ Border#SwitchKnobBounds">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
+    <Style Selector="ToggleSwitch:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
     </Style>
 
@@ -94,11 +130,6 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
         <Setter Property="Padding" Value="10,5" />
-        <Setter Property="Transitions">
-            <Transitions>
-                <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-            </Transitions>
-        </Setter>
     </Style>
 
     <Style Selector="Border.search-shell:pointerover">
@@ -130,6 +161,9 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="MinHeight" Value="24" />
         <Setter Property="Padding" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
     </Style>
 
     <Style Selector="TextBox.search-input:pointerover /template/ Border#PART_BorderElement">
@@ -172,22 +206,42 @@
 
     <Style Selector="TimePicker.cm-time">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
+    </Style>
+    <Style Selector="TimePicker.cm-time /template/ Button#FlyoutButton">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
     </Style>
     <Style Selector="TimePicker.cm-time:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
     </Style>
+    <Style Selector="TimePicker.cm-time:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
 
     <Style Selector="CalendarDatePicker.cm-date">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
     </Style>
+    <Style Selector="CalendarDatePicker.cm-date /template/ Border#Background">
+        <Setter Property="Transitions">
+            <Transitions />
+        </Setter>
+    </Style>
     <Style Selector="CalendarDatePicker.cm-date:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}" />
+    </Style>
+    <Style Selector="CalendarDatePicker.cm-date:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
     </Style>
 
     <!-- Virtualized flat ListBox container preserving clean card/table row templates -->

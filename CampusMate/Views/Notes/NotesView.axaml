@@ -113,8 +113,8 @@
                                            Text="{Binding TagsDisplay}" />
                             </StackPanel>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                                <Button Classes="primary-btn compact-btn"
+                            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button Classes="primary-btn compact-btn" Margin="0,0,8,4"
                                         AutomationProperties.Name="Generate study flashcards"
                                         ToolTip.Tip="Generate active-recall Q&amp;A flashcards from this note"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).GenerateFlashcardsCommand}"
@@ -124,26 +124,26 @@
                                         <TextBlock Text="Flashcards" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="secondary-btn compact-btn"
+                                <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
                                         AutomationProperties.Name="Export note as Markdown"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).ExportNoteMarkdownCommand}"
                                         CommandParameter="{Binding}"
                                         Content="Export .md" />
-                                <Button Classes="secondary-btn compact-btn"
+                                <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
                                         AutomationProperties.Name="Pin or unpin opened note"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).TogglePinCommand}"
                                         CommandParameter="{Binding}"
                                         Content="{Binding PinActionLabel}" />
-                                <Button Classes="secondary-btn compact-btn"
+                                <Button Classes="secondary-btn compact-btn" Margin="0,0,8,4"
                                         AutomationProperties.Name="Edit opened note"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).BeginEditNoteCommand}"
                                         CommandParameter="{Binding}"
                                         Content="Edit Note" />
-                                <Button Classes="secondary-btn compact-btn"
+                                <Button Classes="secondary-btn compact-btn" Margin="0,0,0,4"
                                         AutomationProperties.Name="Close note reader"
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).CloseReaderCommand}"
                                         Content="Close" />
-                            </StackPanel>
+                            </WrapPanel>
                         </Grid>
 
                         <Border Classes="cm-elevated-card" Padding="18">

@@ -246,7 +246,8 @@ public sealed class ClassRoutineService : IClassRoutineService
                 EndTime = normalized.EndTime,
                 Room = normalized.Room,
                 SessionKind = normalized.SessionKind,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             context.ClassSchedules.Add(entity);
@@ -308,6 +309,7 @@ public sealed class ClassRoutineService : IClassRoutineService
             existing.EndTime = normalized.EndTime;
             existing.Room = normalized.Room;
             existing.SessionKind = normalized.SessionKind;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await context.SaveChangesAsync(cancellationToken);
             return existing;

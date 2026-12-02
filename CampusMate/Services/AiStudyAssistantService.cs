@@ -351,7 +351,10 @@ public sealed class AiStudyAssistantService : IAiStudyAssistantService
         {
             var read = await stream.ReadAsync(buf, cts.Token).ConfigureAwait(false);
             if (read == 0) break;
-            if (ms.Length + read > MaxResponseBytes) break;
+            if (ms.Length + read > MaxResponseBytes)
+            {
+                throw new InvalidOperationException($"AI provider response exceeded the {MaxResponseBytes / 1024} KB safety limit.");
+            }
             ms.Write(buf, 0, read);
         }
 

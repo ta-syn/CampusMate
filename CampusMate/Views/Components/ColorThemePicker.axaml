@@ -13,7 +13,9 @@
         <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
             <Ellipse Width="9"
                      Height="9"
-                     Fill="{Binding ActivePrimaryBrush, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}"
+                     Fill="{DynamicResource PrimaryBrush}"
+                     Stroke="{DynamicResource BorderBrush}"
+                     StrokeThickness="0.8"
                      VerticalAlignment="Center" />
             <TextBlock Text="{Binding ActiveThemeName, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}"
                        MaxWidth="78"

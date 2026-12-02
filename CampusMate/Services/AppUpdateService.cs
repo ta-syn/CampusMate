@@ -149,7 +149,11 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
                 var payloadJson = await ReadBoundedUtf8Async(response.Content, timeoutCts.Token).ConfigureAwait(false);
                 var release = JsonSerializer.Deserialize<GitHubReleaseDto>(payloadJson, JsonOptions);
-                _latestChecksumUri = FindChecksumAssetUri(release?.Assets);
+                var checksumUri = FindChecksumAssetUri(release?.Assets);
+                lock (_stateLock)
+                {
+                    _latestChecksumUri = checksumUri;
+                }
                 var result = EvaluateRelease(release, currentVersion, _targetPlatform, _targetArchitecture);
                 PublishState(result);
                 return result;
@@ -645,9 +649,27 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
 
     public event Action<AppUpdateDownloadResult>? DownloadStateChanged;
 
-    public Uri? ChecksumFileUri => _latestChecksumUri;
+    public Uri? ChecksumFileUri
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _latestChecksumUri;
+            }
+        }
+    }
 
-    public AppUpdateDownloadResult CurrentDownloadState => _currentDownloadState;
+    public AppUpdateDownloadResult CurrentDownloadState
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _currentDownloadState;
+            }
+        }
+    }
 
     public async Task<AppUpdateDownloadResult> DownloadAndVerifyUpdateAsync(
         string destinationDirectory,
@@ -674,7 +696,8 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             return unavailable;
         }
 
-        if (_latestChecksumUri is null || !IsTrustedGitHubReleaseUri(_latestChecksumUri))
+        var checksumUri = ChecksumFileUri;
+        if (checksumUri is null || !IsTrustedGitHubReleaseUri(checksumUri))
         {
             var missingHash = new AppUpdateDownloadResult(
                 AppUpdateDownloadStatus.VerificationFailed,

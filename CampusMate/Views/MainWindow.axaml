@@ -24,7 +24,7 @@
         <infra:IconResourceConverter x:Key="IconConverter" />
     </Window.Resources>
 
-    <Grid>
+    <Grid infra:ResponsiveShellBehavior.EnableShellIntegration="True">
         <!-- Non-Blocking Async Startup Splash (Matches active selected theme with zero flash) -->
         <Border x:Name="StartupLoadingPanel"
                 Background="{DynamicResource AppBackgroundBrush}"
@@ -64,7 +64,7 @@
             </Grid>
 
             <!-- Authenticated Main Workspace -->
-            <Grid ColumnDefinitions="252,*" IsVisible="{Binding IsAuthenticated}">
+            <Grid x:Name="AuthenticatedShellGrid" ColumnDefinitions="252,*" IsVisible="{Binding IsAuthenticated}">
             <!-- Left Grouped Sidebar -->
             <Border Grid.Column="0" Classes="sidebar-panel">
                 <Grid RowDefinitions="Auto,*,Auto" Margin="14,16">
@@ -219,6 +219,7 @@
                                 <Button Grid.Column="1"
                                         Classes="ghost-btn"
                                         Padding="7,4"
+                                        AutomationProperties.Name="Scan reminders"
                                         Command="{Binding RefreshNotificationsCommand}"
                                         ToolTip.Tip="Scan upcoming classes, deadlines &amp; attendance">
                                     <TextBlock Text="Scan" FontSize="11.5" />
@@ -227,6 +228,7 @@
                                 <Button Grid.Column="2"
                                         Classes="ghost-btn"
                                         Padding="7,4"
+                                        AutomationProperties.Name="Mark all notifications read"
                                         Command="{Binding MarkAllNotificationsReadCommand}"
                                         ToolTip.Tip="Mark all reminders read">
                                     <TextBlock Text="Mark Read" FontSize="11.5" />
@@ -293,6 +295,7 @@
                                                         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
                                                             <Button Classes="ghost-btn"
                                                                     Padding="7,3"
+                                                                    AutomationProperties.Name="Open notification target"
                                                                     IsVisible="{Binding CanNavigate}"
                                                                     Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).OpenNotificationCommand}"
                                                                     CommandParameter="{Binding}">
@@ -300,12 +303,14 @@
                                                             </Button>
                                                             <Button Classes="ghost-btn"
                                                                     Padding="7,3"
+                                                                    AutomationProperties.Name="Snooze notification for 15 minutes"
                                                                     Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).SnoozeNotificationCommand}"
                                                                     CommandParameter="{Binding}">
                                                                 <TextBlock Text="Snooze 15m" FontSize="11" />
                                                             </Button>
                                                             <Button Classes="ghost-btn"
                                                                     Padding="7,3"
+                                                                    AutomationProperties.Name="Dismiss notification"
                                                                     Command="{Binding #ShellWindow.((vm:MainViewModel)DataContext).DismissNotificationCommand}"
                                                                     CommandParameter="{Binding}">
                                                                 <TextBlock Text="Dismiss" FontSize="11" />

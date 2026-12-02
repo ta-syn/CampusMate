@@ -53,6 +53,9 @@
 
     <Color x:Key="ModalBackdropColor">#99000000</Color>
     <Color x:Key="SystemAccentColor">#E4E4E7</Color>
+    <Color x:Key="SystemAccentColorLight1">#F4F4F5</Color>
+    <Color x:Key="SystemAccentColorLight2">#D4D4D8</Color>
+    <Color x:Key="SystemAccentColorLight3">#27272A</Color>
 
     <!-- Obsidian Semantic Brushes + CampusMate Binding Aliases -->
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
@@ -148,6 +151,9 @@
 
     <!-- Fluent2 Control Overrides (Prevent white/blue OS glow leaks in Dark Mode) -->
     <SolidColorBrush x:Key="SystemAccentColorBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="SystemAccentColorLight1Brush" Color="{StaticResource SystemAccentColorLight1}" />
+    <SolidColorBrush x:Key="SystemAccentColorLight2Brush" Color="{StaticResource SystemAccentColorLight2}" />
+    <SolidColorBrush x:Key="SystemAccentColorLight3Brush" Color="{StaticResource SystemAccentColorLight3}" />
     <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource ForegroundColor}" />
@@ -158,6 +164,8 @@
     <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource SecondaryColor}" />
     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="ComboBoxForeground" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource InputBorderColor}" />
     <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource FocusRingColor}" />
     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource SurfaceElevatedColor}" />
@@ -167,22 +175,44 @@
     <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#32323A" />
+    <SolidColorBrush x:Key="ComboBoxItemPillFill" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="FlyoutThemeBorderBrush" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="ToolTipBackground" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="ToolTipForeground" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="ScrollBarBackground" Color="Transparent" />
+    <SolidColorBrush x:Key="ScrollBarBorderBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScrollBarForeground" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="ScrollBarTrackFill" Color="Transparent" />
+    <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+    <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#45A1A1AA" />
     <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#45A1A1AA" />
     <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#80A1A1AA" />
     <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#B3D4D4D8" />
     <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="CalendarBackground" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="CalendarBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="CalendarForeground" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CalendarHoverBorderBrush" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="CalendarTodayForeground" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="CalendarViewBackground" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundChecked" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{StaticResource PrimaryForegroundColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource PrimaryHoverColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{StaticResource PrimaryPressedColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="{StaticResource MutedForegroundColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="TimePickerSpacerFill" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource SecondaryColor}" />
     <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="{StaticResource SecondaryHoverColor}" />
     <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="{StaticResource SecondaryPressedColor}" />
