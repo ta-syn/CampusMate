@@ -13,25 +13,23 @@
             <StackPanel Spacing="20">
                 <!-- Header Card -->
                 <Border Classes="cm-card">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title"
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="6">
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Classes="page-title" Margin="0,0,10,4"
                                            FontSize="22"
                                            Text="Study Planner" />
-                                <components:StatusBadge Text="{Binding TaskCountBadgeText}"
+                                <components:StatusBadge Text="{Binding TaskCountBadgeText}" Margin="0,0,0,4"
                                                         Tone="Primary"
                                                         ShowDot="False" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Plan daily study goals, navigate your Monday–Sunday weekly board, and track live completion rates in SQLite." />
                         </StackPanel>
 
-                        <StackPanel Grid.Column="1"
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    VerticalAlignment="Center">
-                            <Button Classes="secondary-btn refresh-btn"
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="secondary-btn refresh-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     infra:RefreshSpinBehavior.KeepSpinning="{Binding IsLoading}"
                                     AutomationProperties.Name="Refresh study planner"
@@ -42,7 +40,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="secondary-btn"
+                            <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Import Syllabus Outline"
                                     ToolTip.Tip="Paste a syllabus or exam outline to extract editable tasks and deadlines"
@@ -53,7 +51,7 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Classes="primary-btn"
+                            <Button Classes="primary-btn" Margin="0,0,0,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Add Study Task"
                                     Command="{Binding BeginAddTaskCommand}">
@@ -62,8 +60,8 @@
                                     <TextBlock Text="Add Study Task" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
-                    </Grid>
+                        </WrapPanel>
+                    </StackPanel>
                 </Border>
 
                 <!-- Feedback Banner -->
@@ -336,7 +334,7 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel Grid.Column="0" Spacing="2">
                                 <TextBlock Classes="section-title" FontSize="17" Text="Weekly Study Planner" />
-                                <TextBlock Classes="meta-text" Text="{Binding WeekRangeDisplay}" />
+                                <TextBlock Classes="meta-text" TextWrapping="Wrap" Text="{Binding WeekRangeDisplay}" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

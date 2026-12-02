@@ -34,7 +34,9 @@
 
         <FlyoutBase.AttachedFlyout>
             <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel MinWidth="288"
+                <StackPanel x:Name="PickerFlyoutContent"
+                            x:DataType="local:ColorThemePicker"
+                            MinWidth="288"
                             MaxWidth="320"
                             Spacing="8"
                             TextElement.Foreground="{DynamicResource ForegroundBrush}">
@@ -55,7 +57,7 @@
                                 <TextBlock FontSize="10.5"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource PrimaryBrush}"
-                                           Text="{Binding ActiveSeriesCode, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}" />
+                                           Text="{Binding ActiveSeriesCode}" />
                             </Border>
                         </Grid>
 
@@ -64,7 +66,8 @@
                         <ScrollViewer MaxHeight="360"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl ItemsSource="{Binding Options, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}">
+                            <ItemsControl x:Name="ThemeOptionsList"
+                                          ItemsSource="{Binding Options}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Spacing="4" />
@@ -74,7 +77,7 @@
                                     <DataTemplate x:DataType="vm:ThemeOptionViewModel">
                                         <Button Classes="cm-theme-pill"
                                                 Classes.active="{Binding IsSelected}"
-                                                Command="{Binding SelectThemeCommand, RelativeSource={RelativeSource AncestorType=local:ColorThemePicker}}"
+                                                Command="{Binding #PickerFlyoutContent.((local:ColorThemePicker)DataContext).SelectThemeCommand}"
                                                 CommandParameter="{Binding Id}"
                                                 Click="OnThemeOptionClicked"
                                                 AutomationProperties.Name="{Binding Name}">

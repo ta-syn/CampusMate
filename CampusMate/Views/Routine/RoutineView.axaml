@@ -13,24 +13,22 @@
             <StackPanel Spacing="20">
                 <!-- Header Card -->
                 <Border Classes="cm-card">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title"
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="6">
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Classes="page-title" Margin="0,0,10,4"
                                            FontSize="22"
                                            Text="Class Routine" />
-                                <components:StatusBadge Text="{Binding ScheduleCountBadgeText}"
+                                <components:StatusBadge Text="{Binding ScheduleCountBadgeText}" Margin="0,0,0,4"
                                                         Tone="Primary"
                                                         ShowDot="False" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Manage your weekly class timetable by weekday with conflict detection and today's class overview." />
                         </StackPanel>
 
-                        <WrapPanel Grid.Column="1"
-                                   Orientation="Horizontal"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center">
+                        <WrapPanel Orientation="Horizontal">
                             <Button Classes="cm-choice-btn" Padding="10,6" Margin="0,0,6,4"
                                     Classes.active-primary="{Binding IsGridModeSelected}"
                                     AutomationProperties.Name="Grid View"
@@ -98,7 +96,7 @@
                                 </StackPanel>
                             </Button>
                         </WrapPanel>
-                    </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Feedback Banner -->

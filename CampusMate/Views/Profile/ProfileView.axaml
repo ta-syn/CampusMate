@@ -22,6 +22,7 @@
                                                         ShowDot="True" />
                             </StackPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Manage your active university identity, department, and current semester stored locally in SQLite." />
                         </StackPanel>
 

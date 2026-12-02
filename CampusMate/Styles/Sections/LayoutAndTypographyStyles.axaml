@@ -17,9 +17,11 @@
 
     <!-- Reusable Templated Wrapper Controls -->
     <Style Selector="components|PageContainer">
+        <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
         <Setter Property="Template">
             <ControlTemplate>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                <ScrollViewer Background="{TemplateBinding Background}"
+                              VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <Border Padding="28,24,28,32">
                         <ContentPresenter MaxWidth="1040"

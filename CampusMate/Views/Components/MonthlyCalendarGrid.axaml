@@ -13,6 +13,7 @@
                            FontSize="17"
                            Text="{Binding MonthTitle, RelativeSource={RelativeSource AncestorType=components:MonthlyCalendarGrid}}" />
                 <TextBlock Classes="meta-text"
+                           TextWrapping="Wrap"
                            Text="Unified view of recurring lectures, assignments, exams &amp; study blocks" />
             </StackPanel>
 

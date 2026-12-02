@@ -25,6 +25,7 @@
                                                         ShowDot="True" />
                             </StackPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="{Binding OverallBreakdownDisplay}" />
                         </StackPanel>
 

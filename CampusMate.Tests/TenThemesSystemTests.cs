@@ -22,6 +22,7 @@ using CampusMate.Models;
 using CampusMate.Services;
 using CampusMate.ViewModels;
 using CampusMate.Views;
+using CampusMate.Views.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusMate.Tests;
@@ -204,8 +205,12 @@ public sealed class TenThemesSystemTests
 
                 var appBgBrush = Assert.IsAssignableFrom<ISolidColorBrush>(dict["AppBackgroundBrush"]);
                 var primaryBrush = Assert.IsAssignableFrom<ISolidColorBrush>(dict["PrimaryBrush"]);
+                var checkContainerBg = Assert.IsAssignableFrom<ISolidColorBrush>(dict["CheckBoxBackgroundChecked"]);
+                var checkBoxFill = Assert.IsAssignableFrom<ISolidColorBrush>(dict["CheckBoxCheckBackgroundFillChecked"]);
                 Assert.Equal(Color.Parse(spec.Background), appBgBrush.Color);
                 Assert.Equal(Color.Parse(spec.Primary), primaryBrush.Color);
+                Assert.Equal(Colors.Transparent, checkContainerBg.Color);
+                Assert.Equal(Color.Parse(spec.Primary), checkBoxFill.Color);
             }
         }
     }
@@ -246,6 +251,66 @@ public sealed class TenThemesSystemTests
             var fallbackService = pFallback.GetRequiredService<IThemeService>();
             Assert.Equal(AppColorTheme.Obsidian, fallbackService.CurrentColorTheme);
             Assert.Equal(AppThemeMode.Dark, fallbackService.CurrentTheme);
+        }
+        finally
+        {
+            CleanupDbFiles(tempDbPath);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ColorThemePicker_FlyoutDisplaysAll10Options_AndClickingSwitchesActiveTheme()
+    {
+        var tempDbPath = Path.Combine(Path.GetTempPath(), "CampusMateTests", $"picker_flyout_{Guid.NewGuid():N}.db");
+        var services = new ServiceCollection();
+        ServiceRegistration.ConfigureServices(services, tempDbPath);
+        using var provider = services.BuildServiceProvider();
+
+        try
+        {
+            await provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync(TestContext.Current.CancellationToken);
+            var themeService = provider.GetRequiredService<IThemeService>();
+            var mainVm = provider.GetRequiredService<MainViewModel>();
+            await mainVm.AuthInitializationTask;
+
+            var picker = new ColorThemePicker
+            {
+                Options = mainVm.ColorThemeOptions,
+                ActiveThemeName = mainVm.ActiveColorThemeName,
+                ActiveSeriesCode = mainVm.ActiveColorThemeSeriesCode,
+                SelectThemeCommand = mainVm.SelectColorThemeCommand
+            };
+
+            var win = new Window { Content = picker, Width = 600, Height = 500 };
+            win.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var trigger = picker.FindControl<Button>("PickerTriggerButton");
+            Assert.NotNull(trigger);
+            FlyoutBase.ShowAttachedFlyout(trigger);
+            Dispatcher.UIThread.RunJobs();
+
+            var flyoutContent = picker.FindControl<StackPanel>("PickerFlyoutContent");
+            var optionsList = picker.FindControl<ItemsControl>("ThemeOptionsList");
+            Assert.NotNull(flyoutContent);
+            Assert.NotNull(optionsList);
+            Assert.Same(picker, flyoutContent.DataContext);
+
+            flyoutContent.UpdateLayout();
+            var pillButtons = flyoutContent.GetVisualDescendants()
+                .OfType<Button>()
+                .Where(b => b.Classes.Contains("cm-theme-pill"))
+                .ToList();
+            Assert.Equal(10, pillButtons.Count);
+
+            var oceanBtn = pillButtons.First(b => Equals(b.CommandParameter, AppColorTheme.MidnightOcean));
+            Assert.NotNull(oceanBtn.Command);
+            oceanBtn.Command!.Execute(oceanBtn.CommandParameter);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(AppColorTheme.MidnightOcean, themeService.CurrentColorTheme);
+            FlyoutBase.GetAttachedFlyout(trigger)?.Hide();
+            win.Close();
         }
         finally
         {

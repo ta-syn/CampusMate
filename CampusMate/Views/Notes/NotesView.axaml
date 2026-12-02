@@ -102,18 +102,18 @@
                     <StackPanel Spacing="12"
                                 DataContext="{Binding SelectedNoteReader}"
                                 x:DataType="models:NoteListItem">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <StackPanel Grid.Column="0" Spacing="4">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
                                 <TextBlock Classes="meta-text" Text="{Binding CourseDisplay}" />
-                                <TextBlock Classes="section-title" Text="{Binding Title}" />
-                                <TextBlock Classes="meta-text" Text="{Binding TimestampsSummary}" />
-                                <TextBlock Classes="meta-text"
+                                <TextBlock Classes="section-title" TextWrapping="Wrap" Text="{Binding Title}" />
+                                <TextBlock Classes="meta-text" TextWrapping="Wrap" Text="{Binding TimestampsSummary}" />
+                                <TextBlock Classes="meta-text" TextWrapping="Wrap"
                                            IsVisible="{Binding HasTags}"
                                            Foreground="{DynamicResource PrimaryBrush}"
                                            Text="{Binding TagsDisplay}" />
                             </StackPanel>
 
-                            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <WrapPanel Orientation="Horizontal">
                                 <Button Classes="primary-btn compact-btn" Margin="0,0,8,4"
                                         AutomationProperties.Name="Generate study flashcards"
                                         ToolTip.Tip="Generate active-recall Q&amp;A flashcards from this note"
@@ -144,7 +144,7 @@
                                         Command="{Binding #NotesRoot.((vm:NotesViewModel)DataContext).CloseReaderCommand}"
                                         Content="Close" />
                             </WrapPanel>
-                        </Grid>
+                        </StackPanel>
 
                         <Border Classes="cm-elevated-card" Padding="18">
                             <components:MarkdownNoteView MarkdownText="{Binding Content}" />

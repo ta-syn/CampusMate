@@ -227,6 +227,7 @@
                                                             ShowDot="True" />
                                 </StackPanel>
                                 <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
                                            Text="{Binding AccountOwnerSummary}" />
                             </StackPanel>
 
@@ -498,14 +499,14 @@
                         </Border>
 
                         <StackPanel Spacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="meta-text cm-mono"
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Classes="meta-text cm-mono" Margin="0,0,10,0"
                                            Text="{Binding UpdateInstalledVersionText}" />
-                                <TextBlock Classes="meta-text"
+                                <TextBlock Classes="meta-text" Margin="0,0,10,0"
                                            Text="·" />
                                 <TextBlock Classes="meta-text"
                                            Text="{Binding UpdateLastCheckedText}" />
-                            </StackPanel>
+                            </WrapPanel>
 
                             <CheckBox IsChecked="{Binding AutoCheckForUpdates, Mode=TwoWay}"
                                       AutomationProperties.Name="Automatically check for updates on launch"
@@ -529,22 +530,20 @@
                 <!-- 4. Local Data Storage, Preferences & Backup / Restore -->
                 <Border Classes="cm-card">
                     <StackPanel Spacing="16">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                            <StackPanel Grid.Column="0" Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock Classes="section-title"
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="4">
+                                <WrapPanel Orientation="Horizontal">
+                                    <TextBlock Classes="section-title" Margin="0,0,10,4"
                                                Text="Data Storage, Backup &amp; Restore" />
-                                    <components:StatusBadge Text="SQLCipher AES-256 · WAL"
+                                    <components:StatusBadge Text="SQLCipher AES-256 · WAL" Margin="0,0,0,4"
                                                             Tone="Primary" />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Classes="supporting-text"
+                                           TextWrapping="Wrap"
                                            Text="Export WAL-safe snapshots or restore a verified CampusMate .db backup anytime" />
                             </StackPanel>
 
-                            <WrapPanel Grid.Column="1"
-                                       Orientation="Horizontal"
-                                       HorizontalAlignment="Right"
-                                       VerticalAlignment="Center">
+                            <WrapPanel Orientation="Horizontal">
                                 <Button Classes="secondary-btn" Margin="0,0,8,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export Printable Academic Report"
@@ -595,7 +594,7 @@
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
-                        </Grid>
+                        </StackPanel>
 
                         <Border BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1"
@@ -603,7 +602,7 @@
                                 ClipToBounds="True">
                             <StackPanel>
                                 <Border Classes="cm-table-header">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="field-label" Text="ITEM" />
                                         <TextBlock Grid.Column="1" Classes="field-label" Text="LOCATION / ENGINE" />
                                         <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
@@ -611,18 +610,18 @@
                                 </Border>
 
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="App Preferences" />
-                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" Text="{Binding PreferencesPath}" />
-                                        <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" />
+                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding PreferencesPath}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Persisted" Tone="Success" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
 
                                 <Border Classes="cm-table-row" BorderThickness="0">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Integrity Engine" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding StorageEngineSummary}" />
-                                        <components:StatusBadge Grid.Column="2" Text="WAL + FK" Tone="Primary" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding StorageEngineSummary}" />
+                                        <components:StatusBadge Grid.Column="2" Text="WAL + FK" Tone="Primary" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                             </StackPanel>
@@ -674,9 +673,8 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <TextBox Grid.Column="0"
-                                     Classes="cm-input"
+                        <StackPanel Spacing="10">
+                            <TextBox Classes="cm-input"
                                      MaxLength="128"
                                      PasswordChar="•"
                                      RevealPassword="False"
@@ -684,7 +682,7 @@
                                      PlaceholderText="Enter vault encryption passphrase (minimum 8 characters)..."
                                      Text="{Binding VaultPassphraseInput, Mode=TwoWay}" />
 
-                            <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <WrapPanel Orientation="Horizontal">
                                 <Button Classes="primary-btn" Margin="0,0,8,4"
                                         IsEnabled="{Binding !IsBusy}"
                                         AutomationProperties.Name="Export Encrypted Vault"
@@ -712,7 +710,7 @@
                                     </StackPanel>
                                 </Button>
                             </WrapPanel>
-                        </Grid>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -808,28 +806,28 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto,*,Auto" ColumnSpacing="10">
-                            <ComboBox Grid.Column="0"
+                        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="10" RowSpacing="10">
+                            <ComboBox Grid.Row="0" Grid.Column="0"
                                       Classes="cm-select"
                                       AutomationProperties.Name="Select Workspace Profile"
                                       ItemsSource="{Binding WorkspaceProfiles}"
                                       SelectedItem="{Binding SelectedWorkspaceProfile, Mode=TwoWay}" />
 
-                            <Button Grid.Column="1"
+                            <Button Grid.Row="0" Grid.Column="1"
                                     Classes="secondary-btn"
                                     IsEnabled="{Binding !IsBusy}"
                                     AutomationProperties.Name="Activate Selected Workspace Profile"
                                     Command="{Binding ActivateWorkspaceProfileCommand}"
                                     Content="Activate Profile" />
 
-                            <TextBox Grid.Column="2"
+                            <TextBox Grid.Row="1" Grid.Column="0"
                                      Classes="cm-input"
                                      MaxLength="60"
                                      AutomationProperties.Name="New Workspace Profile Name"
                                      PlaceholderText="New workspace name (e.g. Research Lab)..."
                                      Text="{Binding NewProfileNameInput, Mode=TwoWay}" />
 
-                            <Button Grid.Column="3"
+                            <Button Grid.Row="1" Grid.Column="1"
                                     Classes="primary-btn"
                                     IsEnabled="{Binding !IsBusy}"
                                     AutomationProperties.Name="Create Workspace Profile"
@@ -858,7 +856,7 @@
                             <StackPanel>
                                 <!-- Table Header -->
                                 <Border Classes="cm-table-header">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="field-label" Text="PROPERTY" />
                                         <TextBlock Grid.Column="1" Classes="field-label" Text="VALUE" />
                                         <TextBlock Grid.Column="2" Classes="field-label" Text="STATUS" />
@@ -867,52 +865,52 @@
 
                                 <!-- Table Rows -->
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Application" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding ApplicationName}" />
-                                        <components:StatusBadge Grid.Column="2" Text="Active" Tone="Success" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding ApplicationName}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Active" Tone="Success" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Version" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AppVersion}" />
-                                        <components:StatusBadge Grid.Column="2" Text="Release" Tone="Primary" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding AppVersion}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Release" Tone="Primary" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Target Framework" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding TargetFramework}" />
-                                        <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding TargetFramework}" />
+                                        <components:StatusBadge Grid.Column="2" Text="LTS" Tone="Primary" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="UI Stack" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding UiFramework}" />
-                                        <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding UiFramework}" />
+                                        <components:StatusBadge Grid.Column="2" Text="MVVM" Tone="Accent" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Runtime Platform" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding RuntimePlatform}" />
-                                        <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding RuntimePlatform}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Verified" Tone="Success" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="SQLite Database" />
-                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" Text="{Binding DatabasePath}" />
-                                        <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" />
+                                        <TextBlock Grid.Column="1" Classes="body-text cm-mono" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding DatabasePath}" />
+                                        <components:StatusBadge Grid.Column="2" Text="{Binding DatabaseStatus}" Tone="{Binding DatabaseStatusTone}" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                                 <Border Classes="cm-table-row" BorderThickness="0">
-                                    <Grid ColumnDefinitions="200,*,Auto">
+                                    <Grid ColumnDefinitions="170,*,Auto">
                                         <TextBlock Grid.Column="0" Classes="supporting-text" Text="Account Security" />
-                                        <TextBlock Grid.Column="1" Classes="body-text" Text="{Binding AccountSecuritySummary}" />
-                                        <components:StatusBadge Grid.Column="2" Text="Protected" Tone="Success" />
+                                        <TextBlock Grid.Column="1" Classes="body-text" TextWrapping="Wrap" Margin="0,0,12,0" Text="{Binding AccountSecuritySummary}" />
+                                        <components:StatusBadge Grid.Column="2" Text="Protected" Tone="Success" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                             </StackPanel>

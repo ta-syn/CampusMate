@@ -32,6 +32,7 @@ public partial class ColorThemePicker : UserControl
     public ColorThemePicker()
     {
         InitializeComponent();
+        PickerFlyoutContent.DataContext = this;
     }
 
     public IReadOnlyList<ThemeOptionViewModel>? Options
@@ -66,6 +67,7 @@ public partial class ColorThemePicker : UserControl
 
     private void OnPickerTriggerClicked(object? sender, RoutedEventArgs e)
     {
+        PickerFlyoutContent.DataContext = this;
         FlyoutBase.ShowAttachedFlyout(PickerTriggerButton);
     }
 

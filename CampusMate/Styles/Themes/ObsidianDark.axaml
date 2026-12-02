@@ -201,11 +201,35 @@
     <SolidColorBrush x:Key="CalendarViewBackground" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="{StaticResource FocusRingColor}" />
-    <SolidColorBrush x:Key="CheckBoxBackgroundChecked" Color="{StaticResource PrimaryColor}" />
-    <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundUnchecked" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundUncheckedPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundUncheckedPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundChecked" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundCheckedPointerOver" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBackgroundCheckedPressed" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBorderBrushUnchecked" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxBorderBrushChecked" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundUncheckedPointerOver" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundUncheckedPressed" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundCheckedPointerOver" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxForegroundCheckedPressed" Color="{StaticResource ForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="{StaticResource AppBackgroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="{StaticResource SecondaryColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="{StaticResource FocusRingColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" Color="{StaticResource FocusRingColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="{StaticResource PrimaryHoverColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="{StaticResource PrimaryPressedColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="{StaticResource PrimaryHoverColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="{StaticResource PrimaryPressedColor}" />
     <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="{StaticResource PrimaryForegroundColor}" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="{StaticResource PrimaryForegroundColor}" />
     <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="{StaticResource MutedColor}" />
     <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{StaticResource PrimaryPressedColor}" />

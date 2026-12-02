@@ -13,27 +13,25 @@
             <StackPanel Spacing="20">
                 <!-- Page Header & Actions -->
                 <Border Classes="cm-card">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title"
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="6">
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Classes="page-title" Margin="0,0,10,4"
                                            FontSize="22"
                                            Text="Courses" />
-                                <components:StatusBadge Text="{Binding CourseCountBadgeText}"
+                                <components:StatusBadge Text="{Binding CourseCountBadgeText}" Margin="0,0,8,4"
                                                         Tone="Primary"
                                                         ShowDot="False" />
-                                <components:StatusBadge Text="{Binding TotalCreditsSummary}"
+                                <components:StatusBadge Text="{Binding TotalCreditsSummary}" Margin="0,0,0,4"
                                                         Tone="Accent"
                                                         ShowDot="False" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Manage your enrolled courses, credit hours, instructors, and course notes in SQLite." />
                         </StackPanel>
 
-                        <WrapPanel Grid.Column="1"
-                                   Orientation="Horizontal"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center">
+                        <WrapPanel Orientation="Horizontal">
                             <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Export Courses CSV"
@@ -72,7 +70,7 @@
                                 </StackPanel>
                             </Button>
                         </WrapPanel>
-                    </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Feedback Banner -->

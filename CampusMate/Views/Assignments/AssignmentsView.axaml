@@ -13,24 +13,22 @@
             <StackPanel Spacing="20">
                 <!-- Header Card -->
                 <Border Classes="cm-card">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel Grid.Column="0" Spacing="6">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock Classes="page-title"
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="6">
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Classes="page-title" Margin="0,0,10,4"
                                            FontSize="22"
                                            Text="Assignments" />
-                                <components:StatusBadge Text="{Binding AssignmentCountBadgeText}"
+                                <components:StatusBadge Text="{Binding AssignmentCountBadgeText}" Margin="0,0,0,4"
                                                         Tone="Primary"
                                                         ShowDot="False" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Track coursework, priorities, due dates, and dynamic overdue alerts connected directly to SQLite." />
                         </StackPanel>
 
-                        <WrapPanel Grid.Column="1"
-                                   Orientation="Horizontal"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center">
+                        <WrapPanel Orientation="Horizontal">
                             <Button Classes="secondary-btn" Margin="0,0,8,4"
                                     IsEnabled="{Binding !IsLoading}"
                                     AutomationProperties.Name="Export Assignments CSV"
@@ -63,7 +61,7 @@
                                 </StackPanel>
                             </Button>
                         </WrapPanel>
-                    </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Feedback Banner -->

@@ -190,11 +190,7 @@
 
                 <!-- Active Page Content + Floating Global Search & Notification Inbox Overlays -->
                 <Grid Grid.Row="1">
-                    <TransitioningContentControl Content="{Binding CurrentPage}">
-                        <TransitioningContentControl.PageTransition>
-                            <CrossFade Duration="0:0:0.14" />
-                        </TransitioningContentControl.PageTransition>
-                    </TransitioningContentControl>
+                    <ContentControl Content="{Binding CurrentPage}" />
 
                     <Border Background="Transparent"
                             IsVisible="{Binding ShowGlobalSearchOverlay}"

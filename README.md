@@ -13,7 +13,7 @@
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20x64-18181B?style=flat-square&logo=windows&logoColor=white)
 ![DotNet](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![SQLCipher](https://img.shields.io/badge/Database-SQLCipher%20AES--256-0F766E?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-186%20Passing-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-187%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
 [**What's Included**](#whats-new--upgraded-across-phases-ixii) ·
@@ -76,7 +76,7 @@ University students often split timetables across PDFs, attendance across spread
 | **Windows Portable `.zip`** | Windows (`win-x64`) | Self-contained `win-x64` + `SHA256SUMS.txt` | [**Download `v1.3.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/CampusMate-1.3.0-win-x64.zip) |
 | **Verification Checksums** | All | SHA-256 manifest | [**View `v1.3.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.3.0/SHA256SUMS.txt) |
 
-> **Release `v1.3.0` Highlights:** Includes the **10-Theme ShareBox System** (all 20 Light/Dark combinations verified), live **SQLCipher AES-256**, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` bidirectional merge sync, `KeepMeSignedIn` local sessions, hardened lockouts + `DatabaseErrorTranslator`, **`10` additive EF Core migrations**, and **`186 / 186`** passing tests.
+> **Release `v1.3.0` Highlights:** Includes the **10-Theme ShareBox System** (all 20 Light/Dark combinations verified), live **SQLCipher AES-256**, `PagerBar` SQL paging, `SyncId`/`SyncTombstone` `.cmvault` bidirectional merge sync, `KeepMeSignedIn` local sessions, hardened lockouts + `DatabaseErrorTranslator`, **`10` additive EF Core migrations**, and **`187 / 187`** passing tests.
 
 ### 3. Install & First Launch (`macOS` & `Windows`)
 
@@ -121,7 +121,7 @@ dotnet format CampusMate.sln --verify-no-changes
 dotnet build CampusMate.sln -c Debug --no-restore
 dotnet build CampusMate.sln -c Release --no-restore --no-incremental
 
-# 3. Run all 186 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
+# 3. Run all 187 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
 dotnet test CampusMate.sln -c Debug --no-build
 
 # 4. Verify zero vulnerable transitive NuGet dependencies
@@ -258,7 +258,7 @@ flowchart LR
 | **UI Framework** | `Avalonia UI 12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp 3.119.4` | Native macOS & Windows desktop UI, compiled `x:DataType` bindings, native charts & bounded image decoding |
 | **MVVM & DI** | `CommunityToolkit.Mvvm 8.4.2` · `Microsoft.Extensions.DependencyInjection 10.0.15` | Observable commands, Singletons vs Transient workspaces |
 | **Database & Crypto** | `EF Core 10.0.15` (`Sqlite.Core`) + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11` | `10` relational tables, `10` additive migrations, `12` DB `CHECK` constraints, `SqliteHardeningInterceptor`, AES-256-GCM `.cmvault` sync |
-| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`186 / 186` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
+| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`187 / 187` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
 
 ```text
 CampusMate/
@@ -272,7 +272,7 @@ CampusMate/
 │   ├── Styles/                       # Tokens.axaml, ObsidianLight/Dark, Icons.axaml, AppStyles + Sections/ (9 .axaml files)
 │   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, ThemeOptionVM, Page VMs (19 files)
 │   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. ColorThemePicker/PagerBar/Charts (45 .axaml files)
-├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 186 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
+├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 187 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
 ├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
 ├── scripts/                          # package-macos.sh, package-windows.ps1 & installer-windows.iss
 ├── Directory.Build.props             # EnableNETAnalyzers=true, latest-recommended, Deterministic=true

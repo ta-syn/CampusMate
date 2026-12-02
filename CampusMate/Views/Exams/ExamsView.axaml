@@ -24,6 +24,7 @@
                                                         ShowDot="False" />
                             </StackPanel>
                             <TextBlock Classes="supporting-text"
+                                       TextWrapping="Wrap"
                                        Text="Schedule quizzes, class tests, midterms, finals, and practicals with live calendar-day countdowns." />
                         </StackPanel>
 
