@@ -8,7 +8,7 @@
 ## Part 1: 20-Section Academic Report Blueprint
 
 ### 1. Title Page (শিরোনাম পাতা)
-- **Project Title:** CampusMate — Student Life Manager (`v1.3.0`)
+- **Project Title:** CampusMate — Student Life Manager (`v1.4.0`)
 - **Platform & Stack:** macOS (`osx-arm64`) & Windows (`win-x64`), C#, `.NET 10.0 LTS`, Avalonia UI `12.2.0`, MVVM (`CommunityToolkit.Mvvm 8.4.2`), EF Core `10.0.15`, **SQLCipher AES-256** (`2.1.11`), AES-256-GCM `.cmvault` sync
 
 ### 2. Abstract (সারসংক্ষেপ)

@@ -55,7 +55,7 @@ public sealed class MainViewModelTests : IDisposable
         await mainVm.AuthInitializationTask;
 
         var appInfo = provider.GetRequiredService<IAppInfoService>();
-        Assert.Equal("1.3.0", appInfo.Version);
+        Assert.Equal("1.4.0", appInfo.Version);
         Assert.Equal("CampusMate", mainVm.WindowTitle);
         Assert.Equal("Your Personal University Life Manager", mainVm.AppSubtitle);
         Assert.Contains($"v{appInfo.Version}", mainVm.AppVersionLabel);

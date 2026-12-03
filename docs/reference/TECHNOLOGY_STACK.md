@@ -1,15 +1,15 @@
-# Technology Stack — CampusMate (`v1.3.0+`)
+# Technology Stack — CampusMate (`v1.4.0`)
 
 এই গাইডে **CampusMate** প্রজেক্টে ব্যবহৃত প্রতিটি প্রযুক্তি কী, কেন সেটি বেছে নেওয়া হয়েছে, এবং আমাদের অ্যাপে সেটির ভূমিকা কী তা সহজ **English + বাংলা**-তে বোঝানো হয়েছে।
 
 ---
 
-## Stack Summary (Verified on `main` — Phases I–XII Complete)
+## Stack Summary (Verified on `main` — `v1.4.0`)
 
 | Layer | Technology | Verified Version | Status |
 |---|---|---|---|
 | Programming Language | C# (`Nullable` enabled, `latest-recommended` analyzers) | .NET 10 LTS (`Directory.Build.props`) | Active (`0` warnings) |
-| Application Platform | .NET 10 LTS (`<Deterministic>true</Deterministic>`) | `net10.0` | Active (`v1.3.0+`) |
+| Application Platform | .NET 10 LTS (`<Deterministic>true</Deterministic>`) | `net10.0` | Active (`v1.4.0`) |
 | Desktop UI Framework | Avalonia UI (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp` | `12.2.0` / `3.119.4` | Active |
 | UI Markup Language | Avalonia XAML (`.axaml`) + compiled `x:DataType` | `55` `.axaml` files | Active |
 | Architecture Pattern | MVVM (`CommunityToolkit.Mvvm`) + `WorkspacePageViewModelBase` | `8.4.2` | Active |

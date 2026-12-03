@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g., v1.3.0)'
+        description: 'Release tag to publish (e.g., v1.4.0)'
         required: true
-        default: 'v1.3.0'
+        default: 'v1.4.0'
 
 permissions:
   contents: read
@@ -154,10 +154,10 @@ jobs:
           - **Windows 10/11 (`64-bit x64`):** `CampusMate-__TAG_VERSION__-win-x64-setup.exe` (Setup Wizard) or portable `CampusMate-__TAG_VERSION__-win-x64.zip` (`CampusMate.exe`)
 
           ### What's New in `__TAG__`
+          - **Flagship Split Auth, 60fps Smooth Scroll & 2s Refresh Feedback:** Brand-new 2-column split Login & Registration showcase featuring bespoke Midnight Study Desk artwork (`auth-showcase.png`) with fixed `TabIndex`, nested-aware 60fps interpolated `SmoothScrollBehavior` across every page/modal/grid, and guaranteed 2.0-second tactile circular spin on Refresh buttons (`0°` clean reset)
           - **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Full Light / Dark / System (`Auto`) switching across **Obsidian (default)**, `Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Sunset Glow`, `Arctic Teal`, `Champagne`, and `Midnight Ocean` with zero Fluent2 control bleed, synchronized charts/Markdown/popups, header `ColorThemePicker`, and 2-second splash
-          - **Live SQLCipher & Hardened Auth:** Runtime **SQLCipher AES-256** encryption (`.dbkey` + `0600` ACLs + `SqliteHardeningInterceptor`), **`v2$` `600,000`-iteration PBKDF2-SHA256**, persistent 5-attempt lockouts on both password login & Recovery Key resets, and `KeepMeSignedIn` local session convenience
-          - **Bi-Directional E2EE `.cmvault` Sync (`SyncId` + `SyncTombstone`):** Last-Write-Wins multi-device merge across courses, semesters, schedules, attendance, assignments, exams, study tasks, and notes with delete/rename propagation
-          - **Multi-Semester Academic Brain & Paging:** True `Semester` scoping & archives, `AIUB`/`UGC`/`US` GPA & CGPA Gradebook, multi-session + `Excused` attendance skip math, **Academic Risk Radar**, Pomodoro HUD, Markdown Notes, unified **30-day Monthly Calendar Grid**, `.ics` sync, and true `<components:PagerBar />` SQL paging
+          - **Hardened Security, Exports & Two-Pass E2EE `.cmvault` Sync:** Runtime **SQLCipher AES-256** (`.dbkey` + `0600` ACLs incl. `CopyFileRestricted` restore safety), **`v2$` `600k` PBKDF2-SHA256**, canonical `StudentId` 5-attempt lockouts across Login & Recovery Key resets, two-pass `SyncId` + weekday slot-swap `.cmvault` sync (`SyncTombstone` delete propagation), OWASP CSV formula injection guard, enabled `Export CSV` bindings, and `.ics` due-event round-trip protection
+          - **Multi-Semester Academic Brain, Snapshot Dirty-Forms & `200+` Paging:** True `Semester` scoping & archives, `AIUB`/`UGC`/`US` GPA & CGPA Gradebook, multi-session + `Excused` attendance skip math, snapshot-accurate dirty-form diffing across all 6 ViewModels, unlimited `200+` `<components:PagerBar />` & `Load More` SQL paging, Pomodoro HUD, Markdown Notes, Monthly Calendar Grid, click-outside/Esc Notification Inbox & `920px` responsive polish
           - **Quality Verified:** **`191 / 191` passing automated tests**, `0` warnings across Debug/Release with `latest-recommended` analyzers, and `0` vulnerable NuGet dependencies
 
           ### First Launch Notes (Unsigned / Ad-Hoc Open-Source Builds)
