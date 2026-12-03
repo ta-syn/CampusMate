@@ -1,13 +1,13 @@
 # 10 — Final Code Explanation (Important Files Walkthrough — English + বাংলা)
 
-> **প্রজেক্টের মূল ফাইলগুলোর সহজ ব্যাখ্যা (`1105976`)**
-> Line-by-line overview of how **CampusMate (`v1.2.0+` — Phases I–XII Complete)** starts up, encrypts storage with **SQLCipher**, cleans up memory, calculates academic formulas safely, pages queries via `PagerBar`, and packages cleanly.
+> **প্রজেক্টের মূল ফাইলগুলোর সহজ ব্যাখ্যা (`main`)**
+> Line-by-line overview of how **CampusMate (`v1.3.0+` — Phases I–XII Complete)** starts up, encrypts storage with **SQLCipher**, cleans up memory, calculates academic formulas safely, pages queries via `PagerBar`, and packages cleanly.
 
 ---
 
 ## 1. [CampusMate.csproj](../../CampusMate/CampusMate.csproj) & [App.axaml.cs](../../CampusMate/App.axaml.cs) (Startup & Packaging Config)
 
-- **English:** Configures `.NET 10.0` (`WinExe`), sets `Version 1.2.0`, custom `ApplicationIcon` (`Assets\campusmate.ico`), and `RuntimeIdentifiers` (`osx-arm64;win-x64;win-arm64`), alongside `Directory.Build.props` (`latest-recommended` analyzers, `Deterministic` builds) and `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`). Excludes `*.icns` from `<AvaloniaResource>` so the multi-resolution macOS Finder icon isn't embedded twice inside `CampusMate.dll`, excludes DevTools in Release builds (`Configuration != Debug`), and keeps `EFCore.Design` private.
+- **English:** Configures `.NET 10.0` (`WinExe`), sets `Version 1.3.0`, custom `ApplicationIcon` (`Assets\campusmate.ico`), and `RuntimeIdentifiers` (`osx-arm64;win-x64;win-arm64`), alongside `Directory.Build.props` (`latest-recommended` analyzers, `Deterministic` builds) and `SQLitePCLRaw.bundle_e_sqlcipher` (`2.1.11`). Excludes `*.icns` from `<AvaloniaResource>` so the multi-resolution macOS Finder icon isn't embedded twice inside `CampusMate.dll`, excludes DevTools in Release builds (`Configuration != Debug`), and keeps `EFCore.Design` private.
 - **বাংলা ব্যাখ্যা:** `.csproj` ও `Directory.Build.props` ফাইলই নির্ধারণ করে প্রজেক্ট কীভাবে কম্পাইল ও প্যাকেজ হবে (`0` warnings, SQLCipher, Mac/Windows আইকন, Release মোডে DevTools বাদ)।
 
 ```csharp

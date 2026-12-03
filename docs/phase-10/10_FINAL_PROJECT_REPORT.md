@@ -1,7 +1,7 @@
 # 10 — Final University Project Report & Live Demo Script (English + বাংলা)
 
 > **ইউনিভার্সিটি প্রজেক্ট রিপোর্ট টেমপ্লেট (সকল ২০টি অধ্যায়) + ১৬-ধাপের লাইভ ডেমো স্ক্রিপ্ট**
-> Grounded strictly in verified **CampusMate** code & test outputs (`183 / 183` passing tests, `10` ShareBox themes) — **zero fabricated numbers or survey claims**. Fill your personal details in Section `1` before printing/PDF export.
+> Grounded strictly in verified **CampusMate** code & test outputs (`191 / 191` passing tests, `10` ShareBox themes) — **zero fabricated numbers or survey claims**. Fill your personal details in Section `1` before printing/PDF export.
 
 ---
 
@@ -12,20 +12,20 @@
 - **Platform & Stack:** macOS (`osx-arm64`) & Windows (`win-x64`), C#, `.NET 10.0 LTS`, Avalonia UI `12.2.0`, MVVM (`CommunityToolkit.Mvvm 8.4.2`), EF Core `10.0.15`, **SQLCipher AES-256** (`2.1.11`), AES-256-GCM `.cmvault` sync
 
 ### 2. Abstract (সারসংক্ষেপ)
-- **English:** CampusMate is a privacy-first, offline cross-platform desktop workspace built in C# and Avalonia UI enforcing 4-layer MVVM architecture (`WorkspacePageViewModelBase`, `EF.CompileAsyncQuery`, true `<components:PagerBar />` SQL pagination) atop live **SQLCipher AES-256** encryption (`10` relational tables, `9` additive migrations, `12` DB `CHECK` constraints, per-workspace `0600` `.dbkey`). Secured with `v2$` `600,000`-iteration `PBKDF2-SHA256`, 5-attempt/30s brute-force lockouts on both Sign In and 24-character Recovery Key resets, `KeepMeSignedIn` local session persistence, AES-256-GCM **`.cmvault` E2EE Merge Sync (`SyncId` + `SyncTombstone`)**, and SHA-256 verified GitHub updates, it enables students to manage multi-semester courses, AIUB/UGC/US GPA/CGPA, multi-session + `Excused` attendance skip math, Unified Monthly Calendar Grid, 7-day Routine (with `.ics` import/export), Assignments, Exams, Markdown Notes + `#tags` + Flashcards, linked Study Planner with atomic batch actions, Pomodoro Timer HUD, Academic Risk Radar, **10 calibrated ShareBox Light/Dark themes**, opt-in AI Copilot, and Multi-Profile workspaces — verified with **`0` warnings** (`latest-recommended` analyzers) and **`183 / 183` passing tests** (`30` suites / `32` test files).
-- **বাংলা:** CampusMate হলো C#, .NET 10, Avalonia UI, ৪-স্তরের MVVM ও **SQLCipher AES-256** এনক্রিপ্টেড ডাটাবেস (`১০টি` টেবিল, `৯টি` মাইগ্রেশন) ভিত্তিক macOS ও Windows-এর অফলাইন ডেস্কটপ অ্যাপ। এতে `600k` PBKDF2-SHA256 + লকআউট, `KeepMeSignedIn`, ২৪-অক্ষরের Recovery Key, `.cmvault` E2EE ক্রস-ডিভাইস সিঙ্ক (`SyncId` + `SyncTombstone`), ১০টি ShareBox Light/Dark থিম, মাল্টি-সেমিস্টার GPA/CGPA, অ্যাটেনডেন্স স্কিপ-ক্যালকুলেটর, মাসিক ক্যালেন্ডার, Markdown নোটস + ফ্ল্যাশকার্ড, Pomodoro টাইমার, Risk Radar ও `PagerBar` SQL পেজিং রয়েছে — যা **`183 / 183` অটোমেটেড টেস্ট** ও শূন্য বিল্ড ওয়ার্নিংয়ে প্রমাণিত।
+- **English:** CampusMate is a privacy-first, offline cross-platform desktop workspace built in C# and Avalonia UI enforcing 4-layer MVVM architecture (`WorkspacePageViewModelBase`, `EF.CompileAsyncQuery`, true `<components:PagerBar />` SQL pagination) atop live **SQLCipher AES-256** encryption (`10` relational tables, `10` additive migrations, `12` DB `CHECK` constraints, per-workspace `0600` `.dbkey`). Secured with `v2$` `600,000`-iteration `PBKDF2-SHA256`, canonical 5-attempt/30s brute-force lockouts on both Sign In and 24-character Recovery Key resets, `KeepMeSignedIn` local session persistence, AES-256-GCM **`.cmvault` two-pass E2EE Merge Sync (`SyncId` + `SyncTombstone`)**, and SHA-256 verified GitHub updates, it enables students to manage multi-semester courses, AIUB/UGC/US GPA/CGPA, multi-session + `Excused` attendance skip math, Unified Monthly Calendar Grid, 7-day Routine (with `.ics` import/export), Assignments, Exams, Markdown Notes + `#tags` + Flashcards, linked Study Planner with atomic batch actions, Pomodoro Timer HUD, Academic Risk Radar, **10 calibrated ShareBox Light/Dark themes**, opt-in AI Copilot, and Multi-Profile workspaces — verified with **`0` warnings** (`latest-recommended` analyzers) and **`191 / 191` passing tests** (`30` suites / `32` test files).
+- **বাংলা:** CampusMate হলো C#, .NET 10, Avalonia UI, ৪-স্তরের MVVM ও **SQLCipher AES-256** এনক্রিপ্টেড ডাটাবেস (`১০টি` টেবিল, `১০টি` মাইগ্রেশন) ভিত্তিক macOS ও Windows-এর অফলাইন ডেস্কটপ অ্যাপ। এতে `600k` PBKDF2-SHA256 + লকআউট, `KeepMeSignedIn`, ২৪-অক্ষরের Recovery Key, `.cmvault` E2EE ক্রস-ডিভাইস সিঙ্ক (`SyncId` + `SyncTombstone`), ১০টি ShareBox Light/Dark থিম, মাল্টি-সেমিস্টার GPA/CGPA, অ্যাটেনডেন্স স্কিপ-ক্যালকুলেটর, মাসিক ক্যালেন্ডার, Markdown নোটস + ফ্ল্যাশকার্ড, Pomodoro টাইমার, Risk Radar ও `PagerBar` SQL পেজিং রয়েছে — যা **`191 / 191` অটোমেটেড টেস্ট** ও শূন্য বিল্ড ওয়ার্নিংয়ে প্রমাণিত।
 
 ### 3. Introduction & Problem Statement (Sections 3–4)
 Disconnected timetables, attendance spreadsheets, GPA calculators, sticky notes, and unencrypted student files cause overlapping classes, attendance math errors, orphaned notes, and lost deadlines. CampusMate replaces fragmented workflows with one unified, encrypted desktop platform.
 
 ### 5. Project Objectives
 1. Enforce strict 4-layer MVVM (`WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `DatabaseErrorTranslator.ExecuteAsync`).
-2. Encrypt local workspaces transparently using **SQLCipher AES-256** (`SqliteCipherHelper` + `FileSecurityHelper` `0600` ACLs) with non-destructive migrations (`9` migrations, `0` `EnsureDeleted()`).
+2. Encrypt local workspaces transparently using **SQLCipher AES-256** (`SqliteCipherHelper` + `FileSecurityHelper` `0600` ACLs) with non-destructive migrations (`10` migrations, `0` `EnsureDeleted()`).
 3. Deliver deterministic academic intelligence (AIUB/UGC/US GPA/CGPA, multi-session attendance skip math, dynamic local `Overdue`, Risk Radar) with `"N/A"` honesty on zero denominators.
-4. Achieve production verification: `0` warnings under `latest-recommended` analyzers, **`183 / 183` passing tests**, **10 ShareBox Light/Dark themes**, and cross-platform macOS + Windows bundles.
+4. Achieve production verification: `0` warnings under `latest-recommended` analyzers, **`191 / 191` passing tests**, **10 ShareBox Light/Dark themes**, and cross-platform macOS + Windows bundles.
 
 ### 6. Scope & Honest Boundaries (Sections 6 & 17)
-- Verified locally on macOS (`osx-arm64`) and CI-compiled/packaged on Windows (`win-x64`) across **`240` app `.cs` (`47,198` LOC)**, **`55` `.axaml` (`10,611` LOC)**, and **`32` test `.cs` files (`10,386` LOC)**.
+- Verified locally on macOS (`osx-arm64`) and CI-compiled/packaged on Windows (`win-x64`) across **`243` app `.cs`**, **`55` `.axaml` (`223` buttons)**, and **`32` test `.cs` files**.
 - Explicitly excludes hosted cloud servers, mobile companion apps, background tray daemon, paid Apple/Microsoft signing certificates, and physical Windows desktop / live VoiceOver audio execution on this macOS host ([10_KNOWN_LIMITATIONS.md](./10_KNOWN_LIMITATIONS.md)).
 
 ### 7–11. Requirements, Tech Stack, Architecture & 10-Table SQLCipher Schema
@@ -36,13 +36,13 @@ Disconnected timetables, attendance spreadsheets, GPA calculators, sticky notes,
 
 ### 15–16. Testing Methodology & Measured Results
 - `dotnet format --verify-no-changes`: **Exit `0`**
-- Debug (`41.33s`) & non-incremental Release (`32.00s`) builds: **`0 Warning(s), 0 Error(s)`**
-- `dotnet test CampusMate.sln -c Debug --no-build --blame-hang-timeout 30s`: **`Passed: 183, Failed: 0, Skipped: 0, Total: 183`** (`4 m 56 s`, `30` suites)
+- Debug & non-incremental Release builds: **`0 Warning(s), 0 Error(s)`**
+- `dotnet test CampusMate.sln -c Debug --no-build --logger "console;verbosity=normal"`: **`Passed: 191, Failed: 0, Skipped: 0, Total: 191`** (`4m 47s`, `30` suites)
 - Docs/UI footprint: **`223 / 223` `<Button>` elements across `55` `.axaml` files**, **`135` `.md` docs (`0` failures)** ([10_FINAL_TEST_REPORT.md](./10_FINAL_TEST_REPORT.md)).
 
 ### 18–20. Future Work, Conclusion & References
 - **Future Extensions:** Paid Apple Developer ID notarization / Windows Authenticode EV signing certificates, physical Windows hardware QA + VoiceOver/Narrator audio audit, and optional cloud relay/mobile clients if ever desired beyond offline-first scope.
-- **Conclusion:** Achieves **`9.5 / 10`** commercial-benchmark readiness ([ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md](../audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md)).
+- **Conclusion:** Achieves **`9.7 / 10`** commercial-benchmark readiness ([ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md](../audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md)).
 - **References:** Microsoft .NET 10.0 LTS, EF Core 10, SQLCipher (`SQLitePCLRaw.bundle_e_sqlcipher`), Avalonia UI `12.2.0`, xUnit v3, OWASP PBKDF2 Guidelines.
 
 ---

@@ -49,10 +49,10 @@ See complete step-by-step defect breakdowns and fixes in [09_BUG_FIX_LOG.md](./0
 |---|---|---|
 | **Debug & Release Builds** | **`0 Warning(s), 0 Error(s)`** | Verified cleanly with `--no-restore --no-incremental` |
 | **`dotnet format --verify-no-changes`** | **Exit `0` (`CLEAN`)** | All 5 whitespace/indentation issues resolved |
-| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09) -> `183 Passed` (`Latest Verified`)** | Covers 10 ShareBox themes (Light & Dark Skia pixel checks), `KeepMeSignedIn`, SQLCipher (`2.1.11`) + `.dbkey`, `600k` PBKDF2 + lockouts, E2EE `.cmvault` sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, compiled queries, Multi-OS SHA-256 updater, `Cmd+K`/`>` Command Palette, Monthly Calendar, Pomodoro, Risk Radar, Skia PNGs & GC proofs |
-| **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09) -> `55 .axaml files` (`Latest Verified`)** | Verified button accessibility across **`55` `.axaml` files** (including `ColorThemePicker` & all 10 `SettingsView` cards) |
+| **Automated Test Suite (`xunit.v3` + Skia)** | **`68 Passed` (Phase 09) -> `191 Passed` (`Latest Verified`)** | Covers 10 ShareBox themes (Light & Dark Skia pixel checks), `KeepMeSignedIn`, SQLCipher (`2.1.11`) + `.dbkey`, `600k` PBKDF2 + canonical lockouts, E2EE `.cmvault` two-pass slot-swap sync (`SyncId` + `SyncTombstone`), `200+` SQL `PagerBar` / incremental paging, compiled queries, Multi-OS SHA-256 updater, `Cmd+K`/`>` Command Palette, Monthly Calendar, Pomodoro, Risk Radar, snapshot dirty-form diffs, Option A Split Auth / 2s `RefreshSpinBehavior` / nested-aware `SmoothScrollBehavior`, CSV formula guard, Skia PNGs & GC proofs |
+| **Accessibility (`AutomationProperties`)** | **`110 / 110` (Phase 09) -> `223 / 223` across `55 .axaml files` (`Latest Verified`)** | Verified button accessibility across **`55` `.axaml` files** (including `ColorThemePicker`, split `AuthView`, & all 10 `SettingsView` cards) |
 | **Live App Binary Smoke Launch** | **`LOG_BYTES=0`** | Desktop binary boots cleanly without unhandled errors |
-| **Production AppData Storage** | **`9` Migrations (`10` Tables), `0` test rows** | Zero test contamination inside user AppData (`~/Library/Application Support/CampusMate/` / `%LocalAppData%\CampusMate\`) |
+| **Production AppData Storage** | **`10` Migrations (`10` Tables), `0` test rows** | Zero test contamination inside user AppData (`~/Library/Application Support/CampusMate/` / `%LocalAppData%\CampusMate\`) |
 | **Interactive Manual Desktop Click-Through** | **Pending Hands-On User Run** | Honest 16-step walkthrough guide ready in [09_MANUAL_TEST_CHECKLIST.md](./09_MANUAL_TEST_CHECKLIST.md) |
 
 ---
