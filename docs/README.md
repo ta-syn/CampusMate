@@ -13,7 +13,7 @@
 | **`docs/audit/`** | Complete Engineering Audit Reports (`1105976` final evaluation `9.5 / 10`, File-by-File, Dead Code, Architecture, Security, & Documentation sync) | `6` | [ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md](./audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md) |
 | **`docs/phase-10/`** | Final Release (`SQLCipher`, `.cmvault` Sync, Paging, Multi-Semester, Risk Radar, Pomodoro), Update Checker, Search Guide, Report, **`220` Viva Q&As**, User/Install Guides | `21` | [10_FINAL_PROJECT_OVERVIEW.md](./phase-10/10_FINAL_PROJECT_OVERVIEW.md) |
 | **`docs/reference/`** | Cross-phase ADRs (`ADR-01`–`ADR-31`), Architecture, `10`-Table Schema, `10` Migrations, **10-Theme ShareBox System**, Stack, & Structure | `18` | [ARCHITECTURE_DECISIONS.md](./reference/ARCHITECTURE_DECISIONS.md) |
-| **`docs/phase-09/`** | QA Master Report (`189` tests verified on `main`), Bug Fixes, GC/Performance/Security (`SQLCipher` + `600k` PBKDF2)/Accessibility Audits, **`97` QA Viva Q&As** | `19` | [09_QA_MASTER_REPORT.md](./phase-09/09_QA_MASTER_REPORT.md) |
+| **`docs/phase-09/`** | QA Master Report (`191` tests verified on `main`), Bug Fixes, GC/Performance/Security (`SQLCipher` + `600k` PBKDF2)/Accessibility Audits, **`97` QA Viva Q&As** | `19` | [09_QA_MASTER_REPORT.md](./phase-09/09_QA_MASTER_REPORT.md) |
 | **`docs/phase-08/`** | Notes Management (Markdown + tags + flashcards), Pinning, Dirty-Edit Guard, Daily/Weekly Study Planner, **`66` Viva items** | `15` | [08_NOTES_MANAGEMENT.md](./phase-08/08_NOTES_MANAGEMENT.md) |
 | **`docs/phase-07/`** | Assignments, Dynamic `Overdue`, Priority-Sorted Reminders, Exams & Countdowns, Viva Bank | `13` | [07_ASSIGNMENT_MANAGEMENT.md](./phase-07/07_ASSIGNMENT_MANAGEMENT.md) |
 | **`docs/phase-06/`** | Class Routine Conflict Detection, Monthly Calendar, Weighted & Multi-Session Attendance (`Present/Absent/Late/Excused` + Skip Math), Live Dashboard | `12` | [06_CLASS_ROUTINE_MANAGEMENT.md](./phase-06/06_CLASS_ROUTINE_MANAGEMENT.md) |
@@ -30,7 +30,7 @@
 
 1. **Complete Engineering Audit & Honest Evaluation (`9.5 / 10`):** [ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md](./audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md) · [ULTIMATE_CODE_AND_ARCHITECTURE_AUDIT.md](./audit/ULTIMATE_CODE_AND_ARCHITECTURE_AUDIT.md)
 2. **Executive Summary & Feature Guide:** [10_FINAL_PROJECT_OVERVIEW.md](./phase-10/10_FINAL_PROJECT_OVERVIEW.md) · [10_COMPLETE_FEATURE_GUIDE.md](./phase-10/10_COMPLETE_FEATURE_GUIDE.md)
-3. **Final Verification & `189`-Test Report:** [10_FINAL_TEST_REPORT.md](./phase-10/10_FINAL_TEST_REPORT.md) · [09_QA_MASTER_REPORT.md](./phase-09/09_QA_MASTER_REPORT.md)
+3. **Final Verification & `191`-Test Report:** [10_FINAL_TEST_REPORT.md](./phase-10/10_FINAL_TEST_REPORT.md) · [09_QA_MASTER_REPORT.md](./phase-09/09_QA_MASTER_REPORT.md)
 4. **Startup Splash, Updates & 10-Theme System:** [10_APP_UPDATES_AND_STARTUP_GUIDE.md](./phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md) · [THEME_SYSTEM.md](./reference/THEME_SYSTEM.md)
 5. **Global Search / Command Palette & Focus Styling:** [10_GLOBAL_SEARCH_GUIDE.md](./phase-10/10_GLOBAL_SEARCH_GUIDE.md)
 6. **SQLCipher Encryption, `.cmvault` Sync & WAL Backup:** [10_BACKUP_AND_DATA_SAFETY.md](./phase-10/10_BACKUP_AND_DATA_SAFETY.md) · [10_DATABASE_GUIDE.md](./phase-10/10_DATABASE_GUIDE.md)

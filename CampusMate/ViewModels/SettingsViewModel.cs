@@ -1224,12 +1224,8 @@ public sealed class SettingsViewModel : PageViewModelBase
         }
         finally
         {
-            var cleared = ReferenceEquals(Interlocked.CompareExchange(ref _updateCheckCts, null, updateCts), updateCts);
-            if (!_cleanedUp && (cleared || _updateCheckCts is null))
-            {
-                IsCheckingForUpdates = false;
-            }
-
+            Interlocked.CompareExchange(ref _updateCheckCts, null, updateCts);
+            IsCheckingForUpdates = false;
             updateCts.Dispose();
         }
     }

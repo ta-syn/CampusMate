@@ -255,12 +255,38 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Create Assignment";
 
+    private AssignmentFormSnapshot? _formBaseline;
+
     protected override bool IsFormDirty =>
         IsFormOpen &&
-        (!string.IsNullOrWhiteSpace(TitleInput) ||
-         !string.IsNullOrWhiteSpace(DescriptionInput));
+        _formBaseline is { } baseline &&
+        CaptureFormSnapshot() != baseline;
 
     protected override void DiscardFormChanges() => CancelForm();
+
+    private AssignmentFormSnapshot CaptureFormSnapshot() => new(
+        SelectedFormCourse?.Value,
+        TitleInput,
+        DescriptionInput,
+        DueDateInput,
+        DueTimeInput,
+        SelectedPriorityInput,
+        SelectedStatusInput,
+        ObtainedMarksInput,
+        MaxMarksInput,
+        WeightPercentageInput);
+
+    private readonly record struct AssignmentFormSnapshot(
+        int? CourseId,
+        string Title,
+        string Description,
+        DateTime? DueDate,
+        TimeSpan? DueTime,
+        TaskPriority Priority,
+        AssignmentStatus Status,
+        string ObtainedMarks,
+        string MaxMarks,
+        string WeightPercentage);
 
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
@@ -535,6 +561,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         ObtainedMarksInput = string.Empty;
         MaxMarksInput = string.Empty;
         WeightPercentageInput = string.Empty;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -561,6 +588,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         ObtainedMarksInput = item.ObtainedMarks?.ToString("0.##") ?? string.Empty;
         MaxMarksInput = item.MaxMarks?.ToString("0.##") ?? string.Empty;
         WeightPercentageInput = item.WeightPercentage?.ToString("0.##") ?? string.Empty;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -614,6 +642,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
     {
         ClearValidationErrors();
         _editingAssignmentId = null;
+        _formBaseline = null;
         NotifyFormModeProperties();
         IsFormOpen = false;
     }

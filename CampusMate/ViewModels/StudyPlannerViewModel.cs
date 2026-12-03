@@ -536,6 +536,12 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         RequestDeleteTaskCommand.NotifyCanExecuteChanged();
         CancelDeleteCommand.NotifyCanExecuteChanged();
         ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        LogFocusMinutesCommand.NotifyCanExecuteChanged();
+        ApplyAdvisorSuggestionCommand.NotifyCanExecuteChanged();
+        ParseSyllabusCommand.NotifyCanExecuteChanged();
+        ImportSelectedDraftsCommand.NotifyCanExecuteChanged();
+        CompleteDueTodayBatchCommand.NotifyCanExecuteChanged();
+        ClearCompletedTasksCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsFormOpen
@@ -607,12 +613,36 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Save Study Task";
 
+    private StudyTaskFormSnapshot? _formBaseline;
+
     protected override bool IsFormDirty =>
         IsFormOpen &&
-        (!string.IsNullOrWhiteSpace(TitleInput) ||
-         !string.IsNullOrWhiteSpace(DescriptionInput));
+        _formBaseline is { } baseline &&
+        CaptureFormSnapshot() != baseline;
 
     protected override void DiscardFormChanges() => CancelForm();
+
+    private StudyTaskFormSnapshot CaptureFormSnapshot() => new(
+        TitleInput,
+        DescriptionInput,
+        DueDateInput,
+        SelectedPriorityInput,
+        SelectedCourseLink.Value,
+        SelectedAssignmentLink.Value,
+        SelectedExamLink.Value,
+        EstimatedMinutesInput,
+        SelectedRecurrenceOption.Value);
+
+    private readonly record struct StudyTaskFormSnapshot(
+        string Title,
+        string Description,
+        DateTime? DueDate,
+        TaskPriority Priority,
+        int? CourseId,
+        int? AssignmentId,
+        int? ExamId,
+        string EstimatedMinutes,
+        StudyRecurrenceRule RecurrenceRule);
 
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
@@ -875,6 +905,7 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         SelectedExamLink = ExamLinkOptions[0];
         EstimatedMinutesInput = string.Empty;
         SelectedRecurrenceOption = RecurrenceOptions[0];
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -899,6 +930,7 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         SelectedExamLink = ExamLinkOptions.FirstOrDefault(o => o.Value == item.ExamId) ?? ExamLinkOptions[0];
         EstimatedMinutesInput = item.EstimatedMinutes?.ToString() ?? string.Empty;
         SelectedRecurrenceOption = RecurrenceOptions.FirstOrDefault(o => o.Value == item.RecurrenceRule) ?? RecurrenceOptions[0];
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -908,6 +940,7 @@ public sealed class StudyPlannerViewModel : WorkspacePageViewModelBase
         ClearValidationErrors();
         _editingTaskId = null;
         _editingIsCompleted = false;
+        _formBaseline = null;
         NotifyFormModeProperties();
         IsFormOpen = false;
     }

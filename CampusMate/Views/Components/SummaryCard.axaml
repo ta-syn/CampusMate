@@ -8,12 +8,12 @@
         <infra:IconResourceConverter x:Key="IconConverter" />
     </UserControl.Resources>
 
-    <Border Classes="cm-card">
+    <Border Classes="cm-card" Padding="15,14">
         <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <TextBlock Grid.Column="0"
                            Classes="meta-text"
-                           FontSize="12.5"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
                            TextWrapping="Wrap"

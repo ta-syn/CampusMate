@@ -140,6 +140,31 @@ public sealed class ProfileViewModel : WorkspacePageViewModelBase
         }
     }
 
+    private ProfileFormSnapshot? _formBaseline;
+
+    protected override bool IsFormDirty =>
+        IsFormOpen &&
+        (_hasPendingAvatarChange ||
+         (_formBaseline is { } baseline && CaptureFormSnapshot() != baseline));
+
+    protected override void DiscardFormChanges() => CancelForm();
+
+    private ProfileFormSnapshot CaptureFormSnapshot() => new(
+        FullNameInput,
+        StudentIdInput,
+        EmailInput,
+        DepartmentInput,
+        UniversityInput,
+        SemesterInput);
+
+    private readonly record struct ProfileFormSnapshot(
+        string FullName,
+        string StudentId,
+        string Email,
+        string Department,
+        string University,
+        string Semester);
+
     public bool IsEditMode
     {
         get => _isEditMode;
@@ -308,6 +333,7 @@ public sealed class ProfileViewModel : WorkspacePageViewModelBase
         UniversityInput = string.Empty;
         SemesterInput = string.Empty;
         IsEditMode = false;
+        _formBaseline = CaptureFormSnapshot();
         IsFormOpen = true;
         NotifyFormAvatarProperties();
     }
@@ -330,6 +356,7 @@ public sealed class ProfileViewModel : WorkspacePageViewModelBase
         UniversityInput = ActiveStudent.University;
         SemesterInput = ActiveStudent.Semester;
         IsEditMode = true;
+        _formBaseline = CaptureFormSnapshot();
         IsFormOpen = true;
         NotifyFormAvatarProperties();
     }
@@ -339,6 +366,7 @@ public sealed class ProfileViewModel : WorkspacePageViewModelBase
         ClearValidationErrors();
         _pendingAvatarData = null;
         _hasPendingAvatarChange = false;
+        _formBaseline = null;
         IsFormOpen = false;
         NotifyFormAvatarProperties();
     }

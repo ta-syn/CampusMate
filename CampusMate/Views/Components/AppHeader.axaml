@@ -157,6 +157,7 @@
                                   Height="14"
                                   Data="{StaticResource IconProfile}" />
                         <TextBlock Text="Profile"
+                                   IsVisible="{Binding !IsCompactViewport}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>

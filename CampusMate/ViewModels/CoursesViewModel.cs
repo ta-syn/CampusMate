@@ -367,14 +367,38 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
     public string? ColorHexError { get => _colorHexError; private set => SetProperty(ref _colorHexError, value); }
     private string? _colorHexError;
 
+    private CourseFormSnapshot? _formBaseline;
+
     protected override bool IsFormDirty =>
         IsFormOpen &&
-        (!string.IsNullOrWhiteSpace(CourseCodeInput) ||
-         !string.IsNullOrWhiteSpace(CourseNameInput) ||
-         !string.IsNullOrWhiteSpace(InstructorNameInput) ||
-         !string.IsNullOrWhiteSpace(DescriptionInput));
+        _formBaseline is { } baseline &&
+        CaptureFormSnapshot() != baseline;
 
     protected override void DiscardFormChanges() => CancelForm();
+
+    private CourseFormSnapshot CaptureFormSnapshot() => new(
+        SelectedCourseSemester.Value,
+        CourseCodeInput,
+        CourseNameInput,
+        CreditHoursInput,
+        InstructorNameInput,
+        DescriptionInput,
+        TargetAttendanceInput,
+        FinalLetterGradeInput,
+        FinalNumericScoreInput,
+        ColorHexInput);
+
+    private readonly record struct CourseFormSnapshot(
+        int? SemesterId,
+        string Code,
+        string Name,
+        string Credits,
+        string Instructor,
+        string Description,
+        string TargetAttendance,
+        string FinalLetterGrade,
+        string FinalNumericScore,
+        string ColorHex);
 
     public string SemesterNameInput
     {
@@ -464,6 +488,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         FinalNumericScoreInput = string.Empty;
         ColorHexInput = CourseColorPalette.Presets[FilteredCourses.Count % CourseColorPalette.Presets.Count].Hex;
         ColorHexError = null;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -490,6 +515,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         FinalNumericScoreInput = item.FinalNumericScore?.ToString("0.##") ?? string.Empty;
         ColorHexInput = item.ConfiguredColorHex ?? item.ColorHex;
         ColorHexError = null;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -498,6 +524,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
     {
         ClearValidationErrors();
         _editingCourseId = null;
+        _formBaseline = null;
         NotifyFormModeProperties();
         IsFormOpen = false;
     }

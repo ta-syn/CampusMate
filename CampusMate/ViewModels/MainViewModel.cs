@@ -848,7 +848,6 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
         if (student is not null)
         {
-            _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
             _ = RefreshNotificationsAsync();
             OnPropertyChanged(nameof(ShowFocusTimerPill));
             OnPropertyChanged(nameof(ShowNotificationInbox));
@@ -857,6 +856,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
                 _navigationService.NavigateTo(AppSection.Dashboard);
             }
 
+            _ = RefreshWorkspaceSemestersAsync(initializeSelection: true);
             return;
         }
 
@@ -1052,6 +1052,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
     private void OnNavigationPageChanged(AppSection section, BaseViewModel page)
     {
+        var hadPreviousPage = CurrentPage is not null;
         CurrentSection = section;
         CurrentPage = page;
 
@@ -1065,7 +1066,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             item.IsSelected = item.Section == section;
         }
 
-        if (IsAuthenticated && _semesterService is not null)
+        if (hadPreviousPage && IsAuthenticated && _semesterService is not null)
         {
             _ = RefreshWorkspaceSemestersAsync(initializeSelection: false);
         }

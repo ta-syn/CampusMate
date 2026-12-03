@@ -94,6 +94,10 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
             var len = new FileInfo(fullVaultPath).Length;
             return new EncryptedVaultSummary(fullVaultPath, len, DateTimeOffset.UtcNow);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException and not InputValidationException and not DatabaseOperationException)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "EncryptedVaultService.ExportEncryptedVaultAsync");
+        }
         finally
         {
             SqliteConnection.ClearAllPools();
@@ -200,9 +204,11 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     continue;
                 }
 
-                var match = localSemesters.FirstOrDefault(s =>
-                    (pSem.SyncId != Guid.Empty && s.SyncId == pSem.SyncId) ||
-                    string.Equals(s.Name, pSem.Name, StringComparison.OrdinalIgnoreCase));
+                var match = FindSyncMatch(
+                    localSemesters,
+                    pSem.SyncId,
+                    s => s.SyncId,
+                    s => string.Equals(s.Name, pSem.Name, StringComparison.OrdinalIgnoreCase));
                 if (match is null)
                 {
                     var created = new Semester
@@ -264,10 +270,12 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     ? sId
                     : null;
 
-                var match = localCourses.FirstOrDefault(c =>
-                    (pCourse.SyncId != Guid.Empty && c.SyncId == pCourse.SyncId) ||
-                    (c.SemesterId == mappedSemId &&
-                     string.Equals(c.CourseCode, pCourse.CourseCode, StringComparison.OrdinalIgnoreCase)));
+                var match = FindSyncMatch(
+                    localCourses,
+                    pCourse.SyncId,
+                    c => c.SyncId,
+                    c => c.SemesterId == mappedSemId &&
+                         string.Equals(c.CourseCode, pCourse.CourseCode, StringComparison.OrdinalIgnoreCase));
 
                 if (match is null)
                 {
@@ -324,36 +332,31 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                 courseIdMap[peerId] = entity.Id;
             }
 
-            // 3. Merge ClassSchedules (SyncId first, conflict-checked against weekday overlap)
+            // 3. Merge ClassSchedules (SyncId first, two-pass conflict check allowing safe weekday slot swaps)
             var localSchedules = await localDb.ClassSchedules.ToListAsync(cancellationToken).ConfigureAwait(false);
-            foreach (var pSched in peerSchedules)
-            {
-                if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt) ||
-                    !courseIdMap.TryGetValue(pSched.CourseId, out var localCourseId))
-                {
-                    if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt))
-                    {
-                        skipped++;
-                    }
-                    continue;
-                }
+            var deferredSchedules = new List<(ClassSchedule Peer, int LocalCourseId, ClassSchedule? Match)>();
 
-                var match = localSchedules.FirstOrDefault(s =>
-                    (pSched.SyncId != Guid.Empty && s.SyncId == pSched.SyncId) ||
-                    (s.CourseId == localCourseId &&
-                     s.DayOfWeek == pSched.DayOfWeek &&
-                     s.StartTime == pSched.StartTime));
+            void TryMergeSchedule(ClassSchedule pSched, int localCourseId, ClassSchedule? match, IReadOnlySet<ClassSchedule>? vacatingSlots)
+            {
+                bool Overlaps(ClassSchedule? ignore, Func<ClassSchedule, bool> check) =>
+                    localSchedules.Any(s =>
+                        !ReferenceEquals(s, ignore) &&
+                        (vacatingSlots is null || !vacatingSlots.Contains(s)) &&
+                        check(s));
 
                 if (match is null)
                 {
-                    var overlapsExisting = localSchedules.Any(s =>
-                        s.DayOfWeek == pSched.DayOfWeek &&
-                        pSched.StartTime < s.EndTime &&
-                        pSched.EndTime > s.StartTime);
-                    if (overlapsExisting)
+                    if (Overlaps(null, s => s.DayOfWeek == pSched.DayOfWeek && pSched.StartTime < s.EndTime && pSched.EndTime > s.StartTime))
                     {
-                        skipped++;
-                        continue;
+                        if (vacatingSlots is null)
+                        {
+                            deferredSchedules.Add((pSched, localCourseId, null));
+                        }
+                        else
+                        {
+                            skipped++;
+                        }
+                        return;
                     }
 
                     var created = new ClassSchedule
@@ -371,31 +374,81 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     localDb.ClassSchedules.Add(created);
                     localSchedules.Add(created);
                     inserted++;
+                    return;
                 }
-                else if (IsPeerNewer(pSched.UpdatedAt, match.UpdatedAt))
+
+                if (!IsPeerNewer(pSched.UpdatedAt, match.UpdatedAt))
                 {
-                    var overlapsOther = localSchedules.Any(s =>
-                        !ReferenceEquals(s, match) &&
-                        s.DayOfWeek == pSched.DayOfWeek &&
-                        pSched.StartTime < s.EndTime &&
-                        pSched.EndTime > s.StartTime);
-                    if (overlapsOther)
+                    skipped++;
+                    return;
+                }
+
+                if (Overlaps(match, s => s.DayOfWeek == pSched.DayOfWeek && pSched.StartTime < s.EndTime && pSched.EndTime > s.StartTime))
+                {
+                    if (vacatingSlots is null)
+                    {
+                        deferredSchedules.Add((pSched, localCourseId, match));
+                    }
+                    else
+                    {
+                        skipped++;
+                    }
+                    return;
+                }
+
+                match.DayOfWeek = pSched.DayOfWeek;
+                match.StartTime = pSched.StartTime;
+                match.EndTime = pSched.EndTime;
+                match.Room = pSched.Room;
+                match.SessionKind = pSched.SessionKind;
+                match.UpdatedAt = pSched.UpdatedAt;
+                updated++;
+            }
+
+            foreach (var pSched in peerSchedules)
+            {
+                if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt) ||
+                    !courseIdMap.TryGetValue(pSched.CourseId, out var localCourseId))
+                {
+                    if (IsLocallyTombstonedNewer(nameof(ClassSchedule), pSched.SyncId, pSched.UpdatedAt))
+                    {
+                        skipped++;
+                    }
+                    continue;
+                }
+
+                var match = FindSyncMatch(
+                    localSchedules,
+                    pSched.SyncId,
+                    s => s.SyncId,
+                    s => s.CourseId == localCourseId &&
+                         s.DayOfWeek == pSched.DayOfWeek &&
+                         s.StartTime == pSched.StartTime);
+                TryMergeSchedule(pSched, localCourseId, match, vacatingSlots: null);
+            }
+
+            if (deferredSchedules.Count > 0)
+            {
+                var vacating = deferredSchedules
+                    .Where(d => d.Match is not null && IsPeerNewer(d.Peer.UpdatedAt, d.Match.UpdatedAt))
+                    .Select(d => d.Match!)
+                    .ToHashSet();
+                var acceptedTargets = new List<ClassSchedule>();
+
+                foreach (var (pSched, localCourseId, match) in deferredSchedules)
+                {
+                    var collidesWithAccepted = acceptedTargets.Any(a =>
+                        a.DayOfWeek == pSched.DayOfWeek &&
+                        pSched.StartTime < a.EndTime &&
+                        pSched.EndTime > a.StartTime);
+                    if (collidesWithAccepted)
                     {
                         skipped++;
                         continue;
                     }
 
-                    match.DayOfWeek = pSched.DayOfWeek;
-                    match.StartTime = pSched.StartTime;
-                    match.EndTime = pSched.EndTime;
-                    match.Room = pSched.Room;
-                    match.SessionKind = pSched.SessionKind;
-                    match.UpdatedAt = pSched.UpdatedAt;
-                    updated++;
-                }
-                else
-                {
-                    skipped++;
+                    TryMergeSchedule(pSched, localCourseId, match, vacating);
+                    acceptedTargets.Add(pSched);
                 }
             }
 
@@ -414,11 +467,13 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     continue;
                 }
 
-                var match = localAttendances.FirstOrDefault(a =>
-                    (pAtt.SyncId != Guid.Empty && a.SyncId == pAtt.SyncId) ||
-                    (a.CourseId == localCourseId &&
-                     a.ClassDate == pAtt.ClassDate &&
-                     a.SessionType == pAtt.SessionType));
+                var match = FindSyncMatch(
+                    localAttendances,
+                    pAtt.SyncId,
+                    a => a.SyncId,
+                    a => a.CourseId == localCourseId &&
+                         a.ClassDate == pAtt.ClassDate &&
+                         a.SessionType == pAtt.SessionType);
 
                 if (match is null)
                 {
@@ -467,10 +522,12 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     continue;
                 }
 
-                var match = localAssignments.FirstOrDefault(a =>
-                    (pAssign.SyncId != Guid.Empty && a.SyncId == pAssign.SyncId) ||
-                    (a.CourseId == localCourseId &&
-                     string.Equals(a.Title, pAssign.Title, StringComparison.OrdinalIgnoreCase)));
+                var match = FindSyncMatch(
+                    localAssignments,
+                    pAssign.SyncId,
+                    a => a.SyncId,
+                    a => a.CourseId == localCourseId &&
+                         string.Equals(a.Title, pAssign.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (match is null)
                 {
@@ -541,11 +598,13 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     continue;
                 }
 
-                var match = localExams.FirstOrDefault(e =>
-                    (pExam.SyncId != Guid.Empty && e.SyncId == pExam.SyncId) ||
-                    (e.CourseId == localCourseId &&
-                     e.ExamType == pExam.ExamType &&
-                     string.Equals(e.Title, pExam.Title, StringComparison.OrdinalIgnoreCase)));
+                var match = FindSyncMatch(
+                    localExams,
+                    pExam.SyncId,
+                    e => e.SyncId,
+                    e => e.CourseId == localCourseId &&
+                         e.ExamType == pExam.ExamType &&
+                         string.Equals(e.Title, pExam.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (match is null)
                 {
@@ -614,10 +673,12 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     ? cId
                     : null;
 
-                var match = localNotes.FirstOrDefault(n =>
-                    (pNote.SyncId != Guid.Empty && n.SyncId == pNote.SyncId) ||
-                    (n.CourseId == mappedCourseId &&
-                     string.Equals(n.Title, pNote.Title, StringComparison.OrdinalIgnoreCase)));
+                var match = FindSyncMatch(
+                    localNotes,
+                    pNote.SyncId,
+                    n => n.SyncId,
+                    n => n.CourseId == mappedCourseId &&
+                         string.Equals(n.Title, pNote.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (match is null)
                 {
@@ -671,10 +732,12 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     ? eId
                     : null;
 
-                var match = localTasks.FirstOrDefault(t =>
-                    (pTask.SyncId != Guid.Empty && t.SyncId == pTask.SyncId) ||
-                    (t.CourseId == mappedCourseId &&
-                     string.Equals(t.Title, pTask.Title, StringComparison.OrdinalIgnoreCase)));
+                var match = FindSyncMatch(
+                    localTasks,
+                    pTask.SyncId,
+                    t => t.SyncId,
+                    t => t.CourseId == mappedCourseId &&
+                         string.Equals(t.Title, pTask.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (match is null)
                 {
@@ -802,12 +865,36 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
 
             return new VaultSyncMergeSummary(inserted, updated, skipped, DateTimeOffset.UtcNow, deleted);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException and not InputValidationException and not DatabaseOperationException)
+        {
+            throw DatabaseErrorTranslator.Translate(ex, "EncryptedVaultService.MergeEncryptedVaultAsync");
+        }
         finally
         {
             SqliteConnection.ClearAllPools();
             DeleteQuietly(tempDbPath);
             SqliteCipherHelper.DeleteSidecars(tempDbPath);
         }
+    }
+
+    private static TEntity? FindSyncMatch<TEntity>(
+        IReadOnlyList<TEntity> localItems,
+        Guid peerSyncId,
+        Func<TEntity, Guid> getSyncId,
+        Func<TEntity, bool> fallbackPredicate) where TEntity : class
+    {
+        if (peerSyncId != Guid.Empty)
+        {
+            foreach (var item in localItems)
+            {
+                if (getSyncId(item) == peerSyncId)
+                {
+                    return item;
+                }
+            }
+        }
+
+        return localItems.FirstOrDefault(fallbackPredicate);
     }
 
     private static async Task ValidatePeerDatabaseIntegrityAsync(

@@ -399,4 +399,191 @@ public sealed class PhaseTwelveSyncIdsUxAndReadinessTests : IDisposable
             auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3@student.aiub.edu", wrong24CharRecoveryKey, "NewPass#2026", "NewPass#2026", ct));
         Assert.Contains("Wait", emailLockEx.GetFieldError("RecoveryKey") ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task SnapshotDirtyForm_ZeroFalsePositivesOnUnchangedEdit_AndDetectsNonTextChanges()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var workspace = CreateWorkspace("snapshot_dirty_forms");
+
+        var auth = workspace.GetRequiredService<IAuthService>();
+        await auth.RegisterAsync(new RegisterStudentInput(
+            "Dirty Snapshot Student",
+            "23-53919-3",
+            "23-53919-3@student.aiub.edu",
+            "CSE",
+            "AIUB",
+            "Fall 2026",
+            "SnapPass#2026",
+            "SnapPass#2026"), ct);
+
+        var courseSvc = workspace.GetRequiredService<ICourseService>();
+        var routineSvc = workspace.GetRequiredService<IClassRoutineService>();
+        var assignSvc = workspace.GetRequiredService<IAssignmentService>();
+        var examSvc = workspace.GetRequiredService<IExamService>();
+        var plannerSvc = workspace.GetRequiredService<IStudyPlannerService>();
+
+        var course = await courseSvc.CreateCourseAsync(new CourseInput("CSE311", "Software Design", 3.0, "Dr. Noor", null), ct);
+        var sched = await routineSvc.CreateScheduleAsync(new ClassScheduleInput(course.Id, DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room 402"), ct);
+        await assignSvc.CreateAssignmentAsync(new AssignmentInput(course.Id, "A1", "Spec", new DateOnly(2026, 12, 10), TaskPriority.Medium, AssignmentStatus.Pending), ct);
+        await examSvc.CreateExamAsync(new ExamInput(course.Id, "Midterm", ExamType.Midterm, new DateOnly(2026, 12, 15), "Hall 1", null), ct);
+        await plannerSvc.CreateTaskAsync(new StudyTaskInput("Review slides", null, new DateOnly(2026, 12, 9), TaskPriority.Medium, false, course.Id, null, null, 45), ct);
+
+        static void AssertUnchangedLeavesClean(WorkspacePageViewModelBase vm, Func<bool> isOpen)
+        {
+            Assert.True(isOpen());
+            var deferredCalled = false;
+            Assert.True(vm.TryLeavePage(() => deferredCalled = true));
+            Assert.False(deferredCalled);
+            Assert.False(vm.IsDiscardConfirmVisible);
+        }
+
+        static void AssertChangedTriggersGuard(WorkspacePageViewModelBase vm)
+        {
+            var leftCleanly = false;
+            Assert.False(vm.TryLeavePage(() => leftCleanly = true));
+            Assert.False(leftCleanly);
+            Assert.True(vm.IsDiscardConfirmVisible);
+            vm.ConfirmDiscardChangesCommand.Execute(null);
+        }
+
+        // Courses: unchanged Edit leaves cleanly; changing numeric CreditHours triggers guard
+        var coursesVm = workspace.GetRequiredService<CoursesViewModel>();
+        await coursesVm.InitializationTask;
+        coursesVm.BeginEditCourse(coursesVm.FilteredCourses[0]);
+        AssertUnchangedLeavesClean(coursesVm, () => coursesVm.IsFormOpen);
+        coursesVm.BeginEditCourse(coursesVm.FilteredCourses[0]);
+        coursesVm.CreditHoursInput = "4.0";
+        AssertChangedTriggersGuard(coursesVm);
+
+        // Profile: unchanged Edit leaves cleanly; changing FullName triggers guard
+        var profileVm = workspace.GetRequiredService<ProfileViewModel>();
+        await profileVm.InitializationTask;
+        profileVm.BeginEdit();
+        AssertUnchangedLeavesClean(profileVm, () => profileVm.IsFormOpen);
+        profileVm.BeginEdit();
+        profileVm.FullNameInput = "Updated Student Name";
+        AssertChangedTriggersGuard(profileVm);
+
+        // Assignments: unchanged Edit leaves cleanly; changing Priority triggers guard
+        var assignVm = workspace.GetRequiredService<AssignmentsViewModel>();
+        await assignVm.InitializationTask;
+        assignVm.BeginEditAssignment(assignVm.FilteredAssignments[0]);
+        AssertUnchangedLeavesClean(assignVm, () => assignVm.IsFormOpen);
+        assignVm.BeginEditAssignment(assignVm.FilteredAssignments[0]);
+        assignVm.SelectedPriorityInput = TaskPriority.High;
+        AssertChangedTriggersGuard(assignVm);
+
+        // Exams: unchanged Edit leaves cleanly; changing DurationMinutes triggers guard
+        var examVm = workspace.GetRequiredService<ExamsViewModel>();
+        await examVm.InitializationTask;
+        examVm.BeginEditExam(examVm.UpcomingExams[0]);
+        AssertUnchangedLeavesClean(examVm, () => examVm.IsFormOpen);
+        examVm.BeginEditExam(examVm.UpcomingExams[0]);
+        examVm.DurationMinutesInput = "90";
+        AssertChangedTriggersGuard(examVm);
+
+        // StudyPlanner: unchanged Edit leaves cleanly; changing EstimatedMinutes triggers guard
+        var plannerVm = workspace.GetRequiredService<StudyPlannerViewModel>();
+        await plannerVm.InitializationTask;
+        plannerVm.BeginEditTask(plannerVm.FilteredTasks[0]);
+        AssertUnchangedLeavesClean(plannerVm, () => plannerVm.IsFormOpen);
+        plannerVm.BeginEditTask(plannerVm.FilteredTasks[0]);
+        plannerVm.EstimatedMinutesInput = "60";
+        AssertChangedTriggersGuard(plannerVm);
+
+        // Routine: unchanged Edit leaves cleanly; changing StartTime triggers guard
+        var routineVm = workspace.GetRequiredService<RoutineViewModel>();
+        await routineVm.InitializationTask;
+        var allScheds = await routineSvc.GetAllSchedulesAsync(ct);
+        routineVm.BeginEditSchedule(allScheds.Single(s => s.Id == sched.Id));
+        AssertUnchangedLeavesClean(routineVm, () => routineVm.IsFormOpen);
+        routineVm.BeginEditSchedule(allScheds.Single(s => s.Id == sched.Id));
+        routineVm.StartTimeInput = new TimeSpan(10, 0, 0);
+        AssertChangedTriggersGuard(routineVm);
+    }
+
+    [Fact]
+    public async Task LoadMoreOver200Items_CsvFormulaGuard_AndScheduleSwapMerge_WorkAccurately()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var deviceA = CreateWorkspace("upgrade_device_a");
+        using var deviceB = CreateWorkspace("upgrade_device_b");
+
+        // 1. Seed 210 notes on Device A and verify incremental LoadMore advances cleanly past 200 to 210
+        var noteSvcA = deviceA.GetRequiredService<INoteService>();
+        for (var i = 1; i <= 210; i++)
+        {
+            await noteSvcA.CreateNoteAsync(new NoteInput(null, $"Bulk Note {i:000}", "Payload", false), ct);
+        }
+
+        var notesVm = deviceA.GetRequiredService<NotesViewModel>();
+        await notesVm.OnNavigatedToAsync();
+        Assert.Equal(50, notesVm.FilteredNotes.Count);
+        Assert.True(notesVm.HasMoreNotes);
+
+        for (var step = 2; step <= 4; step++)
+        {
+            await notesVm.LoadMoreNotesAsync(ct);
+            Assert.Equal(step * 50, notesVm.FilteredNotes.Count);
+            Assert.True(notesVm.HasMoreNotes);
+        }
+
+        await notesVm.LoadMoreNotesAsync(ct);
+        Assert.Equal(210, notesVm.FilteredNotes.Count);
+        Assert.False(notesVm.HasMoreNotes);
+
+        // 2. Verify CSV Export sanitizes spreadsheet formula injection prefixes while keeping numbers raw
+        var courseSvcA = deviceA.GetRequiredService<ICourseService>();
+        var formulaCourse = await courseSvcA.CreateCourseAsync(
+            new CourseInput("SEC101", "=SUM(1,2)", 3.0, "+HYPERLINK(\"evil\")", "Normal text"), ct);
+        var coursesVm = deviceA.GetRequiredService<CoursesViewModel>();
+        await coursesVm.InitializationTask;
+        await coursesVm.RefreshCommand.ExecuteAsync(null);
+
+        var exportSvc = deviceA.GetRequiredService<IDataExportService>();
+        var csv = exportSvc.BuildCoursesCsv(coursesVm.FilteredCourses.ToList());
+        Assert.Contains("\"'=SUM(1,2)\"", csv, StringComparison.Ordinal);
+        Assert.Contains("\"'+HYPERLINK(", csv, StringComparison.Ordinal);
+        Assert.Contains(",3,", csv, StringComparison.Ordinal);
+
+        // 3. Verify two-pass ClassSchedule SyncId merge allows atomic slot swap on same weekday
+        var routineSvcA = deviceA.GetRequiredService<IClassRoutineService>();
+        var vaultSvcA = deviceA.GetRequiredService<IEncryptedVaultService>();
+        var routineSvcB = deviceB.GetRequiredService<IClassRoutineService>();
+        var vaultSvcB = deviceB.GetRequiredService<IEncryptedVaultService>();
+
+        var slot1 = await routineSvcA.CreateScheduleAsync(
+            new ClassScheduleInput(formulaCourse.Id, DayOfWeek.Wednesday, new TimeOnly(9, 0), new TimeOnly(10, 30), "Room A"), ct);
+        var slot2 = await routineSvcA.CreateScheduleAsync(
+            new ClassScheduleInput(formulaCourse.Id, DayOfWeek.Wednesday, new TimeOnly(11, 0), new TimeOnly(12, 30), "Room B"), ct);
+
+        var baseVault = Path.Combine(_tempDir, "swap_base.cmvault");
+        await vaultSvcA.ExportEncryptedVaultAsync(baseVault, "SwapSync#2026", ct);
+        await vaultSvcB.MergeEncryptedVaultAsync(baseVault, "SwapSync#2026", ct);
+
+        await Task.Delay(50, ct);
+
+        // Swap Slot 1 & Slot 2 times on Device A directly inside DB context / updates
+        var ctxA = deviceA.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<CampusMateDbContext>>();
+        await using (var db = await ctxA.CreateDbContextAsync(ct))
+        {
+            var e1 = db.ClassSchedules.Single(s => s.Id == slot1.Id);
+            var e2 = db.ClassSchedules.Single(s => s.Id == slot2.Id);
+            (e1.StartTime, e2.StartTime) = (e2.StartTime, e1.StartTime);
+            (e1.EndTime, e2.EndTime) = (e2.EndTime, e1.EndTime);
+            e1.UpdatedAt = DateTime.UtcNow;
+            e2.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
+
+        var swapVault = Path.Combine(_tempDir, "swap_delta.cmvault");
+        await vaultSvcA.ExportEncryptedVaultAsync(swapVault, "SwapSync#2026", ct);
+        var swapSummary = await vaultSvcB.MergeEncryptedVaultAsync(swapVault, "SwapSync#2026", ct);
+
+        Assert.True(swapSummary.UpdatedCount >= 2, $"Expected >=2 swapped slots updated, got {swapSummary.UpdatedCount}");
+        var swappedB = await routineSvcB.GetAllSchedulesAsync(ct);
+        Assert.Equal(new TimeOnly(11, 0), swappedB.Single(s => s.Room == "Room A").StartTime);
+        Assert.Equal(new TimeOnly(9, 0), swappedB.Single(s => s.Room == "Room B").StartTime);
+    }
 }

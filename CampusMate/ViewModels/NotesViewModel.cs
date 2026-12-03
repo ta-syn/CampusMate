@@ -49,7 +49,8 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     private SelectionOption<string?> _selectedTagFilter;
     private NotePinFilter _selectedPinFilter = NotePinFilter.All;
     private SelectionOption<NoteSortOption> _selectedSortOption;
-    private int _notesPageLimit = NotesPageSize;
+    private int _loadedNotesPage = 1;
+    private bool _isLoadingMoreNotes;
     private bool _hasMoreNotes;
 
     public const int NotesPageSize = 50;
@@ -128,7 +129,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         ShowPinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.PinnedOnly);
         ShowUnpinnedNotesFilterCommand = new RelayCommand(() => SelectedPinFilter = NotePinFilter.UnpinnedOnly);
         ClearFiltersCommand = new RelayCommand(ClearFilters, () => HasActiveFilters);
-        LoadMoreNotesCommand = new AsyncRelayCommand(() => LoadMoreNotesAsync(), () => HasMoreNotes && !IsLoading && !IsSaving);
+        LoadMoreNotesCommand = new AsyncRelayCommand(() => LoadMoreNotesAsync(), () => HasMoreNotes && !IsLoading && !IsSaving && !_isLoadingMoreNotes);
         ToggleMarkdownPreviewCommand = new RelayCommand(() => IsMarkdownPreviewOpen = !IsMarkdownPreviewOpen);
         ExportNoteMarkdownCommand = new AsyncRelayCommand<NoteListItem>(
             ExportNoteMarkdownAsync,
@@ -187,6 +188,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
     {
         NotifyStateProperties();
         BeginCreateNoteCommand.NotifyCanExecuteChanged();
+        LoadMoreNotesCommand.NotifyCanExecuteChanged();
     }
 
     protected override void OnIsSavingChanged(bool isSaving)
@@ -201,6 +203,8 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         RequestDeleteNoteCommand.NotifyCanExecuteChanged();
         CancelDeleteCommand.NotifyCanExecuteChanged();
         ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        LoadMoreNotesCommand.NotifyCanExecuteChanged();
+        GenerateFlashcardsCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsEditorOpen
@@ -859,12 +863,12 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private void TriggerQueryReload(bool resetPage = true)
     {
-        _notesPageLimit = NotesPageSize;
         if (resetPage)
         {
             ResetToFirstPage();
         }
 
+        _loadedNotesPage = CurrentPage;
         _ = QueryCoordinator.RunAsync(RefreshFilteredListOnlyAsync, ShowError);
     }
 
@@ -872,13 +876,54 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     public async Task LoadMoreNotesAsync(CancellationToken cancellationToken = default)
     {
-        if (!HasMoreNotes || IsLoading || IsSaving)
+        if (!HasMoreNotes || IsLoading || IsSaving || _isLoadingMoreNotes)
         {
             return;
         }
 
-        _notesPageLimit += NotesPageSize;
-        await RefreshFilteredListOnlyAsync(cancellationToken);
+        _isLoadingMoreNotes = true;
+        LoadMoreNotesCommand.NotifyCanExecuteChanged();
+        try
+        {
+            var nextPage = _loadedNotesPage + 1;
+            var page = await _noteService.GetNotesPageAsync(
+                pageNumber: nextPage,
+                pageSize: NotesPageSize,
+                searchText: SearchText,
+                courseFilter: SelectedCourseFilter.Value,
+                pinFilter: SelectedPinFilter,
+                sortBy: SelectedSortOption.Value,
+                tagFilter: SelectedTagFilter.Value,
+                cancellationToken: cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            foreach (var note in page.Items)
+            {
+                if (FilteredNotes.All(existing => existing.Id != note.Id))
+                {
+                    FilteredNotes.Add(note);
+                }
+            }
+
+            _loadedNotesPage = page.PageNumber;
+            HasMoreNotes = page.HasNextPage;
+            OnPropertyChanged(nameof(NoteCountBadgeText));
+            NotifyStateProperties();
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore explicit cancellation.
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            _isLoadingMoreNotes = false;
+            LoadMoreNotesCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
@@ -947,10 +992,9 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
 
     private async Task RefreshFilteredListOnlyAsync(CancellationToken cancellationToken)
     {
-        var effectivePageSize = CurrentPage == 1 ? _notesPageLimit : NotesPageSize;
         var page = await _noteService.GetNotesPageAsync(
             pageNumber: CurrentPage,
-            pageSize: effectivePageSize,
+            pageSize: NotesPageSize,
             searchText: SearchText,
             courseFilter: SelectedCourseFilter.Value,
             pinFilter: SelectedPinFilter,
@@ -967,6 +1011,7 @@ public sealed class NotesViewModel : WorkspacePageViewModelBase
         }
 
         ApplyPageMetadata(page);
+        _loadedNotesPage = page.PageNumber;
         HasMoreNotes = page.HasNextPage;
         OnPropertyChanged(nameof(NoteCountBadgeText));
         NotifyStateProperties();

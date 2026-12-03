@@ -314,11 +314,18 @@ public sealed class DataExportService : IDataExportService
             return string.Empty;
         }
 
-        if (value.IndexOfAny([',', '"', '\n', '\r']) < 0)
+        // Neutralize spreadsheet formula prefixes (OWASP CSV Injection) while preserving legitimate numeric literals.
+        var trimmedStart = value.TrimStart();
+        var needsFormulaGuard = trimmedStart.Length > 0 &&
+            trimmedStart[0] is '=' or '+' or '-' or '@' or '\t' or '\r' &&
+            !decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out _);
+
+        var safeValue = needsFormulaGuard ? $"'{value}" : value;
+        if (safeValue.IndexOfAny([',', '"', '\n', '\r']) < 0 && !needsFormulaGuard)
         {
-            return value;
+            return safeValue;
         }
 
-        return $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        return $"\"{safeValue.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 }

@@ -27,6 +27,7 @@ public partial class App : Application, IDisposable
     private ServiceProvider? _serviceProvider;
     private DesktopTrayController? _trayController;
     private CancellationTokenSource? _startupCts;
+    private Task? _startupTask;
     private bool _disposed;
 
     public override void Initialize()
@@ -53,7 +54,7 @@ public partial class App : Application, IDisposable
             _trayController = new DesktopTrayController(this, desktop, mainWindow, _serviceProvider);
             desktop.Exit += (_, _) => Dispose();
 
-            _ = InitializeDesktopShellAsync(mainWindow, _serviceProvider, cancellationToken: startupCts.Token);
+            _startupTask = InitializeDesktopShellAsync(mainWindow, _serviceProvider, cancellationToken: startupCts.Token);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -68,8 +69,20 @@ public partial class App : Application, IDisposable
 
         _disposed = true;
         _startupCts?.Cancel();
+        if (_startupTask is { IsCompleted: false } startupTask)
+        {
+            try
+            {
+                startupTask.Wait(TimeSpan.FromMilliseconds(250));
+            }
+            catch
+            {
+                // Ignore cancellation or shutdown unwind exceptions cleanly.
+            }
+        }
         _startupCts?.Dispose();
         _startupCts = null;
+        _startupTask = null;
         _trayController?.Dispose();
         _trayController = null;
         _serviceProvider?.Dispose();

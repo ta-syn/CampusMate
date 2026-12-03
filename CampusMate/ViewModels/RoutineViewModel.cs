@@ -206,10 +206,30 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
 
     public bool IsEditMode => _editingScheduleId.HasValue;
 
+    private RoutineFormSnapshot? _formBaseline;
+
     protected override bool IsFormDirty =>
-        IsFormOpen && !string.IsNullOrWhiteSpace(RoomInput);
+        IsFormOpen &&
+        _formBaseline is { } baseline &&
+        CaptureFormSnapshot() != baseline;
 
     protected override void DiscardFormChanges() => CancelForm();
+
+    private RoutineFormSnapshot CaptureFormSnapshot() => new(
+        SelectedCourseOption?.Value,
+        SelectedWeekdayOption?.Value,
+        SelectedSessionKindOption?.Value,
+        StartTimeInput,
+        EndTimeInput,
+        RoomInput);
+
+    private readonly record struct RoutineFormSnapshot(
+        int? CourseId,
+        DayOfWeek? Day,
+        AttendanceSessionType? SessionKind,
+        TimeSpan? StartTime,
+        TimeSpan? EndTime,
+        string Room);
 
     public bool IsDeleteConfirmVisible
     {
@@ -375,6 +395,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         StartTimeInput = new TimeSpan(9, 0, 0);
         EndTimeInput = new TimeSpan(10, 30, 0);
         RoomInput = string.Empty;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
         TriggerOverlapPreviewCheck();
@@ -396,6 +417,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         StartTimeInput = item.StartTime.ToTimeSpan();
         EndTimeInput = item.EndTime.ToTimeSpan();
         RoomInput = item.Room;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
         TriggerOverlapPreviewCheck();
@@ -407,6 +429,7 @@ public sealed class RoutineViewModel : WorkspacePageViewModelBase
         ClearValidationErrors();
         OverlapPreviewWarning = null;
         _editingScheduleId = null;
+        _formBaseline = null;
         NotifyFormModeProperties();
         IsFormOpen = false;
     }

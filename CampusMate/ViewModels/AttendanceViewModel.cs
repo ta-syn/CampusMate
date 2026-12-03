@@ -42,7 +42,8 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
     private DateTime? _historyDateFilter;
     private string _historySearchText = string.Empty;
     private bool _sortHistoryAscending;
-    private int _historyPageLimit = HistoryPageSize;
+    private int _loadedHistoryPage = 1;
+    private bool _isLoadingMoreHistory;
     private bool _hasMoreHistoryItems;
 
     public const int HistoryPageSize = 50;
@@ -128,7 +129,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         ConfirmDeleteCommand = new AsyncRelayCommand(ConfirmDeleteAsync, () => _pendingDeleteItem is not null && !IsSaving);
         ToggleHistorySortCommand = new RelayCommand(() => SortHistoryAscending = !SortHistoryAscending);
         ClearHistoryFiltersCommand = new RelayCommand(ClearHistoryFilters, () => HasActiveHistoryFilters);
-        LoadMoreHistoryCommand = new AsyncRelayCommand(() => LoadMoreHistoryAsync(), () => HasMoreHistoryItems && !IsLoading && !IsSaving);
+        LoadMoreHistoryCommand = new AsyncRelayCommand(() => LoadMoreHistoryAsync(), () => HasMoreHistoryItems && !IsLoading && !IsSaving && !_isLoadingMoreHistory);
         ExportAttendanceCsvCommand = new AsyncRelayCommand(() => ExportAttendanceCsvAsync(), () => _dataExportService is not null && CourseSummaries.Count > 0);
 
         QuickMarkPresentCommand = new AsyncRelayCommand<QuickMarkScheduleItem>(
@@ -182,7 +183,11 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         }
     }
 
-    protected override void OnIsLoadingChanged(bool isLoading) => NotifyStateProperties();
+    protected override void OnIsLoadingChanged(bool isLoading)
+    {
+        NotifyStateProperties();
+        LoadMoreHistoryCommand.NotifyCanExecuteChanged();
+    }
 
     protected override void OnIsSavingChanged(bool isSaving)
     {
@@ -193,6 +198,11 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         RequestDeleteHistoryCommand.NotifyCanExecuteChanged();
         CancelDeleteCommand.NotifyCanExecuteChanged();
         ConfirmDeleteCommand.NotifyCanExecuteChanged();
+        LoadMoreHistoryCommand.NotifyCanExecuteChanged();
+        QuickMarkPresentCommand.NotifyCanExecuteChanged();
+        QuickMarkAbsentCommand.NotifyCanExecuteChanged();
+        QuickMarkLateCommand.NotifyCanExecuteChanged();
+        QuickMarkExcusedCommand.NotifyCanExecuteChanged();
     }
 
     public bool IsExistingRecordLoaded
@@ -775,12 +785,12 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 
     private void TriggerHistoryReload(bool resetPage = true)
     {
-        _historyPageLimit = HistoryPageSize;
         if (resetPage)
         {
             ResetToFirstPage();
         }
 
+        _loadedHistoryPage = CurrentPage;
         _ = QueryCoordinator.RunAsync(RefreshHistoryOnlyAsync, ShowError);
     }
 
@@ -788,13 +798,58 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
 
     public async Task LoadMoreHistoryAsync(CancellationToken cancellationToken = default)
     {
-        if (!HasMoreHistoryItems || IsLoading || IsSaving)
+        if (!HasMoreHistoryItems || IsLoading || IsSaving || _isLoadingMoreHistory)
         {
             return;
         }
 
-        _historyPageLimit += HistoryPageSize;
-        await RefreshHistoryOnlyAsync(cancellationToken);
+        _isLoadingMoreHistory = true;
+        LoadMoreHistoryCommand.NotifyCanExecuteChanged();
+        try
+        {
+            var nextPage = _loadedHistoryPage + 1;
+            int? courseFilter = SelectedHistoryCourseFilter.Value > 0 ? SelectedHistoryCourseFilter.Value : null;
+            DateOnly? dateFilter = HistoryDateFilter.HasValue
+                ? DateOnly.FromDateTime(HistoryDateFilter.Value)
+                : null;
+
+            var page = await _attendanceService.GetAttendanceHistoryPageAsync(
+                pageNumber: nextPage,
+                pageSize: HistoryPageSize,
+                courseId: courseFilter,
+                statusFilter: SelectedHistoryStatusFilter.Value,
+                dateFilter: dateFilter,
+                searchText: HistorySearchText,
+                sortAscending: SortHistoryAscending,
+                cancellationToken: cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            foreach (var row in page.Items)
+            {
+                if (AttendanceHistory.All(existing => existing.Id != row.Id))
+                {
+                    AttendanceHistory.Add(row);
+                }
+            }
+
+            _loadedHistoryPage = page.PageNumber;
+            HasMoreHistoryItems = page.HasNextPage;
+            NotifyStateProperties();
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore explicit cancellation.
+        }
+        catch (DatabaseOperationException ex)
+        {
+            ShowError(ex.UserMessage);
+        }
+        finally
+        {
+            _isLoadingMoreHistory = false;
+            LoadMoreHistoryCommand.NotifyCanExecuteChanged();
+        }
     }
 
     private async Task RefreshCoursesAndDataAsync(CancellationToken cancellationToken)
@@ -956,10 +1011,9 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
             ? DateOnly.FromDateTime(HistoryDateFilter.Value)
             : null;
 
-        var effectivePageSize = CurrentPage == 1 ? _historyPageLimit : HistoryPageSize;
         var page = await _attendanceService.GetAttendanceHistoryPageAsync(
             pageNumber: CurrentPage,
-            pageSize: effectivePageSize,
+            pageSize: HistoryPageSize,
             courseId: courseFilter,
             statusFilter: SelectedHistoryStatusFilter.Value,
             dateFilter: dateFilter,
@@ -976,6 +1030,7 @@ public sealed class AttendanceViewModel : WorkspacePageViewModelBase
         }
 
         ApplyPageMetadata(page);
+        _loadedHistoryPage = page.PageNumber;
         HasMoreHistoryItems = page.HasNextPage;
         NotifyStateProperties();
     }

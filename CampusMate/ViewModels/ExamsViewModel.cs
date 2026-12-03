@@ -261,13 +261,40 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ? "Saving..."
         : IsEditMode ? "Save Changes" : "Save Exam";
 
+    private ExamFormSnapshot? _formBaseline;
+
     protected override bool IsFormDirty =>
         IsFormOpen &&
-        (!string.IsNullOrWhiteSpace(TitleInput) ||
-         !string.IsNullOrWhiteSpace(LocationInput) ||
-         !string.IsNullOrWhiteSpace(NotesInput));
+        _formBaseline is { } baseline &&
+        CaptureFormSnapshot() != baseline;
 
     protected override void DiscardFormChanges() => CancelForm();
+
+    private ExamFormSnapshot CaptureFormSnapshot() => new(
+        SelectedFormCourse?.Value,
+        SelectedExamTypeOption.Value,
+        TitleInput,
+        ExamDateInput,
+        StartTimeInput,
+        DurationMinutesInput,
+        LocationInput,
+        NotesInput,
+        ObtainedMarksInput,
+        MaxMarksInput,
+        WeightPercentageInput);
+
+    private readonly record struct ExamFormSnapshot(
+        int? CourseId,
+        ExamType ExamType,
+        string Title,
+        DateTime? ExamDate,
+        TimeSpan? StartTime,
+        string DurationMinutes,
+        string Location,
+        string Notes,
+        string ObtainedMarks,
+        string MaxMarks,
+        string WeightPercentage);
 
     public string DeleteConfirmMessage => _pendingDeleteItem is null
         ? string.Empty
@@ -537,6 +564,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ObtainedMarksInput = string.Empty;
         MaxMarksInput = string.Empty;
         WeightPercentageInput = string.Empty;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -565,6 +593,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
         ObtainedMarksInput = item.ObtainedMarks?.ToString("0.##") ?? string.Empty;
         MaxMarksInput = item.MaxMarks?.ToString("0.##") ?? string.Empty;
         WeightPercentageInput = item.WeightPercentage?.ToString("0.##") ?? string.Empty;
+        _formBaseline = CaptureFormSnapshot();
         NotifyFormModeProperties();
         IsFormOpen = true;
     }
@@ -583,6 +612,7 @@ public sealed class ExamsViewModel : WorkspacePageViewModelBase
     {
         ClearValidationErrors();
         _editingExamId = null;
+        _formBaseline = null;
         NotifyFormModeProperties();
         IsFormOpen = false;
     }
