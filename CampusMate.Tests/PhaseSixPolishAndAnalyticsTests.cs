@@ -21,7 +21,7 @@ namespace CampusMate.Tests;
 /// - D2 52-week study consistency heatmap &amp; course study-hours Donut analytics + headless UI rendering
 /// - C4 RFC-5545 `.ics` calendar import parser &amp; RoutineViewModel end-to-end import persistence
 /// </summary>
-[Collection("AvaloniaUI")]
+[Collection("AvaloniaUiState")]
 public sealed class PhaseSixPolishAndAnalyticsTests : IDisposable
 {
     private readonly string _tempDir;

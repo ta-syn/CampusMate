@@ -158,7 +158,7 @@ jobs:
           - **Live SQLCipher & Hardened Auth:** Runtime **SQLCipher AES-256** encryption (`.dbkey` + `0600` ACLs + `SqliteHardeningInterceptor`), **`v2$` `600,000`-iteration PBKDF2-SHA256**, persistent 5-attempt lockouts on both password login & Recovery Key resets, and `KeepMeSignedIn` local session convenience
           - **Bi-Directional E2EE `.cmvault` Sync (`SyncId` + `SyncTombstone`):** Last-Write-Wins multi-device merge across courses, semesters, schedules, attendance, assignments, exams, study tasks, and notes with delete/rename propagation
           - **Multi-Semester Academic Brain & Paging:** True `Semester` scoping & archives, `AIUB`/`UGC`/`US` GPA & CGPA Gradebook, multi-session + `Excused` attendance skip math, **Academic Risk Radar**, Pomodoro HUD, Markdown Notes, unified **30-day Monthly Calendar Grid**, `.ics` sync, and true `<components:PagerBar />` SQL paging
-          - **Quality Verified:** **`187 / 187` passing automated tests**, `0` warnings across Debug/Release with `latest-recommended` analyzers, and `0` vulnerable NuGet dependencies
+          - **Quality Verified:** **`189 / 189` passing automated tests**, `0` warnings across Debug/Release with `latest-recommended` analyzers, and `0` vulnerable NuGet dependencies
 
           ### First Launch Notes (Unsigned / Ad-Hoc Open-Source Builds)
           - **macOS 15+ (Sequoia & newer):** Double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)*

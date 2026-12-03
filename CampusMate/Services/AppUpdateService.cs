@@ -914,15 +914,21 @@ public sealed class AppUpdateService : IAppUpdateService, IDisposable
             return null;
         }
 
-        var preferred = assets
+        var candidates = assets
             .Where(a => !string.IsNullOrWhiteSpace(a.Name) &&
                         !string.IsNullOrWhiteSpace(a.BrowserDownloadUrl) &&
                         (string.IsNullOrWhiteSpace(a.State) || string.Equals(a.State, "uploaded", StringComparison.OrdinalIgnoreCase)))
-            .FirstOrDefault(a =>
-            {
-                var lower = a.Name!.Trim().ToLowerInvariant();
-                return lower is "sha256sums.txt" or "sha256sums" || lower.EndsWith(".sha256", StringComparison.Ordinal);
-            });
+            .ToList();
+
+        var preferred = candidates.FirstOrDefault(a =>
+        {
+            var lower = a.Name!.Trim().ToLowerInvariant();
+            return lower is "sha256sums.txt" or "sha256sums";
+        }) ?? candidates.FirstOrDefault(a =>
+        {
+            var lower = a.Name!.Trim().ToLowerInvariant();
+            return lower.EndsWith(".sha256", StringComparison.Ordinal);
+        });
 
         if (preferred is not null &&
             Uri.TryCreate(preferred.BrowserDownloadUrl, UriKind.Absolute, out var uri) &&

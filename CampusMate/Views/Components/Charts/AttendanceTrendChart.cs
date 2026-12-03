@@ -171,9 +171,15 @@ public sealed class AttendanceTrendChart : Control
             var valText = new FormattedText(pctLabel, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 10.5, primaryTextBrush);
             context.DrawText(valText, new Point(centerX - valText.Width / 2, Math.Max(0, barY - valText.Height - 3)));
 
-            var code = item.CourseCode.Length > 8 ? item.CourseCode[..8] : item.CourseCode;
-            var xText = new FormattedText(code, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 10.5, textBrush);
-            context.DrawText(xText, new Point(centerX - xText.Width / 2, topPad + plotH + 6));
+            var xMaxWidth = Math.Max(26, slotW - 4);
+            var xText = new FormattedText(item.CourseCode, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 10.5, textBrush)
+            {
+                MaxTextWidth = xMaxWidth,
+                MaxLineCount = 1,
+                Trimming = TextTrimming.CharacterEllipsis,
+                TextAlignment = TextAlignment.Center
+            };
+            context.DrawText(xText, new Point(centerX - xMaxWidth / 2, topPad + plotH + 6));
         }
     }
 

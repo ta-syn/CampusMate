@@ -21,7 +21,7 @@ namespace CampusMate.Tests;
 /// - F3 Focused FormModalOverlay with Escape/busy guard in headless Avalonia
 /// - G2 SQL-backed incremental Load More paging for Attendance History and Notes
 /// </summary>
-[Collection("AvaloniaUI")]
+[Collection("AvaloniaUiState")]
 public sealed class PhaseSevenCalendarModalsAndPagingTests : IDisposable
 {
     private readonly string _tempDir;

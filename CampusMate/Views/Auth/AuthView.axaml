@@ -228,7 +228,8 @@
                                                  Text="{Binding LoginPassword, Mode=TwoWay}" />
                                     </components:FormField>
 
-                                    <CheckBox IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
+                                    <CheckBox TabIndex="3"
+                                              IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
                                               AutomationProperties.Name="Keep me signed in on this device"
                                               Content="Keep me signed in on this device (until I click Sign Out / Lock)" />
 
@@ -239,7 +240,7 @@
                                             <Button Grid.Column="0"
                                                     Classes="ghost-btn compact-btn"
                                                     HorizontalAlignment="Left"
-                                                    TabIndex="4"
+                                                    TabIndex="5"
                                                     IsEnabled="{Binding !IsBusy}"
                                                     AutomationProperties.Name="Recover forgotten password with recovery key"
                                                     Command="{Binding BeginRecoveryCommand}"
@@ -248,7 +249,7 @@
                                             <Button Grid.Column="1"
                                                     Classes="primary-btn"
                                                     Padding="20,10"
-                                                    TabIndex="3"
+                                                    TabIndex="4"
                                                     IsDefault="True"
                                                     IsEnabled="{Binding !IsBusy}"
                                                     AutomationProperties.Name="Sign In to CampusMate"
@@ -498,7 +499,8 @@
                                         </components:FormField>
                                     </Grid>
 
-                                    <CheckBox IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
+                                    <CheckBox TabIndex="9"
+                                              IsChecked="{Binding KeepMeSignedIn, Mode=TwoWay}"
                                               AutomationProperties.Name="Keep me signed in on this device"
                                               Content="Keep me signed in on this device (until I click Sign Out / Lock)" />
 
@@ -509,7 +511,7 @@
                                                 HorizontalContentAlignment="Center"
                                                 Classes="primary-btn"
                                                 Padding="18,10"
-                                                TabIndex="9"
+                                                TabIndex="10"
                                                 IsDefault="True"
                                                 IsEnabled="{Binding !IsBusy}"
                                                 AutomationProperties.Name="Create Account and Start CampusMate"

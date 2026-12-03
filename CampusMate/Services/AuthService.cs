@@ -516,24 +516,42 @@ public sealed class AuthService : IAuthService
                     s => s.StudentId == trimmedId || s.Email == trimmedId,
                     cancellationToken);
 
+            if (existing is not null)
+            {
+                lock (_recoveryThrottleLock)
+                {
+                    if (_recoveryAttemptState.TryGetValue(existing.StudentId, out var canonicalThrottle) &&
+                        canonicalThrottle.LockoutUntilUtc is { } canonicalLockedUntil &&
+                        canonicalLockedUntil > DateTime.UtcNow)
+                    {
+                        var remainingSeconds = Math.Max(1, (int)Math.Ceiling((canonicalLockedUntil - DateTime.UtcNow).TotalSeconds));
+                        throw InputValidationException.FromErrors(new Dictionary<string, string>(StringComparer.Ordinal)
+                        {
+                            ["RecoveryKey"] = $"Too many failed recovery key attempts. Wait {remainingSeconds}s before trying again."
+                        });
+                    }
+                }
+            }
+
             if (existing is null ||
                 string.IsNullOrWhiteSpace(existing.RecoveryKeyHash) ||
                 string.IsNullOrWhiteSpace(existing.RecoveryKeySalt) ||
                 !PasswordHasher.Verify(normalizedKey, existing.RecoveryKeyHash, existing.RecoveryKeySalt))
             {
+                var throttleKey = existing?.StudentId ?? trimmedId;
                 var message = "Invalid Student ID / email or Recovery Key.";
                 lock (_recoveryThrottleLock)
                 {
-                    _recoveryAttemptState.TryGetValue(trimmedId, out var current);
+                    _recoveryAttemptState.TryGetValue(throttleKey, out var current);
                     var nextCount = current.FailedAttempts + 1;
                     if (nextCount >= MaxFailedLoginAttempts)
                     {
-                        _recoveryAttemptState[trimmedId] = (0, DateTime.UtcNow.AddSeconds(LockoutCooldownSeconds));
+                        _recoveryAttemptState[throttleKey] = (0, DateTime.UtcNow.AddSeconds(LockoutCooldownSeconds));
                         message = $"Too many failed recovery key attempts. Wait {LockoutCooldownSeconds}s before trying again.";
                     }
                     else
                     {
-                        _recoveryAttemptState[trimmedId] = (nextCount, null);
+                        _recoveryAttemptState[throttleKey] = (nextCount, null);
                     }
                     SaveRecoveryThrottleUnsafe();
                 }
@@ -546,7 +564,10 @@ public sealed class AuthService : IAuthService
 
             lock (_recoveryThrottleLock)
             {
-                if (_recoveryAttemptState.Remove(trimmedId))
+                var clearedCanonical = _recoveryAttemptState.Remove(existing.StudentId);
+                var clearedInput = !string.Equals(existing.StudentId, trimmedId, StringComparison.Ordinal) &&
+                                   _recoveryAttemptState.Remove(trimmedId);
+                if (clearedCanonical || clearedInput)
                 {
                     SaveRecoveryThrottleUnsafe();
                 }

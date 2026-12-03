@@ -150,8 +150,7 @@ public sealed class DatabaseBackupService : IDatabaseBackupService
         try
         {
             // Verify schema and integrity on an isolated copy so the user's selected backup is never altered.
-            File.Copy(fullSource, verifyCopyPath, overwrite: true);
-            FileSecurityHelper.RestrictOwnerOnlyPermissions(verifyCopyPath);
+            FileSecurityHelper.CopyFileRestricted(fullSource, verifyCopyPath);
             await Task.Run(() => ValidateCampusMateBackupIntegrityAndSchema(verifyCopyPath), cancellationToken);
 
             _pathProvider.EnsureDirectoryExists();

@@ -2,10 +2,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:CampusMate.Models"
              xmlns:components="using:CampusMate.Views.Components"
+             xmlns:infra="using:CampusMate.Infrastructure"
              x:Class="CampusMate.Views.Components.RoutineTimeGrid"
              x:Name="TimeGridRoot">
 
-    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+    <ScrollViewer infra:SmoothScrollBehavior.Enable="True"
+                  HorizontalScrollBarVisibility="Auto"
                   VerticalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding WeeklyGroups, RelativeSource={RelativeSource AncestorType=components:RoutineTimeGrid}}">
             <ItemsControl.ItemsPanel>

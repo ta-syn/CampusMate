@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace CampusMate.Infrastructure;
 
@@ -71,9 +72,14 @@ public static class SmoothScrollBehavior
         }
 
         // Preserve precision touchpad/inertial deltas natively without extra lag.
-        var isCoarseWheelY = Math.Abs(e.Delta.Y) >= 0.9 && Math.Abs(e.Delta.Y % 1.0) < 0.05;
-        var isCoarseWheelX = Math.Abs(e.Delta.X) >= 0.9 && Math.Abs(e.Delta.X % 1.0) < 0.05;
+        var isCoarseWheelY = IsCoarseWheelDelta(e.Delta.Y);
+        var isCoarseWheelX = IsCoarseWheelDelta(e.Delta.X);
         if (!isCoarseWheelY && !isCoarseWheelX)
+        {
+            return;
+        }
+
+        if (ShouldYieldToInnerScrollable(e.Source as Visual, scrollViewer, e.Delta, isCoarseWheelX, isCoarseWheelY))
         {
             return;
         }
@@ -114,6 +120,49 @@ public static class SmoothScrollBehavior
 
         e.Handled = true;
         StartTimerIfNeeded(scrollViewer, state);
+    }
+
+    private static bool IsCoarseWheelDelta(double delta) =>
+        Math.Abs(delta) >= 0.9 && Math.Abs(delta - Math.Round(delta)) < 0.08;
+
+    private static bool ShouldYieldToInnerScrollable(
+        Visual? source,
+        ScrollViewer outer,
+        Vector delta,
+        bool checkX,
+        bool checkY)
+    {
+        for (var current = source; current is not null && !ReferenceEquals(current, outer); current = current.GetVisualParent())
+        {
+            if (current is not ScrollViewer inner)
+            {
+                continue;
+            }
+
+            if (checkY && CanScrollInDirection(inner.Offset.Y, inner.Extent.Height - inner.Viewport.Height, -delta.Y))
+            {
+                return true;
+            }
+
+            if (checkX && CanScrollInDirection(inner.Offset.X, inner.Extent.Width - inner.Viewport.Width, -delta.X))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CanScrollInDirection(double offset, double maxOffset, double step)
+    {
+        if (maxOffset <= 0.5 || Math.Abs(step) < 0.01)
+        {
+            return false;
+        }
+
+        return step > 0
+            ? offset < maxOffset - 0.5
+            : offset > 0.5;
     }
 
     private static void SyncTargetIfExternalJump(ScrollViewer scrollViewer, SmoothState state)

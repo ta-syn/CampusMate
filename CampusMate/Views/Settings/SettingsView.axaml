@@ -23,7 +23,7 @@
                 <Border Classes="cm-card">
                     <StackPanel Spacing="16">
                         <components:SectionHeader Title="Appearance &amp; Theme"
-                                                  Subtitle="Switch Light/Dark polarity and choose from all 10 ShareBox flagship themes — applied instantaneously across every view, chart, and dialog"
+                                                  Subtitle="Switch Light/Dark polarity and choose from all 10 CampusMate flagship themes — applied instantaneously across every view, chart, and dialog"
                                                   BadgeText="{Binding ActiveThemeLabel}"
                                                   BadgeTone="Primary" />
 

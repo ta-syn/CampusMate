@@ -275,6 +275,12 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
+    <Style Selector="ListBox.cm-virtual-list &gt; ListBoxItem:selected Button.nav-item">
+        <Setter Property="Background" Value="{DynamicResource NavSelectedBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource NavSelectedBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+
     <Style Selector="ListBox.cm-virtual-list.cm-card-list &gt; ListBoxItem">
         <Setter Property="Margin" Value="0,0,0,12" />
     </Style>

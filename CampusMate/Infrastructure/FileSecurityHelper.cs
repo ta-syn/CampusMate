@@ -73,6 +73,17 @@ public static class FileSecurityHelper
         RestrictOwnerOnlyPermissions(path);
     }
 
+    public static void CopyFileRestricted(string sourcePath, string destinationPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var dst = OpenRestrictedWriteStream(destinationPath, async: false);
+        src.CopyTo(dst);
+        dst.Flush();
+        RestrictOwnerOnlyPermissions(destinationPath);
+    }
+
     public static void RestrictDatabaseArtifactsPermissions(string databaseFilePath)
     {
         if (string.IsNullOrWhiteSpace(databaseFilePath))

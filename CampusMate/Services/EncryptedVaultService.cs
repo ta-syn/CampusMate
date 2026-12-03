@@ -738,25 +738,6 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
 
                 foreach (var pTomb in peerTombstones.OrderBy(t => DeleteOrder(t.EntityType)))
                 {
-                    if (localTombstoneMap.TryGetValue((pTomb.EntityType, pTomb.EntitySyncId), out var existingTomb))
-                    {
-                        if (pTomb.DeletedAtUtc > existingTomb.DeletedAtUtc)
-                        {
-                            existingTomb.DeletedAtUtc = pTomb.DeletedAtUtc;
-                        }
-                    }
-                    else
-                    {
-                        var addedTomb = new SyncTombstone
-                        {
-                            EntityType = pTomb.EntityType,
-                            EntitySyncId = pTomb.EntitySyncId,
-                            DeletedAtUtc = pTomb.DeletedAtUtc
-                        };
-                        localDb.SyncTombstones.Add(addedTomb);
-                        localTombstoneMap[(addedTomb.EntityType, addedTomb.EntitySyncId)] = addedTomb;
-                    }
-
                     var removedHere = pTomb.EntityType switch
                     {
                         nameof(StudyTask) => TryRemoveBySyncId(localDb.StudyTasks, localTasks, pTomb.EntitySyncId, t => t.SyncId, t => t.UpdatedAt, pTomb.DeletedAtUtc),
@@ -775,6 +756,43 @@ public sealed class EncryptedVaultService : IEncryptedVaultService
                     if (removedHere)
                     {
                         deleted++;
+                    }
+
+                    var stillActiveLocally = !removedHere && pTomb.EntityType switch
+                    {
+                        nameof(StudyTask) => localTasks.Any(t => t.SyncId == pTomb.EntitySyncId),
+                        nameof(Note) => localNotes.Any(n => n.SyncId == pTomb.EntitySyncId),
+                        nameof(Exam) => localExams.Any(e => e.SyncId == pTomb.EntitySyncId),
+                        nameof(Assignment) => localAssignments.Any(a => a.SyncId == pTomb.EntitySyncId),
+                        nameof(Attendance) => localAttendances.Any(a => a.SyncId == pTomb.EntitySyncId),
+                        nameof(ClassSchedule) => localSchedules.Any(s => s.SyncId == pTomb.EntitySyncId),
+                        nameof(Course) => localCourses.Any(c => c.SyncId == pTomb.EntitySyncId),
+                        nameof(Semester) => localSemesters.Any(s => s.SyncId == pTomb.EntitySyncId),
+                        _ => false
+                    };
+
+                    if (stillActiveLocally)
+                    {
+                        continue;
+                    }
+
+                    if (localTombstoneMap.TryGetValue((pTomb.EntityType, pTomb.EntitySyncId), out var existingTomb))
+                    {
+                        if (pTomb.DeletedAtUtc > existingTomb.DeletedAtUtc)
+                        {
+                            existingTomb.DeletedAtUtc = pTomb.DeletedAtUtc;
+                        }
+                    }
+                    else
+                    {
+                        var addedTomb = new SyncTombstone
+                        {
+                            EntityType = pTomb.EntityType,
+                            EntitySyncId = pTomb.EntitySyncId,
+                            DeletedAtUtc = pTomb.DeletedAtUtc
+                        };
+                        localDb.SyncTombstones.Add(addedTomb);
+                        localTombstoneMap[(addedTomb.EntityType, addedTomb.EntitySyncId)] = addedTomb;
                     }
                 }
             }

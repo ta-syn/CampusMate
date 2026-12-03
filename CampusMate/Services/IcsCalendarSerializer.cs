@@ -272,6 +272,7 @@ public static partial class IcsCalendarSerializer
 
         if (string.IsNullOrWhiteSpace(summary) ||
             summary.StartsWith("Assignment:", StringComparison.OrdinalIgnoreCase) ||
+            summary.StartsWith("Due:", StringComparison.OrdinalIgnoreCase) ||
             summary.StartsWith("Exam:", StringComparison.OrdinalIgnoreCase))
         {
             return;
@@ -398,11 +399,32 @@ public static partial class IcsCalendarSerializer
             return string.Empty;
         }
 
-        return raw
-            .Replace("\\n", "\n", StringComparison.OrdinalIgnoreCase)
-            .Replace("\\;", ";", StringComparison.Ordinal)
-            .Replace("\\,", ",", StringComparison.Ordinal)
-            .Replace("\\\\", "\\", StringComparison.Ordinal);
+        var sb = new StringBuilder(raw.Length);
+        for (var i = 0; i < raw.Length; i++)
+        {
+            if (raw[i] == '\\' && i + 1 < raw.Length)
+            {
+                var next = raw[i + 1];
+                switch (next)
+                {
+                    case '\\':
+                    case ';':
+                    case ',':
+                        sb.Append(next);
+                        i++;
+                        continue;
+                    case 'n':
+                    case 'N':
+                        sb.Append('\n');
+                        i++;
+                        continue;
+                }
+            }
+
+            sb.Append(raw[i]);
+        }
+
+        return sb.ToString();
     }
 
     [GeneratedRegex(@"^\[([A-Za-z]{2,8}\s?\d{2,5}[A-Za-z]?)\]")]

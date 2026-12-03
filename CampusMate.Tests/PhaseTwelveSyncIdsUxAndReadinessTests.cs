@@ -323,4 +323,80 @@ public sealed class PhaseTwelveSyncIdsUxAndReadinessTests : IDisposable
         Assert.Equal("Hall B", updatedExamB.Location);
         Assert.Equal(46, updatedExamB.ObtainedMarks);
     }
+
+    [Fact]
+    public async Task AuditRegressionGuards_ExportCanExecute_NotePinTimestamp_IcsDueSkipAndCanonicalRecoveryLockout()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var provider = CreateWorkspace("audit_regression_guards");
+
+        var auth = provider.GetRequiredService<IAuthService>();
+        var courseSvc = provider.GetRequiredService<ICourseService>();
+        var assignSvc = provider.GetRequiredService<IAssignmentService>();
+        var noteSvc = provider.GetRequiredService<INoteService>();
+        var coursesVm = provider.GetRequiredService<CoursesViewModel>();
+        var assignmentsVm = provider.GetRequiredService<AssignmentsViewModel>();
+
+        // 1. ExportCsv commands transition CanExecute cleanly once items load
+        Assert.False(coursesVm.ExportCoursesCsvCommand.CanExecute(null));
+        Assert.False(assignmentsVm.ExportAssignmentsCsvCommand.CanExecute(null));
+
+        var course = await courseSvc.CreateCourseAsync(
+            new CourseInput("CSE401", "Compilers", 3.0, "Dr. Aho", null), ct);
+        var assignment = await assignSvc.CreateAssignmentAsync(
+            new AssignmentInput(
+                course.Id,
+                "Parser Lab",
+                "LL(1)",
+                DateOnly.FromDateTime(DateTime.Today.AddDays(3)),
+                TaskPriority.High,
+                AssignmentStatus.Pending,
+                DueTime: new TimeOnly(14, 0)),
+            ct);
+
+        await coursesVm.InitializationTask;
+        await coursesVm.RefreshCommand.ExecuteAsync(null);
+        await assignmentsVm.InitializationTask;
+        await assignmentsVm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.True(coursesVm.ExportCoursesCsvCommand.CanExecute(null));
+        Assert.True(assignmentsVm.ExportAssignmentsCsvCommand.CanExecute(null));
+
+        // 2. Pinning a note preserves its content-edit UpdatedAt timestamp intentionally
+        var note = await noteSvc.CreateNoteAsync(new NoteInput(course.Id, "Sync Pin", "Body", false), ct);
+        var initialUpdated = note.UpdatedAt;
+        await Task.Delay(30, ct);
+        var pinned = await noteSvc.SetNotePinnedAsync(note.Id, true, ct);
+        Assert.True(pinned.IsPinned);
+        Assert.Equal(initialUpdated, pinned.UpdatedAt);
+
+        // 3. Exported .ics assignment "Due:" events do not import back as recurring classes, and \\n unescapes cleanly
+        var allAssignments = await assignSvc.GetAssignmentsAsync(cancellationToken: ct);
+        var exportedIcs = IcsCalendarSerializer.SerializeAcademicCalendar([], allAssignments);
+        var parsedBack = IcsCalendarSerializer.ParseIcsSchedules(exportedIcs);
+        Assert.Empty(parsedBack);
+        Assert.Equal("Literal\\nEscaped\nNewline", IcsCalendarSerializer.UnescapeText("Literal\\\\nEscaped\\nNewline"));
+
+        // 4. Recovery lockout cannot be bypassed by switching from StudentId to Email
+        await auth.RegisterAsync(new RegisterStudentInput(
+            "Nishan Auditor",
+            "23-53919-3",
+            "23-53919-3@student.aiub.edu",
+            "CSE",
+            "AIUB",
+            "Fall 2026",
+            "AuditPass#2026",
+            "AuditPass#2026"), ct);
+
+        const string wrong24CharRecoveryKey = "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF";
+        for (var i = 0; i < 5; i++)
+        {
+            await Assert.ThrowsAsync<InputValidationException>(() =>
+                auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3", wrong24CharRecoveryKey, "NewPass#2026", "NewPass#2026", ct));
+        }
+
+        var emailLockEx = await Assert.ThrowsAsync<InputValidationException>(() =>
+            auth.ResetPasswordWithRecoveryKeyAsync("23-53919-3@student.aiub.edu", wrong24CharRecoveryKey, "NewPass#2026", "NewPass#2026", ct));
+        Assert.Contains("Wait", emailLockEx.GetFieldError("RecoveryKey") ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+    }
 }

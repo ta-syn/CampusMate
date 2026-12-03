@@ -25,7 +25,7 @@ namespace CampusMate.Tests;
 /// - Precompiled EF Core queries for hot identity, startup profile, and current-semester reads
 /// - Headless Avalonia PagerBar component rendering &amp; command binding
 /// </summary>
-[Collection("AvaloniaUI")]
+[Collection("AvaloniaUiState")]
 public sealed class PhaseElevenPagingAndPerformanceTests : IDisposable
 {
     private readonly string _tempDir;

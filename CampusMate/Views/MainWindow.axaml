@@ -198,6 +198,10 @@
                             IsVisible="{Binding ShowGlobalSearchOverlay}"
                             PointerPressed="OnSearchBackdropPressed" />
 
+                    <Border Background="Transparent"
+                            IsVisible="{Binding ShowNotificationInbox}"
+                            PointerPressed="OnInboxBackdropPressed" />
+
                     <!-- Notification Center Inbox Popover -->
                     <Border Classes="cm-modal"
                             HorizontalAlignment="Right"

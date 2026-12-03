@@ -24,7 +24,7 @@ namespace CampusMate.Tests;
 /// - Responsive 920px compact header width sizing in MainViewModel
 /// - Elevated FormModalOverlay corner close button behavior in headless Avalonia
 /// </summary>
-[Collection("AvaloniaUI")]
+[Collection("AvaloniaUiState")]
 public sealed class PhaseEightTrayAndUiPolishTests : IDisposable
 {
     private readonly string _tempDir;

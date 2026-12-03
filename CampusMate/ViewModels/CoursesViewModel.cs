@@ -889,6 +889,7 @@ public sealed class CoursesViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(ShowNoMatchingResultsState));
         OnPropertyChanged(nameof(ShowCourseList));
         OnPropertyChanged(nameof(CourseCountBadgeText));
+        ExportCoursesCsvCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyFormModeProperties()

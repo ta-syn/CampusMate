@@ -361,6 +361,8 @@ public sealed class SettingsViewModel : PageViewModelBase
                 ActivateWorkspaceProfileCommand.NotifyCanExecuteChanged();
                 CompactDatabaseCommand.NotifyCanExecuteChanged();
                 ExportDiagnosticsCommand.NotifyCanExecuteChanged();
+                ExportAcademicReportHtmlCommand.NotifyCanExecuteChanged();
+                ExportAcademicIcsCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -1496,6 +1498,11 @@ public sealed class SettingsViewModel : PageViewModelBase
             ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
             return false;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            ShowError($"Unable to write encrypted vault file: {ex.Message}");
+            return false;
+        }
         finally
         {
             IsBusy = false;
@@ -1560,6 +1567,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
         {
             ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            ShowError($"Unable to restore encrypted vault file: {ex.Message}");
             return false;
         }
         finally
@@ -1628,6 +1640,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         catch (Exception ex) when (ex is InputValidationException or DatabaseOperationException)
         {
             ShowError(ex is InputValidationException iv ? iv.UserMessage : ((DatabaseOperationException)ex).UserMessage);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            ShowError($"Unable to merge encrypted vault file: {ex.Message}");
             return null;
         }
         finally
@@ -1699,6 +1716,11 @@ public sealed class SettingsViewModel : PageViewModelBase
         catch (DatabaseOperationException ex)
         {
             ShowError(ex.UserMessage);
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            ShowError($"Unable to export diagnostics file: {ex.Message}");
             return false;
         }
         finally

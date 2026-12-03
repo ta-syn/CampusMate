@@ -1,23 +1,23 @@
-# Technology Stack — CampusMate (`v1.2.0+` / `1105976`)
+# Technology Stack — CampusMate (`v1.3.0+`)
 
 এই গাইডে **CampusMate** প্রজেক্টে ব্যবহৃত প্রতিটি প্রযুক্তি কী, কেন সেটি বেছে নেওয়া হয়েছে, এবং আমাদের অ্যাপে সেটির ভূমিকা কী তা সহজ **English + বাংলা**-তে বোঝানো হয়েছে।
 
 ---
 
-## Stack Summary (Verified on `1105976` — Phases I–XII Complete)
+## Stack Summary (Verified on `main` — Phases I–XII Complete)
 
 | Layer | Technology | Verified Version | Status |
 |---|---|---|---|
 | Programming Language | C# (`Nullable` enabled, `latest-recommended` analyzers) | .NET 10 LTS (`Directory.Build.props`) | Active (`0` warnings) |
-| Application Platform | .NET 10 LTS (`<Deterministic>true</Deterministic>`) | `net10.0` | Active (`v1.2.0+`) |
+| Application Platform | .NET 10 LTS (`<Deterministic>true</Deterministic>`) | `net10.0` | Active (`v1.3.0+`) |
 | Desktop UI Framework | Avalonia UI (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp` | `12.2.0` / `3.119.4` | Active |
-| UI Markup Language | Avalonia XAML (`.axaml`) + compiled `x:DataType` | `54` `.axaml` files | Active |
+| UI Markup Language | Avalonia XAML (`.axaml`) + compiled `x:DataType` | `55` `.axaml` files | Active |
 | Architecture Pattern | MVVM (`CommunityToolkit.Mvvm`) + `WorkspacePageViewModelBase` | `8.4.2` | Active |
 | Dependency Injection | `Microsoft.Extensions.DependencyInjection` | `10.0.15` | Active |
 | ORM & Migrations | EF Core (`Sqlite.Core`, `Design`) + `CampusMateCompiledQueries` | `10.0.15` | Active (`10` additive migrations + snapshot) |
 | Encrypted Database | **SQLCipher AES-256** (`SQLitePCLRaw.bundle_e_sqlcipher`) + WAL + `.dbkey` | `2.1.11` | Active (`10` relational tables) |
 | Security & Sync | `PBKDF2-SHA256` (`v2$` `600k` iter), `AES-256-GCM` `.cmvault` sync + `SyncTombstone`, `0600` ACLs | Native `.NET 10` Crypto | Active |
-| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`188 / 188` passing tests** across `30` suites) |
+| Testing | `xunit.v3` + `Avalonia.Headless.XUnit` | `3.2.2` / `12.2.0` | Active (**`189 / 189` passing tests** across `30` suites) |
 | Packaging & CI | macOS (`osx-arm64` `.app`/`.dmg`/`.zip`, `codesign`) & Windows (`win-x64` `.zip` + Inno Setup `-setup.exe`) | Dual-OS GitHub Actions | Active |
 | Dependency Security | NuGet Transitive Vulnerability Audit | `0` vulnerable packages | Verified |
 
@@ -34,7 +34,7 @@
 - `WorkspacePageViewModelBase`, `FilterableQueryCoordinator`, `TryLeavePage` dirty-edit guards, এবং Singleton/Transient DI lifetimes (`Microsoft.Extensions.DependencyInjection` `10.0.15`)।
 
 ## 4. EF Core 10 + Live SQLCipher (`SQLitePCLRaw.bundle_e_sqlcipher` `2.1.11`)
-- Serverless এনক্রিপ্টেড রিলেশনাল ডাটাবেস: `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `Microsoft.Data.Sqlite.Core` (`10.0.15`) + **SQLCipher (`2.1.11`)**, `SqliteHardeningInterceptor` (`foreign_keys`, `busy_timeout`, `synchronous`, `temp_store`, `secure_delete`), **১০টি টেবিল**, **৯টি মাইগ্রেশন**, `১২টি` `CHECK` constraint, `EF.CompileAsyncQuery`, ও `<components:PagerBar />` SQL paging।
+- Serverless এনক্রিপ্টেড রিলেশনাল ডাটাবেস: `Microsoft.EntityFrameworkCore.Sqlite.Core` (`10.0.15`) + `Microsoft.Data.Sqlite.Core` (`10.0.15`) + **SQLCipher (`2.1.11`)**, `SqliteHardeningInterceptor` (`foreign_keys`, `busy_timeout`, `synchronous`, `temp_store`, `secure_delete`), **১০টি টেবিল**, **১০টি মাইগ্রেশন**, `১২টি` `CHECK` constraint, `EF.CompileAsyncQuery`, ও `<components:PagerBar />` SQL paging।
 
 ## 5. xUnit v3 (`3.2.2`) & Avalonia Headless Testing (`12.2.0`)
-- **`CampusMate.Tests/`** (`32` `.cs` ফাইল, `30` টেস্ট স্যুইট, **`183 / 183` পাসিং টেস্ট**): **10-Theme ShareBox System** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default, Light & Dark Skia pixel checks), `KeepMeSignedIn`, `v2$` `600k` PBKDF2 + Recovery Key lockout, live SQLCipher + lossless upgrade, `.cmvault` AES-256-GCM bi-directional merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-math/Pomodoro/Risk Radar/Copilot, Global Search/Command Palette (`Cmd+K` / `>`), Skia headless UI rendering, GC leak proof, এবং zero-PII diagnostics।
+- **`CampusMate.Tests/`** (`32` `.cs` ফাইল, `30` টেস্ট স্যুইট, **`189 / 189` পাসিং টেস্ট**): **10-Theme CampusMate System** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default, Light & Dark Skia pixel checks), `KeepMeSignedIn`, `v2$` `600k` PBKDF2 + Recovery Key lockout, live SQLCipher + lossless upgrade, `.cmvault` AES-256-GCM bi-directional merge sync (`SyncId` + `SyncTombstone`), SQL `PagerBar` paging, Semester/GPA/Skip-math/Pomodoro/Risk Radar/Copilot, Global Search/Command Palette (`Cmd+K` / `>`), Skia headless UI rendering, GC leak proof, এবং zero-PII diagnostics।

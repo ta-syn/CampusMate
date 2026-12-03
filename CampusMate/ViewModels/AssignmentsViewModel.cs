@@ -932,6 +932,7 @@ public sealed class AssignmentsViewModel : WorkspacePageViewModelBase
         OnPropertyChanged(nameof(ShowNoMatchingResultsState));
         OnPropertyChanged(nameof(ShowAssignmentsList));
         OnPropertyChanged(nameof(ShowDiscoveryBar));
+        ExportAssignmentsCsvCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyFormModeProperties()

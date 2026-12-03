@@ -23,6 +23,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnInboxBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.ShowNotificationInbox)
+        {
+            vm.CloseNotificationInboxCommand.Execute(null);
+        }
+    }
+
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (HandleShortcut(e.Key, e.KeyModifiers))
@@ -44,6 +52,12 @@ public partial class MainWindow : Window
         if (key == Key.Escape && vm.ShowGlobalSearchOverlay)
         {
             vm.CloseGlobalSearchCommand.Execute(null);
+            return true;
+        }
+
+        if (key == Key.Escape && vm.ShowNotificationInbox)
+        {
+            vm.CloseNotificationInboxCommand.Execute(null);
             return true;
         }
 
