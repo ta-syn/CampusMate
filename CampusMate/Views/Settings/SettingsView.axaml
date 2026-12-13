@@ -175,6 +175,333 @@
                     </StackPanel>
                 </Border>
 
+                <!-- 1a. Glassmorphism Studio (Live Blur, Transparency, Clarity & Backdrops) -->
+                <Border Classes="cm-card">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <components:SectionHeader Grid.Column="0"
+                                                      Title="Glassmorphism Studio"
+                                                      Subtitle="Transform cards, sidebar, header, modals &amp; controls into frosted translucent glass with a clear visible background"
+                                                      BadgeText="{Binding GlassTransparencyLabel}"
+                                                      BadgeTone="Accent" />
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="10"
+                                        VerticalAlignment="Center">
+                                <ToggleSwitch IsChecked="{Binding IsGlassEnabled, Mode=TwoWay}"
+                                              OnContent="Glass On"
+                                              OffContent="Solid"
+                                              AutomationProperties.Name="Enable Glassmorphism Theme" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Live Interactive Glass Preview Stage (fixed compact height prevents Image stretch) -->
+                        <Border CornerRadius="12"
+                                BorderBrush="{DynamicResource GlassCardBorderBrush}"
+                                BorderThickness="1"
+                                ClipToBounds="True"
+                                Height="78">
+                            <Grid>
+                                <Image Source="{Binding GlassActivePreviewBitmap}"
+                                       Stretch="UniformToFill"
+                                       IsHitTestVisible="False"
+                                       IsVisible="{Binding HasPreviewBitmap}" />
+
+                                <Border Padding="16,10"
+                                        Background="{Binding GlassPreviewCardBrush}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <PathIcon Width="14"
+                                                          Height="14"
+                                                          Foreground="{DynamicResource PrimaryBrush}"
+                                                          Data="{StaticResource IconGlass}" />
+                                                <TextBlock Classes="card-title"
+                                                           FontSize="13.5"
+                                                           Text="Live Glass Surface Preview" />
+                                                <Border CornerRadius="999"
+                                                        Padding="7,2"
+                                                        Background="{DynamicResource PrimarySoftBrush}">
+                                                    <TextBlock FontSize="10.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PrimaryBrush}"
+                                                               Text="{Binding GlassBlurLabel}" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Classes="meta-text"
+                                                       FontSize="11.5"
+                                                       Text="Shows your exact active scene, custom wallpaper, blur depth &amp; frost level cleanly without obscuring UI text." />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8"
+                                                    VerticalAlignment="Center">
+                                            <Border CornerRadius="8"
+                                                    Padding="10,6"
+                                                    Background="{DynamicResource SecondaryBrush}"
+                                                    BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                                    BorderThickness="1">
+                                                <TextBlock FontSize="11.5"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource SecondaryForegroundBrush}"
+                                                           Text="{Binding GlassClarityLabel}" />
+                                            </Border>
+                                            <Border CornerRadius="8"
+                                                    Padding="10,6"
+                                                    Background="{DynamicResource PrimaryBrush}">
+                                                <TextBlock FontSize="11.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PrimaryButtonTextBrush}"
+                                                           Text="{Binding ActiveColorThemeName}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- Quick Calibration Presets -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="field-label"
+                                       FontSize="12.5"
+                                       Text="Quick Glass Presets" />
+                            <ItemsControl ItemsSource="{Binding GlassPresetOptions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" ColumnSpacing="10" RowSpacing="10" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GlassPresetOptionViewModel">
+                                        <Button Classes="cm-glass-card"
+                                                Padding="12,10"
+                                                Classes.active="{Binding IsSelected}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).SelectGlassPresetCommand}"
+                                                CommandParameter="{Binding Kind}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           Text="{Binding Name}" />
+                                                <TextBlock Classes="meta-text"
+                                                           FontSize="11"
+                                                           Text="{Binding Summary}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Dedicated Sliders: Blur, Transparency/Opacity & Background Clarity -->
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16">
+                            <Border Grid.Column="0"
+                                    Classes="cm-elevated-card"
+                                    Padding="14,12">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0"
+                                                   Classes="field-label"
+                                                   FontSize="12.5"
+                                                   Text="Blur Intensity" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="meta-text cm-mono"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Text="{Binding GlassBlurLabel}" />
+                                    </Grid>
+                                    <Slider Classes="cm-slider"
+                                            Minimum="0"
+                                            Maximum="40"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            IsEnabled="{Binding IsGlassBlurAdjustable}"
+                                            Value="{Binding GlassBlurRadius, Mode=TwoWay}"
+                                            AutomationProperties.Name="Glass Blur Intensity" />
+                                    <TextBlock Classes="meta-text"
+                                               FontSize="11"
+                                               Text="0 px (crystal sharp) to 40 px (deep frost)" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1"
+                                    Classes="cm-elevated-card"
+                                    Padding="14,12">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Grid.Column="0"
+                                                   Classes="field-label"
+                                                   FontSize="12.5"
+                                                   Text="Transparency" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="meta-text cm-mono"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Text="{Binding GlassClearPercentLabel}" />
+                                    </Grid>
+                                    <Slider Classes="cm-slider"
+                                            Minimum="12"
+                                            Maximum="85"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            Value="{Binding GlassTransparencyPercent, Mode=TwoWay}"
+                                            AutomationProperties.Name="Glass Transparency" />
+                                    <TextBlock Classes="meta-text"
+                                               FontSize="11"
+                                               Text="Lower = more frost · Higher = clearer background" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    Classes="cm-elevated-card"
+                                    Padding="14,12">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0"
+                                                   Classes="field-label"
+                                                   FontSize="12.5"
+                                                   Text="Background Clarity" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="meta-text cm-mono"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Text="{Binding GlassClarityLabel}" />
+                                    </Grid>
+                                    <Slider Classes="cm-slider"
+                                            Minimum="50"
+                                            Maximum="130"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            IsEnabled="{Binding IsGlassBlurAdjustable}"
+                                            Value="{Binding GlassBackdropClarityPercent, Mode=TwoWay}"
+                                            AutomationProperties.Name="Glass Background Clarity" />
+                                    <TextBlock Classes="meta-text"
+                                               FontSize="11"
+                                               Text="Keeps backdrop bright, vivid &amp; never washed out" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Backdrop Scene Grid -->
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="field-label"
+                                       FontSize="12.5"
+                                       Text="Visible Background Scene" />
+                            <ItemsControl ItemsSource="{Binding GlassBackdropOptions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" ColumnSpacing="10" RowSpacing="10" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GlassBackdropOptionViewModel">
+                                        <Button Classes="cm-glass-card"
+                                                Padding="12,10"
+                                                Classes.active="{Binding IsSelected}"
+                                                Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).SelectGlassBackdropCommand}"
+                                                CommandParameter="{Binding Kind}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="42"
+                                                        Height="28"
+                                                        CornerRadius="7"
+                                                        Background="{Binding PreviewBrush}"
+                                                        BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="1"
+                                                        VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock FontSize="12.5"
+                                                               FontWeight="SemiBold"
+                                                               Text="{Binding Name}" />
+                                                    <TextBlock Classes="meta-text"
+                                                               FontSize="11"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding Subtitle}" />
+                                                </StackPanel>
+                                                <PathIcon Grid.Column="2"
+                                                          Width="13"
+                                                          Height="13"
+                                                          IsVisible="{Binding IsSelected}"
+                                                          Foreground="{DynamicResource PrimaryBrush}"
+                                                          Data="{StaticResource IconCheckCircle}"
+                                                          VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- OS Desktop Clear / Frost Notice -->
+                        <Border Classes="cm-banner-info"
+                                IsVisible="{Binding UsesOsDesktopBackdrop}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <PathIcon Grid.Column="0"
+                                          Width="14"
+                                          Height="14"
+                                          VerticalAlignment="Center"
+                                          Foreground="{DynamicResource InfoBrush}"
+                                          Data="{StaticResource IconInfo}" />
+                                <TextBlock Grid.Column="1"
+                                           Classes="supporting-text"
+                                           FontSize="12"
+                                           VerticalAlignment="Center"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding OsDesktopNoticeText}" />
+                                <Button x:Name="FillDesktopScreenButton"
+                                        Grid.Column="2"
+                                        Classes="glass-toggle-btn"
+                                        Padding="10,6"
+                                        VerticalAlignment="Center"
+                                        Click="OnFillDesktopScreenClicked"
+                                        AutomationProperties.Name="Fill or Restore Desktop Screen">
+                                    <TextBlock x:Name="FillDesktopScreenLabel"
+                                               Text="Fill Screen"
+                                               FontSize="11.5" />
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <!-- Custom Wallpaper & Accessibility Footer Row -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                                <CheckBox IsChecked="{Binding GlassProtectReadability, Mode=TwoWay}"
+                                          Content="Protect readability on floating modals, dropdowns &amp; tooltips (recommended for accessibility)" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="secondary-btn compact-btn"
+                                            Command="{Binding BrowseCustomWallpaperCommand}"
+                                            AutomationProperties.Name="Choose Custom Glass Wallpaper">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Width="13" Height="13" Data="{StaticResource IconCamera}" />
+                                            <TextBlock Text="Choose Custom Photo..." />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ghost-btn compact-btn"
+                                            IsVisible="{Binding HasCustomWallpaper}"
+                                            Command="{Binding ClearCustomWallpaperCommand}"
+                                            AutomationProperties.Name="Remove Custom Glass Wallpaper">
+                                        <TextBlock Text="Remove Photo" />
+                                    </Button>
+                                    <TextBlock Classes="meta-text"
+                                               VerticalAlignment="Center"
+                                               Text="{Binding CustomWallpaperLabel}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Button Grid.Column="1"
+                                    Classes="ghost-btn compact-btn"
+                                    VerticalAlignment="Bottom"
+                                    Command="{Binding ResetGlassDefaultsCommand}"
+                                    AutomationProperties.Name="Reset Glass Defaults">
+                                <TextBlock Text="Reset Defaults" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
                 <!-- 1b. Academic Grading Scale & Attendance Targets -->
                 <Border Classes="cm-card">
                     <StackPanel Spacing="16">

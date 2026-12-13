@@ -20,6 +20,5 @@ Cross-referencing every `.md` file directly against live `.cs`, `.axaml`, `.cspr
 
 ## 2. Automated Verification
 
-- **Markdown Link & Fence Integrity:** `0` broken relative links and `0` unclosed fenced code blocks across all **`135` repository `.md` files** (`129` inside `docs/` + `5` root docs + `1` `.github/PULL_REQUEST_TEMPLATE.md`).
-- **UI Accessibility Consistency:** Verified **`223 / 223` `<Button>` elements** across **`55` `.axaml` files** (`0` missing accessible names / CI failures).
-- **UI Accessibility Consistency:** Verified **`220 / 220` `<Button>` elements** across **`54` `.axaml` files** (`0` missing `Command`/`Click`/`Name`).
+- **Markdown Link & Fence Integrity:** `0` broken relative links and `0` unclosed fenced code blocks across all **`135` repository `.md` files** (`129` inside `docs/` + `5` root docs + `1` `.github/PULL_REQUEST_TEMPLATE.md`) after current `v1.5.0` synchronization.
+- **UI Accessibility & Current Sync Scope:** Audited **`231` `<Button>` elements across `55` `.axaml` files**, **`38` Skia PNG screenshots** (including `6` Glassmorphism PNGs), and **`198 / 198` passing tests** across `31` suites / `33` `.cs` test files; updated [README.md](../../README.md), [THEME_SYSTEM.md](../reference/THEME_SYSTEM.md), [PROJECT_STRUCTURE.md](../reference/PROJECT_STRUCTURE.md), [ARCHITECTURE_DECISIONS.md](../reference/ARCHITECTURE_DECISIONS.md) (`ADR-32`, `ADR-33`), [TECHNOLOGY_STACK.md](../reference/TECHNOLOGY_STACK.md), and Phase 03/09/10 reports to reflect the **Glassmorphism Studio**, **`Fill Screen ↔ Restore Size`**, and **Topbar `StudentAvatar`** features.

@@ -30,6 +30,7 @@ namespace CampusMate.Tests;
 /// Notification Center inbox &amp; snooze/dismiss, native vector analytics charts,
 /// SHA-256 verified update downloader (valid + tampered checksum rejection), and Command Palette (> actions).
 /// </summary>
+[Collection("AvaloniaUiState")]
 public sealed class PhaseFourRichWorkspaceTests : IDisposable
 {
     private readonly string _tempDir;

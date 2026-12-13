@@ -82,6 +82,54 @@ public sealed class AppPreferencesService : IAppPreferencesService
         }
     }
 
+    public GlassThemeSettings LoadGlassSettings()
+    {
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe();
+            if (payload is null)
+            {
+                return GlassThemeSettings.Default;
+            }
+
+            var backdrop = GlassBackdropKind.AuroraPrism;
+            if (!string.IsNullOrWhiteSpace(payload.GlassBackdropKind) &&
+                Enum.TryParse<GlassBackdropKind>(payload.GlassBackdropKind, ignoreCase: true, out var parsedBackdrop) &&
+                Enum.IsDefined(parsedBackdrop))
+            {
+                backdrop = parsedBackdrop;
+            }
+
+            return new GlassThemeSettings(
+                IsEnabled: payload.GlassEnabled ?? false,
+                BackdropKind: backdrop,
+                CustomWallpaperPath: payload.GlassCustomWallpaperPath,
+                BlurRadius: payload.GlassBlurRadius ?? GlassThemeSettings.DefaultBlurRadius,
+                SurfaceOpacity: payload.GlassSurfaceOpacity ?? GlassThemeSettings.DefaultSurfaceOpacity,
+                BackdropClarity: payload.GlassBackdropClarity ?? GlassThemeSettings.DefaultBackdropClarity,
+                ProtectReadability: payload.GlassProtectReadability ?? true).Normalize();
+        }
+    }
+
+    public void SaveGlassSettings(GlassThemeSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var normalized = settings.Normalize();
+
+        lock (_syncLock)
+        {
+            var payload = ReadPayloadUnsafe() ?? new PreferencesPayload();
+            payload.GlassEnabled = normalized.IsEnabled;
+            payload.GlassBackdropKind = normalized.BackdropKind.ToString();
+            payload.GlassCustomWallpaperPath = normalized.CustomWallpaperPath;
+            payload.GlassBlurRadius = normalized.BlurRadius;
+            payload.GlassSurfaceOpacity = normalized.SurfaceOpacity;
+            payload.GlassBackdropClarity = normalized.BackdropClarity;
+            payload.GlassProtectReadability = normalized.ProtectReadability;
+            WritePayloadUnsafe(payload);
+        }
+    }
+
     public bool LoadAutoCheckUpdates()
     {
         lock (_syncLock)
@@ -429,6 +477,13 @@ public sealed class AppPreferencesService : IAppPreferencesService
     {
         public string? ThemeMode { get; set; }
         public string? ColorTheme { get; set; }
+        public bool? GlassEnabled { get; set; }
+        public string? GlassBackdropKind { get; set; }
+        public string? GlassCustomWallpaperPath { get; set; }
+        public double? GlassBlurRadius { get; set; }
+        public double? GlassSurfaceOpacity { get; set; }
+        public double? GlassBackdropClarity { get; set; }
+        public bool? GlassProtectReadability { get; set; }
         public bool? AutoCheckUpdates { get; set; }
         public string? GradeScalePreset { get; set; }
         public double? TargetAttendancePercent { get; set; }

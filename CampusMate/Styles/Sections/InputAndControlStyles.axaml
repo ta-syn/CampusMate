@@ -285,4 +285,12 @@
         <Setter Property="Margin" Value="0,0,0,12" />
     </Style>
 
+    <!-- Calibration Sliders (Blur, Transparency, Clarity) -->
+    <Style Selector="Slider.cm-slider">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource MutedBrush}" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
 </Styles>

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g., v1.4.0)'
+        description: 'Release tag to publish (e.g., v1.5.0)'
         required: true
-        default: 'v1.4.0'
+        default: 'v1.5.0'
 
 permissions:
   contents: read
@@ -154,11 +154,11 @@ jobs:
           - **Windows 10/11 (`64-bit x64`):** `CampusMate-__TAG_VERSION__-win-x64-setup.exe` (Setup Wizard) or portable `CampusMate-__TAG_VERSION__-win-x64.zip` (`CampusMate.exe`)
 
           ### What's New in `__TAG__`
-          - **Flagship Split Auth, 60fps Smooth Scroll & 2s Refresh Feedback:** Brand-new 2-column split Login & Registration showcase featuring bespoke Midnight Study Desk artwork (`auth-showcase.png`) with fixed `TabIndex`, nested-aware 60fps interpolated `SmoothScrollBehavior` across every page/modal/grid, and guaranteed 2.0-second tactile circular spin on Refresh buttons (`0°` clean reset)
-          - **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Full Light / Dark / System (`Auto`) switching across **Obsidian (default)**, `Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Sunset Glow`, `Arctic Teal`, `Champagne`, and `Midnight Ocean` with zero Fluent2 control bleed, synchronized charts/Markdown/popups, header `ColorThemePicker`, and 2-second splash
-          - **Hardened Security, Exports & Two-Pass E2EE `.cmvault` Sync:** Runtime **SQLCipher AES-256** (`.dbkey` + `0600` ACLs incl. `CopyFileRestricted` restore safety), **`v2$` `600k` PBKDF2-SHA256**, canonical `StudentId` 5-attempt lockouts across Login & Recovery Key resets, two-pass `SyncId` + weekday slot-swap `.cmvault` sync (`SyncTombstone` delete propagation), OWASP CSV formula injection guard, enabled `Export CSV` bindings, and `.ics` due-event round-trip protection
-          - **Multi-Semester Academic Brain, Snapshot Dirty-Forms & `200+` Paging:** True `Semester` scoping & archives, `AIUB`/`UGC`/`US` GPA & CGPA Gradebook, multi-session + `Excused` attendance skip math, snapshot-accurate dirty-form diffing across all 6 ViewModels, unlimited `200+` `<components:PagerBar />` & `Load More` SQL paging, Pomodoro HUD, Markdown Notes, Monthly Calendar Grid, click-outside/Esc Notification Inbox & `920px` responsive polish
-          - **Quality Verified:** **`191 / 191` passing automated tests**, `0` warnings across Debug/Release with `latest-recommended` analyzers, and `0` vulnerable NuGet dependencies
+          - **Glassmorphism Theme Studio & Custom/OS Desktop Backdrops:** Full frosted translucent glass surfaces across cards, sidebar, topbar, modals, and dropdowns with **8 live backdrops** (`Aurora Prism`, `Emerald Botanical`, `Sunset Horizon`, `Ocean Depths`, `Minimalist Silk`, **`Custom Photo`** uploaded via Skia `SKCodec` guard, **`OS Desktop Clear`**, and **`OS Desktop Frost`**), `3` presets, live **Blur (`0–40 px`) / Transparency (`12%–85% Clear`) / Background Clarity (`50%–130%`)** sliders, **`ModalSurfaceBrush`** contrast protection, header **Prism** toggle, and **`>` Glass** Command Palette actions
+          - **Desktop Workspace Framing & Topbar Identity (`Fill Screen ↔ Restore Size` & `StudentAvatar`):** Dedicated dual-state **`Fill Screen ↔ Restore Size`** toggle scaling cleanly across macOS/Windows monitors without losing live OS desktop transparency in separate macOS Spaces, plus live-synced **`20px` `StudentAvatar`** inside the topbar **Profile** button
+          - **10-Theme ShareBox Design System & Split Auth UI:** Light / Dark / System (`Auto`) switching across **Obsidian (default)** through `Midnight Ocean` (`Series 22.1–22.10`), Option A Split Auth with `auth-showcase.png`, 60fps nested-aware smooth scrolling, `2.0s` circular refresh spin, and click-outside/Esc overlays
+          - **Hardened SQLCipher, Recovery Lockouts & Two-Pass E2EE `.cmvault` Sync:** Live **SQLCipher AES-256** (`.dbkey` + `0600` ACLs), **`v2$` `600k` PBKDF2-SHA256**, 5-attempt lockouts across Login & Recovery Key resets, two-pass `SyncId` `.cmvault` sync (`SyncTombstone`), CSV formula guard, and unlimited `200+` `<components:PagerBar />` SQL paging
+          - **Quality Verified:** **`198 / 198` passing automated tests** across `31` suites (`38` verified Skia screenshots), `0` warnings across Debug/Release (`latest-recommended`), and `0` vulnerable NuGet dependencies
 
           ### First Launch Notes (Unsigned / Ad-Hoc Open-Source Builds)
           - **macOS 15+ (Sequoia & newer):** Double-click `CampusMate.app` -> click **Done** -> open **System Settings -> Privacy & Security** -> click **Open Anyway** -> confirm with password/Touch ID. *(Older macOS `12–14` also supports **Right-click -> Open -> Open**.)*

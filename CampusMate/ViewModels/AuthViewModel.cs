@@ -82,6 +82,7 @@ public sealed class AuthViewModel : BaseViewModel
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         SelectColorThemeCommand = new RelayCommand<AppColorTheme>(theme => _themeService.SetColorTheme(theme));
+        ToggleGlassCommand = new RelayCommand(() => _themeService.SetGlassEnabled(!_themeService.IsGlassEnabled));
         DismissErrorCommand = new RelayCommand(() => ErrorBannerMessage = null);
         DismissNoticeCommand = new RelayCommand(() => NoticeBannerMessage = null);
 
@@ -90,6 +91,7 @@ public sealed class AuthViewModel : BaseViewModel
             _themeService.CurrentColorTheme);
 
         _themeService.ThemeChanged += OnThemeChanged;
+        _themeService.GlassThemeChanged += OnGlassThemeChanged;
     }
 
     public string ApplicationName => _appInfoService.ApplicationName;
@@ -153,6 +155,7 @@ public sealed class AuthViewModel : BaseViewModel
     public IBrush ActivePrimarySwatchBrush =>
         ColorThemeOptions.FirstOrDefault(x => x.Id == _themeService.CurrentColorTheme)?.PrimarySwatchBrush
         ?? Brushes.Black;
+    public bool IsGlassEnabled => _themeService.IsGlassEnabled;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ThemeButtonLabel => _themeService.CurrentTheme == AppThemeMode.System
         ? "System"
@@ -258,6 +261,7 @@ public sealed class AuthViewModel : BaseViewModel
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
+    public IRelayCommand ToggleGlassCommand { get; }
     public IRelayCommand DismissErrorCommand { get; }
     public IRelayCommand DismissNoticeCommand { get; }
 
@@ -533,6 +537,7 @@ public sealed class AuthViewModel : BaseViewModel
     public override void OnNavigatedFrom()
     {
         _themeService.ThemeChanged -= OnThemeChanged;
+        _themeService.GlassThemeChanged -= OnGlassThemeChanged;
     }
 
     private void ClearErrors()
@@ -588,10 +593,13 @@ public sealed class AuthViewModel : BaseViewModel
         ThemeOptionViewModel.SyncSelection(ColorThemeOptions, _themeService.CurrentColorTheme);
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsGlassEnabled));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
         OnPropertyChanged(nameof(ActiveColorThemeName));
         OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
         OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
     }
+
+    private void OnGlassThemeChanged(GlassThemeSettings _) => OnPropertyChanged(nameof(IsGlassEnabled));
 }

@@ -20,6 +20,10 @@ public interface IThemeService
 
     IReadOnlyList<ThemeDefinition> AvailableColorThemes => ThemeCatalog.AllThemes;
 
+    GlassThemeSettings CurrentGlassSettings => GlassThemeSettings.Default;
+
+    bool IsGlassEnabled => CurrentGlassSettings.IsEnabled;
+
     bool IsDarkTheme { get; }
 
     bool IsLightMode { get; }
@@ -32,9 +36,18 @@ public interface IThemeService
 
     event Action<AppColorTheme>? ColorThemeChanged { add { } remove { } }
 
+    event Action<GlassThemeSettings>? GlassThemeChanged { add { } remove { } }
+
     void SetTheme(AppThemeMode mode);
 
     void SetColorTheme(AppColorTheme colorTheme) { }
+
+    void SetGlassSettings(GlassThemeSettings settings) { }
+
+    void SetGlassEnabled(bool enabled) => SetGlassSettings(CurrentGlassSettings with { IsEnabled = enabled });
+
+    void ApplyGlassPreset(GlassPresetKind preset) =>
+        SetGlassSettings(GlassThemeSettings.FromPreset(preset, CurrentGlassSettings));
 
     void ToggleTheme();
 

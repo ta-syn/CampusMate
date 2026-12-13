@@ -2,21 +2,21 @@
 
 <img src="CampusMate/Assets/brand-mark.png" alt="CampusMate Titanium Obsidian Logo" width="112" />
 
-# CampusMate — Student Life Manager (`v1.4.0`)
+# CampusMate — Student Life Manager (`v1.5.0`)
 
 **Offline-first cross-platform desktop workspace for macOS & Windows built with C#, .NET 10.0 LTS, Avalonia UI 12.2, MVVM, EF Core 10, SQLCipher, and AES-256-GCM E2EE Snapshots.**
 *বিশ্ববিদ্যালয়ের শিক্ষার্থীদের একাধিক সেমিস্টার, GPA/CGPA, কোর্স, রুটিন, অ্যাটেনডেন্স, অ্যাসাইনমেন্ট, পরীক্ষা, Markdown নোটস, Pomodoro ফোকাস, ও ক্যালেন্ডার পরিচালনার সম্পূর্ণ অফলাইন ও এনক্রিপ্টেড ডেস্কটপ অ্যাপ।*
 
 [![CampusMate CI](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml/badge.svg)](https://github.com/ta-syn/CampusMate/actions/workflows/ci.yml)
-[![Release v1.4.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.4.0)
+[![Release v1.5.0](https://img.shields.io/github/v/release/ta-syn/CampusMate?style=flat-square&color=18181B&labelColor=27272A)](https://github.com/ta-syn/CampusMate/releases/tag/v1.5.0)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20arm64-18181B?style=flat-square&logo=apple&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11%20x64-18181B?style=flat-square&logo=windows&logoColor=white)
 ![DotNet](https://img.shields.io/badge/.NET-10.0%20LTS-512BD4?style=flat-square&logo=dotnet&logoColor=white)
 ![SQLCipher](https://img.shields.io/badge/Database-SQLCipher%20AES--256-0F766E?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-191%20Passing-10B981?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-198%20Passing-10B981?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E4E4E7?style=flat-square&labelColor=18181B)](LICENSE)
 
-[**What's Included**](#whats-new--upgraded-across-phases-ixii--v140) ·
+[**What's Included**](#whats-new--upgraded-across-phases-ixii--v150) ·
 [**Download & Install**](#download--install) ·
 [**Developer Setup**](#developer-setup) ·
 [**Screenshots**](#screenshots) ·
@@ -41,9 +41,10 @@ University students often split timetables across PDFs, attendance across spread
 - **No `.NET` Runtime Needed for End Users (Self-Contained Native Bundles):**
   - **macOS (`osx-arm64`):** Self-contained `CampusMate.app` inside drag-and-drop `.dmg` or portable `.zip`
   - **Windows (`win-x64`):** Self-contained `CampusMate.exe` inside Inno Setup `-setup.exe` wizard or portable `.zip`
-- **10-Theme ShareBox Design System (`Series 22.1`–`22.10`):** Complete 10-theme Light/Dark/System engine preserving **Obsidian (`22.6`)** as default (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) with instant header `<components:ColorThemePicker />`, 10 Settings preview cards, `Cmd+K`/`>` palette switching, **2-second** startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 theme-aware native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
+- **10-Theme ShareBox & Glassmorphism Studio (`Series 22.1`–`22.10` + Live Glass Mode):** Complete 10-theme Light/Dark/System engine preserving **Obsidian (`22.6`)** as default (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) plus a full **Glassmorphism Studio** with translucent glass cards/chrome, **8 live backdrops** (including `Custom Photo`, `OS Desktop Clear`, and `OS Desktop Frost`), **Blur / Transparency / Clarity** sliders, **`Fill Screen ↔ Restore Size`** workspace toggle, Topbar `StudentAvatar` Profile button, instant header `<components:ColorThemePicker />`, 10 Settings preview cards, `Cmd+K`/`>` palette switching, **2-second** startup splash (`App.InitializeDesktopShellAsync`), tactile circular refresh feedback (`RefreshSpinBehavior`), collapsible compact sidebar, **Monthly Calendar Grid**, **4 theme-aware native vector charts**, and **Command Palette (`Cmd+K` / `Ctrl+K` / `>`)**.
 
-### What's New & Upgraded Across Phases I–XII + `v1.4.0`
+### What's New & Upgraded Across Phases I–XII + `v1.5.0`
+- **Glassmorphism Theme Studio, Custom Wallpapers & Topbar Avatar (`v1.5.0`):** Dedicated **Glassmorphism Studio** transforming cards, sidebar, topbar, modals, and dropdowns into luminous translucent glass with live **SkiaSharp** studio/custom-photo rendering (`GlassBackdropRenderer` + `GlassBackdropView`) and native **macOS / Windows OS Desktop Clear & Frost** transparency modes, `0–40 px` Blur, `12%–85%` Clear Transparency, and `50%–130%` Background Clarity sliders, **Modal Contrast Shield** (`ModalSurfaceBrush`), **`Fill Screen ↔ Restore Size`** toggle (macOS/Windows workspace framing without leaving your desktop Space), header Prism quick-toggle + **`>` Glass commands**, and synced `StudentAvatar` inside the topbar **Profile** pill.
 - **Flagship Split Auth UI, 60fps Smooth Scroll & `2.0s` Refresh Feedback (`v1.4.0`):** Brand-new 2-column split Login & Registration showcase featuring bespoke Midnight Study Desk artwork (`auth-showcase.png`) + logical `TabIndex`, nested-aware 60fps interpolated `SmoothScrollBehavior` across every View/modal/grid, guaranteed 2.0-second Refresh spin feedback, click-outside/Esc Notification Inbox dismissal, Global Search keyboard selection highlight, and `920px` responsive header/KPI polish.
 - **10-Theme ShareBox Palette Engine (`Series 22.1–22.10`):** Complete 10-theme system (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian` default, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) across Light, Dark, and live OS System modes — accessible everywhere via header `<components:ColorThemePicker />`, `Settings` preview cards, and `>` Command Palette, with live chart & Markdown invalidation.
 - **Live SQLCipher, `KeepMeSignedIn` & Hardened Security:** Runtime DB protected with live **SQLCipher (`2.1.11`)** + per-workspace 256-bit `.dbkey`, `SqliteHardeningInterceptor`, `0600` owner-only ACLs (`CopyFileRestricted` restore guard), `12` DB `CHECK` constraints, `v2$` **600,000-iter PBKDF2-SHA256**, canonical `StudentId` 5-attempt / 30s lockouts across password sign-in & 24-char **Recovery Key** resets, zeroed KDF buffers, convenient `KeepMeSignedIn` sessions, OWASP CSV formula injection guard, and two-pass `SyncId` slot-swap `.cmvault` merge sync.
@@ -65,31 +66,31 @@ University students often split timetables across PDFs, attendance across spread
 | **Package Formats** | `.dmg` Disk Image & Portable `.zip` | `-setup.exe` Setup Wizard & Portable `.zip` | দু'টি প্ল্যাটফর্মেরই ডাউনলোড লিংক নিচে |
 | **User Data Location** | `~/Library/Application Support/CampusMate/` | `%LocalAppData%\CampusMate\` | শতভাগ অফলাইন SQLCipher-এনক্রিপ্টেড ডাটাবেস (`campusmate.db` + `.dbkey`) |
 
-### 2. Download `v1.4.0` Installers (`macOS` & `Windows`)
+### 2. Download `v1.5.0` Installers (`macOS` & `Windows`)
 
 | Package Format | Platform | Verification | Direct Download Link |
 |---|---|---|---|
-| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | `hdiutil verify` + `SHA256SUMS.txt` | [**Download `v1.4.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.4.0/CampusMate-1.4.0-osx-arm64.dmg) |
-| **macOS Portable `.zip`** | macOS (`osx-arm64`) | `unzip -tqq` + `SHA256SUMS.txt` | [**Download `v1.4.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.4.0/CampusMate-1.4.0-osx-arm64.zip) |
-| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | Inno Setup 6 + `SHA256SUMS.txt` | [**Download `v1.4.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.4.0/CampusMate-1.4.0-win-x64-setup.exe) |
-| **Windows Portable `.zip`** | Windows (`win-x64`) | Self-contained `win-x64` + `SHA256SUMS.txt` | [**Download `v1.4.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.4.0/CampusMate-1.4.0-win-x64.zip) |
-| **Verification Checksums** | All | SHA-256 manifest | [**View `v1.4.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.4.0/SHA256SUMS.txt) |
+| **macOS Disk Image (`.dmg`)** | macOS (`osx-arm64`) | `hdiutil verify` + `SHA256SUMS.txt` | [**Download `v1.5.0 .dmg`**](https://github.com/ta-syn/CampusMate/releases/download/v1.5.0/CampusMate-1.5.0-osx-arm64.dmg) |
+| **macOS Portable `.zip`** | macOS (`osx-arm64`) | `unzip -tqq` + `SHA256SUMS.txt` | [**Download `v1.5.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.5.0/CampusMate-1.5.0-osx-arm64.zip) |
+| **Windows Setup Wizard (`-setup.exe`)** | Windows (`win-x64`) | Inno Setup 6 + `SHA256SUMS.txt` | [**Download `v1.5.0 -setup.exe`**](https://github.com/ta-syn/CampusMate/releases/download/v1.5.0/CampusMate-1.5.0-win-x64-setup.exe) |
+| **Windows Portable `.zip`** | Windows (`win-x64`) | Self-contained `win-x64` + `SHA256SUMS.txt` | [**Download `v1.5.0 .zip`**](https://github.com/ta-syn/CampusMate/releases/download/v1.5.0/CampusMate-1.5.0-win-x64.zip) |
+| **Verification Checksums** | All | SHA-256 manifest | [**View `v1.5.0 SHA256SUMS.txt`**](https://github.com/ta-syn/CampusMate/releases/download/v1.5.0/SHA256SUMS.txt) |
 
-> **Release `v1.4.0` Highlights:** Adds the **Option A Split Auth Showcase UI**, **60fps nested-aware smooth scrolling**, **2-second Refresh spin**, **snapshot dirty-form diffing across all 6 forms**, **unlimited `200+` incremental paging**, **CSV formula injection guard**, **canonical Recovery Key lockouts**, **two-pass `SyncId` slot-swap `.cmvault` sync**, **fixed `Export CSV` bindings**, and **`191 / 191`** passing automated tests (`0` warnings / `0` vulnerable packages).
+> **Release `v1.5.0` Highlights:** Ships the **Glassmorphism Theme Studio** (`8` live backdrops incl. `Custom Photo`, `OS Desktop Clear`, and `OS Desktop Frost`), real-time Blur / Transparency / Clarity sliders, Modal Contrast Shield, **`Fill Screen ↔ Restore Size`** workspace toggle, **Topbar `StudentAvatar` Profile pill**, Option A Split Auth UI, `60fps` nested smooth scrolling, `2.0s` Refresh spin, snapshot dirty-form diffing, unlimited `200+` SQL paging, CSV formula guard, canonical Recovery Key lockouts, two-pass `SyncId` `.cmvault` sync, and **`198 / 198`** passing tests (`0` warnings Debug & Release).
 
 ### 3. Install & First Launch (`macOS` & `Windows`)
 
 1. **Install or Upgrade on macOS (`osx-arm64`):**
-   - **From `.dmg`:** Double-click **`CampusMate-1.4.0-osx-arm64.dmg`**, drag **CampusMate** onto **`Applications`** (click **Replace** when upgrading — your `campusmate.db` stays preserved and auto-upgrades cleanly), then eject the disk image.
-   - **From `.zip`:** Extract **`CampusMate-1.4.0-osx-arm64.zip`** and move **`CampusMate.app`** into **`/Applications`**.
+   - **From `.dmg`:** Double-click **`CampusMate-1.5.0-osx-arm64.dmg`**, drag **CampusMate** onto **`Applications`** (click **Replace** when upgrading — your `campusmate.db` stays preserved and auto-upgrades cleanly), then eject the disk image.
+   - **From `.zip`:** Extract **`CampusMate-1.5.0-osx-arm64.zip`** and move **`CampusMate.app`** into **`/Applications`**.
    - **Gatekeeper First-Launch Approval (`macOS 15+` Sequoia & newer):**
      1. Double-click **`CampusMate.app`** in `/Applications` -> click **`Done`** when `"CampusMate" Not Opened` appears (do **not** click `Move to Bin`).
      2. Open Apple **System Settings (`⚙`) -> `Privacy & Security`** -> scroll down to **`Security`** -> click **`Open Anyway`**.
      3. Click **`Open`** and confirm with your Mac password or Touch ID *(on macOS `12–14`, **Right-click -> Open -> Open** works directly)*.
 
 2. **Install or Upgrade on Windows 10/11 (`win-x64`):**
-   - **From Setup Wizard (`-setup.exe`):** Double-click **`CampusMate-1.4.0-win-x64-setup.exe`**, choose install options, and finish. Installs per-user under `%LocalAppData%\Programs\CampusMate\` without touching `%LocalAppData%\CampusMate\campusmate.db`.
-   - **From Portable `.zip`:** Extract **`CampusMate-1.4.0-win-x64.zip`** anywhere and launch **`CampusMate.exe`**.
+   - **From Setup Wizard (`-setup.exe`):** Double-click **`CampusMate-1.5.0-win-x64-setup.exe`**, choose install options, and finish. Installs per-user under `%LocalAppData%\Programs\CampusMate\` without touching `%LocalAppData%\CampusMate\campusmate.db`.
+   - **From Portable `.zip`:** Extract **`CampusMate-1.5.0-win-x64.zip`** anywhere and launch **`CampusMate.exe`**.
    - **SmartScreen First-Launch Approval:** Open-source binaries do not carry a paid Authenticode certificate; click **`More info`** -> **`Run anyway`** once on first launch.
 
 3. **Quick First-Run Workflow (ব্যবহারের সহজ ধাপ):**
@@ -120,7 +121,7 @@ dotnet format CampusMate.sln --verify-no-changes
 dotnet build CampusMate.sln -c Debug --no-restore
 dotnet build CampusMate.sln -c Release --no-restore --no-incremental
 
-# 3. Run all 191 automated unit, SQLCipher, 10-theme Skia UI & sync tests (isolated temp DBs only)
+# 3. Run all 198 automated unit, SQLCipher, 10-theme & Glassmorphism Skia UI & sync tests (isolated temp DBs only)
 dotnet test CampusMate.sln -c Debug --no-build
 
 # 4. Verify zero vulnerable transitive NuGet dependencies
@@ -145,6 +146,19 @@ dotnet run --project CampusMate/CampusMate.csproj
 ---
 
 ## Screenshots
+
+### Glassmorphism Theme Studio, Custom Wallpapers & Translucent Surfaces
+| Glassmorphism Dashboard (Dark · Custom Wallpaper) | Glassmorphism Studio Controls (Custom Photo Selected) |
+|---|---|
+| ![Glassmorphism Custom Wallpaper Dashboard Dark](docs/screenshots/glass-custom-dashboard-dark.png) | ![Glassmorphism Custom Wallpaper Studio Dark](docs/screenshots/glass-custom-studio-dark.png) |
+
+| Glassmorphism Dashboard (Dark · Emerald Botanical) | Glassmorphism Dashboard (Light · Aurora Prism) |
+|---|---|
+| ![Glassmorphism Dashboard Dark](docs/screenshots/glass-dashboard-dark.png) | ![Glassmorphism Dashboard Light](docs/screenshots/glass-dashboard-light.png) |
+
+| Glassmorphism Studio Controls (Settings · Arctic Teal) | Glassmorphism Split Auth (Light · Royal Indigo) |
+|---|---|
+| ![Glassmorphism Studio Settings Dark](docs/screenshots/glass-studio-dark.png) | ![Glassmorphism Auth Light](docs/screenshots/glass-auth-light.png) |
 
 ### Authentication, Live Search (`Cmd+K` / `Ctrl+K`) & Adaptive Themes
 | Offline Registration (Light) | Offline Sign In (Dark) |
@@ -186,7 +200,7 @@ dotnet run --project CampusMate/CampusMate.csproj
 | ![Emerald Luxe Dashboard Light](docs/screenshots/theme-emerald-luxe-light.png) | ![Sunset Glow Settings Light](docs/screenshots/theme-sunset-glow-light.png) |
 
 <details>
-<summary><strong>Browse All Remaining Light Mode & Form Modal Captures (32 Verified Skia PNGs Total)</strong></summary>
+<summary><strong>Browse All Remaining Light Mode & Form Modal Captures (38 Verified Skia PNGs Total)</strong></summary>
 
 | Courses (Light) | Routine (Light) |
 |---|---|
@@ -228,12 +242,12 @@ dotnet run --project CampusMate/CampusMate.csproj
 | **Command Palette (`Cmd+K` / `>` )** | OS-aware `⌘K` / `Ctrl+K` overlay, `120 ms` debounced `ESCAPE '\'` search across all academic tables, `>` quick action commands, deep-linked `RecordId` focus jump, Bangla UTF-8 support, `Up`/`Down`/`Enter` keyboard navigation |
 | **Dashboard, Risk Radar & Onboarding** | Concurrent `Task.WhenAll` snapshot + lightweight SQL projections, 4-step **First-Run Checklist** (`ShowFirstRunChecklist`) on empty DBs, priority-sorted Deadline & Exam alerts (`Today`/`Tomorrow` never evicted), **Academic Risk Radar** with 1-click Schedule Block, 4 native vector charts (Attendance Bars, 14-day Workload, 52-week Heatmap, Study Hours Donut), **Pomodoro Timer HUD** |
 | **Semesters & GPA Gradebook** | Multi-semester `Semester` isolation, active/archived term filtering, credit-weighted GPA & cumulative CGPA calculation across **AIUB**, **UGC**, and **US** grading scales |
-| **Student Profile** | Isolated multi-profile workspaces, portrait picker (`PNG`/`JPG`/`WEBP`/`BMP` with `SKCodec` decompression guard, scaled `<= 256px` PNG `AvatarData BLOB`) synced live to sidebar |
+| **Student Profile** | Isolated multi-profile workspaces, portrait picker (`PNG`/`JPG`/`WEBP`/`BMP` with `SKCodec` decompression guard, scaled `<= 256px` PNG `AvatarData BLOB`) synced live to **both** sidebar & Topbar `StudentAvatar` Profile button |
 | **Courses & Class Routine** | Multi-semester Courses CRUD (`0.5–10` or pass/fail `0` credits, `COLLATE NOCASE` uniqueness, dirty-form `TryLeavePage`), **Unified 30-day Monthly Calendar Grid**, **7-day Visual Timetable**, `.ics` two-way import/export, syllabus importer & half-open slot conflict checks |
 | **Attendance** | Multi-session `(CourseId, ClassDate, SessionType)` tracking (`Present`, `Absent`, `Late`, **`Excused`**), 1-click Today check-in, weighted overall/course `%`, **"Safe to Miss / Must Attend"** margin math, & `<components:PagerBar />` SQL history paging |
 | **Assignments, Exams & Notes** | Full CRUD with `<components:PagerBar />` SQL pagination, dynamic local `Overdue`, dirty-form `TryLeavePage` guards, Exam countdowns, **Markdown Notes** + `#tags` + interactive Flashcards |
 | **Study Planner & Notifications** | Linked `Course`/`Assignment`/`Exam` tasks, `Mon–Sun` weekly board, `Left`/`Right`/`Home`/`End` keyboard strip nav, atomic **`Complete Due Today`** & **`Clear Completed`** batch transactions, **Bell Notification Center** persisted in `.prefs.json` (30-day pruning) + OS toast dispatch |
-| **Settings, 10 Themes, Sync & Diagnostics** | **10 ShareBox themes** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default) across Light/Dark/System (`ColorThemePicker` header flyout, 10 preview cards, & `>` Command Palette), **SHA-256** verified GitHub updates (`AppUpdateService`), online WAL/SQLCipher backup & validated restore, **Bi-directional `.cmvault` AES-256-GCM Merge Sync** (`SyncId` + `SyncTombstone`), `CompactAndOptimizeAsync` DB tuning, & **Zero-PII Diagnostics Report** |
+| **Settings, 10 Themes, Glass Studio, Sync & Diagnostics** | **10 ShareBox themes** (`Royal Indigo`–`Midnight Ocean`, `Obsidian` default) across Light/Dark/System + full **Glassmorphism Studio** (`8` scenes incl. `Custom Photo` & `OS Desktop Clear / Frost`, `0–40px` Blur, `12–85%` Clear, `50–130%` Clarity, Modal Contrast Shield, `Fill Screen ↔ Restore Size` toggle, Prism header & `>` commands), **SHA-256** verified GitHub updates (`AppUpdateService`), online WAL/SQLCipher backup & validated restore, **Bi-directional `.cmvault` AES-256-GCM Merge Sync** (`SyncId` + `SyncTombstone`), `CompactAndOptimizeAsync` DB tuning, & **Zero-PII Diagnostics Report** |
 
 ---
 
@@ -257,22 +271,22 @@ flowchart LR
 | **UI Framework** | `Avalonia UI 12.2.0` (`Desktop`, `Fluent2`, `Fonts.Inter`) + `SkiaSharp 3.119.4` | Native macOS & Windows desktop UI, compiled `x:DataType` bindings, native charts & bounded image decoding |
 | **MVVM & DI** | `CommunityToolkit.Mvvm 8.4.2` · `Microsoft.Extensions.DependencyInjection 10.0.15` | Observable commands, Singletons vs Transient workspaces |
 | **Database & Crypto** | `EF Core 10.0.15` (`Sqlite.Core`) + `SQLitePCLRaw.bundle_e_sqlcipher 2.1.11` | `10` relational tables, `10` additive migrations, `12` DB `CHECK` constraints, `SqliteHardeningInterceptor`, AES-256-GCM `.cmvault` sync |
-| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`191 / 191` passing tests** (`30` test suites / `32` test `.cs` files) + 10-theme Skia pixel checks |
+| **Testing & CI** | `xunit.v3 3.2.2` · `Avalonia.Headless.XUnit 12.2.0` · GitHub Actions | **`198 / 198` passing tests** (`31` test suites / `33` test `.cs` files) + 10-theme & Glassmorphism Skia pixel checks |
 
 ```text
 CampusMate/
 ├── .github/workflows/                # ci.yml (Docs, macOS & Windows CI) & release.yml (Dual-OS Tag Release)
-├── CampusMate/                       # Main Avalonia desktop app (243 .cs files, 55 .axaml files)
+├── CampusMate/                       # Main Avalonia desktop app (249 .cs files, 55 .axaml files)
 │   ├── Assets/                       # CampusMate.icns, campusmate.ico, brand-mark.png & auth-showcase.png
 │   ├── Data/                         # DbContext, CompiledQueries, SqlCipherHelper, Interceptor, 10 Configs, 10 Migrations + Snapshot
-│   ├── Infrastructure/               # ServiceRegistration, ViewLocator, ThemeResourceDictionaryBuilder, SmoothScrollBehavior, etc. (11 files)
-│   ├── Models/                       # 10 Entities, Auth, AppUpdate, VaultSync, ThemeModels, Calendar, Paging, RiskRadar, Copilot DTOs (38 files)
-│   ├── Services/                     # Auth (600k + Lockout + KeepMeSignedIn), ThemeCatalog, ThemeService, VaultSync, Paging, Backup, etc. (79 files)
+│   ├── Infrastructure/               # ServiceRegistration, ViewLocator, ThemeResourceDictionaryBuilder, GlassBackdropRenderer, SmoothScrollBehavior, etc. (12 files)
+│   ├── Models/                       # 10 Entities, Auth, AppUpdate, VaultSync, ThemeModels, GlassThemeModels, Calendar, Paging, RiskRadar, Copilot DTOs (39 files)
+│   ├── Services/                     # Auth (600k + Lockout + KeepMeSignedIn), ThemeCatalog, ThemeService, WallpaperImagePickerService, VaultSync, Paging, Backup, etc. (81 files)
 │   ├── Styles/                       # Tokens.axaml, ObsidianLight/Dark, Icons.axaml, AppStyles + Sections/ (9 .axaml files)
-│   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, ThemeOptionVM, Page VMs (19 files)
-│   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. ColorThemePicker/PagerBar/Charts (45 .axaml files)
-├── CampusMate.Tests/                 # 32 .cs files (30 test suites, 191 passing unit, SQLCipher, 10-theme Skia, GC & sync tests)
-├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/)
+│   ├── ViewModels/                   # BaseViewModel, WorkspacePageViewModelBase, FilterableQueryCoordinator, ThemeOptionVM, GlassOptionVMs, Page VMs (20 files)
+│   └── Views/                        # MainWindow, AuthView, Page Views & Reusable Components incl. GlassBackdropView/ColorThemePicker/PagerBar/Charts (45 .axaml files)
+├── CampusMate.Tests/                 # 33 .cs files (31 test suites, 198 passing unit, SQLCipher, 10-theme & Glass Skia, GC & sync tests)
+├── docs/                             # 129 bilingual docs (phase-01..10/, reference/, audit/, screenshots/ [38 PNGs])
 ├── scripts/                          # package-macos.sh, package-windows.ps1 & installer-windows.iss
 ├── Directory.Build.props             # EnableNETAnalyzers=true, latest-recommended, Deterministic=true
 ├── LICENSE / CONTRIBUTING.md / SECURITY.md
@@ -290,17 +304,17 @@ Full **English + বাংলা** architectural, database, testing, troubleshoo
 | Document | Focus |
 |---|---|
 | [`docs/README.md`](docs/README.md) | **Master Hub** across all `129` guides in `docs/` (`phase-01..10/`, `reference/`, `audit/`) |
-| [`docs/reference/THEME_SYSTEM.md`](docs/reference/THEME_SYSTEM.md) | **10-Theme ShareBox Design System (`22.1`–`22.10` · Light/Dark/System)** |
+| [`docs/reference/THEME_SYSTEM.md`](docs/reference/THEME_SYSTEM.md) | **10-Theme ShareBox & Glassmorphism Studio Design System (`22.1`–`22.10` + Live Glass Mode)** |
 | [`docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md`](docs/audit/ULTIMATE_FINAL_EVALUATION_AND_SCORE_REPORT.md) | **Complete Engineering Audit & Honest Evaluation (`9.5 / 10`)** |
-| [`COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md`](COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md) | **Baseline (`6.8 / 10`) -> Completed Phases I–XII (`9.5 / 10`) Master Roadmap** |
+| [`COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md`](COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md) | **Baseline (`6.8 / 10`) -> Completed Phases I–XII + Glassmorphism Studio Master Roadmap** |
 | [`explanation.md`](explanation.md) | **Plain-Language Guide** explaining architecture, fixes & final readiness |
 | [`docs/phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md`](docs/phase-10/10_APP_UPDATES_AND_STARTUP_GUIDE.md) | **2-Second Splash & SHA-256 Verified GitHub Release Update Checker Guide** |
 | [`docs/phase-10/10_INSTALLATION_GUIDE.md`](docs/phase-10/10_INSTALLATION_GUIDE.md) | Detailed macOS (`.dmg`/`.zip`) & Windows (`-setup.exe`/`.zip`) install guide |
 | [`docs/phase-10/10_USER_MANUAL.md`](docs/phase-10/10_USER_MANUAL.md) | Complete student user manual across all modules |
 | [`docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md`](docs/phase-10/10_BACKUP_AND_DATA_SAFETY.md) | SQLCipher live encryption, WAL backup/restore & `.cmvault` E2EE merge sync |
-| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build (`0` warnings), **`191`-test suite**, security & 10-theme Skia checks |
+| [`docs/phase-10/10_FINAL_TEST_REPORT.md`](docs/phase-10/10_FINAL_TEST_REPORT.md) | Full build (`0` warnings), **`198`-test suite**, security & 10-theme / Glass Skia checks |
 | [`docs/phase-10/10_SYSTEM_ARCHITECTURE.md`](docs/phase-10/10_SYSTEM_ARCHITECTURE.md) | 4-layer MVVM design, `WorkspacePageViewModelBase`, DI lifetimes & cleanup |
-| [`docs/reference/ARCHITECTURE_DECISIONS.md`](docs/reference/ARCHITECTURE_DECISIONS.md) | Architecture Decision Log (`ADR-01`–`ADR-31`) |
+| [`docs/reference/ARCHITECTURE_DECISIONS.md`](docs/reference/ARCHITECTURE_DECISIONS.md) | Architecture Decision Log (`ADR-01`–`ADR-33`) |
 
 ---
 

@@ -176,3 +176,13 @@ Consistent with Phase 2 engineering audit rules, generated compiler artifacts an
 | `CampusMate/ViewModels/` | `19` files | Added `ThemeOptionViewModel`, `WorkspacePageViewModelBase` + `FilterableQueryCoordinator` + `PagerBar` base paging + `TryLeavePage` dirty-form guards + `DashboardViewModel.ShowFirstRunChecklist` |
 | `CampusMate/Views/` & `Styles/` | `45` Views + `9` Styles + `App.axaml` (`55` `.axaml`) | Added `ColorThemePicker`, `PagerBar`, Monthly Calendar Grid, 4 theme-aware native vector charts, Pomodoro HUD, Risk Radar, Academic Copilot, Multi-Profile switcher (`profiles.json`) |
 | `CampusMate.Tests/` | `32` `.cs` files (`30` test suites, `183/183` passing) | Added `TenThemesSystemTests` (Light & Dark Skia pixel checks across all 10 palettes) alongside `PhaseThree`–`PhaseTwelve`, `GlobalSearch`, `AppUpdate`, `Database`, & `QualityAssurance` suites |
+
+---
+
+## 11. Current `v1.5.0` Delta Inventory (Glassmorphism Studio, `Fill Screen` & Topbar `StudentAvatar`)
+
+| Added / Updated File Group | Exact Verified Count | Key Capabilities Audited |
+|---|---|---|
+| `CampusMate/` Application Source | **`249` `.cs` files + `55` `.axaml` files** | Added [GlassThemeModels.cs](../../CampusMate/Models/GlassThemeModels.cs), [GlassBackdropRenderer.cs](../../CampusMate/Infrastructure/GlassBackdropRenderer.cs), [GlassBackdropView.cs](../../CampusMate/Views/Components/GlassBackdropView.cs), [IWallpaperImagePicker.cs](../../CampusMate/Services/IWallpaperImagePicker.cs), [WallpaperImagePickerService.cs](../../CampusMate/Services/WallpaperImagePickerService.cs), and [GlassOptionViewModels.cs](../../CampusMate/ViewModels/GlassOptionViewModels.cs); extended `ThemeResourceDictionaryBuilder`, `ThemeService`, `SettingsViewModel` (`Fill Screen ↔ Restore Size`), `MainWindow` & `AppHeader` (`StudentAvatar`). |
+| `CampusMate.Tests/` Suite | **`33` `.cs` files (`31` suites, `198 / 198` passing)** | Added [GlassThemeSystemTests.cs](../../CampusMate.Tests/GlassThemeSystemTests.cs) (`7` tests covering 8 backdrops, `CustomImage` guard, `ModalSurfaceBrush` floor, Skia glass pixels, `PaletteSignature`) and expanded `HeadlessUiRenderTests.cs` (`38` Skia PNGs total incl. `6` Glassmorphism PNGs). |
+| Repository Documentation | **`135` `.md` files (`129` in `docs/` + `5` root + `.github/PULL_REQUEST_TEMPLATE.md`)** | Synchronized `README.md`, `docs/README.md`, `THEME_SYSTEM.md`, `PROJECT_STRUCTURE.md`, `ARCHITECTURE_DECISIONS.md` (`ADR-01`–`ADR-33`), Phase 03/09/10 reports, & `docs/audit/*`. |

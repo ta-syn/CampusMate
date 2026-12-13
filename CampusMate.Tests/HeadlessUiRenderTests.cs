@@ -58,6 +58,7 @@ public class HeadlessUiRenderTests
             {
                 DataContext = mainVm
             };
+            window.AttachThemeService(themeService);
 
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -65,6 +66,22 @@ public class HeadlessUiRenderTests
 
             Directory.CreateDirectory(ScreenshotsDir);
             SaveFrame(window, Path.Combine(ScreenshotsDir, "auth-register-light.png"));
+
+            // Capture Glassmorphism Auth showcase, then restore Solid Obsidian before continuing baseline checks
+            themeService.SetColorTheme(AppColorTheme.RoyalIndigo);
+            themeService.SetGlassSettings(new GlassThemeSettings(
+                IsEnabled: true,
+                BackdropKind: GlassBackdropKind.AuroraPrism,
+                BlurRadius: 16.0,
+                SurfaceOpacity: 0.38,
+                BackdropClarity: 1.05));
+            await WaitForGlassBackdropAsync(window);
+            SaveFrame(window, Path.Combine(ScreenshotsDir, "glass-auth-light.png"));
+
+            themeService.SetGlassSettings(GlassThemeSettings.Default);
+            themeService.SetColorTheme(AppColorTheme.Obsidian);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
 
             // Register cleanly via AuthViewModel to unlock the workspace
             mainVm.AuthViewModel.FullNameInput = "Md. Ta-syn Islam Nishan";
@@ -536,6 +553,45 @@ public class HeadlessUiRenderTests
                     window.UpdateLayout();
                     SaveFrame(window, Path.Combine(ScreenshotsDir, "theme-midnight-purple-dark.png"));
 
+                    // Showcase Glassmorphism Dashboard (Light & Dark) and Settings Studio with seeded workspace + avatar
+                    themeService.SetColorTheme(AppColorTheme.RoyalIndigo);
+                    themeService.SetTheme(AppThemeMode.Light);
+                    themeService.SetGlassSettings(new GlassThemeSettings(
+                        IsEnabled: true,
+                        BackdropKind: GlassBackdropKind.AuroraPrism,
+                        BlurRadius: 14.0,
+                        SurfaceOpacity: 0.32,
+                        BackdropClarity: 1.08));
+                    await WaitForGlassBackdropAsync(window);
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "glass-dashboard-light.png"));
+
+                    themeService.SetColorTheme(AppColorTheme.ArcticTeal);
+                    themeService.SetTheme(AppThemeMode.Dark);
+                    themeService.SetGlassSettings(new GlassThemeSettings(
+                        IsEnabled: true,
+                        BackdropKind: GlassBackdropKind.EmeraldBotanical,
+                        BlurRadius: 14.0,
+                        SurfaceOpacity: 0.32,
+                        BackdropClarity: 1.12));
+                    await WaitForGlassBackdropAsync(window);
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "glass-dashboard-dark.png"));
+
+                    mainVm.NavigateCommand.Execute(AppSection.Settings);
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    var glassSettingsScroll = window
+                        .GetVisualDescendants()
+                        .OfType<PageContainer>()
+                        .SelectMany(pc => pc.GetVisualDescendants().OfType<ScrollViewer>())
+                        .FirstOrDefault();
+                    if (glassSettingsScroll is not null)
+                    {
+                        glassSettingsScroll.Offset = new Vector(0, 560);
+                    }
+                    await WaitForGlassBackdropAsync(window);
+                    SaveFrame(window, Path.Combine(ScreenshotsDir, "glass-studio-dark.png"));
+
+                    themeService.SetGlassSettings(GlassThemeSettings.Default);
                     themeService.SetColorTheme(AppColorTheme.Obsidian);
                     themeService.SetTheme(AppThemeMode.Dark);
                     Dispatcher.UIThread.RunJobs();
@@ -1271,6 +1327,15 @@ public class HeadlessUiRenderTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(SmoothScrollBehavior.IsAnimating(scroller));
         window.Close();
+    }
+
+    private static async Task WaitForGlassBackdropAsync(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        await Task.Delay(340);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private sealed class InlineHttpMessageHandler(string jsonBody) : System.Net.Http.HttpMessageHandler

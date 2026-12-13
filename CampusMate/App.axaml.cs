@@ -41,8 +41,8 @@ public partial class App : Application, IDisposable
         ServiceRegistration.ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
-        // Apply saved Light/Dark/System theme synchronously BEFORE any window renders to avoid startup flash.
-        _ = _serviceProvider.GetRequiredService<IThemeService>();
+        // Apply saved Light/Dark/System + Glass theme synchronously BEFORE any window renders to avoid startup flash.
+        var themeService = _serviceProvider.GetRequiredService<IThemeService>();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -50,6 +50,7 @@ public partial class App : Application, IDisposable
             _startupCts = startupCts;
 
             var mainWindow = new MainWindow();
+            mainWindow.AttachThemeService(themeService);
             desktop.MainWindow = mainWindow;
             _trayController = new DesktopTrayController(this, desktop, mainWindow, _serviceProvider);
             desktop.Exit += (_, _) => Dispose();
@@ -155,6 +156,10 @@ public partial class App : Application, IDisposable
 
             if (!cancellationToken.IsCancellationRequested)
             {
+                if (mainWindow is Views.MainWindow shellWindow)
+                {
+                    shellWindow.AttachThemeService(serviceProvider.GetRequiredService<IThemeService>());
+                }
                 mainWindow.DataContext = mainViewModel;
 
                 if (checkUpdatesOnLaunch)

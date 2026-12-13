@@ -18,6 +18,7 @@
         MinWidth="920"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
+        TransparencyBackgroundFallback="Transparent"
         Background="{DynamicResource AppBackgroundBrush}">
 
     <Window.Resources>
@@ -25,6 +26,9 @@
     </Window.Resources>
 
     <Grid infra:ResponsiveShellBehavior.EnableShellIntegration="True">
+        <!-- Full-Window Atmospheric Skia Glass Backdrop Layer (inactive in Solid or OS Acrylic modes) -->
+        <components:GlassBackdropView x:Name="WindowGlassBackdrop" />
+
         <!-- Non-Blocking Async Startup Splash (Matches active selected theme with zero flash) -->
         <Border x:Name="StartupLoadingPanel"
                 Background="{DynamicResource AppBackgroundBrush}"

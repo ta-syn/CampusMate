@@ -45,7 +45,7 @@
             <!-- Right: Focus Timer Pill, Semester Scope, Command Palette Search, Notification Bell, Theme & Profile -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
-                        Spacing="6"
+                        Spacing="4"
                         VerticalAlignment="Center">
                 <!-- Active Focus / Pomodoro HUD Pill -->
                 <Border IsVisible="{Binding ShowFocusTimerPill}"
@@ -142,20 +142,34 @@
                                                ActivePrimaryBrush="{Binding ActivePrimarySwatchBrush}"
                                                SelectThemeCommand="{Binding SelectColorThemeCommand}" />
 
+                <Button Classes="glass-toggle-btn"
+                        Classes.active="{Binding IsGlassEnabled}"
+                        Padding="8,5"
+                        Command="{Binding ToggleGlassCommand}"
+                        AutomationProperties.Name="Toggle Glassmorphism Theme"
+                        ToolTip.Tip="Switch between Solid and translucent Glassmorphism theme (configure Blur &amp; Opacity in Settings)">
+                    <PathIcon Width="14"
+                              Height="14"
+                              Data="{StaticResource IconGlass}" />
+                </Button>
+
                 <components:ThemeSwitcher SelectedMode="{Binding CurrentThemeMode}"
                                           LightCommand="{Binding SetLightThemeCommand}"
                                           DarkCommand="{Binding SetDarkThemeCommand}"
                                           SystemCommand="{Binding SetSystemThemeCommand}" />
 
                 <Button Classes="secondary-btn compact-btn"
-                        Padding="8,5"
+                        Padding="6,4"
                         Command="{Binding OpenProfileCommand}"
                         AutomationProperties.Name="Open Student Profile"
                         ToolTip.Tip="Jump to Student Profile">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <PathIcon Width="14"
-                                  Height="14"
-                                  Data="{StaticResource IconProfile}" />
+                        <components:StudentAvatar AvatarSize="20"
+                                                  AvatarCornerRadius="10"
+                                                  InitialsFontSize="9.5"
+                                                  VerticalAlignment="Center"
+                                                  AvatarData="{Binding SignedInStudentAvatar}"
+                                                  Initials="{Binding SignedInStudentInitials}" />
                         <TextBlock Text="Profile"
                                    IsVisible="{Binding !IsCompactViewport}"
                                    VerticalAlignment="Center" />

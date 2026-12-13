@@ -620,7 +620,7 @@
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
     </Style>
 
-    <Style Selector="Button.cm-theme-card">
+    <Style Selector="Button.cm-theme-card, Button.cm-glass-card">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -639,32 +639,77 @@
             </Transitions>
         </Setter>
     </Style>
-    <Style Selector="Button.cm-theme-card /template/ ContentPresenter">
+    <Style Selector="Button.cm-theme-card /template/ ContentPresenter, Button.cm-glass-card /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
     </Style>
-    <Style Selector="Button.cm-theme-card:pointerover">
+    <Style Selector="Button.cm-theme-card:pointerover, Button.cm-glass-card:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
     </Style>
-    <Style Selector="Button.cm-theme-card:pointerover /template/ ContentPresenter">
+    <Style Selector="Button.cm-theme-card:pointerover /template/ ContentPresenter, Button.cm-glass-card:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource CardHoverBrush}" />
     </Style>
-    <Style Selector="Button.cm-theme-card:pressed">
+    <Style Selector="Button.cm-theme-card:pressed, Button.cm-glass-card:pressed">
         <Setter Property="RenderTransform" Value="scale(0.985)" />
     </Style>
-    <Style Selector="Button.cm-theme-card:focus-visible">
+    <Style Selector="Button.cm-theme-card:focus-visible, Button.cm-glass-card:focus-visible">
         <Setter Property="BorderBrush" Value="{DynamicResource FocusRingBrush}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
-    <Style Selector="Button.cm-theme-card.active">
+    <Style Selector="Button.cm-theme-card.active, Button.cm-glass-card.active">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
         <Setter Property="BorderThickness" Value="1.8" />
     </Style>
-    <Style Selector="Button.cm-theme-card.active /template/ ContentPresenter">
+    <Style Selector="Button.cm-theme-card.active /template/ ContentPresenter, Button.cm-glass-card.active /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
     </Style>
-    <Style Selector="Button.cm-theme-card.active:pointerover /template/ ContentPresenter">
+    <Style Selector="Button.cm-theme-card.active:pointerover /template/ ContentPresenter, Button.cm-glass-card.active:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+    </Style>
+
+    <!-- Compact Quick Glassmorphism Pill Toggle -->
+    <Style Selector="Button.glass-toggle-btn">
+        <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChoiceBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource ButtonCornerRadius}" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.glass-toggle-btn /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SecondaryForegroundBrush}" />
+    </Style>
+    <Style Selector="Button.glass-toggle-btn:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="Button.glass-toggle-btn:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+    <Style Selector="Button.glass-toggle-btn.active">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.glass-toggle-btn.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.glass-toggle-btn.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
 
 </Styles>

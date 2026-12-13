@@ -267,3 +267,15 @@
 
 ## ADR-31 (Phase XII): `Guid SyncId` + `SyncTombstone` Sync Semantics, Dirty-Form `TryLeavePage` Guards, Onboarding & Diagnostics
 - **Decision:** ৮টি সিঙ্কযোগ্য এনটিটিতে `Guid SyncId` ও `SyncTombstones` টেবিল, `DatabaseService.CompactAndOptimizeAsync`, zero-PII `BuildDiagnosticsReportAsync`, ৫+ মডিউলে `TryLeavePage` dirty-form কনফার্মেশন এবং ৪-ধাপের Dashboard `ShowFirstRunChecklist` যুক্ত হয়ে **`176 / 176` টেস্ট** পাস করেছে (`1105976`)।
+
+---
+
+## ADR-32 (Glassmorphism Studio): Parameterized 10-Theme Translucent Surfaces, Async Skia Backdrop, `ModalSurfaceBrush` & OS Desktop Transparency
+- **Decision:** [GlassThemeModels.cs](../../CampusMate/Models/GlassThemeModels.cs), [GlassBackdropRenderer.cs](../../CampusMate/Infrastructure/GlassBackdropRenderer.cs), [GlassBackdropView.cs](../../CampusMate/Views/Components/GlassBackdropView.cs), [WallpaperImagePickerService.cs](../../CampusMate/Services/WallpaperImagePickerService.cs), এবং [ThemeResourceDictionaryBuilder.cs](../../CampusMate/Infrastructure/ThemeResourceDictionaryBuilder.cs) যুক্ত করে সম্পূর্ণ **Glassmorphism Studio** তৈরি করা হয়েছে — যা `10`টি ShareBox থিম × Light/Dark মোডে `8`টি ব্যাকড্রপ (`AuroraPrism`, `EmeraldBotanical`, `SunsetHorizon`, `OceanDepths`, `MinimalistSilk`, `CustomImage`, `OsDesktopClear`, `OsDesktopAcrylic`), `3`টি প্রিসেট, live `Blur (0–40px)` / `Transparency (12–85% Clear)` / `Clarity (50–130%)` স্লাইডার, ও প্রোটেক্টেড `ModalSurfaceBrush` (`0.80/0.82` opacity floor) প্রদান করে।
+- **Benefits & Guardrails:** `PaletteSignature` চেক অযথা `MergedDictionaries` রিবিল্ড এড়ায়; `CustomImage` বাছাই না করলে স্টেল ওয়ালপেপার ড্র হয় না; এবং [GlassThemeSystemTests.cs](../../CampusMate.Tests/GlassThemeSystemTests.cs) ও `HeadlessUiRenderTests` সহ **`198 / 198` টেস্ট** গ্রিন হয়েছে।
+
+---
+
+## ADR-33 (Workspace Framing & Identity): Desktop `Fill Screen ↔ Restore Size` Toggle & Topbar `StudentAvatar` Profile Pill
+- **Decision:** `OsDesktopClear` / `OsDesktopAcrylic` ব্যবহারকালে macOS সবুজ Fullscreen বাটনের আলাদা কালো Space সমস্যা এড়াতে `MainWindow` (`ToggleFillDesktopWorkspace` / `IsDesktopScreenFilled`) ও [SettingsViewModel.cs](../../CampusMate/ViewModels/SettingsViewModel.cs)-এ একটি ডুয়াল-স্টেট **`Fill Screen ↔ Restore Size`** টগল বাটন যোগ করা হয়েছে, এবং [AppHeader.axaml](../../CampusMate/Views/Components/AppHeader.axaml)-এর Profile বাটনে জেনেরিক আইকনের বদলে লাইভ সিঙ্কড `20×20` [StudentAvatar.axaml](../../CampusMate/Views/Components/StudentAvatar.axaml) যুক্ত করা হয়েছে।
+- **Benefits:** macOS ও Windows উভয় ডেস্কটপেই ব্যবহারকারীর নিজের ডেস্কটপ স্পেস বজায় রেখে অ্যাপকে সম্পূর্ণ স্ক্রিনে নেওয়া এবং ১ ক্লিকে আগের সাইজে ফেরানো যায়, আর সাইডবারের মতো হেডারেও ছাত্র/ছাত্রীর নিজস্ব প্রোফাইল ছবি বা ইনিশিয়ালস তাৎক্ষণিকভাবে দেখা যায়।

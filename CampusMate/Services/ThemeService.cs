@@ -24,6 +24,7 @@ public sealed class ThemeService : IThemeService, IDisposable
     private IPlatformSettings? _attachedPlatformSettings;
     private ResourceDictionary? _activeDynamicThemeDict;
     private AppColorTheme? _appliedResourceColorTheme;
+    private (bool IsEnabled, double SurfaceOpacity, bool ProtectReadability, bool UsesOsDesktopBackdrop)? _appliedPaletteSignature;
     private bool _osListenerAttached;
     private bool _disposed;
 
@@ -58,8 +59,15 @@ public sealed class ThemeService : IThemeService, IDisposable
         AttachOsThemeListener();
 
         CurrentColorTheme = _preferencesService?.LoadColorTheme() ?? ThemeCatalog.DefaultColorTheme;
+        CurrentGlassSettings = (_preferencesService?.LoadGlassSettings() ?? GlassThemeSettings.Default).Normalize();
         var initialTheme = _preferencesService?.LoadThemeMode() ?? AppThemeMode.System;
-        ApplyAppearanceAndPalette(initialTheme, CurrentColorTheme, persistMode: false, persistColor: false);
+        ApplyAppearanceAndPalette(
+            initialTheme,
+            CurrentColorTheme,
+            CurrentGlassSettings,
+            persistMode: false,
+            persistColor: false,
+            persistGlass: false);
     }
 
     public AppThemeMode CurrentTheme { get; private set; }
@@ -77,6 +85,10 @@ public sealed class ThemeService : IThemeService, IDisposable
 
     public IReadOnlyList<ThemeDefinition> AvailableColorThemes => ThemeCatalog.AllThemes;
 
+    public GlassThemeSettings CurrentGlassSettings { get; private set; } = GlassThemeSettings.Default;
+
+    public bool IsGlassEnabled => CurrentGlassSettings.IsEnabled;
+
     public bool IsDarkTheme => EffectiveTheme == AppThemeMode.Dark;
 
     public bool IsLightMode => CurrentTheme == AppThemeMode.Light;
@@ -89,11 +101,26 @@ public sealed class ThemeService : IThemeService, IDisposable
 
     public event Action<AppColorTheme>? ColorThemeChanged;
 
+    public event Action<GlassThemeSettings>? GlassThemeChanged;
+
     public void SetTheme(AppThemeMode mode) =>
-        ApplyAppearanceAndPalette(mode, CurrentColorTheme, persistMode: true, persistColor: false);
+        ApplyAppearanceAndPalette(mode, CurrentColorTheme, CurrentGlassSettings, persistMode: true, persistColor: false, persistGlass: false);
 
     public void SetColorTheme(AppColorTheme colorTheme) =>
-        ApplyAppearanceAndPalette(CurrentTheme, colorTheme, persistMode: false, persistColor: true);
+        ApplyAppearanceAndPalette(CurrentTheme, colorTheme, CurrentGlassSettings, persistMode: false, persistColor: true, persistGlass: false);
+
+    public void SetGlassSettings(GlassThemeSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var normalized = settings.Normalize();
+        ApplyAppearanceAndPalette(CurrentTheme, CurrentColorTheme, normalized, persistMode: false, persistColor: false, persistGlass: true);
+    }
+
+    public void SetGlassEnabled(bool enabled) =>
+        SetGlassSettings(CurrentGlassSettings with { IsEnabled = enabled });
+
+    public void ApplyGlassPreset(GlassPresetKind preset) =>
+        SetGlassSettings(GlassThemeSettings.FromPreset(preset, CurrentGlassSettings));
 
     public void ToggleTheme() => SetTheme(CurrentTheme switch
     {
@@ -123,11 +150,14 @@ public sealed class ThemeService : IThemeService, IDisposable
     private void ApplyAppearanceAndPalette(
         AppThemeMode mode,
         AppColorTheme colorTheme,
+        GlassThemeSettings glassSettings,
         bool persistMode,
-        bool persistColor)
+        bool persistColor,
+        bool persistGlass)
     {
         CurrentTheme = mode;
         CurrentColorTheme = colorTheme;
+        CurrentGlassSettings = glassSettings.Normalize();
 
         if (persistMode)
         {
@@ -139,6 +169,11 @@ public sealed class ThemeService : IThemeService, IDisposable
             _preferencesService?.SaveColorTheme(colorTheme);
         }
 
+        if (persistGlass)
+        {
+            _preferencesService?.SaveGlassSettings(CurrentGlassSettings);
+        }
+
         AttachOsThemeListener();
 
         if (_applyThemeOverride is not null)
@@ -147,6 +182,10 @@ public sealed class ThemeService : IThemeService, IDisposable
             if (persistColor)
             {
                 ColorThemeChanged?.Invoke(colorTheme);
+            }
+            if (persistGlass)
+            {
+                GlassThemeChanged?.Invoke(CurrentGlassSettings);
             }
             ThemeChanged?.Invoke(mode);
             return;
@@ -163,7 +202,7 @@ public sealed class ThemeService : IThemeService, IDisposable
 
             void ApplyOnUi()
             {
-                EnsurePaletteDictionaryApplied(app, colorTheme);
+                EnsurePaletteDictionaryApplied(app, colorTheme, CurrentGlassSettings);
                 if (app.RequestedThemeVariant != variant)
                 {
                     app.RequestedThemeVariant = variant;
@@ -172,6 +211,11 @@ public sealed class ThemeService : IThemeService, IDisposable
                 if (persistColor)
                 {
                     ColorThemeChanged?.Invoke(colorTheme);
+                }
+
+                if (persistGlass)
+                {
+                    GlassThemeChanged?.Invoke(CurrentGlassSettings);
                 }
 
                 ThemeChanged?.Invoke(mode);
@@ -194,12 +238,29 @@ public sealed class ThemeService : IThemeService, IDisposable
             ColorThemeChanged?.Invoke(colorTheme);
         }
 
+        if (persistGlass)
+        {
+            GlassThemeChanged?.Invoke(CurrentGlassSettings);
+        }
+
         ThemeChanged?.Invoke(mode);
     }
 
-    private void EnsurePaletteDictionaryApplied(Application app, AppColorTheme colorTheme)
+    private void EnsurePaletteDictionaryApplied(
+        Application app,
+        AppColorTheme colorTheme,
+        GlassThemeSettings glassSettings)
     {
+        // Only rebuild ResourceDictionary when palette-affecting tokens actually change;
+        // dragging Blur/Clarity or switching studio scenes skips MergedDictionaries churn for 60 FPS sliders.
+        var signature = (
+            glassSettings.IsEnabled,
+            Math.Round(glassSettings.SurfaceOpacity, 3),
+            glassSettings.ProtectReadability,
+            glassSettings.UsesOsDesktopBackdrop);
+
         if (_appliedResourceColorTheme == colorTheme &&
+            _appliedPaletteSignature == signature &&
             _activeDynamicThemeDict is not null &&
             app.Resources.MergedDictionaries.Contains(_activeDynamicThemeDict))
         {
@@ -207,7 +268,7 @@ public sealed class ThemeService : IThemeService, IDisposable
         }
 
         var definition = ThemeCatalog.GetDefinition(colorTheme);
-        var nextDictionary = ThemeResourceDictionaryBuilder.BuildThemeContainer(definition);
+        var nextDictionary = ThemeResourceDictionaryBuilder.BuildThemeContainer(definition, glassSettings);
 
         if (_activeDynamicThemeDict is not null)
         {
@@ -217,6 +278,7 @@ public sealed class ThemeService : IThemeService, IDisposable
         app.Resources.MergedDictionaries.Add(nextDictionary);
         _activeDynamicThemeDict = nextDictionary;
         _appliedResourceColorTheme = colorTheme;
+        _appliedPaletteSignature = signature;
     }
 
     private bool ResolveSystemIsDark()
@@ -257,6 +319,7 @@ public sealed class ThemeService : IThemeService, IDisposable
             var dictToRemove = _activeDynamicThemeDict;
             _activeDynamicThemeDict = null;
             _appliedResourceColorTheme = null;
+            _appliedPaletteSignature = null;
             if (Dispatcher.UIThread.CheckAccess())
             {
                 currentApp.Resources.MergedDictionaries.Remove(dictToRemove);
@@ -270,6 +333,7 @@ public sealed class ThemeService : IThemeService, IDisposable
         {
             _activeDynamicThemeDict = null;
             _appliedResourceColorTheme = null;
+            _appliedPaletteSignature = null;
         }
 
         if (_attachedApp is not null)

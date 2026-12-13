@@ -15,6 +15,8 @@ public interface IAppPreferencesService
     void SaveThemeMode(AppThemeMode mode);
     AppColorTheme LoadColorTheme() => AppColorTheme.Obsidian;
     void SaveColorTheme(AppColorTheme theme) { }
+    GlassThemeSettings LoadGlassSettings() => GlassThemeSettings.Default;
+    void SaveGlassSettings(GlassThemeSettings settings) { }
     bool LoadAutoCheckUpdates();
     void SaveAutoCheckUpdates(bool enabled);
     GradeScalePreset LoadGradeScalePreset();

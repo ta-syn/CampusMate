@@ -75,7 +75,8 @@ MacOS-এ crisp readability নিশ্চিত করতে bundled **Inter**
 
 ---
 
-## 6. Evolution to the 10-Theme ShareBox Palette System (`ThemeCatalog`)
+## 6. Evolution to the 10-Theme ShareBox Palette & Glassmorphism System (`ThemeCatalog` + `GlassBackdropRenderer`)
 
 - `ObsidianLight.axaml` ও `ObsidianDark.axaml` ডিফল্ট **Obsidian (`22.6`)** বেসলাইন হিসেবে সংরক্ষিত রেখে, পরবর্তীতে [ThemeCatalog.cs](../../CampusMate/Services/ThemeCatalog.cs) এবং [ThemeResourceDictionaryBuilder.cs](../../CampusMate/Infrastructure/ThemeResourceDictionaryBuilder.cs)-এর মাধ্যমে **ShareBox Series `22.1`–`22.10`**-এর মোট **১০টি পূর্ণাঙ্গ থিম** (`Royal Indigo`, `Emerald Luxe`, `Ocean Blue`, `Rose Quartz`, `Midnight Purple`, `Obsidian`, `Sunset Glow`, `Arctic Teal`, `Champagne`, `Midnight Ocean`) যুক্ত করা হয়েছে।
-- হেডারের `<components:ColorThemePicker />`, Settings-এর ১০টি ভিজ্যুয়াল থিম কার্ড এবং `Cmd+K` / `>` Command Palette থেকে তাৎক্ষণিকভাবে যেকোনো থিম ও Light/Dark/System মোড পরিবর্তন করা যায় — যা কাস্টম Skia চার্ট ও Markdown নোটসসহ সমগ্র অ্যাপে সাথে সাথে প্রতিফলিত হয়। বিস্তারিত গাইড দেখুন [THEME_SYSTEM.md](../reference/THEME_SYSTEM.md)।
+- এর পাশাপাশি **Glassmorphism Studio** ([GlassThemeModels.cs](../../CampusMate/Models/GlassThemeModels.cs), [GlassBackdropRenderer.cs](../../CampusMate/Infrastructure/GlassBackdropRenderer.cs), [GlassBackdropView.cs](../../CampusMate/Views/Components/GlassBackdropView.cs)) প্রতিটি কার্ড, সাইডবার (`SidebarSurfaceBrush`), হেডার (`HeaderSurfaceBrush`), ও মডাল (`ModalSurfaceBrush` readability shield)-কে স্বচ্ছ গ্লাস লেয়ারে রূপান্তর করে — **৮টি ব্যাকড্রপ** (সহ **`Custom Photo`** ও **`OS Desktop Clear / Frost`**), `Blur / Transparency / Clarity` স্লাইডার, **`Fill Screen ↔ Restore Size`** ওয়ার্কস্পেস টগল এবং হেডারে লাইভ `StudentAvatar` Profile বাটনসহ।
+- হেডারের `<components:ColorThemePicker />`, Prism `Glass` টগল, Settings-এর ১০টি ভিজ্যুয়াল থিম কার্ড এবং `Cmd+K` / `>` Command Palette থেকে তাৎক্ষণিকভাবে যেকোনো থিম, Glass প্রিসেট ও Light/Dark/System মোড পরিবর্তন করা যায় — যা কাস্টম Skia চার্ট ও Markdown নোটসসহ সমগ্র অ্যাপে সাথে সাথে প্রতিফলিত হয়। বিস্তারিত গাইড দেখুন [THEME_SYSTEM.md](../reference/THEME_SYSTEM.md)।

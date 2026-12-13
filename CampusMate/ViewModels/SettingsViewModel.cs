@@ -6,7 +6,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CampusMate.Data;
+using CampusMate.Infrastructure;
 using CampusMate.Models;
 using CampusMate.Services;
 using CommunityToolkit.Mvvm.Input;
@@ -17,10 +20,16 @@ namespace CampusMate.ViewModels;
 /// Settings ViewModel supporting live persistent Light/Dark/System theme switching,
 /// verified environment health, in-UI Change Password flow, and WAL-safe SQLite Backup &amp; Restore.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "Transient PageViewModelBase resources are deterministically released in OnNavigatedFrom without pinning transient instances in root DI ServiceProvider.")]
 public sealed class SettingsViewModel : PageViewModelBase
 {
     private readonly IThemeService _themeService;
     private readonly IDatabaseInitializer _databaseInitializer;
+    private WriteableBitmap? _glassPreviewBitmap;
+    private GlassBackdropRenderer.RenderKey? _glassPreviewKey;
     private readonly IAuthService _authService;
     private readonly IDatabaseBackupService _backupService;
     private readonly IDatabaseFilePicker? _databaseFilePicker;
@@ -37,9 +46,12 @@ public sealed class SettingsViewModel : PageViewModelBase
     private readonly IEncryptedVaultService? _vaultService;
     private readonly IWorkspaceProfileService? _profileService;
     private readonly IDatabaseService? _databaseService;
+    private readonly IWallpaperImagePicker? _wallpaperImagePicker;
     private readonly string _appVersion;
 
     private CancellationTokenSource? _updateCheckCts;
+    private CancellationTokenSource? _previewRenderCts;
+    private int _previewGeneration;
     private bool _cleanedUp;
     private bool _isBusy;
     private bool _isCheckingForUpdates;
@@ -104,7 +116,8 @@ public sealed class SettingsViewModel : PageViewModelBase
         ISecureCredentialStore? credentialStore = null,
         IEncryptedVaultService? vaultService = null,
         IWorkspaceProfileService? profileService = null,
-        IDatabaseService? databaseService = null)
+        IDatabaseService? databaseService = null,
+        IWallpaperImagePicker? wallpaperImagePicker = null)
         : base(
             section: AppSection.Settings,
             title: "Settings",
@@ -138,6 +151,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         _vaultService = vaultService;
         _profileService = profileService;
         _databaseService = databaseService;
+        _wallpaperImagePicker = wallpaperImagePicker;
         _appVersion = appInfoService.Version;
         _autoCheckForUpdates = preferencesService?.LoadAutoCheckUpdates() ?? true;
         _desktopNotificationsEnabled = preferencesService?.LoadDesktopNotificationsEnabled() ?? false;
@@ -197,6 +211,16 @@ public sealed class SettingsViewModel : PageViewModelBase
         ColorThemeOptions = ThemeOptionViewModel.CreateCatalogOptions(
             _themeService.AvailableColorThemes,
             _themeService.CurrentColorTheme);
+
+        var initialGlass = _themeService.CurrentGlassSettings;
+        GlassPresetOptions = GlassPresetOptionViewModel.CreateAll(initialGlass.DetectMatchingPreset());
+        GlassBackdropOptions = GlassBackdropOptionViewModel.CreateAll(initialGlass.BackdropKind, _themeService.IsDarkTheme);
+        ToggleGlassCommand = new RelayCommand(() => IsGlassEnabled = !IsGlassEnabled);
+        SelectGlassPresetCommand = new RelayCommand<GlassPresetKind>(ApplyGlassPreset);
+        SelectGlassBackdropCommand = new RelayCommand<GlassBackdropKind>(SelectGlassBackdrop);
+        BrowseCustomWallpaperCommand = new AsyncRelayCommand(() => BrowseCustomWallpaperAsync(), () => !IsBusy && _wallpaperImagePicker is not null);
+        ClearCustomWallpaperCommand = new RelayCommand(ClearCustomWallpaper, () => !IsBusy && HasCustomWallpaper);
+        ResetGlassDefaultsCommand = new RelayCommand(ResetGlassDefaults, () => !IsBusy);
 
         OpenPasswordFormCommand = new RelayCommand(OpenPasswordForm, () => CanOpenPasswordForm && !IsBusy);
         CancelPasswordFormCommand = new RelayCommand(CancelPasswordForm, () => !IsBusy);
@@ -269,6 +293,7 @@ public sealed class SettingsViewModel : PageViewModelBase
         _ = RefreshAiKeyStatusAsync();
 
         _themeService.ThemeChanged += OnThemeChanged;
+        _themeService.GlassThemeChanged += OnGlassThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
         if (_appUpdateService is not null)
         {
@@ -363,6 +388,9 @@ public sealed class SettingsViewModel : PageViewModelBase
                 ExportDiagnosticsCommand.NotifyCanExecuteChanged();
                 ExportAcademicReportHtmlCommand.NotifyCanExecuteChanged();
                 ExportAcademicIcsCommand.NotifyCanExecuteChanged();
+                BrowseCustomWallpaperCommand.NotifyCanExecuteChanged();
+                ClearCustomWallpaperCommand.NotifyCanExecuteChanged();
+                ResetGlassDefaultsCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -461,6 +489,12 @@ public sealed class SettingsViewModel : PageViewModelBase
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
+    public IRelayCommand ToggleGlassCommand { get; }
+    public IRelayCommand<GlassPresetKind> SelectGlassPresetCommand { get; }
+    public IRelayCommand<GlassBackdropKind> SelectGlassBackdropCommand { get; }
+    public IAsyncRelayCommand BrowseCustomWallpaperCommand { get; }
+    public IRelayCommand ClearCustomWallpaperCommand { get; }
+    public IRelayCommand ResetGlassDefaultsCommand { get; }
     public IRelayCommand OpenPasswordFormCommand { get; }
     public IRelayCommand CancelPasswordFormCommand { get; }
     public IRelayCommand SubmitChangePasswordCommand { get; }
@@ -813,10 +847,357 @@ public sealed class SettingsViewModel : PageViewModelBase
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ActiveThemeLabel => _themeService.CurrentTheme switch
     {
-        AppThemeMode.System => $"System · {ActiveColorThemeName} {(IsDarkTheme ? "Dark" : "Light")}",
-        AppThemeMode.Dark => $"{ActiveColorThemeName} · Dark",
-        _ => $"{ActiveColorThemeName} · Light"
+        AppThemeMode.System => $"System · {ActiveColorThemeName} {(IsDarkTheme ? "Dark" : "Light")}{(IsGlassEnabled ? " · Glass" : string.Empty)}",
+        AppThemeMode.Dark => $"{ActiveColorThemeName} · Dark{(IsGlassEnabled ? " · Glass" : string.Empty)}",
+        _ => $"{ActiveColorThemeName} · Light{(IsGlassEnabled ? " · Glass" : string.Empty)}"
     };
+
+    public IReadOnlyList<GlassPresetOptionViewModel> GlassPresetOptions { get; }
+    public IReadOnlyList<GlassBackdropOptionViewModel> GlassBackdropOptions { get; }
+
+    public bool IsGlassEnabled
+    {
+        get => _themeService.CurrentGlassSettings.IsEnabled;
+        set
+        {
+            if (_themeService.CurrentGlassSettings.IsEnabled == value)
+            {
+                return;
+            }
+
+            _themeService.SetGlassEnabled(value);
+            ShowSuccess(value
+                ? "Glassmorphism Theme enabled — adjust Blur & Transparency below."
+                : "Switched back to crisp Solid surface mode.");
+        }
+    }
+
+    public double GlassBlurRadius
+    {
+        get => _themeService.CurrentGlassSettings.BlurRadius;
+        set
+        {
+            var clamped = Math.Round(Math.Clamp(value, GlassThemeSettings.MinBlurRadius, GlassThemeSettings.MaxBlurRadius), 1);
+            if (Math.Abs(_themeService.CurrentGlassSettings.BlurRadius - clamped) < 0.05)
+            {
+                return;
+            }
+
+            _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with { BlurRadius = clamped });
+        }
+    }
+
+    public double GlassSurfaceOpacityPercent
+    {
+        get => Math.Round(_themeService.CurrentGlassSettings.SurfaceOpacity * 100.0, 0);
+        set
+        {
+            var opacity = Math.Clamp(value / 100.0, GlassThemeSettings.MinSurfaceOpacity, GlassThemeSettings.MaxSurfaceOpacity);
+            if (Math.Abs(_themeService.CurrentGlassSettings.SurfaceOpacity - opacity) < 0.005)
+            {
+                return;
+            }
+
+            _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with { SurfaceOpacity = opacity });
+        }
+    }
+
+    public double GlassTransparencyPercent
+    {
+        get => Math.Round((1.0 - _themeService.CurrentGlassSettings.SurfaceOpacity) * 100.0, 0);
+        set
+        {
+            var clearPct = Math.Clamp(value, 12.0, 85.0);
+            var opacity = Math.Round(Math.Clamp((100.0 - clearPct) / 100.0, GlassThemeSettings.MinSurfaceOpacity, GlassThemeSettings.MaxSurfaceOpacity), 3);
+            if (Math.Abs(_themeService.CurrentGlassSettings.SurfaceOpacity - opacity) < 0.005)
+            {
+                return;
+            }
+
+            _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with { SurfaceOpacity = opacity });
+        }
+    }
+
+    public double GlassBackdropClarityPercent
+    {
+        get => Math.Round(_themeService.CurrentGlassSettings.BackdropClarity * 100.0, 0);
+        set
+        {
+            var clarity = Math.Clamp(value / 100.0, GlassThemeSettings.MinBackdropClarity, GlassThemeSettings.MaxBackdropClarity);
+            if (Math.Abs(_themeService.CurrentGlassSettings.BackdropClarity - clarity) < 0.01)
+            {
+                return;
+            }
+
+            _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with { BackdropClarity = clarity });
+        }
+    }
+
+    public bool GlassProtectReadability
+    {
+        get => _themeService.CurrentGlassSettings.ProtectReadability;
+        set
+        {
+            if (_themeService.CurrentGlassSettings.ProtectReadability == value)
+            {
+                return;
+            }
+
+            _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with { ProtectReadability = value });
+        }
+    }
+
+    public bool UsesNativeOsAcrylic => _themeService.CurrentGlassSettings.UsesNativeWindowAcrylic;
+    public bool UsesOsDesktopBackdrop => _themeService.CurrentGlassSettings.UsesOsDesktopBackdrop;
+    public bool HasPreviewBitmap => !UsesOsDesktopBackdrop && GlassActivePreviewBitmap is not null;
+    public bool IsGlassBlurAdjustable => _themeService.CurrentGlassSettings.SupportsAdjustableBlur;
+    public bool CanBrowseCustomWallpaper => _wallpaperImagePicker is not null && !IsBusy;
+    public bool HasCustomWallpaper =>
+        !string.IsNullOrWhiteSpace(_themeService.CurrentGlassSettings.CustomWallpaperPath) &&
+        File.Exists(_themeService.CurrentGlassSettings.CustomWallpaperPath);
+
+    public string OsDesktopNoticeText => _themeService.CurrentGlassSettings.UsesNativeWindowClear
+        ? "OS Desktop Clear lets your macOS / Windows wallpaper & apps shine right through CampusMate. Click 'Fill Screen' to go full-size on your desktop cleanly (macOS green-button Fullscreen uses a separate black Space)."
+        : "OS Desktop Frost uses native macOS / Windows blurred window vibrancy (Acrylic / HUD). Click 'Fill Screen' for big-screen desktop vibrancy without entering macOS's black Fullscreen Space.";
+
+    public string CustomWallpaperLabel => HasCustomWallpaper
+        ? Path.GetFileName(_themeService.CurrentGlassSettings.CustomWallpaperPath!)
+        : "No custom image selected";
+
+    public string GlassBlurLabel => UsesOsDesktopBackdrop
+        ? "OS Native"
+        : $"{_themeService.CurrentGlassSettings.BlurRadius:0.#} px";
+
+    public string GlassClearPercentLabel
+    {
+        get
+        {
+            var tintPct = (int)Math.Round(_themeService.CurrentGlassSettings.SurfaceOpacity * 100.0);
+            var clearPct = 100 - tintPct;
+            return $"{clearPct}% Clear";
+        }
+    }
+
+    public string GlassTransparencyLabel
+    {
+        get
+        {
+            var tintPct = (int)Math.Round(_themeService.CurrentGlassSettings.SurfaceOpacity * 100.0);
+            var clearPct = 100 - tintPct;
+            return $"{clearPct}% Clear · {tintPct}% Frost";
+        }
+    }
+
+    public string GlassClarityLabel => $"{(int)Math.Round(_themeService.CurrentGlassSettings.BackdropClarity * 100.0)}% Clarity";
+
+    public IBrush GlassActivePreviewBrush =>
+        GlassBackdropDefinition.Get(_themeService.CurrentGlassSettings.BackdropKind).BuildPreviewBrush(IsDarkTheme);
+
+    public WriteableBitmap? GlassActivePreviewBitmap
+    {
+        get
+        {
+            var settings = _themeService.CurrentGlassSettings;
+            if (settings.UsesOsDesktopBackdrop)
+            {
+                return null;
+            }
+
+            var previewSettings = settings with { IsEnabled = true };
+            var key = GlassBackdropRenderer.BuildKey(
+                previewSettings,
+                _themeService.CurrentThemeDefinition,
+                IsDarkTheme,
+                320,
+                76);
+            if (_glassPreviewKey == key && _glassPreviewBitmap is not null)
+            {
+                return _glassPreviewBitmap;
+            }
+
+            if (_glassPreviewBitmap is null)
+            {
+                try
+                {
+                    var initial = GlassBackdropRenderer.RenderWriteableBitmap(key);
+                    _glassPreviewBitmap = initial;
+                    _glassPreviewKey = key;
+                    return _glassPreviewBitmap;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+
+            ScheduleGlassPreviewRefresh(key);
+            return _glassPreviewBitmap;
+        }
+    }
+
+    private void ScheduleGlassPreviewRefresh(GlassBackdropRenderer.RenderKey key)
+    {
+        if (_cleanedUp)
+        {
+            return;
+        }
+
+        _previewRenderCts?.Cancel();
+        _previewRenderCts?.Dispose();
+        _previewRenderCts = new CancellationTokenSource();
+        var token = _previewRenderCts.Token;
+        var generation = Interlocked.Increment(ref _previewGeneration);
+
+        _ = Task.Run(() =>
+        {
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
+                var rendered = GlassBackdropRenderer.RenderWriteableBitmap(key);
+                if (token.IsCancellationRequested)
+                {
+                    rendered.Dispose();
+                    return;
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_cleanedUp || generation != _previewGeneration)
+                    {
+                        rendered.Dispose();
+                        return;
+                    }
+
+                    _glassPreviewBitmap?.Dispose();
+                    _glassPreviewBitmap = rendered;
+                    _glassPreviewKey = key;
+                    OnPropertyChanged(nameof(GlassActivePreviewBitmap));
+                    OnPropertyChanged(nameof(HasPreviewBitmap));
+                }, DispatcherPriority.Background);
+            }
+            catch
+            {
+                // Keep existing preview bitmap on transient background cancellation/IO errors.
+            }
+        }, token);
+    }
+
+    public IBrush GlassPreviewCardBrush
+    {
+        get
+        {
+            var alpha = (byte)Math.Clamp(Math.Round(_themeService.CurrentGlassSettings.SurfaceOpacity * 255.0), 38, 226);
+            var baseRgb = IsDarkTheme ? Color.Parse("#182032") : Colors.White;
+            return new SolidColorBrush(Color.FromArgb(alpha, baseRgb.R, baseRgb.G, baseRgb.B));
+        }
+    }
+
+    public double GlassPreviewBlurRadius => UsesOsDesktopBackdrop
+        ? 0.0
+        : Math.Round(_themeService.CurrentGlassSettings.BlurRadius * 0.45, 1);
+
+    private void ApplyGlassPreset(GlassPresetKind preset)
+    {
+        _themeService.ApplyGlassPreset(preset);
+        var label = GlassPresetDefinition.All.FirstOrDefault(p => p.Kind == preset)?.Name ?? preset.ToString();
+        ShowSuccess($"Applied {label} Glass calibration.");
+    }
+
+    private void SelectGlassBackdrop(GlassBackdropKind kind)
+    {
+        if (_themeService.CurrentGlassSettings.IsEnabled &&
+            _themeService.CurrentGlassSettings.BackdropKind == kind)
+        {
+            return;
+        }
+
+        if (kind == GlassBackdropKind.CustomImage && !HasCustomWallpaper)
+        {
+            if (_wallpaperImagePicker is not null)
+            {
+                _ = BrowseCustomWallpaperAsync();
+            }
+            else
+            {
+                ShowError("Choose a custom image first to activate Custom Photo backdrop.");
+            }
+            return;
+        }
+
+        _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with
+        {
+            IsEnabled = true,
+            BackdropKind = kind
+        });
+        var label = GlassBackdropDefinition.Get(kind).Name;
+        ShowSuccess($"Activated {label} Glass backdrop.");
+    }
+
+    private async Task BrowseCustomWallpaperAsync()
+    {
+        if (IsBusy || _wallpaperImagePicker is null)
+        {
+            return;
+        }
+
+        var result = await _wallpaperImagePicker.PickWallpaperImageAsync().ConfigureAwait(true);
+        if (result is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.ErrorMessage) || string.IsNullOrWhiteSpace(result.StoredFilePath))
+        {
+            ShowError(result.ErrorMessage ?? "Could not load selected wallpaper.");
+            return;
+        }
+
+        _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with
+        {
+            IsEnabled = true,
+            BackdropKind = GlassBackdropKind.CustomImage,
+            CustomWallpaperPath = result.StoredFilePath
+        });
+        ShowSuccess($"Loaded custom Glass wallpaper \"{result.SourceFileName ?? "wallpaper"}\".");
+    }
+
+    private void ClearCustomWallpaper()
+    {
+        var previousPath = _themeService.CurrentGlassSettings.CustomWallpaperPath;
+        var nextKind = _themeService.CurrentGlassSettings.BackdropKind == GlassBackdropKind.CustomImage
+            ? GlassBackdropKind.AuroraPrism
+            : _themeService.CurrentGlassSettings.BackdropKind;
+
+        _themeService.SetGlassSettings(_themeService.CurrentGlassSettings with
+        {
+            BackdropKind = nextKind,
+            CustomWallpaperPath = null
+        });
+
+        if (!string.IsNullOrWhiteSpace(previousPath) && File.Exists(previousPath))
+        {
+            try
+            {
+                File.Delete(previousPath);
+            }
+            catch
+            {
+                // Ignore best-effort cleanup if still locked briefly by OS.
+            }
+        }
+
+        ShowSuccess("Removed custom Glass wallpaper.");
+    }
+
+    private void ResetGlassDefaults()
+    {
+        _themeService.SetGlassSettings(GlassThemeSettings.Default with { IsEnabled = IsGlassEnabled });
+        ShowSuccess("Reset Glass blur, transparency, and clarity to balanced studio defaults.");
+    }
 
     private void SelectColorTheme(AppColorTheme colorTheme)
     {
@@ -1173,8 +1554,16 @@ public sealed class SettingsViewModel : PageViewModelBase
         var updateCts = Interlocked.Exchange(ref _updateCheckCts, null);
         updateCts?.Cancel();
 
+        _previewRenderCts?.Cancel();
+        _previewRenderCts?.Dispose();
+        _previewRenderCts = null;
+
         _themeService.ThemeChanged -= OnThemeChanged;
+        _themeService.GlassThemeChanged -= OnGlassThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
+        _glassPreviewBitmap?.Dispose();
+        _glassPreviewBitmap = null;
+        _glassPreviewKey = null;
         if (_appUpdateService is not null)
         {
             _appUpdateService.UpdateStateChanged -= OnUpdateStateChanged;
@@ -1998,6 +2387,39 @@ public sealed class SettingsViewModel : PageViewModelBase
         OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
         OnPropertyChanged(nameof(ActiveColorThemeTagline));
         OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
+        NotifyGlassPropertiesChanged();
+    }
+
+    private void OnGlassThemeChanged(GlassThemeSettings _) => NotifyGlassPropertiesChanged();
+
+    private void NotifyGlassPropertiesChanged()
+    {
+        var glass = _themeService.CurrentGlassSettings;
+        GlassPresetOptionViewModel.SyncSelection(GlassPresetOptions, glass.DetectMatchingPreset());
+        GlassBackdropOptionViewModel.SyncAll(GlassBackdropOptions, glass.BackdropKind, IsDarkTheme);
+        OnPropertyChanged(nameof(IsGlassEnabled));
+        OnPropertyChanged(nameof(ActiveThemeLabel));
+        OnPropertyChanged(nameof(GlassBlurRadius));
+        OnPropertyChanged(nameof(GlassSurfaceOpacityPercent));
+        OnPropertyChanged(nameof(GlassTransparencyPercent));
+        OnPropertyChanged(nameof(GlassBackdropClarityPercent));
+        OnPropertyChanged(nameof(GlassProtectReadability));
+        OnPropertyChanged(nameof(UsesNativeOsAcrylic));
+        OnPropertyChanged(nameof(UsesOsDesktopBackdrop));
+        OnPropertyChanged(nameof(OsDesktopNoticeText));
+        OnPropertyChanged(nameof(IsGlassBlurAdjustable));
+        OnPropertyChanged(nameof(HasCustomWallpaper));
+        OnPropertyChanged(nameof(CustomWallpaperLabel));
+        OnPropertyChanged(nameof(GlassBlurLabel));
+        OnPropertyChanged(nameof(GlassClearPercentLabel));
+        OnPropertyChanged(nameof(GlassTransparencyLabel));
+        OnPropertyChanged(nameof(GlassClarityLabel));
+        OnPropertyChanged(nameof(GlassActivePreviewBrush));
+        OnPropertyChanged(nameof(GlassActivePreviewBitmap));
+        OnPropertyChanged(nameof(HasPreviewBitmap));
+        OnPropertyChanged(nameof(GlassPreviewCardBrush));
+        OnPropertyChanged(nameof(GlassPreviewBlurRadius));
+        ClearCustomWallpaperCommand.NotifyCanExecuteChanged();
     }
 
     private void OnAuthStateChanged(Student? _)

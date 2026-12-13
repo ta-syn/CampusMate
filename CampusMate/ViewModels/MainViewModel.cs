@@ -136,6 +136,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         SetDarkThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.Dark));
         SetSystemThemeCommand = new RelayCommand(() => _themeService.SetTheme(AppThemeMode.System));
         SelectColorThemeCommand = new RelayCommand<AppColorTheme>(theme => _themeService.SetColorTheme(theme));
+        ToggleGlassCommand = new RelayCommand(ToggleGlassTheme);
         OpenProfileCommand = new RelayCommand(() => Navigate(AppSection.Profile));
         OpenUpdatesSettingsCommand = new RelayCommand(() => Navigate(AppSection.Settings));
         LogoutCommand = new RelayCommand(Logout);
@@ -167,6 +168,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             _themeService.AvailableColorThemes,
             _themeService.CurrentColorTheme);
         _themeService.ThemeChanged += OnThemeChanged;
+        _themeService.GlassThemeChanged += OnGlassThemeChanged;
         _authService.AuthStateChanged += OnAuthStateChanged;
         if (_appUpdateService is not null)
         {
@@ -329,6 +331,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IRelayCommand SetDarkThemeCommand { get; }
     public IRelayCommand SetSystemThemeCommand { get; }
     public IRelayCommand<AppColorTheme> SelectColorThemeCommand { get; }
+    public IRelayCommand ToggleGlassCommand { get; }
     public IRelayCommand OpenProfileCommand { get; }
     public IRelayCommand OpenUpdatesSettingsCommand { get; }
     public IRelayCommand LogoutCommand { get; }
@@ -415,6 +418,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
     public IBrush ActivePrimarySwatchBrush =>
         ColorThemeOptions.FirstOrDefault(x => x.Id == _themeService.CurrentColorTheme)?.PrimarySwatchBrush
         ?? Brushes.Black;
+    public bool IsGlassEnabled => _themeService.IsGlassEnabled;
     public bool IsDarkTheme => _themeService.IsDarkTheme;
     public string ThemeButtonLabel => _themeService.CurrentTheme switch
     {
@@ -665,6 +669,21 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
                 _themeService.SetTheme(AppThemeMode.System);
                 StatusMessage = $"Synced {_themeService.CurrentThemeDefinition.Name} with OS System mode";
                 break;
+            case "act:glass-toggle":
+                ToggleGlassTheme();
+                break;
+            case "act:glass-crystal":
+                _themeService.ApplyGlassPreset(GlassPresetKind.CrystalClear);
+                StatusMessage = "Applied Glassmorphism · Crystal Clear";
+                break;
+            case "act:glass-frosted":
+                _themeService.ApplyGlassPreset(GlassPresetKind.FrostedStudio);
+                StatusMessage = "Applied Glassmorphism · Frosted Studio";
+                break;
+            case "act:glass-smoked":
+                _themeService.ApplyGlassPreset(GlassPresetKind.SmokedContrast);
+                StatusMessage = "Applied Glassmorphism · Smoked Contrast";
+                break;
             case "act:sidebar":
                 ToggleSidebar();
                 break;
@@ -911,17 +930,29 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
         }
     }
 
+    private void ToggleGlassTheme()
+    {
+        var next = !_themeService.IsGlassEnabled;
+        _themeService.SetGlassEnabled(next);
+        StatusMessage = next
+            ? $"Enabled Glassmorphism ({_themeService.CurrentThemeDefinition.Name})"
+            : $"Switched to Solid {_themeService.CurrentThemeDefinition.Name}";
+    }
+
     private void OnThemeChanged(AppThemeMode _)
     {
         ThemeOptionViewModel.SyncSelection(ColorThemeOptions, _themeService.CurrentColorTheme);
         OnPropertyChanged(nameof(CurrentThemeMode));
         OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(IsGlassEnabled));
         OnPropertyChanged(nameof(ThemeButtonLabel));
         OnPropertyChanged(nameof(ThemeIconKey));
         OnPropertyChanged(nameof(ActiveColorThemeName));
         OnPropertyChanged(nameof(ActiveColorThemeSeriesCode));
         OnPropertyChanged(nameof(ActivePrimarySwatchBrush));
     }
+
+    private void OnGlassThemeChanged(GlassThemeSettings _) => OnPropertyChanged(nameof(IsGlassEnabled));
 
     private void OnUpdateStateChanged(AppUpdateCheckResult result)
     {
@@ -1001,6 +1032,10 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
             new(0, AppSection.Settings, "Theme", "IconMoon", "Switch to Dark Appearance Mode", "Apply calibrated dark palette", "Theme", SemanticTone.Neutral, "act:theme-dark"),
             new(0, AppSection.Settings, "Theme", "IconSun", "Switch to Light Appearance Mode", "Apply calibrated daylight palette", "Theme", SemanticTone.Neutral, "act:theme-light"),
             new(0, AppSection.Settings, "Theme", "IconSystem", "Sync Appearance with System", "Follow macOS / OS appearance live", "Theme", SemanticTone.Neutral, "act:theme-system"),
+            new(0, AppSection.Settings, "Theme", "IconGlass", _themeService.IsGlassEnabled ? "Disable Glassmorphism Theme (Solid)" : "Enable Glassmorphism Theme (Glass)", "Toggle translucent Glass surfaces & blurred backdrop", "Glass", SemanticTone.Primary, "act:glass-toggle"),
+            new(0, AppSection.Settings, "Theme", "IconGlass", "Glass Preset: Crystal Clear", "8px blur · ultra-clear translucent glass", "Glass", SemanticTone.Accent, "act:glass-crystal"),
+            new(0, AppSection.Settings, "Theme", "IconGlass", "Glass Preset: Frosted Studio", "18px blur · balanced Apple-style frost", "Glass", SemanticTone.Accent, "act:glass-frosted"),
+            new(0, AppSection.Settings, "Theme", "IconGlass", "Glass Preset: Smoked Contrast", "28px blur · deeper contrast glass", "Glass", SemanticTone.Accent, "act:glass-smoked"),
             new(0, AppSection.Dashboard, "Shell", "IconSidebarToggle", "Toggle Compact Sidebar", "Collapse or expand left navigation rail", "View", SemanticTone.Neutral, "act:sidebar"),
             new(0, AppSection.Dashboard, "Alerts", "IconBell", "Refresh Notifications Inbox", "Scan classes, deadlines & attendance alerts", "Alerts", SemanticTone.Warning, "act:refresh-alerts"),
             new(0, AppSection.Settings, "Maintenance", "IconSettings", "Sync Encrypted Vault / Backup", "Open E2EE .cmvault merge & DB maintenance in Settings", "Vault", SemanticTone.Primary, "nav:settings"),
@@ -1167,6 +1202,7 @@ public sealed class MainViewModel : BaseViewModel, IDisposable
 
         _navigationService.CurrentPageChanged -= OnNavigationPageChanged;
         _themeService.ThemeChanged -= OnThemeChanged;
+        _themeService.GlassThemeChanged -= OnGlassThemeChanged;
         _authService.AuthStateChanged -= OnAuthStateChanged;
         if (_appUpdateService is not null)
         {

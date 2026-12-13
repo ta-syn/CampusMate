@@ -51,3 +51,11 @@ Scored strictly on commercial/production merit (`0.0–10.0`) against desktop pr
 - **Codebase Footprint (excluding `bin`/`obj`):** **`240`** app `.cs` files (`47,198` LOC), **`55`** `.axaml` files (`10,611` LOC), **`32`** test `.cs` files (`10,386` LOC across `30` test suites), **`10`** entity configurations, **`9`** additive EF migrations (+ snapshot), and **`135`** repository `.md` docs (`129` inside `docs/`).
 - **Verified Passing Gates:** `dotnet format` clean; Debug & non-incremental Release builds **`0` warnings / `0` errors**; **`183 / 183` passing tests** (`0` failed, `0` skipped, including full **10-Theme ShareBox** Light & Dark Skia pixel verification); **`0` vulnerable NuGet packages**; **`223 / 223` `<Button>` accessibility attributes**; `0` broken Markdown links across `135` `.md` docs.
 - **Explicit External Boundaries:** No paid Apple Developer ID notarization / Windows Authenticode EV signing attached locally; no physical Windows 10/11 desktop hardware run or VoiceOver/Narrator audio test performed on this macOS machine; P2P `.cmvault` sync replaces hosted cloud relays by privacy-first design.
+
+---
+
+## 4. Current `v1.5.0` Glassmorphism Studio Addendum (**`9.7 / 10`**)
+
+- **Codebase & Test Expansion:** Expanded from `1105976` (`183` tests) and `v1.4.0` (`191` tests) to **`v1.5.0`** with **`249` app `.cs` files**, **`55` `.axaml` files (`231` `<Button>` elements)**, **`33` test `.cs` files (`31` suites, `198 / 198` passing tests)**, **`38` verified Skia PNGs** (incl. `6` Glassmorphism Studio captures), and **`135` repository `.md` files**.
+- **Latest Capability Additions:** Full **Glassmorphism Studio** (`8` scenes incl. `Custom Photo` & `OS Desktop Clear / Frost`, `0–40 px` Blur / `12–85%` Clear / `50–130%` Clarity sliders, `ModalSurfaceBrush` readability shield, Prism header quick toggle & `>` commands), **`Fill Screen ↔ Restore Size`** workspace toggle, and Topbar **`StudentAvatar`** Profile pill ([ADR-32 / ADR-33](../reference/ARCHITECTURE_DECISIONS.md)).
+- **Updated Overall Readiness Score (`main`):** **`9.7 / 10`** (consistent with [COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md](../../COMPLETE_APPLICATION_AUDIT_AND_IMPROVEMENT_ROADMAP.md) Phase 8 verification; `-0.3` external boundary remains paid OS notarization/EV certificates & physical Windows/screen-reader walkthrough).

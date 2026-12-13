@@ -86,21 +86,21 @@
 
     <!-- Shell Layout Regions -->
     <Style Selector="Border.sidebar-panel">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SidebarSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassShellBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
     </Style>
 
     <Style Selector="Border.topbar-panel">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource HeaderSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassShellBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="18,12" />
     </Style>
 
     <Style Selector="Border.sidebar-footer">
         <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="12,10" />
@@ -176,7 +176,7 @@
     <!-- Surfaces, Hero Containers, Cards & Modals -->
     <Style Selector="Border.cm-card">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="20" />
@@ -191,7 +191,7 @@
 
     <Style Selector="Border.cm-hero">
         <Setter Property="Background" Value="{DynamicResource HeroTintBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource ExtraLargeCornerRadius}" />
         <Setter Property="Padding" Value="24" />
@@ -206,7 +206,7 @@
 
     <Style Selector="Border.cm-elevated-card">
         <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource LargeCornerRadius}" />
         <Setter Property="Padding" Value="16" />
@@ -218,8 +218,8 @@
     </Style>
 
     <Style Selector="Border.cm-modal">
-        <Setter Property="Background" Value="{DynamicResource ElevatedSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ModalSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassModalBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource ExtraLargeCornerRadius}" />
         <Setter Property="Padding" Value="24" />

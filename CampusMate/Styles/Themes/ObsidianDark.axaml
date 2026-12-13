@@ -62,8 +62,11 @@
     <SolidColorBrush x:Key="ForegroundBrush" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="{StaticResource ForegroundColor}" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="SidebarSurfaceBrush" Color="{StaticResource SurfaceColor}" />
+    <SolidColorBrush x:Key="HeaderSurfaceBrush" Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="ElevatedSurfaceBrush" Color="{StaticResource SurfaceElevatedColor}" />
+    <SolidColorBrush x:Key="ModalSurfaceBrush" Color="{StaticResource SurfaceElevatedColor}" />
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
     <SolidColorBrush x:Key="MutedForegroundBrush" Color="{StaticResource MutedForegroundColor}" />
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="{StaticResource MutedForegroundColor}" />
@@ -71,6 +74,9 @@
 
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="GlassCardBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="GlassModalBorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="GlassShellBorderBrush" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="BorderHoverBrush" Color="{StaticResource BorderHoverColor}" />
     <SolidColorBrush x:Key="InputBorderBrush" Color="{StaticResource InputBorderColor}" />
     <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource InputBorderColor}" />
